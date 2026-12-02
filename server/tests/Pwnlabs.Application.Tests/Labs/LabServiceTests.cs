@@ -22,7 +22,6 @@ public class LabServiceTests
     {
         var options = Options.Create(new LabOptions
         {
-            DefaultImage = "nginx:alpine",
             LifetimeMinutes = 60,
             MaxActiveLabsPerUser = 1
         });
