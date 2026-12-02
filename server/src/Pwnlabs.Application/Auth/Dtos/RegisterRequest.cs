@@ -4,7 +4,7 @@ namespace Pwnlabs.Application.Auth.Dtos;
 public record RegisterRequest
 {
     [Required]
-    [StringLength(16, MinimumLength = 1)]
+    [StringLength(16, MinimumLength = 3)]
     [RegularExpression("^[a-zA-Z0-9_-]+$")]
     public string Username { get; init; }  = string.Empty;
 
