@@ -12,20 +12,21 @@ public class LabServiceTests
 {
     private readonly ILabRepository _labRepository = Substitute.For<ILabRepository>();
     private readonly ILabOrchestrator _orchestrator = Substitute.For<ILabOrchestrator>();
+    private readonly IRoomRepository _roomRepository = Substitute.For<IRoomRepository>();
     private readonly LabService _sut;
 
     private readonly Guid _userId = Guid.NewGuid();
+    
 
     public LabServiceTests()
     {
         var options = Options.Create(new LabOptions
         {
-            DefaultImage = "nginx:alpine",
             LifetimeMinutes = 60,
             MaxActiveLabsPerUser = 1
         });
 
-        _sut = new LabService(_labRepository, _orchestrator, options);
+        _sut = new LabService(_labRepository, _orchestrator, _roomRepository, options);
     }
 
     [Fact]
@@ -33,7 +34,8 @@ public class LabServiceTests
     {
         // Arrange
         _labRepository.CountActiveByUserAsync(_userId).Returns(0);
-        _orchestrator.StartLabAsync(Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid>())
+        _roomRepository.GetPublishedBySlugAsync("nginx-welcome").Returns(CreateRoom());
+        _orchestrator.StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>())
             .Returns(new StartedLab
             {
                 ContainerId = "container-123",
@@ -42,11 +44,11 @@ public class LabServiceTests
 
         // Act
         var before = DateTime.UtcNow;
-        var result = await _sut.StartAsync(_userId);
+        var result = await _sut.StartAsync(_userId, "nginx-welcome");
         var after = DateTime.UtcNow;
 
         // Assert
-        await _orchestrator.Received(1).StartLabAsync("nginx:alpine", Arg.Any<Guid>(), _userId);
+        await _orchestrator.Received(1).StartLabAsync("nginx:alpine", Arg.Any<int>(), Arg.Any<Guid>(), _userId);
 
         _labRepository.Received(1).Add(Arg.Is<LabInstance>(l =>
             l.UserId == _userId &&
@@ -66,9 +68,10 @@ public class LabServiceTests
         _labRepository.CountActiveByUserAsync(_userId).Returns(1);
 
         // Act + Assert
-        await Assert.ThrowsAsync<ConflictException>(() => _sut.StartAsync(_userId));
+        await Assert.ThrowsAsync<ConflictException>(() => _sut.StartAsync(_userId, "nginx-welcome"));
         await _orchestrator.DidNotReceive().StartLabAsync(
-            Arg.Any<string>(), 
+            Arg.Any<string>(),
+            Arg.Any<int>(), 
             Arg.Any<Guid>(), 
             Arg.Any<Guid>()
         );
@@ -142,19 +145,6 @@ public class LabServiceTests
         // Assert
         Assert.Equal(2, result.Count);
         Assert.All(result, r => Assert.Equal("http://127.0.0.1:55012", r.Url));
-    }
-
-    private static LabInstance CreateLab(Guid ownerId, LabStatus status = LabStatus.Running)
-    {
-        return new LabInstance
-        {
-            UserId = ownerId,
-            ContainerId = "container-123",
-            Image = "nginx:alpine",
-            HostPort = 55012,
-            Status = status,
-            ExpiresAt = DateTime.UtcNow.AddMinutes(60)
-        };
     }
 
     [Fact]
@@ -273,5 +263,79 @@ public class LabServiceTests
         Assert.Equal(LabStatus.Running, lab.Status);
         await _orchestrator.DidNotReceive().StopLabAsync(Arg.Any<string>());
         await _labRepository.DidNotReceive().SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task StartAsync_UnknownRoom_ThrowsNotFoundAndDoesNotStartContainer()
+    {
+        // Arrange 
+        var userId = Guid.CreateVersion7();
+        _roomRepository.GetPublishedBySlugAsync("does-not-exist").Returns((Room?)null);
+
+        // Act + Assert
+        await Assert.ThrowsAsync<NotFoundException>(
+            () => _sut.StartAsync(userId, "does-not-exist"));
+
+        await _orchestrator.DidNotReceive()
+            .StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>());
+        _labRepository.DidNotReceive().Add(Arg.Any<LabInstance>());
+    }
+
+    [Fact]
+    public async Task StartAsync_KnownRoom_StartsContainerWithRoomImageAndPort()
+    {
+        // Arrange
+        var userId = Guid.CreateVersion7();
+
+        var room = CreateRoom("custom-room");
+        room.Image = "pwnlabs/test-room:1";
+        room.ContainerPort = 8080;
+
+        _roomRepository.GetPublishedBySlugAsync("custom-room").Returns(room);
+
+        _orchestrator
+            .StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>())
+            .Returns(new StartedLab { ContainerId = "container-123", HostPort = 49152 });
+
+        // Act
+        await _sut.StartAsync(userId, "custom-room");
+
+        // Assert
+        await _orchestrator.Received(1)
+            .StartLabAsync("pwnlabs/test-room:1", 8080, Arg.Any<Guid>(), userId);
+
+        _labRepository.Received(1).Add(Arg.Is<LabInstance>(l =>
+            l.RoomId == room.Id &&
+            l.Image == "pwnlabs/test-room:1"));
+    }
+
+    private static LabInstance CreateLab(Guid ownerId, LabStatus status = LabStatus.Running)
+    {
+        return new LabInstance
+        {
+            UserId = ownerId,
+            ContainerId = "container-123",
+            Image = "nginx:alpine",
+            HostPort = 55012,
+            Status = status,
+            ExpiresAt = DateTime.UtcNow.AddMinutes(60),
+            RoomId = Guid.CreateVersion7()
+        };
+    }
+
+    private static Room CreateRoom(string slug = "nginx-welcome")
+    {
+        return new Room
+        {
+            Slug = slug,
+            Title = "Nginx Welcome",
+            Description = "Test room",
+            Category = RoomCategory.Web,
+            Difficulty = RoomDifficulty.Easy,
+            Points = 10,
+            Image = "nginx:alpine",
+            ContainerPort = 80,
+            IsPublished = true
+        };
     }
 }

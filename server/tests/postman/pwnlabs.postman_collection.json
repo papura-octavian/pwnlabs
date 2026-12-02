@@ -1,0 +1,1270 @@
+{
+  "info": {
+    "name": "pwnlabs API",
+    "description": "End-to-end scenarios for the pwnlabs API. Run the whole collection top to bottom (Collection Runner or newman). Test-only credentials.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0. Health",
+      "description": "",
+      "item": [
+        {
+          "name": "Health check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('body is Healthy', () => pm.expect(pm.response.text()).to.include('Healthy'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Registration",
+      "description": "",
+      "item": [
+        {
+          "name": "1.1 Register alice",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 created or 409 already exists', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"alice\",\n  \"email\": \"{{aliceEmail}}\",\n  \"password\": \"{{alicePassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "1.2 Register evilTwin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 created or 409 already exists', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"evilTwin\",\n  \"email\": \"{{evilEmail}}\",\n  \"password\": \"{{evilPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "1.3 Same email, different case -> 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => pm.response.to.have.status(409));",
+                  "pm.test('detail is \"Email is already registered.\"', () => pm.expect(pm.response.json().detail).to.eql('Email is already registered.'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"alice2\",\n  \"email\": \"ALICE@Example.com\",\n  \"password\": \"{{alicePassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "1.4 Same username, different case -> 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => pm.response.to.have.status(409));",
+                  "pm.test('detail is \"Username is already taken.\"', () => pm.expect(pm.response.json().detail).to.eql('Username is already taken.'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"ALICE\",\n  \"email\": \"alice-upper@example.com\",\n  \"password\": \"{{alicePassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "1.5 Invalid data -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "const keys = Object.keys(pm.response.json().errors || {}).map(k => k.toLowerCase());",
+                  "['username', 'email', 'password'].forEach(field => {",
+                  "    pm.test('validation error for ' + field, () => pm.expect(keys.some(k => k.includes(field))).to.be.true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"a\",\n  \"email\": \"not-an-email\",\n  \"password\": \"short\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Login and protected endpoint",
+      "description": "",
+      "item": [
+        {
+          "name": "2.1 Login as alice",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const setCookies = pm.response.headers.all()",
+                  "    .filter(h => h.key.toLowerCase() === 'set-cookie')",
+                  "    .map(h => h.value);",
+                  "const refreshCookie = setCookies.find(c => c.startsWith('refreshToken='));",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.test('returns an access token', () => pm.expect(body.accessToken).to.be.a('string').and.not.empty);",
+                  "pm.test('sets an HttpOnly refresh cookie', () => {",
+                  "    pm.expect(refreshCookie, 'refreshToken cookie').to.exist;",
+                  "    pm.expect(refreshCookie).to.match(/httponly/i);",
+                  "});",
+                  "pm.collectionVariables.set('aliceToken', body.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{aliceEmail}}\",\n  \"password\": \"{{alicePassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "2.2 Wrong password -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 401', () => pm.response.to.have.status(401));",
+                  "pm.test('detail is \"Invalid email or password.\"', () => pm.expect(pm.response.json().detail).to.eql('Invalid email or password.'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{aliceEmail}}\",\n  \"password\": \"WrongPassword123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "2.3 Current user with token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('returns alice', () => {",
+                  "    pm.expect(body.username).to.eql('alice');",
+                  "    pm.expect(body.email.toLowerCase()).to.eql(pm.collectionVariables.get('aliceEmail').toLowerCase());",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{aliceToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/users/me"
+          }
+        },
+        {
+          "name": "2.4 Current user without token -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/users/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Refresh and logout",
+      "description": "Uses Postman's cookie jar: the refresh cookie from 2.1 is sent automatically.",
+      "item": [
+        {
+          "name": "3.1 Refresh (cookie from 2.1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const setCookies = pm.response.headers.all()",
+                  "    .filter(h => h.key.toLowerCase() === 'set-cookie')",
+                  "    .map(h => h.value);",
+                  "const refreshCookie = setCookies.find(c => c.startsWith('refreshToken='));",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.test('returns a new access token', () => pm.expect(body.accessToken).to.be.a('string').and.not.empty);",
+                  "pm.test('rotates the refresh cookie', () => pm.expect(refreshCookie).to.exist);",
+                  "pm.collectionVariables.set('aliceToken', body.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/auth/refresh"
+          }
+        },
+        {
+          "name": "3.2 Logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/auth/logout"
+          }
+        },
+        {
+          "name": "3.3 Refresh after logout -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/auth/refresh"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Refresh token reuse detection",
+      "description": "Cookie jar disabled: the token travels only in the explicit Cookie header, like a stolen token would.",
+      "item": [
+        {
+          "name": "4.1 Login (source of the stolen token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const setCookies = pm.response.headers.all()",
+                  "    .filter(h => h.key.toLowerCase() === 'set-cookie')",
+                  "    .map(h => h.value);",
+                  "const refreshCookie = setCookies.find(c => c.startsWith('refreshToken='));",
+                  "",
+                  "pm.test('refresh cookie present', () => pm.expect(refreshCookie).to.exist);",
+                  "const token = refreshCookie.split(';')[0].substring('refreshToken='.length);",
+                  "pm.collectionVariables.set('stolenRefreshToken', token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{aliceEmail}}\",\n  \"password\": \"{{alicePassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "4.2 Legitimate refresh -> 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const setCookies = pm.response.headers.all()",
+                  "    .filter(h => h.key.toLowerCase() === 'set-cookie')",
+                  "    .map(h => h.value);",
+                  "const refreshCookie = setCookies.find(c => c.startsWith('refreshToken='));",
+                  "",
+                  "pm.test('rotated refresh cookie present', () => pm.expect(refreshCookie).to.exist);",
+                  "const token = refreshCookie.split(';')[0].substring('refreshToken='.length);",
+                  "pm.collectionVariables.set('rotatedRefreshToken', token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "refreshToken={{stolenRefreshToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/refresh"
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "4.3 Same token again -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('reused token is rejected (401)', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "refreshToken={{stolenRefreshToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/refresh"
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "4.4 Rotated token is revoked too -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('reuse revoked every token of the user (401)', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "refreshToken={{rotatedRefreshToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/refresh"
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Rooms (public catalog)",
+      "description": "",
+      "item": [
+        {
+          "name": "5.1 List published rooms",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const rooms = pm.response.json();",
+                  "pm.test('contains {{roomSlug}}', () => {",
+                  "    pm.expect(rooms.map(r => r.slug)).to.include(pm.collectionVariables.get('roomSlug'));",
+                  "});",
+                  "pm.test('does not leak internal fields', () => {",
+                  "    rooms.forEach(r => {",
+                  "        pm.expect(r).to.not.have.property('id');",
+                  "        pm.expect(r).to.not.have.property('image');",
+                  "        pm.expect(r).to.not.have.property('containerPort');",
+                  "    });",
+                  "});",
+                  "pm.test('category and difficulty are text', () => {",
+                  "    rooms.forEach(r => {",
+                  "        pm.expect(r.category).to.be.a('string');",
+                  "        pm.expect(r.difficulty).to.be.a('string');",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/rooms"
+          }
+        },
+        {
+          "name": "5.2 Get room by slug",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('returns the requested room', () => pm.expect(pm.response.json().slug).to.eql(pm.collectionVariables.get('roomSlug')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/rooms/{{roomSlug}}"
+          }
+        },
+        {
+          "name": "5.3 Unknown slug -> 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('detail is \"Room not found.\"', () => pm.expect(pm.response.json().detail).to.eql('Room not found.'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/rooms/does-not-exist"
+          }
+        },
+        {
+          "name": "5.4 Bad token is ignored -> 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{invalidToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/rooms"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Labs - single user",
+      "description": "Requires Docker running and `docker pull nginx:alpine`. 6.0 stops any lab alice still has, because the active-lab limit is checked before the room lookup.",
+      "item": [
+        {
+          "name": "6.0 Cleanup: stop alice's leftover labs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const labs = pm.response.json();",
+                  "labs.forEach(lab => {",
+                  "    pm.sendRequest({",
+                  "        url: pm.collectionVariables.get('baseUrl') + '/api/v1/labs/' + lab.id,",
+                  "        method: 'DELETE',",
+                  "        header: { Authorization: 'Bearer ' + pm.collectionVariables.get('aliceToken') }",
+                  "    }, (err, res) => {",
+                  "        pm.test('leftover lab ' + lab.id + ' stopped (204)', () => {",
+                  "            pm.expect(err).to.be.null;",
+                  "            pm.expect(res.code).to.eql(204);",
+                  "        });",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{aliceToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/labs"
+          }
+        },
+        {
+          "name": "6.1 Unknown room -> 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('detail is \"Room not found.\"', () => pm.expect(pm.response.json().detail).to.eql('Room not found.'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{aliceToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/labs",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomSlug\": \"does-not-exist\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "6.2 Missing room slug -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "const keys = Object.keys(pm.response.json().errors || {}).map(k => k.toLowerCase());",
+                  "pm.test('validation error for roomSlug', () => pm.expect(keys.some(k => k.includes('roomslug'))).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{aliceToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/labs",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "6.3 Alice starts a lab -> 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('lab is running on a local port', () => {",
+                  "    pm.expect(body.status).to.eql('Running');",
+                  "    pm.expect(body.url).to.match(/^http:\\/\\/127\\.0\\.0\\.1:\\d+$/);",
+                  "});",
+                  "pm.test('lab uses the room image', () => pm.expect(body.image).to.eql('nginx:alpine'));",
+                  "pm.collectionVariables.set('aliceLabId', body.id);",
+                  "pm.collectionVariables.set('aliceLabUrl', body.url);",
+                  "",
+                  "// The container needs a moment to start nginx: retry up to 10 times, 500 ms apart.",
+                  "function checkLabUrl(url, attempt) {",
+                  "    pm.sendRequest(url, (err, res) => {",
+                  "        if (!err && res.code === 200) {",
+                  "            pm.test('lab url serves the nginx page', () => pm.expect(res.text()).to.include('nginx'));",
+                  "        } else if (attempt < 10) {",
+                  "            setTimeout(() => checkLabUrl(url, attempt + 1), 500);",
+                  "        } else {",
+                  "            pm.test('lab url serves the nginx page', () => {",
+                  "                throw new Error(err ? err.message : 'status ' + res.code);",
+                  "            });",
+                  "        }",
+                  "    });",
+                  "}",
+                  "checkLabUrl(body.url, 1);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{aliceToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/labs",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomSlug\": \"{{roomSlug}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "6.4 Alice lists her labs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const labs = pm.response.json();",
+                  "pm.test('exactly the lab from 6.3', () => {",
+                  "    pm.expect(labs).to.have.lengthOf(1);",
+                  "    pm.expect(labs[0].id).to.eql(pm.collectionVariables.get('aliceLabId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{aliceToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/labs"
+          }
+        },
+        {
+          "name": "6.5 Second lab -> 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => pm.response.to.have.status(409));",
+                  "pm.test('detail mentions \"active lab\"', () => pm.expect(pm.response.json().detail).to.include('active lab'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{aliceToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/labs",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomSlug\": \"{{roomSlug}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Labs - two users and isolation",
+      "description": "",
+      "item": [
+        {
+          "name": "7.1 Login as evilTwin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('evilToken', body.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{evilEmail}}\",\n  \"password\": \"{{evilPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "7.2 Cleanup: stop evilTwin's leftover labs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const labs = pm.response.json();",
+                  "labs.forEach(lab => {",
+                  "    pm.sendRequest({",
+                  "        url: pm.collectionVariables.get('baseUrl') + '/api/v1/labs/' + lab.id,",
+                  "        method: 'DELETE',",
+                  "        header: { Authorization: 'Bearer ' + pm.collectionVariables.get('evilToken') }",
+                  "    }, (err, res) => {",
+                  "        pm.test('leftover lab ' + lab.id + ' stopped (204)', () => {",
+                  "            pm.expect(err).to.be.null;",
+                  "            pm.expect(res.code).to.eql(204);",
+                  "        });",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{evilToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/labs"
+          }
+        },
+        {
+          "name": "7.3 evilTwin starts a lab -> 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('runs on a different port than alice', () => pm.expect(body.url).to.not.eql(pm.collectionVariables.get('aliceLabUrl')));",
+                  "pm.collectionVariables.set('evilLabId', body.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{evilToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/labs",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomSlug\": \"{{roomSlug}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "7.4 evilTwin sees only his lab",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const ids = pm.response.json().map(l => l.id);",
+                  "pm.test('only his own lab', () => {",
+                  "    pm.expect(ids).to.eql([pm.collectionVariables.get('evilLabId')]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{evilToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/labs"
+          }
+        },
+        {
+          "name": "7.5 evilTwin stops alice's lab (IDOR) -> 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('lab of another user looks like it does not exist (404)', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{evilToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/labs/{{aliceLabId}}"
+          }
+        },
+        {
+          "name": "7.6 Alice's lab is still running",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const lab = pm.response.json().find(l => l.id === pm.collectionVariables.get('aliceLabId'));",
+                  "pm.test('alice lab survived the IDOR attempt', () => {",
+                  "    pm.expect(lab).to.exist;",
+                  "    pm.expect(lab.status).to.eql('Running');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{aliceToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/labs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Cleanup",
+      "description": "",
+      "item": [
+        {
+          "name": "8.1 Alice stops her lab -> 204",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{aliceToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/labs/{{aliceLabId}}"
+          }
+        },
+        {
+          "name": "8.2 evilTwin stops his lab -> 204",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{evilToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/labs/{{evilLabId}}"
+          }
+        },
+        {
+          "name": "8.3 Stop already stopped lab -> 204",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('no-op (204)', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{aliceToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/labs/{{aliceLabId}}"
+          }
+        },
+        {
+          "name": "8.4 Alice has no active labs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('list is empty', () => pm.expect(pm.response.json()).to.have.lengthOf(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{aliceToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/labs"
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://localhost:7173"
+    },
+    {
+      "key": "aliceEmail",
+      "value": "alice@example.com"
+    },
+    {
+      "key": "alicePassword",
+      "value": "CorrectHorse123"
+    },
+    {
+      "key": "evilEmail",
+      "value": "elivTwin@example.com"
+    },
+    {
+      "key": "evilPassword",
+      "value": "CorrectHorse123"
+    },
+    {
+      "key": "roomSlug",
+      "value": "nginx-welcome"
+    },
+    {
+      "key": "invalidToken",
+      "value": "invalid"
+    },
+    {
+      "key": "aliceToken",
+      "value": ""
+    },
+    {
+      "key": "evilToken",
+      "value": ""
+    },
+    {
+      "key": "stolenRefreshToken",
+      "value": ""
+    },
+    {
+      "key": "rotatedRefreshToken",
+      "value": ""
+    },
+    {
+      "key": "aliceLabId",
+      "value": ""
+    },
+    {
+      "key": "aliceLabUrl",
+      "value": ""
+    },
+    {
+      "key": "evilLabId",
+      "value": ""
+    }
+  ]
+}

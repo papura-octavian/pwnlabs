@@ -12,6 +12,8 @@
 @evilEmail = elivTwin@example.com
 @evilPassword = CorrectHorse123
 
+@roomSlug = nginx-welcome
+
 
 # =====================================================================
 # 0. HEALTH
@@ -174,28 +176,62 @@ Cookie: refreshToken={{stolenRefreshToken}}
 # =====================================================================
 # 5. LABS - SINGLE USER
 # Run 2.1 first (loginAlice). Requires Docker and `docker pull nginx:alpine`.
+# Alice must have NO active lab when this section starts: the active-lab
+# limit is checked before the room lookup, so 5.1 would return 409
+# instead of 404 if a lab is already running.
 # =====================================================================
 
-### 5.1 Alice starts a lab
+### 5.1 Unknown room
+# Expected: 404 "Room not found.", no new container in `docker ps`
+POST {{baseurl}}/api/v1/labs
+Authorization: Bearer {{loginAlice.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "roomSlug": "does-not-exist"
+}
+
+### 5.2 Missing room slug
+# Expected: 400 with a validation error for RoomSlug
+POST {{baseurl}}/api/v1/labs
+Authorization: Bearer {{loginAlice.response.body.accessToken}}
+Content-Type: application/json
+
+{}
+
+### 5.3 Alice starts a lab
 # Expected: 201 with a url on a random port (e.g. http://127.0.0.1:55012)
+# Open the url in a browser: nginx welcome page.
+# DB check: SELECT "RoomId", "Image", "Status" FROM "LabInstances";
+#   RoomId = 01a1f000-0000-7000-8000-000000000001, Image = nginx:alpine
 # @name aliceLab
 POST {{baseurl}}/api/v1/labs
 Authorization: Bearer {{loginAlice.response.body.accessToken}}
+Content-Type: application/json
 
-### 5.2 Alice lists her labs
-# Expected: 200 with the lab from 5.1
+{
+  "roomSlug": "{{roomSlug}}"
+}
+
+### 5.4 Alice lists her labs
+# Expected: 200 with the lab from 5.3
 GET {{baseurl}}/api/v1/labs
 Authorization: Bearer {{loginAlice.response.body.accessToken}}
 
-### 5.3 Alice starts a second lab
+### 5.5 Alice starts a second lab
 # Expected: 409 "You already have an active lab..."
 POST {{baseurl}}/api/v1/labs
 Authorization: Bearer {{loginAlice.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "roomSlug": "{{roomSlug}}"
+}
 
 
 # =====================================================================
 # 6. LABS - TWO USERS AND ISOLATION
-# Keep alice's lab from 5.1 running.
+# Keep alice's lab from 5.3 running.
 # =====================================================================
 
 ### 6.1 Login as evilTwin
@@ -213,6 +249,11 @@ Content-Type: application/json
 # @name evilLab
 POST {{baseurl}}/api/v1/labs
 Authorization: Bearer {{loginEvil.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "roomSlug": "{{roomSlug}}"
+}
 
 ### 6.3 evilTwin lists his labs
 # Expected: 200 with only his own lab (alice's lab is not visible)
@@ -245,3 +286,28 @@ Authorization: Bearer {{loginEvil.response.body.accessToken}}
 # Expected: 204 (no-op)
 DELETE {{baseurl}}/api/v1/labs/{{aliceLab.response.body.id}}
 Authorization: Bearer {{loginAlice.response.body.accessToken}}
+
+###############################################################
+# 8. Rooms (public catalog, no token needed)
+###############################################################
+
+### 8.1 List all published rooms -> 200, array with nginx-welcome
+# @name listRooms
+GET {{baseurl}}/api/v1/rooms
+Accept: application/json
+
+### 8.2 Get one room by slug -> 200, single object
+# @name getRoom
+GET {{baseurl}}/api/v1/rooms/nginx-welcome
+Accept: application/json
+
+### 8.3 Unknown slug -> 404 ProblemDetails, detail "Room not found."
+# @name getMissingRoom
+GET {{baseurl}}/api/v1/rooms/does-not-exist
+Accept: application/json
+
+### 8.4 Works even with a bad token -> 200 (endpoint does not read it)
+# @name listRoomsBadToken
+GET {{baseurl}}/api/v1/rooms
+Authorization: Bearer not-a-real-token
+Accept: application/json

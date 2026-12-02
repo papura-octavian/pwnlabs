@@ -11,19 +11,22 @@ public class LabService : ILabService
 {
     private readonly ILabRepository _labRepository;
     private readonly ILabOrchestrator _orchestrator;
+    private readonly IRoomRepository _roomRepository;
     private readonly LabOptions _options;
 
     public LabService(
         ILabRepository labRepository,
         ILabOrchestrator orchestrator,
+        IRoomRepository roomRepository,
         IOptions<LabOptions> options)
     {
         _labRepository = labRepository;
         _orchestrator = orchestrator;
+        _roomRepository = roomRepository;
         _options = options.Value;
     }
 
-    public async Task<LabResponse> StartAsync(Guid userId)
+    public async Task<LabResponse> StartAsync(Guid userId, string roomSlug)
     {
         var count = await _labRepository.CountActiveByUserAsync(userId);
         if (count >= _options.MaxActiveLabsPerUser)
@@ -31,18 +34,26 @@ public class LabService : ILabService
             throw new ConflictException("You already have an active lab. Stop it before starting a new one.");
         }
 
+        var room = await _roomRepository.GetPublishedBySlugAsync(roomSlug);
+
+        if (room is null)
+        {
+            throw new NotFoundException("Room not found.");
+        }
+
         var labId = Guid.CreateVersion7();
 
-        var started = await _orchestrator.StartLabAsync(_options.DefaultImage, labId, userId);
+        var started = await _orchestrator.StartLabAsync(room.Image, room.ContainerPort, labId, userId);
 
         var lab = new LabInstance
         {
             Id = labId,
             UserId = userId,
             ContainerId = started.ContainerId,
-            Image = _options.DefaultImage,
+            Image = room.Image,
             HostPort = started.HostPort,
-            ExpiresAt = DateTime.UtcNow.AddMinutes(_options.LifetimeMinutes)
+            ExpiresAt = DateTime.UtcNow.AddMinutes(_options.LifetimeMinutes),
+            RoomId = room.Id
         };
 
         _labRepository.Add(lab);
