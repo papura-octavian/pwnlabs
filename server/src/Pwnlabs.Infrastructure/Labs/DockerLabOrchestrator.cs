@@ -22,7 +22,7 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
     {
         var portKey = $"{containerPort}/tcp";
         var memoryBytes = _options.MemoryLimitMb * 1024L * 1024L;
-        var networkName = $"pwnlabs-lab-{labId}";
+        var networkName = NetworkName(labId);
 
         await _docker.Networks.CreateNetworkAsync(new NetworksCreateParameters
         {
@@ -85,13 +85,25 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
     {
         try
         {
+            var response = await _docker.Containers.InspectContainerAsync(containerId);
+            var labId = ParseLabId(response.Config.Labels);
+
             // "docker stop" + "docker rm" intr-un singur apel
             await _docker.Containers.RemoveContainerAsync(containerId, new ContainerRemoveParameters
             {
                 Force = true
             });
+
+            if(labId is not null)
+            {
+                await _docker.Networks.DeleteNetworkAsync(NetworkName(labId.Value));
+            }
         }
         catch (DockerContainerNotFoundException)
+        {
+            // Already removed (e.g. manually) - the desired state is reached.
+        }
+        catch (DockerNetworkNotFoundException)
         {
             // Already removed (e.g. manually) - the desired state is reached.
         }
@@ -129,4 +141,6 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
 
         return null;
     }
+
+    private static string NetworkName(Guid labId) => $"pwnlabs-lab-{labId}";
 }
