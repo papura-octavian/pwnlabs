@@ -47,7 +47,9 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
                 Memory = memoryBytes,
                 CapDrop = ["ALL"],
                 SecurityOpt = ["no-new-privileges"],
-                MemorySwap = memoryBytes
+                MemorySwap = memoryBytes,
+                PidsLimit = _options.PidsLimit,
+                NanoCPUs = (long)(_options.CpuLimit * 1000000000),
             }
         });
 
