@@ -22,6 +22,17 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
     {
         var portKey = $"{containerPort}/tcp";
         var memoryBytes = _options.MemoryLimitMb * 1024L * 1024L;
+        var networkName = $"pwnlabs-lab-{labId}";
+
+        await _docker.Networks.CreateNetworkAsync(new NetworksCreateParameters
+        {
+            Name = networkName,
+            Driver = "bridge",
+            Labels = new Dictionary<string, string> {
+                ["pwnlabs.managed"] = "true",
+                ["pwnlabs.lab-id"] = labId.ToString(),
+            }, 
+        });
 
         // 1. "docker create"
         var created = await _docker.Containers.CreateContainerAsync(new CreateContainerParameters
@@ -51,7 +62,8 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
                 PidsLimit = _options.PidsLimit,
                 NanoCPUs = (long)(_options.CpuLimit * 1000000000),
                 ReadonlyRootfs = true,
-                Tmpfs = new Dictionary<string, string> {{"/tmp", "size=16m"}}
+                Tmpfs = new Dictionary<string, string> {{"/tmp", "size=16m"}},
+                NetworkMode = networkName,
             }
         });
 
