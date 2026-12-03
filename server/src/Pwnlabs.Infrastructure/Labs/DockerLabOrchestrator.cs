@@ -21,6 +21,7 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
     public async Task<StartedLab> StartLabAsync(string image, int containerPort, Guid labId, Guid userId)
     {
         var portKey = $"{containerPort}/tcp";
+        var memoryBytes = _options.MemoryLimitMb * 1024L * 1024L;
 
         // 1. "docker create"
         var created = await _docker.Containers.CreateContainerAsync(new CreateContainerParameters
@@ -43,7 +44,10 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
                 {
                     [portKey] = [new PortBinding { HostIP = "127.0.0.1", HostPort = "" }]
                 },
-                Memory = _options.MemoryLimitMb * 1024L * 1024L
+                Memory = memoryBytes,
+                CapDrop = ["ALL"],
+                SecurityOpt = ["no-new-privileges"],
+                MemorySwap = memoryBytes
             }
         });
 
