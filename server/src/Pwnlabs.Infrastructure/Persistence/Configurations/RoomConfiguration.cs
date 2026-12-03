@@ -55,8 +55,8 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
             Category = RoomCategory.Web,
             Difficulty = RoomDifficulty.Easy,
             Points = 10,
-            Image = "nginx:alpine",
-            ContainerPort = 80,
+            Image = "nginxinc/nginx-unprivileged:alpine",
+            ContainerPort = 8080,
             IsPublished = true,
             CreatedAt = new DateTime(2026, 11, 18, 0, 0, 0, DateTimeKind.Utc)
         });

@@ -166,11 +166,11 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                         {
                             Id = new Guid("01a1f000-0000-7000-8000-000000000001"),
                             Category = "Web",
-                            ContainerPort = 80,
+                            ContainerPort = 8080,
                             CreatedAt = new DateTime(2026, 11, 18, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "A test room that runs a plain nginx server.",
                             Difficulty = "Easy",
-                            Image = "nginx:alpine",
+                            Image = "nginxinc/nginx-unprivileged:alpine",
                             IsPublished = true,
                             Points = 10,
                             Slug = "nginx-welcome",
