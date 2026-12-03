@@ -50,6 +50,8 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
                 MemorySwap = memoryBytes,
                 PidsLimit = _options.PidsLimit,
                 NanoCPUs = (long)(_options.CpuLimit * 1000000000),
+                ReadonlyRootfs = true,
+                Tmpfs = new Dictionary<string, string> {{"/tmp", "size=16m"}}
             }
         });
 
