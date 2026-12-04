@@ -132,6 +132,11 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
         }).ToList();
     }
 
+    public Task RemoveOrphanNetworksAsync()
+    {
+        throw new NotImplementedException();
+    }
+    
     private static Guid? ParseLabId(IDictionary<string, string> labels)
     {
         if (labels.TryGetValue("pwnlabs.lab-id", out var text) && Guid.TryParse(text, out var labId))

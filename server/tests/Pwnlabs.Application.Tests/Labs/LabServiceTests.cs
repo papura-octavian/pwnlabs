@@ -309,6 +309,20 @@ public class LabServiceTests
             l.Image == "pwnlabs/test-room:1"));
     }
 
+    [Fact]
+    public async Task ReconcileAsync_Always_RemovesOrphanNetworks()
+    {
+        // Arrange 
+        _labRepository.GetAllRunningAsync().Returns(new List<LabInstance>());
+        _orchestrator.ListManagedContainersAsync().Returns(new List<ManagedContainer>());
+
+        // Act
+        await _sut.ReconcileAsync();
+
+        // Assert
+        await _orchestrator.Received(1).RemoveOrphanNetworksAsync();
+    }
+
     private static LabInstance CreateLab(Guid ownerId, LabStatus status = LabStatus.Running)
     {
         return new LabInstance
