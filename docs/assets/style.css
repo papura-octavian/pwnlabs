@@ -62,23 +62,27 @@ code {
 
 /* Sidebar / top navigation */
 .side { border-bottom: 1px solid var(--line); background: var(--bg); }
-.side-in { display: flex; align-items: center; gap: 16px; padding: 12px 16px; }
+.side-in { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 16px; }
+.toc { flex-basis: 100%; }
 .brand { font-weight: 600; white-space: nowrap; }
 .toc { display: flex; gap: 4px; overflow-x: auto; white-space: nowrap; flex: 1; }
 .toc a { flex: none; color: var(--soft); text-decoration: none; padding: 8px 10px; border-radius: 6px; font-size: 14.5px; }
 .toc a:hover { color: var(--ink); background: var(--panel); }
 .toc a.on { color: var(--ink); background: var(--panel); box-shadow: inset 2px 0 0 var(--accent); }
-.toc a:focus-visible, .langs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.toc a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 @media (min-width: 1000px) {
   .side { border: 0; border-right: 1px solid var(--line); }
   .side-in { position: sticky; top: 0; flex-direction: column; align-items: stretch; height: 100vh; padding: 32px 20px 24px 24px; gap: 18px; }
-  .toc { flex-direction: column; overflow: visible; white-space: normal; }
+  .toc { flex-direction: column; overflow: visible; white-space: normal; flex-basis: auto; }
+  .seg { align-self: flex-start; }
 }
 
-/* Language buttons */
-.langs { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; padding: 3px; gap: 2px; flex: none; align-self: flex-start; }
-.langs button { font: inherit; font-size: 14px; font-weight: 600; border: 0; background: none; color: var(--soft); border-radius: 6px; min-width: 44px; min-height: 36px; cursor: pointer; }
-.langs button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+/* Segmented buttons: language and theme */
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; padding: 3px; gap: 2px; flex: none; align-self: flex-start; }
+.seg button { font: inherit; font-size: 14px; font-weight: 600; border: 0; background: none; color: var(--soft); border-radius: 6px; min-width: 44px; min-height: 36px; padding: 0 10px; cursor: pointer; }
+.seg button:hover { color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 /* Main column */
 main { padding: 0 16px 64px; }

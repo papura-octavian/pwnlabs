@@ -6,7 +6,7 @@
     1. Copy one <section id="..." data-nav="English|Romana"> ... </section> block below.
     2. Give it a new id and a short menu label in data-nav ("English label|Eticheta romana").
     3. Write every text twice: one element with lang="en", one with lang="ro".
-  The menu, the language switch and the database diagram are built by assets/docs.js.
+  The menu, the language and theme switches and the database diagram are handled by assets/docs.js.
 -->
 <html lang="en" data-lang="en">
 <head>
@@ -24,9 +24,14 @@
 <aside class="side">
   <div class="side-in">
     <div class="brand">pwnlabs docs</div>
-    <div class="langs" role="group" aria-label="Language / Limba">
+    <div class="seg langs" role="group" aria-label="Language / Limba">
       <button type="button" data-lang="en" aria-pressed="true">EN</button>
       <button type="button" data-lang="ro" aria-pressed="false">RO</button>
+    </div>
+    <div class="seg themes" role="group" aria-label="Theme / Tema">
+      <button type="button" data-theme-choice="auto" aria-pressed="true">Auto</button>
+      <button type="button" data-theme-choice="light" aria-pressed="false"><span lang="en">Light</span><span lang="ro">Luminos</span></button>
+      <button type="button" data-theme-choice="dark" aria-pressed="false"><span lang="en">Dark</span><span lang="ro">Intunecat</span></button>
     </div>
     <nav class="toc" id="toc" aria-label="Sections"></nav>
   </div>

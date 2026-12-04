@@ -1,22 +1,41 @@
-// pwnlabs docs: language switch, navigation built from the sections, database diagram.
+// pwnlabs docs: language and theme switches, navigation built from the sections, database diagram.
 // To add a section: copy a <section id="..."> block in index.html. The menu picks it up.
 // To change the database diagram: edit SCHEMA and RELATIONS below.
 {
+  // ---------- Saved choices (may be blocked, e.g. in private windows) ----------
+  const load = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+  const save = (k, v) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } };
+  const root = document.documentElement;
+
   // ---------- Language ----------
-  const KEY = 'pwnlabs-docs-lang';
-  const saved = (() => { try { return localStorage.getItem(KEY); } catch { return null; } })();
+  const LANG_KEY = 'pwnlabs-docs-lang';
   const browser = (navigator.language || 'en').toLowerCase().startsWith('ro') ? 'ro' : 'en';
   const setLang = (lang) => {
-    document.documentElement.dataset.lang = lang;
-    document.documentElement.lang = lang;
+    root.dataset.lang = lang;
+    root.lang = lang;
     for (const b of document.querySelectorAll('.langs button')) {
       b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
     }
-    try { localStorage.setItem(KEY, lang); } catch { /* storage may be blocked */ }
+    save(LANG_KEY, lang);
   };
-  setLang(saved || browser);
+  setLang(load(LANG_KEY) || browser);
   for (const b of document.querySelectorAll('.langs button')) {
     b.addEventListener('click', () => setLang(b.dataset.lang));
+  }
+
+  // ---------- Theme: auto follows the system, light/dark are fixed ----------
+  const THEME_KEY = 'pwnlabs-docs-theme';
+  const setTheme = (choice) => {
+    if (choice === 'light' || choice === 'dark') root.dataset.theme = choice;
+    else delete root.dataset.theme;
+    for (const b of document.querySelectorAll('.themes button')) {
+      b.setAttribute('aria-pressed', String(b.dataset.themeChoice === choice));
+    }
+    save(THEME_KEY, choice);
+  };
+  setTheme(load(THEME_KEY) || 'auto');
+  for (const b of document.querySelectorAll('.themes button')) {
+    b.addEventListener('click', () => setTheme(b.dataset.themeChoice));
   }
 
   // ---------- Navigation: one link per <section id> with an <h2> ----------

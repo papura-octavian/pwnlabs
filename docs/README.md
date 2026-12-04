@@ -12,7 +12,7 @@ Open `index.html` in a browser. No build step and no server are needed.
 | --- | --- |
 | `index.html` | All the content, one `<section>` per topic |
 | `assets/style.css` | Layout, colors, light and dark theme |
-| `assets/docs.js` | Language switch, section menu, database diagram |
+| `assets/docs.js` | Language and theme switches, section menu, database diagram |
 
 ## Add a section
 
