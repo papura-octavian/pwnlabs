@@ -21,6 +21,18 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
     public async Task<StartedLab> StartLabAsync(string image, int containerPort, Guid labId, Guid userId)
     {
         var portKey = $"{containerPort}/tcp";
+        var memoryBytes = _options.MemoryLimitMb * 1024L * 1024L;
+        var networkName = NetworkName(labId);
+
+        await _docker.Networks.CreateNetworkAsync(new NetworksCreateParameters
+        {
+            Name = networkName,
+            Driver = "bridge",
+            Labels = new Dictionary<string, string> {
+                ["pwnlabs.managed"] = "true",
+                ["pwnlabs.lab-id"] = labId.ToString(),
+            }, 
+        });
 
         // 1. "docker create"
         var created = await _docker.Containers.CreateContainerAsync(new CreateContainerParameters
@@ -43,7 +55,15 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
                 {
                     [portKey] = [new PortBinding { HostIP = "127.0.0.1", HostPort = "" }]
                 },
-                Memory = _options.MemoryLimitMb * 1024L * 1024L
+                Memory = memoryBytes,
+                CapDrop = ["ALL"],
+                SecurityOpt = ["no-new-privileges"],
+                MemorySwap = memoryBytes,
+                PidsLimit = _options.PidsLimit,
+                NanoCPUs = (long)(_options.CpuLimit * 1000000000),
+                ReadonlyRootfs = true,
+                Tmpfs = new Dictionary<string, string> {{"/tmp", "size=16m"}},
+                NetworkMode = networkName,
             }
         });
 
@@ -65,13 +85,25 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
     {
         try
         {
+            var response = await _docker.Containers.InspectContainerAsync(containerId);
+            var labId = ParseLabId(response.Config.Labels);
+
             // "docker stop" + "docker rm" intr-un singur apel
             await _docker.Containers.RemoveContainerAsync(containerId, new ContainerRemoveParameters
             {
                 Force = true
             });
+
+            if(labId is not null)
+            {
+                await _docker.Networks.DeleteNetworkAsync(NetworkName(labId.Value));
+            }
         }
         catch (DockerContainerNotFoundException)
+        {
+            // Already removed (e.g. manually) - the desired state is reached.
+        }
+        catch (DockerNetworkNotFoundException)
         {
             // Already removed (e.g. manually) - the desired state is reached.
         }
@@ -100,6 +132,29 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
         }).ToList();
     }
 
+    public async Task RemoveOrphanNetworksAsync()
+    {
+        var networks = await _docker.Networks.ListNetworksAsync(new NetworksListParameters
+        {
+            Filters = new Dictionary<string, IDictionary<string, bool>>
+            {
+                ["label"] = new Dictionary<string, bool> { ["pwnlabs.managed=true"] = true }
+            }
+        });
+
+        foreach (var network in networks)
+        {
+            var inspected = await _docker.Networks.InspectNetworkAsync(network.ID);
+
+            if (inspected.Containers is not null && inspected.Containers.Count > 0)
+            {
+                continue;
+            }
+
+            await _docker.Networks.DeleteNetworkAsync(inspected.ID);
+        }
+    }
+
     private static Guid? ParseLabId(IDictionary<string, string> labels)
     {
         if (labels.TryGetValue("pwnlabs.lab-id", out var text) && Guid.TryParse(text, out var labId))
@@ -109,4 +164,6 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
 
         return null;
     }
+
+    private static string NetworkName(Guid labId) => $"pwnlabs-lab-{labId}";
 }

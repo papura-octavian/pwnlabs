@@ -167,5 +167,7 @@ public class LabService : ILabService
             }
         }
 
+        await _orchestrator.RemoveOrphanNetworksAsync();
+
     }
 }

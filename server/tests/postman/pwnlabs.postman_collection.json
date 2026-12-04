@@ -660,7 +660,7 @@
     },
     {
       "name": "6. Labs - single user",
-      "description": "Requires Docker running and `docker pull nginx:alpine`. 6.0 stops any lab alice still has, because the active-lab limit is checked before the room lookup.",
+      "description": "Requires Docker running and the room image pulled (`docker pull nginxinc/nginx-unprivileged:alpine`). 6.0 stops any lab alice still has, because the active-lab limit is checked before the room lookup.",
       "item": [
         {
           "name": "6.0 Cleanup: stop alice's leftover labs",
@@ -790,7 +790,7 @@
                   "    pm.expect(body.status).to.eql('Running');",
                   "    pm.expect(body.url).to.match(/^http:\\/\\/127\\.0\\.0\\.1:\\d+$/);",
                   "});",
-                  "pm.test('lab uses the room image', () => pm.expect(body.image).to.eql('nginx:alpine'));",
+                  "pm.test('lab uses the room image', () => pm.expect(body.image).to.eql(pm.collectionVariables.get('roomImage')));",
                   "pm.collectionVariables.set('aliceLabId', body.id);",
                   "pm.collectionVariables.set('aliceLabUrl', body.url);",
                   "",
@@ -1233,6 +1233,10 @@
     {
       "key": "roomSlug",
       "value": "nginx-welcome"
+    },
+    {
+      "key": "roomImage",
+      "value": "nginxinc/nginx-unprivileged:alpine"
     },
     {
       "key": "invalidToken",
