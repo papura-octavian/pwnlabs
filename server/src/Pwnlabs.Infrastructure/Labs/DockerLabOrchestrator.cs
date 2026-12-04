@@ -132,11 +132,29 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
         }).ToList();
     }
 
-    public Task RemoveOrphanNetworksAsync()
+    public async Task RemoveOrphanNetworksAsync()
     {
-        throw new NotImplementedException();
+        var networks = await _docker.Networks.ListNetworksAsync(new NetworksListParameters
+        {
+            Filters = new Dictionary<string, IDictionary<string, bool>>
+            {
+                ["label"] = new Dictionary<string, bool> { ["pwnlabs.managed=true"] = true }
+            }
+        });
+
+        foreach (var network in networks)
+        {
+            var inspected = await _docker.Networks.InspectNetworkAsync(network.ID);
+
+            if (inspected.Containers is not null && inspected.Containers.Count > 0)
+            {
+                continue;
+            }
+
+            await _docker.Networks.DeleteNetworkAsync(inspected.ID);
+        }
     }
-    
+
     private static Guid? ParseLabId(IDictionary<string, string> labels)
     {
         if (labels.TryGetValue("pwnlabs.lab-id", out var text) && Guid.TryParse(text, out var labId))
