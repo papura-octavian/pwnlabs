@@ -1668,10 +1668,6 @@
       "value": "nginx-welcome"
     },
     {
-      "key": "roomImage",
-      "value": "nginxinc/nginx-unprivileged:alpine"
-    },
-    {
       "key": "invalidToken",
       "value": "invalid"
     },
