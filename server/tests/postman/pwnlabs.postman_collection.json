@@ -1,13 +1,15 @@
 {
   "info": {
+    "_postman_id": "6dfc88b9-1f70-4b56-9278-32d50d078987",
     "name": "pwnlabs API",
     "description": "End-to-end scenarios for the pwnlabs API. Run the whole collection top to bottom (Collection Runner or newman). Test-only credentials.",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "54307362",
+    "_collection_link": "https://go.postman.co/collection/54307362-6dfc88b9-1f70-4b56-9278-32d50d078987?source=collection_link"
   },
   "item": [
     {
       "name": "0. Health",
-      "description": "",
       "item": [
         {
           "name": "Health check",
@@ -26,14 +28,22 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/health"
-          }
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          },
+          "response": []
         }
       ]
     },
     {
       "name": "1. Registration",
-      "description": "",
       "item": [
         {
           "name": "1.1 Register alice",
@@ -56,7 +66,6 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/auth/register",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"username\": \"alice\",\n  \"email\": \"{{aliceEmail}}\",\n  \"password\": \"{{alicePassword}}\"\n}",
@@ -65,8 +74,21 @@
                   "language": "json"
                 }
               }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "register"
+              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "1.2 Register evilTwin",
@@ -89,7 +111,6 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/auth/register",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"username\": \"evilTwin\",\n  \"email\": \"{{evilEmail}}\",\n  \"password\": \"{{evilPassword}}\"\n}",
@@ -98,8 +119,21 @@
                   "language": "json"
                 }
               }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "register"
+              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "1.3 Same email, different case -> 409",
@@ -123,7 +157,6 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/auth/register",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"username\": \"alice2\",\n  \"email\": \"ALICE@Example.com\",\n  \"password\": \"{{alicePassword}}\"\n}",
@@ -132,8 +165,21 @@
                   "language": "json"
                 }
               }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "register"
+              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "1.4 Same username, different case -> 409",
@@ -157,7 +203,6 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/auth/register",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"username\": \"ALICE\",\n  \"email\": \"alice-upper@example.com\",\n  \"password\": \"{{alicePassword}}\"\n}",
@@ -166,8 +211,21 @@
                   "language": "json"
                 }
               }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "register"
+              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "1.5 Invalid data -> 400",
@@ -194,7 +252,6 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/auth/register",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"username\": \"a\",\n  \"email\": \"not-an-email\",\n  \"password\": \"short\"\n}",
@@ -203,14 +260,26 @@
                   "language": "json"
                 }
               }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "register"
+              ]
             }
-          }
+          },
+          "response": []
         }
       ]
     },
     {
       "name": "2. Login and protected endpoint",
-      "description": "",
       "item": [
         {
           "name": "2.1 Login as alice",
@@ -245,7 +314,6 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/auth/login",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"{{aliceEmail}}\",\n  \"password\": \"{{alicePassword}}\"\n}",
@@ -254,8 +322,21 @@
                   "language": "json"
                 }
               }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "2.2 Wrong password -> 401",
@@ -279,7 +360,6 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/auth/login",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"{{aliceEmail}}\",\n  \"password\": \"WrongPassword123\"\n}",
@@ -288,8 +368,21 @@
                   "language": "json"
                 }
               }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "2.3 Current user with token",
@@ -317,8 +410,20 @@
                 "value": "Bearer {{aliceToken}}"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/users/me"
-          }
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "me"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "2.4 Current user without token -> 401",
@@ -336,14 +441,25 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/api/v1/users/me"
-          }
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "me"
+              ]
+            }
+          },
+          "response": []
         }
       ]
     },
     {
       "name": "3. Refresh and logout",
-      "description": "Uses Postman's cookie jar: the refresh cookie from 2.1 is sent automatically.",
       "item": [
         {
           "name": "3.1 Refresh (cookie from 2.1)",
@@ -370,8 +486,20 @@
           "request": {
             "method": "POST",
             "header": [],
-            "url": "{{baseUrl}}/api/v1/auth/refresh"
-          }
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "refresh"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "3.2 Logout",
@@ -389,8 +517,20 @@
           "request": {
             "method": "POST",
             "header": [],
-            "url": "{{baseUrl}}/api/v1/auth/logout"
-          }
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "logout"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "3.3 Refresh after logout -> 401",
@@ -408,14 +548,26 @@
           "request": {
             "method": "POST",
             "header": [],
-            "url": "{{baseUrl}}/api/v1/auth/refresh"
-          }
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "refresh"
+              ]
+            }
+          },
+          "response": []
         }
-      ]
+      ],
+      "description": "Uses Postman's cookie jar: the refresh cookie from 2.1 is sent automatically."
     },
     {
       "name": "4. Refresh token reuse detection",
-      "description": "Cookie jar disabled: the token travels only in the explicit Cookie header, like a stolen token would.",
       "item": [
         {
           "name": "4.1 Login (source of the stolen token)",
@@ -438,6 +590,9 @@
               }
             }
           ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
           "request": {
             "method": "POST",
             "header": [
@@ -446,7 +601,6 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/auth/login",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"{{aliceEmail}}\",\n  \"password\": \"{{alicePassword}}\"\n}",
@@ -455,11 +609,21 @@
                   "language": "json"
                 }
               }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
             }
           },
-          "protocolProfileBehavior": {
-            "disableCookies": true
-          }
+          "response": []
         },
         {
           "name": "4.2 Legitimate refresh -> 200",
@@ -482,6 +646,9 @@
               }
             }
           ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
           "request": {
             "method": "POST",
             "header": [
@@ -490,11 +657,20 @@
                 "value": "refreshToken={{stolenRefreshToken}}"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/auth/refresh"
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "refresh"
+              ]
+            }
           },
-          "protocolProfileBehavior": {
-            "disableCookies": true
-          }
+          "response": []
         },
         {
           "name": "4.3 Same token again -> 401",
@@ -509,6 +685,9 @@
               }
             }
           ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
           "request": {
             "method": "POST",
             "header": [
@@ -517,11 +696,20 @@
                 "value": "refreshToken={{stolenRefreshToken}}"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/auth/refresh"
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "refresh"
+              ]
+            }
           },
-          "protocolProfileBehavior": {
-            "disableCookies": true
-          }
+          "response": []
         },
         {
           "name": "4.4 Rotated token is revoked too -> 401",
@@ -536,6 +724,9 @@
               }
             }
           ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
           "request": {
             "method": "POST",
             "header": [
@@ -544,17 +735,26 @@
                 "value": "refreshToken={{rotatedRefreshToken}}"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/auth/refresh"
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "refresh"
+              ]
+            }
           },
-          "protocolProfileBehavior": {
-            "disableCookies": true
-          }
+          "response": []
         }
-      ]
+      ],
+      "description": "Cookie jar disabled: the token travels only in the explicit Cookie header, like a stolen token would."
     },
     {
       "name": "5. Rooms (public catalog)",
-      "description": "",
       "item": [
         {
           "name": "5.1 List published rooms",
@@ -589,8 +789,19 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/api/v1/rooms"
-          }
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/rooms",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "rooms"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "5.2 Get room by slug",
@@ -609,8 +820,20 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/api/v1/rooms/{{roomSlug}}"
-          }
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/rooms/{{roomSlug}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "rooms",
+                "{{roomSlug}}"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "5.3 Unknown slug -> 404",
@@ -629,8 +852,20 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/api/v1/rooms/does-not-exist"
-          }
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/rooms/does-not-exist",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "rooms",
+                "does-not-exist"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "5.4 Bad token is ignored -> 200",
@@ -653,14 +888,24 @@
                 "value": "Bearer {{invalidToken}}"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/rooms"
-          }
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/rooms",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "rooms"
+              ]
+            }
+          },
+          "response": []
         }
       ]
     },
     {
       "name": "6. Labs - single user",
-      "description": "Requires Docker running and the room image pulled (`docker pull nginxinc/nginx-unprivileged:alpine`). 6.0 stops any lab alice still has, because the active-lab limit is checked before the room lookup.",
       "item": [
         {
           "name": "6.0 Cleanup: stop alice's leftover labs",
@@ -696,8 +941,19 @@
                 "value": "Bearer {{aliceToken}}"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/labs"
-          }
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/labs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "labs"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "6.1 Unknown room -> 404",
@@ -725,7 +981,6 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/labs",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"roomSlug\": \"does-not-exist\"\n}",
@@ -734,8 +989,20 @@
                   "language": "json"
                 }
               }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/labs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "labs"
+              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "6.2 Missing room slug -> 400",
@@ -764,7 +1031,6 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/labs",
             "body": {
               "mode": "raw",
               "raw": "{}",
@@ -773,8 +1039,20 @@
                   "language": "json"
                 }
               }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/labs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "labs"
+              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "6.3 Alice starts a lab -> 201",
@@ -790,7 +1068,12 @@
                   "    pm.expect(body.status).to.eql('Running');",
                   "    pm.expect(body.url).to.match(/^http:\\/\\/127\\.0\\.0\\.1:\\d+$/);",
                   "});",
-                  "pm.test('lab uses the room image', () => pm.expect(body.image).to.eql(pm.collectionVariables.get('roomImage')));",
+                  "pm.test('lab includes the room slug', () => {",
+                  "    pm.expect(body.roomSlug).to.eql(pm.collectionVariables.get('roomSlug'));",
+                  "});",
+                  "pm.test('lab does not expose the docker image', () => {",
+                  "    pm.expect(body).to.not.have.property('image');",
+                  "});",
                   "pm.collectionVariables.set('aliceLabId', body.id);",
                   "pm.collectionVariables.set('aliceLabUrl', body.url);",
                   "",
@@ -825,7 +1108,6 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/labs",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"roomSlug\": \"{{roomSlug}}\"\n}",
@@ -834,8 +1116,20 @@
                   "language": "json"
                 }
               }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/labs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "labs"
+              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "6.4 Alice lists her labs",
@@ -850,6 +1144,9 @@
                   "pm.test('exactly the lab from 6.3', () => {",
                   "    pm.expect(labs).to.have.lengthOf(1);",
                   "    pm.expect(labs[0].id).to.eql(pm.collectionVariables.get('aliceLabId'));",
+                  "});",
+                  "pm.test('lab includes the room slug', () => {",
+                  "    pm.expect(labs[0].roomSlug).to.eql(pm.collectionVariables.get('roomSlug'));",
                   "});"
                 ]
               }
@@ -863,8 +1160,19 @@
                 "value": "Bearer {{aliceToken}}"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/labs"
-          }
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/labs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "labs"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "6.5 Second lab -> 409",
@@ -892,7 +1200,6 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/labs",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"roomSlug\": \"{{roomSlug}}\"\n}",
@@ -901,14 +1208,26 @@
                   "language": "json"
                 }
               }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/labs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "labs"
+              ]
             }
-          }
+          },
+          "response": []
         }
-      ]
+      ],
+      "description": "Requires Docker running and the room image pulled (`docker pull nginxinc/nginx-unprivileged:alpine`). 6.0 stops any lab alice still has, because the active-lab limit is checked before the room lookup."
     },
     {
       "name": "7. Labs - two users and isolation",
-      "description": "",
       "item": [
         {
           "name": "7.1 Login as evilTwin",
@@ -933,7 +1252,6 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/auth/login",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"{{evilEmail}}\",\n  \"password\": \"{{evilPassword}}\"\n}",
@@ -942,8 +1260,21 @@
                   "language": "json"
                 }
               }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "7.2 Cleanup: stop evilTwin's leftover labs",
@@ -979,8 +1310,19 @@
                 "value": "Bearer {{evilToken}}"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/labs"
-          }
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/labs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "labs"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "7.3 evilTwin starts a lab -> 201",
@@ -1010,7 +1352,6 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/labs",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"roomSlug\": \"{{roomSlug}}\"\n}",
@@ -1019,8 +1360,20 @@
                   "language": "json"
                 }
               }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/labs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "labs"
+              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "7.4 evilTwin sees only his lab",
@@ -1047,8 +1400,19 @@
                 "value": "Bearer {{evilToken}}"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/labs"
-          }
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/labs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "labs"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "7.5 evilTwin stops alice's lab (IDOR) -> 404",
@@ -1071,8 +1435,20 @@
                 "value": "Bearer {{evilToken}}"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/labs/{{aliceLabId}}"
-          }
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/labs/{{aliceLabId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "labs",
+                "{{aliceLabId}}"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "7.6 Alice's lab is still running",
@@ -1100,14 +1476,24 @@
                 "value": "Bearer {{aliceToken}}"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/labs"
-          }
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/labs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "labs"
+              ]
+            }
+          },
+          "response": []
         }
       ]
     },
     {
       "name": "8. Cleanup",
-      "description": "",
       "item": [
         {
           "name": "8.1 Alice stops her lab -> 204",
@@ -1130,8 +1516,20 @@
                 "value": "Bearer {{aliceToken}}"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/labs/{{aliceLabId}}"
-          }
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/labs/{{aliceLabId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "labs",
+                "{{aliceLabId}}"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "8.2 evilTwin stops his lab -> 204",
@@ -1154,8 +1552,20 @@
                 "value": "Bearer {{evilToken}}"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/labs/{{evilLabId}}"
-          }
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/labs/{{evilLabId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "labs",
+                "{{evilLabId}}"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "8.3 Stop already stopped lab -> 204",
@@ -1178,8 +1588,20 @@
                 "value": "Bearer {{aliceToken}}"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/labs/{{aliceLabId}}"
-          }
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/labs/{{aliceLabId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "labs",
+                "{{aliceLabId}}"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "8.4 Alice has no active labs",
@@ -1203,8 +1625,19 @@
                 "value": "Bearer {{aliceToken}}"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/labs"
-          }
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/labs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "labs"
+              ]
+            }
+          },
+          "response": []
         }
       ]
     }
@@ -1233,10 +1666,6 @@
     {
       "key": "roomSlug",
       "value": "nginx-welcome"
-    },
-    {
-      "key": "roomImage",
-      "value": "nginxinc/nginx-unprivileged:alpine"
     },
     {
       "key": "invalidToken",

@@ -53,7 +53,8 @@ public class LabService : ILabService
             Image = room.Image,
             HostPort = started.HostPort,
             ExpiresAt = DateTime.UtcNow.AddMinutes(_options.LifetimeMinutes),
-            RoomId = room.Id
+            RoomId = room.Id,
+            Room = room
         };
 
         _labRepository.Add(lab);
@@ -94,9 +95,10 @@ public class LabService : ILabService
         return new LabResponse
         {
             Id = lab.Id,
-            Image = lab.Image,
             Url = $"http://127.0.0.1:{lab.HostPort}",
             Status = lab.Status.ToString(),
+            RoomSlug = lab.Room?.Slug ?? string.Empty,
+            RoomTitle = lab.Room?.Title ?? string.Empty,
             CreatedAt = lab.CreatedAt,
             ExpiresAt = lab.ExpiresAt
         };

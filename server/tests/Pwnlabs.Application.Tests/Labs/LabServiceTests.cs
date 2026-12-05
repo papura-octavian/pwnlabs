@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using NSubstitute;
+using NSubstitute.ReceivedExtensions;
 using Pwnlabs.Application.Abstractions;
 using Pwnlabs.Application.Common.Exceptions;
 using Pwnlabs.Application.Labs;
@@ -321,6 +322,27 @@ public class LabServiceTests
 
         // Assert
         await _orchestrator.Received(1).RemoveOrphanNetworksAsync();
+    }
+
+    [Fact]
+    public async Task StartAsync_ReturnsRoomSlugAndTitle()
+    {
+        // Arrange
+        _labRepository.CountActiveByUserAsync(_userId).Returns(0);
+        _roomRepository.GetPublishedBySlugAsync("nginx-welcome").Returns(CreateRoom());
+        _orchestrator.StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>())
+            .Returns(new StartedLab
+            {
+                ContainerId = "container-123",
+                HostPort = 55012
+            });
+
+        // Act
+        var result = await _sut.StartAsync(_userId, "nginx-welcome");
+
+        // Assert
+        Assert.Equal("nginx-welcome", result.RoomSlug);
+        Assert.Equal("Nginx Welcome", result.RoomTitle);
     }
 
     private static LabInstance CreateLab(Guid ownerId, LabStatus status = LabStatus.Running)
