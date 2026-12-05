@@ -27,6 +27,7 @@ public class LabRepository : ILabRepository
     public async Task<List<LabInstance>> GetActiveByUserAsync(Guid userId)
     {
         return await _db.LabInstances
+            .Include(l => l.Room)
             .Where(l => l.UserId == userId && l.Status == LabStatus.Running)
             .OrderByDescending(l => l.CreatedAt)
             .ToListAsync();
