@@ -95,7 +95,6 @@ public class LabService : ILabService
         return new LabResponse
         {
             Id = lab.Id,
-            Image = lab.Image,
             Url = $"http://127.0.0.1:{lab.HostPort}",
             Status = lab.Status.ToString(),
             RoomSlug = lab.Room?.Slug ?? string.Empty,
