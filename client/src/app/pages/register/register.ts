@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthApi } from '../../core/api/auth-api';
+import { Router } from '@angular/router';
 
 @Component({
   imports: [ReactiveFormsModule],
@@ -12,10 +13,10 @@ import { AuthApi } from '../../core/api/auth-api';
 export class Register {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly authApi = inject(AuthApi);
+  private readonly router = inject(Router);
 
   protected readonly submitting = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
-  protected readonly registered = signal(false);
 
   protected readonly form = this.fb.group({
     username: ['', [
@@ -48,7 +49,7 @@ export class Register {
     this.authApi.register(this.form.getRawValue()).subscribe({
       next: () => {
         this.submitting.set(false);
-        this.registered.set(true);
+        this.router.navigate(['/login']);
       },
       error: (err: HttpErrorResponse) => {
         // console.error(err);

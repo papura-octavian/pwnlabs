@@ -32,3 +32,22 @@ main {
   margin: 0 auto;
   padding: 24px;
 }
+
+.auth {
+  margin-left: auto;
+  display: flex;
+  gap: 24px;
+}
+
+.auth button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.auth button:hover {
+  color: var(--text);
+}
