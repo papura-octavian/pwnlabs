@@ -1,0 +1,33 @@
+<h1>Create an account</h1>
+
+@if (registered()) {
+    <p>Account created. You can log in once the login page is ready.</p>
+} @else {
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <label for="username">Username</label>
+        <input id="username" formControlName="username" autocomplete="username" />
+        @if (form.controls.username.touched && form.controls.username.invalid) {
+            <p class="error">3 to 16 characters: letters, digits, _ or -.</p>
+        }
+
+        <label for="email">Email</label>
+        <input id="email" formControlName="email" autocomplete="email" type="email"/>
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+            <p class="error">Enter a valid email address.</p>
+        }
+
+        <label for="password">Password</label>
+        <input id="password" formControlName="password" autocomplete="new-password" type="password"/>
+        @if (form.controls.password.touched && form.controls.password.invalid) {
+            <p class="error">At least 8 characters.</p>
+        }
+
+        @if (errorMessage(); as message) {
+            <p class="error">{{ message }}</p>
+        }
+
+        <button type="submit" [disabled]="submitting()">
+            {{ submitting() ? 'Creating account...' : 'Create account' }}
+        </button>
+    </form>
+}
