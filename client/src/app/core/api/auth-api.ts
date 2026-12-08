@@ -14,4 +14,12 @@ export class AuthApi {
   login(request: LoginRequest): Observable<AuthResponse> {
     return this.http.post<AuthResponse>('/api/v1/auth/login', request);
   }
+
+  refresh(): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>('/api/v1/auth/refresh', {});
+  }
+
+  logout(): Observable<void> {
+    return this.http.post<void>('/api/v1/auth/logout', {});
+  }
 }
