@@ -1,1 +1,17 @@
-<p>rooms works!</p>
+<h1>Rooms</h1>
+
+<ul>
+    @for (room of rooms(); track room.slug) {
+        <li>
+            <a [routerLink]="['/rooms', room.slug]">
+                <strong>{{ room.title }}</strong>
+            </a>
+
+            ({{ room.category }}, {{ room.difficulty }}, {{ room.points }} pts)
+
+            <p>{{ room.description }}</p>
+        </li>
+    } @empty {
+        <li>No rooms available</li>
+    }
+</ul>
