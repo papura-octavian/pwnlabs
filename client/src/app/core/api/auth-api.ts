@@ -8,6 +8,6 @@ export class AuthApi {
   private readonly http = inject(HttpClient);
 
   register(request: RegisterRequest): Observable<UserResponse> {
-    return this.http.post<UserResponse>('/api/v1/register', request);
+    return this.http.post<UserResponse>('/api/v1/auth/register', request);
   }
 }

@@ -1,5 +1,7 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
+import { AuthApi } from '../../core/api/auth-api';
 
 @Component({
   imports: [ReactiveFormsModule],
@@ -9,6 +11,11 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 })
 export class Register {
   private readonly fb = inject(NonNullableFormBuilder);
+  private readonly authApi = inject(AuthApi);
+
+  protected readonly submitting = signal(false);
+  protected readonly errorMessage = signal<string | null>(null);
+  protected readonly registered = signal(false);
 
   protected readonly form = this.fb.group({
     username: ['', [
@@ -35,7 +42,25 @@ export class Register {
       return;
     }
 
-    console.log(this.form.getRawValue());
+    this.submitting.set(true);
+    this.errorMessage.set(null);
+
+    this.authApi.register(this.form.getRawValue()).subscribe({
+      next: () => {
+        this.submitting.set(false);
+        this.registered.set(true);
+      },
+      error: (err: HttpErrorResponse) => {
+        // console.error(err);
+        this.submitting.set(false);
+
+        if (err.status === 409) {
+          this.errorMessage.set(err.error?.detail ?? 'Username or email already in use.');
+        } else {
+          this.errorMessage.set('Something went wrong. Please try again.');
+        }
+      },
+    });
   }
 
 }
