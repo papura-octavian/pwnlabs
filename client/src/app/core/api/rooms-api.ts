@@ -10,4 +10,9 @@ export class RoomsApi {
   getAll(): Observable<Room[]> {
     return this.http.get<Room[]>('/api/v1/rooms');
   }
+
+  getBySlug(slug: string): Observable<Room> {
+    return this.http.get<Room>(`/api/v1/rooms/${slug}`)
+  }
+
 }

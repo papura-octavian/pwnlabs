@@ -3,7 +3,9 @@
 <ul>
     @for (room of rooms(); track room.slug) {
         <li>
-            <strong>{{ room.title }}</strong>
+            <a [routerLink]="['/rooms', room.slug]">
+                <strong>{{ room.title }}</strong>
+            </a>
 
             ({{ room.category }}, {{ room.difficulty }}, {{ room.points }} pts)
 
