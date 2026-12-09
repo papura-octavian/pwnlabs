@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RoomsApi } from '../../core/api/rooms-api';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -16,15 +16,23 @@ import { HttpErrorResponse } from '@angular/common/http';
 export class RoomDetail {
   private readonly roomsApi = inject(RoomsApi);
   private readonly slug = inject(ActivatedRoute).snapshot.paramMap.get('slug')!;
-
-  protected readonly room = toSignal(this.roomsApi.getBySlug(this.slug));
-
   private readonly labsApi = inject(LabsApi);
   protected readonly authStore = inject(AuthStore);
 
+  private readonly myLabs = signal<Lab[]>([]);
+  protected readonly room = toSignal(this.roomsApi.getBySlug(this.slug));
   protected readonly starting = signal(false);
   protected readonly startError = signal<string | null>(null);
   protected readonly startedLab = signal<Lab | null>(null);
+  protected readonly activeLab = computed(() =>
+    this.startedLab() ?? this.myLabs().find((lab) => lab.roomSlug === this.slug)
+  );
+
+  constructor() {
+    if (this.authStore.isLoggedIn()) {
+      this.loadMyLabs();
+    }
+  }
 
   protected startLab(): void {
     this.starting.set(true);
@@ -45,5 +53,9 @@ export class RoomDetail {
         }
       },
     });
+  }
+
+  private loadMyLabs(): void {
+    this.labsApi.getMine().subscribe((list) => this.myLabs.set(list));
   }
 }
