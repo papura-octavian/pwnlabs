@@ -1,5 +1,9 @@
 <h1>My labs</h1>
 
+@if (errorMessage(); as message) {
+  <p class="error">{{ message }}</p>
+}
+
 <ul>
     @for (lab of labs(); track lab.id) {
         <li>
@@ -12,6 +16,11 @@
             </p>
 
             <p>Expires at {{ lab.expiresAt | date: 'shortTime' }}</p>
+
+            <button type="button" (click)="stop(lab)" [disabled]="stoppingLabId() === lab.id">
+                {{ stoppingLabId() === lab.id ? 'Stopping...' : 'Stop Lab' }}
+            </button>
+
         </li>
     } @empty {
         <li>
