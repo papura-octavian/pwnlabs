@@ -1,15 +1,33 @@
-import { HttpInterceptorFn } from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
 import { inject } from '@angular/core';
+import { catchError, switchMap, throwError } from 'rxjs';
 import { AuthStore } from './auth-store';
 
-export const authInterceptor: HttpInterceptorFn = (req, next) => {
-  const token = inject(AuthStore).accessToken();
+function withToken(req: HttpRequest<unknown>, token: string | null): HttpRequest<unknown> {
+  return token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;
+}
 
-  if (!token || !req.url.startsWith('/api/')) {
+export const authInterceptor: HttpInterceptorFn = (req, next) => {
+  if (!req.url.startsWith('/api/')) {
     return next(req);
   }
 
-  return next(req.clone({
-    setHeaders: { Authorization: `Bearer ${token}` },
-  }));
+  const authStore = inject(AuthStore);
+
+  return next(withToken(req, authStore.accessToken())).pipe(
+    catchError((err) => {
+      const isUnauthorized = err instanceof HttpErrorResponse && err.status === 401;
+      if (!isUnauthorized || req.url.startsWith('/api/v1/auth/')) {
+        return throwError(() => err);
+      }
+
+      return authStore.refreshAccessToken().pipe(
+        catchError(() => {
+          authStore.clear();
+          return throwError(() => err);
+        }),
+        switchMap((token) => next(withToken(req, token))),
+      );
+    }),
+  );
 };

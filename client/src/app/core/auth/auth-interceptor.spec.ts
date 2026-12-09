@@ -50,4 +50,49 @@ describe('authInterceptor', () => {
     expect(req.request.headers.has('Authorization')).toBe(false);
     req.flush({});
   });
+
+  it('refreshes the token on 401 and retries the request', () => {
+    authStore.setToken('old');
+    let result: unknown;
+    http.get('/api/v1/labs').subscribe((r) => (result = r));
+
+    httpTesting.expectOne('/api/v1/labs').flush(null, { status: 401, statusText: 'Unauthorized' });
+    httpTesting.expectOne('/api/v1/auth/refresh').flush({ accessToken: 'new', expiresAt: '' });
+
+    const retry = httpTesting.expectOne('/api/v1/labs');
+    expect(retry.request.headers.get('Authorization')).toBe('Bearer new');
+    retry.flush([]);
+    expect(result).toEqual([]);
+  });
+
+  it('uses a single refresh for concurrent 401s', () => {
+    authStore.setToken('old');
+    http.get('/api/v1/labs').subscribe();
+    http.get('/api/v1/rooms').subscribe();
+
+    httpTesting.expectOne('/api/v1/labs').flush(null, { status: 401, statusText: 'Unauthorized' });
+    httpTesting.expectOne('/api/v1/rooms').flush(null, { status: 401, statusText: 'Unauthorized' });
+    httpTesting.expectOne('/api/v1/auth/refresh').flush({ accessToken: 'new', expiresAt: '' });
+
+    httpTesting.expectOne('/api/v1/labs').flush([]);
+    httpTesting.expectOne('/api/v1/rooms').flush([]);
+  });
+
+  it('does not refresh when an auth endpoint returns 401', () => {
+    http.post('/api/v1/auth/login', {}).subscribe({ error: () => {} });
+
+    httpTesting.expectOne('/api/v1/auth/login').flush(null, { status: 401, statusText: 'Unauthorized' });
+    httpTesting.expectNone('/api/v1/auth/refresh');
+  });
+
+  it('logs out when the refresh fails', () => {
+    authStore.setToken('old');
+    http.get('/api/v1/labs').subscribe({ error: () => {} });
+
+    httpTesting.expectOne('/api/v1/labs').flush(null, { status: 401, statusText: 'Unauthorized' });
+    httpTesting.expectOne('/api/v1/auth/refresh').flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    expect(authStore.isLoggedIn()).toBe(false);
+  });
+
 });
