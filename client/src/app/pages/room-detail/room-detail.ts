@@ -1,7 +1,11 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { RoomsApi } from '../../core/api/rooms-api';
 import { ActivatedRoute } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { LabsApi } from '../../core/api/labs-api';
+import { AuthStore } from '../../core/auth/auth-store';
+import { Lab } from '../../core/api/lab.model';
+import { HttpErrorResponse } from '@angular/common/http';
 
 @Component({
   imports: [],
@@ -14,4 +18,32 @@ export class RoomDetail {
   private readonly slug = inject(ActivatedRoute).snapshot.paramMap.get('slug')!;
 
   protected readonly room = toSignal(this.roomsApi.getBySlug(this.slug));
+
+  private readonly labsApi = inject(LabsApi);
+  protected readonly authStore = inject(AuthStore);
+
+  protected readonly starting = signal(false);
+  protected readonly startError = signal<string | null>(null);
+  protected readonly startedLab = signal<Lab | null>(null);
+
+  protected startLab(): void {
+    this.starting.set(true);
+    this.startError.set(null);
+
+    this.labsApi.start(this.slug).subscribe({
+      next: (lab) => {
+        this.starting.set(false);
+        this.startedLab.set(lab);
+      },
+      error: (err: HttpErrorResponse) => {
+        this.starting.set(false);
+
+        if (err.status === 409) {
+          this.startError.set(err.error?.detail ?? 'You already have an active lab.');
+        } else {
+          this.startError.set('Could not start the lab. Please try again.');
+        }
+      },
+    });
+  }
 }

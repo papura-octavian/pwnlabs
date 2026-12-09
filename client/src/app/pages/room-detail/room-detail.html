@@ -1,7 +1,16 @@
-@if (room(); as r){
-    <h1>{{ r.title }}</h1>
-    <p>{{ r.category }} · {{ r.difficulty }} · {{ r.points }} pts</p>
-    <p>{{ r.description }}</p>
-}@else {
-    <p>Loading...</p>
+@if (startedLab(); as lab) {
+  <p>
+    Your lab is running:
+    <a [href]="lab.url" target="_blank" rel="noopener">{{ lab.url }}</a>
+  </p>
+} @else if (authStore.isLoggedIn()) {
+  <button type="button" (click)="startLab()" [disabled]="starting()">
+    {{ starting() ? 'Starting...' : 'Start lab' }}
+  </button>
+} @else {
+  <p><a routerLink="/login">Log in</a> to start this lab.</p>
+}
+
+@if (startError(); as message) {
+  <p class="error">{{ message }}</p>
 }

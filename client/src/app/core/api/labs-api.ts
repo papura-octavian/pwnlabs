@@ -1,0 +1,21 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { Lab } from './lab.model';
+
+@Injectable({ providedIn: 'root' })
+export class LabsApi {
+  private readonly http = inject(HttpClient);
+
+  start(roomSlug: string): Observable<Lab> {
+    return this.http.post<Lab>('/api/v1/labs', { roomSlug });
+  }
+
+  getMine(): Observable<Lab[]> {
+    return this.http.get<Lab[]>('/api/v1/labs');
+  }
+
+  stop(labId: string): Observable<void> {
+    return this.http.delete<void>(`/api/v1/labs/${labId}`);
+  }
+}
