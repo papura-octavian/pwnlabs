@@ -7,7 +7,9 @@
                 <strong>{{ lab.roomTitle }}</strong>
             </a>
 
-            <a [href]="lab.url" target="_blank" rel="noopener"> : {{ lab.url }}</a>
+            <p> 
+                Lab : <a [href]="lab.url" target="_blank" rel="noopener">{{ lab.url }}</a>
+            </p>
 
             <p>Expires at {{ lab.expiresAt | date: 'shortTime' }}</p>
         </li>

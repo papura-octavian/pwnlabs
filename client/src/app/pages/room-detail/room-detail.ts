@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { RoomsApi } from '../../core/api/rooms-api';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { LabsApi } from '../../core/api/labs-api';
 import { AuthStore } from '../../core/auth/auth-store';
@@ -8,7 +8,7 @@ import { Lab } from '../../core/api/lab.model';
 import { HttpErrorResponse } from '@angular/common/http';
 
 @Component({
-  imports: [],
+  imports: [RouterLink],
   selector: 'app-room-detail',
   styleUrl: './room-detail.scss',
   templateUrl: './room-detail.html',
