@@ -5,6 +5,7 @@
 
     <span class="auth">
       @if (authStore.isLoggedIn()) {
+        <a routerLink="/labs" routerLinkActive="active">My labs</a>
         <button type="button" (click)="logout()">Logout</button>
       } @else {
         <a routerLink="/login" routerLinkActive="active">Login</a>

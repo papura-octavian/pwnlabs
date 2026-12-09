@@ -1,0 +1,20 @@
+<h1>My labs</h1>
+
+<ul>
+    @for (lab of labs(); track lab.id) {
+        <li>
+            <a [routerLink]="['/rooms', lab.roomSlug]">
+                <strong>{{ lab.roomTitle }}</strong>
+            </a>
+
+            <a [href]="lab.url" target="_blank" rel="noopener"> : {{ lab.url }}</a>
+
+            <p>Expires at {{ lab.expiresAt | date: 'shortTime' }}</p>
+        </li>
+    } @empty {
+        <li>
+            You have no running labs.
+            <a routerLink="/rooms">Go back to Rooms page</a>
+        </li>
+    }
+</ul>
