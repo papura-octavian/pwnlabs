@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Angular client · pwnlabs docs</title>
+<script src="assets/early.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="page">
+<aside class="side" id="side"></aside>
+<main>
+
+<header class="hero">
+  <div class="kicker">Frontend</div>
+  <h1><span lang="en">The Angular client, from the ground up</span><span lang="ro">Clientul Angular, de la zero</span></h1>
+  <p class="lead" lang="en">A minimal Angular 22 app: five pages, three API services and the auth pieces. This page explains the Angular ideas the code uses, each with the real code next to it.</p>
+  <p class="lead" lang="ro">O aplicatie Angular 22 minimala: cinci pagini, trei servicii pentru API si piesele de autentificare. Pagina explica ideile Angular folosite in cod, fiecare cu codul real alaturi.</p>
+</header>
+
+<!-- ===================== MAP ===================== -->
+<section id="map" data-nav="Pages and routes|Pagini si rute">
+  <h2><span lang="en">Pages and routes</span><span lang="ro">Pagini si rute</span></h2>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>URL</th><th><span lang="en">Component</span><span lang="ro">Componenta</span></th><th><span lang="en">Does</span><span lang="ro">Face</span></th><th>API</th></tr></thead>
+    <tbody>
+      <tr><td><code>/rooms</code></td><td><code>Rooms</code></td><td><span lang="en">lists the catalog</span><span lang="ro">afiseaza catalogul</span></td><td><code>GET /rooms</code></td></tr>
+      <tr><td><code>/rooms/:slug</code></td><td><code>RoomDetail</code></td><td><span lang="en">room details, "Start lab", link to a running lab</span><span lang="ro">detaliile camerei, "Start lab", link la lab-ul pornit</span></td><td><code>GET /rooms/{slug}</code>, <code>GET /labs</code>, <code>POST /labs</code></td></tr>
+      <tr><td><code>/register</code></td><td><code>Register</code></td><td><span lang="en">form, then go to login</span><span lang="ro">formular, apoi mergi la login</span></td><td><code>POST /auth/register</code></td></tr>
+      <tr><td><code>/login</code></td><td><code>Login</code></td><td><span lang="en">form, stores the token, goes to rooms</span><span lang="ro">formular, salveaza token-ul, merge la camere</span></td><td><code>POST /auth/login</code></td></tr>
+      <tr><td><code>/labs</code> 🔒</td><td><code>MyLabs</code></td><td><span lang="en">running labs, expiry time, stop</span><span lang="ro">lab-urile pornite, ora expirarii, oprire</span></td><td><code>GET /labs</code>, <code>DELETE /labs/{id}</code></td></tr>
+    </tbody>
+  </table></div>
+<pre data-file="client/src/app/app.routes.ts">export const routes: Routes = [
+  { path: '', redirectTo: 'rooms', pathMatch: 'full' },
+  { path: 'rooms', component: Rooms },
+  { path: 'rooms/:slug', component: RoomDetail },        <span class="c">// :slug is a route parameter</span>
+  { path: 'register', component: Register },
+  { path: 'login', component: Login },
+  { path: 'labs', component: MyLabs, canActivate: [authGuard] },   <span class="c">// guarded</span>
+];</pre>
+  <p lang="en"><code>App</code> (the root component) holds the top navigation and a <code>&lt;router-outlet /&gt;</code>: the router puts the component of the current URL there. Links use <code>routerLink</code> instead of <code>href</code>, so the page is not reloaded (single-page application).</p>
+  <p lang="ro"><code>App</code> (componenta radacina) contine navigarea de sus si un <code>&lt;router-outlet /&gt;</code>: router-ul pune acolo componenta URL-ului curent. Link-urile folosesc <code>routerLink</code> in loc de <code>href</code>, deci pagina nu se reincarca (aplicatie single-page).</p>
+  <div class="refs"><ul>
+    <li><a href="https://angular.dev/guide/routing">Angular: routing</a></li>
+  </ul></div>
+</section>
+
+<!-- ===================== STARTUP ===================== -->
+<section id="startup" data-nav="How the app starts|Cum porneste aplicatia">
+  <h2><span lang="en">How the app starts</span><span lang="ro">Cum porneste aplicatia</span></h2>
+  <ol class="steps" lang="en">
+    <li><code>index.html</code> contains an empty <code>&lt;app-root&gt;</code> element.</li>
+    <li><code>main.ts</code> calls <code>bootstrapApplication(App, appConfig)</code>: Angular creates <code>App</code> inside <code>&lt;app-root&gt;</code>.</li>
+    <li><code>appConfig</code> lists the app-wide <b>providers</b>: the router, <code>HttpClient</code> with the interceptor, and an initializer that restores the session (one refresh call) before the first page shows.</li>
+  </ol>
+  <ol class="steps" lang="ro">
+    <li><code>index.html</code> contine un element gol <code>&lt;app-root&gt;</code>.</li>
+    <li><code>main.ts</code> apeleaza <code>bootstrapApplication(App, appConfig)</code>: Angular creeaza <code>App</code> in <code>&lt;app-root&gt;</code>.</li>
+    <li><code>appConfig</code> listeaza <b>provider</b>-ii la nivel de aplicatie: router-ul, <code>HttpClient</code> cu interceptor-ul si un initializer care restaureaza sesiunea (un apel de refresh) inainte sa apara prima pagina.</li>
+  </ol>
+<pre data-file="client/src/app/app.config.ts">export const appConfig: ApplicationConfig = {
+  providers: [
+    provideBrowserGlobalErrorListeners(),
+    provideRouter(routes),
+    provideHttpClient(withInterceptors([authInterceptor])),
+    provideAppInitializer(() =&gt; inject(AuthStore).restoreSession()),   <span class="c">// app waits for this Observable</span>
+  ]
+};</pre>
+  <p lang="en"><code>main.ts</code> is the entry point: <code>bootstrapApplication(App, appConfig)</code> starts the root component. <code>appConfig.providers</code> registers what the whole app needs once at startup (router, <code>HttpClient</code> with the interceptor); Angular's DI then injects them where they are requested.</p>
+  <p lang="ro"><code>main.ts</code> e punctul de intrare: <code>bootstrapApplication(App, appConfig)</code> porneste componenta radacina. <code>appConfig.providers</code> inregistreaza o data, la pornire, ce ii trebuie aplicatiei (router, <code>HttpClient</code> cu interceptorul); apoi DI-ul Angular le injecteaza acolo unde sunt cerute.</p>
+</section>
+
+<!-- ===================== COMPONENTS ===================== -->
+<section id="components" data-nav="Components and templates|Componente si template-uri">
+  <h2><span lang="en">Components and templates</span><span lang="ro">Componente si template-uri</span></h2>
+  <p lang="en">A component is a TypeScript class with the <code>@Component</code> decorator, plus an HTML template and a style file. All components are <b>standalone</b>: each one lists in <code>imports</code> what its template uses (<code>RouterLink</code>, <code>ReactiveFormsModule</code>, <code>DatePipe</code>).</p>
+  <p lang="ro">O componenta e o clasa TypeScript cu decoratorul <code>@Component</code>, plus un template HTML si un fisier de stil. Toate componentele sunt <b>standalone</b>: fiecare listeaza in <code>imports</code> ce foloseste template-ul ei (<code>RouterLink</code>, <code>ReactiveFormsModule</code>, <code>DatePipe</code>).</p>
+<pre data-file="client/src/app/pages/rooms/rooms.ts">@Component({
+  imports: [RouterLink],               <span class="c">// what the template may use</span>
+  selector: 'app-rooms',               <span class="c">// the HTML tag name of this component</span>
+  styleUrl: './rooms.scss',
+  templateUrl: './rooms.html',
+})
+export class Rooms {
+  private readonly roomsApi = inject(RoomsApi);                                 <span class="c">// dependency injection</span>
+  protected readonly rooms = toSignal(this.roomsApi.getAll(), { initialValue: [] });  <span class="c">// Observable -&gt; signal</span>
+}</pre>
+<pre data-file="client/src/app/pages/rooms/rooms.html">@for (room of rooms(); track room.slug) {           <span class="c">&lt;!-- loop; track = identity for efficient updates --&gt;</span>
+  &lt;li&gt;
+    &lt;a [routerLink]="['/rooms', room.slug]"&gt;           <span class="c">&lt;!-- [x]="expr": property binding --&gt;</span>
+      &lt;strong&gt;{{ room.title }}&lt;/strong&gt;               <span class="c">&lt;!-- {{ }}: text interpolation, HTML-escaped --&gt;</span>
+    &lt;/a&gt;
+  &lt;/li&gt;
+} @empty {
+  &lt;li&gt;No rooms available&lt;/li&gt;
+}</pre>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th><span lang="en">Syntax</span><span lang="ro">Sintaxa</span></th><th><span lang="en">Meaning</span><span lang="ro">Inseamna</span></th><th><span lang="en">Example</span><span lang="ro">Exemplu</span></th></tr></thead>
+    <tbody>
+      <tr><td><code>{{ expr }}</code></td><td><span lang="en">show a value as text (escaped)</span><span lang="ro">afiseaza o valoare ca text (escapat)</span></td><td><code>{{ r.title }}</code></td></tr>
+      <tr><td><code>[prop]="expr"</code></td><td><span lang="en">set a DOM/component property</span><span lang="ro">seteaza o proprietate DOM/componenta</span></td><td><code>[disabled]="starting()"</code></td></tr>
+      <tr><td><code>(event)="stmt"</code></td><td><span lang="en">react to an event</span><span lang="ro">reactioneaza la un eveniment</span></td><td><code>(click)="startLab()"</code></td></tr>
+      <tr><td><code>@if / @else</code></td><td><span lang="en">conditional block</span><span lang="ro">bloc conditionat</span></td><td><code>@if (authStore.isLoggedIn())</code></td></tr>
+      <tr><td><code>@for ... track</code></td><td><span lang="en">loop</span><span lang="ro">bucla</span></td><td><code>@for (lab of labs(); track lab.id)</code></td></tr>
+      <tr><td><code>| pipe</code></td><td><span lang="en">format a value</span><span lang="ro">formateaza o valoare</span></td><td><code>{{ lab.expiresAt | date: 'shortTime' }}</code></td></tr>
+    </tbody>
+  </table></div>
+  <p lang="en"><code>protected</code> members are visible to the template; <code>private</code> ones only to the class. That is why <code>rooms</code> is protected and <code>roomsApi</code> private.</p>
+  <p lang="ro">Membrii <code>protected</code> sunt vizibili template-ului; cei <code>private</code> doar clasei. De aceea <code>rooms</code> e protected, iar <code>roomsApi</code> private.</p>
+  <div class="refs"><ul>
+    <li><a href="https://angular.dev/guide/components">Angular: components</a></li>
+    <li><a href="https://angular.dev/guide/templates">Angular: template syntax</a> · <a href="https://angular.dev/guide/templates/control-flow">control flow (@if, @for)</a></li>
+  </ul></div>
+</section>
+
+<!-- ===================== SIGNALS ===================== -->
+<section id="signals" data-nav="Signals|Signals">
+  <h2><span lang="en">Signals: state that the page follows</span><span lang="ro">Signals: starea pe care o urmareste pagina</span></h2>
+  <p lang="en">A <b>signal</b> is a box with a value. You read it by calling it (<code>starting()</code>), change it with <code>.set()</code> or <code>.update()</code>. Templates that read a signal are redrawn automatically when it changes. A <b>computed</b> signal is derived from others and recalculated only when they change.</p>
+  <p lang="ro">Un <b>signal</b> e o cutie cu o valoare. O citesti apelandu-l (<code>starting()</code>), o schimbi cu <code>.set()</code> sau <code>.update()</code>. Template-urile care citesc un signal sunt redesenate automat cand se schimba. Un signal <b>computed</b> e derivat din altele si recalculat doar cand acestea se schimba.</p>
+<pre data-file="client/src/app/pages/room-detail/room-detail.ts">private readonly slug = inject(ActivatedRoute).snapshot.paramMap.get('slug')!;   <span class="c">// :slug from the URL</span>
+private readonly myLabs = signal&lt;Lab[]&gt;([]);
+protected readonly room = toSignal(this.roomsApi.getBySlug(this.slug));
+protected readonly starting = signal(false);
+protected readonly startError = signal&lt;string | null&gt;(null);
+protected readonly startedLab = signal&lt;Lab | null&gt;(null);
+protected readonly activeLab = computed(() =&gt;                                  <span class="c">// the lab to show, if any</span>
+  this.startedLab() ?? this.myLabs().find((lab) =&gt; lab.roomSlug === this.slug)
+);
+
+protected startLab(): void {
+  this.starting.set(true);
+  this.startError.set(null);
+  this.labsApi.start(this.slug).subscribe({
+    next: (lab) =&gt; { this.starting.set(false); this.startedLab.set(lab); },
+    error: (err: HttpErrorResponse) =&gt; {
+      this.starting.set(false);
+      this.startError.set(err.status === 409
+        ? err.error?.detail ?? 'You already have an active lab.'               <span class="c">// server's ProblemDetails message</span>
+        : 'Could not start the lab. Please try again.');
+    },
+  });
+}</pre>
+  <p class="soft" lang="en">The error branch is shortened here; the real code uses an <code>if / else</code>.</p>
+  <p class="soft" lang="ro">Ramura de eroare e prescurtata aici; codul real foloseste <code>if / else</code>.</p>
+  <p lang="en">A signal holds a value and notifies whatever reads it when the value changes; the template is updated automatically. <code>computed</code> derives a value from other signals and is recalculated only when one of them changes.</p>
+  <p lang="ro">Un signal tine o valoare si ii anunta pe cei care o citesc cand se schimba; template-ul se actualizeaza automat. <code>computed</code> calculeaza o valoare din alte signals si se recalculeaza doar cand unul dintre ele se schimba.</p>
+  <div class="refs"><ul>
+    <li><a href="https://angular.dev/guide/signals">Angular: signals</a></li>
+    <li><a href="https://angular.dev/ecosystem/rxjs-interop">Angular: RxJS interop (toSignal)</a></li>
+  </ul></div>
+</section>
+
+<!-- ===================== HTTP ===================== -->
+<section id="http" data-nav="Services and HTTP|Servicii si HTTP">
+  <h2><span lang="en">Services, HttpClient and Observables</span><span lang="ro">Servicii, HttpClient si Observables</span></h2>
+  <p lang="en">Each API area has one service in <code>core/api</code> (<code>AuthApi</code>, <code>RoomsApi</code>, <code>LabsApi</code>) and one model file with TypeScript interfaces that mirror the backend DTOs. Components never build URLs themselves.</p>
+  <p lang="ro">Fiecare zona din API are un serviciu in <code>core/api</code> (<code>AuthApi</code>, <code>RoomsApi</code>, <code>LabsApi</code>) si un fisier de modele cu interfete TypeScript care oglindesc DTO-urile din backend. Componentele nu construiesc niciodata URL-uri singure.</p>
+<pre data-file="client/src/app/core/api/labs-api.ts">@Injectable({ providedIn: 'root' })          <span class="c">// one instance for the whole app (singleton)</span>
+export class LabsApi {
+  private readonly http = inject(HttpClient);
+
+  start(roomSlug: string): Observable&lt;Lab&gt; {
+    return this.http.post&lt;Lab&gt;('/api/v1/labs', { roomSlug });
+  }
+  getMine(): Observable&lt;Lab[]&gt; { return this.http.get&lt;Lab[]&gt;('/api/v1/labs'); }
+  stop(labId: string): Observable&lt;void&gt; { return this.http.delete&lt;void&gt;(`/api/v1/labs/${labId}`); }
+}</pre>
+  <ul lang="en">
+    <li>An <b>Observable</b> is a recipe for values arriving later. It is <b>lazy</b>: nothing is sent until someone calls <code>.subscribe()</code> (or <code>toSignal</code> subscribes for you).</li>
+    <li>URLs are relative (<code>/api/...</code>): the browser sends them to <code>localhost:4200</code>, and the dev server proxies them to the API. No CORS setup is needed, because the browser sees one origin.</li>
+    <li>The interfaces are written by hand; if a backend DTO changes, the matching <code>*.model.ts</code> must change too.</li>
+  </ul>
+  <ul lang="ro">
+    <li>Un <b>Observable</b> e o reteta pentru valori care vin mai tarziu. E <b>lenes</b>: nu se trimite nimic pana nu apeleaza cineva <code>.subscribe()</code> (sau <code>toSignal</code> se aboneaza in locul tau).</li>
+    <li>URL-urile sunt relative (<code>/api/...</code>): browserul le trimite la <code>localhost:4200</code>, iar serverul de dezvoltare le da mai departe la API. Nu e nevoie de CORS, pentru ca browserul vede o singura origine.</li>
+    <li>Interfetele sunt scrise de mana; daca un DTO din backend se schimba, si <code>*.model.ts</code>-ul corespunzator trebuie schimbat.</li>
+  </ul>
+  <p lang="en">An Observable returned by <code>HttpClient</code> does nothing until someone subscribes: <code>subscribe({ next, error })</code> sends the request and receives the result. <code>pipe(map(...), catchError(...))</code> adds transformation and error-handling steps before the result reaches the subscriber.</p>
+  <p lang="ro">Un Observable intors de <code>HttpClient</code> nu face nimic pana nu se aboneaza cineva: <code>subscribe({ next, error })</code> trimite cererea si primeste rezultatul. <code>pipe(map(...), catchError(...))</code> adauga pasi de transformare si de tratare a erorilor inainte ca rezultatul sa ajunga la abonat.</p>
+  <div class="refs"><ul>
+    <li><a href="https://angular.dev/guide/http">Angular: HTTP client</a></li>
+    <li><a href="https://angular.dev/guide/di">Angular: dependency injection</a></li>
+    <li><a href="https://rxjs.dev/guide/observable">RxJS: Observable</a></li>
+  </ul></div>
+</section>
+
+<!-- ===================== FORMS ===================== -->
+<section id="forms" data-nav="Reactive forms|Reactive forms">
+  <h2><span lang="en">Reactive forms</span><span lang="ro">Reactive forms</span></h2>
+  <p lang="en">Login and Register build the form in TypeScript with <code>NonNullableFormBuilder</code>; the template only connects inputs to it with <code>formControlName</code>. Validators mirror the backend limits, so most mistakes are caught before a request is sent (the server still validates everything).</p>
+  <p lang="ro">Login si Register construiesc formularul in TypeScript cu <code>NonNullableFormBuilder</code>; template-ul doar leaga input-urile de el cu <code>formControlName</code>. Validatorii oglindesc limitele din backend, deci majoritatea greselilor sunt prinse inainte sa plece cererea (serverul tot valideaza totul).</p>
+<pre data-file="client/src/app/pages/login/login.ts">protected readonly form = this.fb.group({
+  email: ['', [Validators.required, Validators.maxLength(254), Validators.email]],
+  password: ['', [Validators.required, Validators.maxLength(128)]],
+});
+
+protected submit(): void {
+  if (this.form.invalid) { this.form.markAllAsTouched(); return; }   <span class="c">// show all errors at once</span>
+  this.submitting.set(true);
+  this.authApi.login(this.form.getRawValue()).subscribe({
+    next: (response) =&gt; { this.authStore.setToken(response.accessToken); this.router.navigate(['/rooms']); },
+    error: (err: HttpErrorResponse) =&gt; { /* 401 -&gt; "Invalid email or password." */ },
+  });
+}</pre>
+<pre data-file="client/src/app/pages/login/login.html">&lt;form [formGroup]="form" (ngSubmit)="submit()" novalidate&gt;
+  &lt;input id="email" formControlName="email" autocomplete="email" type="email"/&gt;
+  @if (form.controls.email.touched &amp;&amp; form.controls.email.invalid) {
+    &lt;p class="error"&gt;Enter a valid email address.&lt;/p&gt;
+  }
+  ...</pre>
+  <div class="refs"><ul>
+    <li><a href="https://angular.dev/guide/forms/reactive-forms">Angular: reactive forms</a></li>
+    <li><a href="https://angular.dev/guide/forms/form-validation">Angular: validating form input</a></li>
+  </ul></div>
+</section>
+
+<!-- ===================== AUTH ===================== -->
+<section id="auth" data-nav="Auth pieces|Piesele de autentificare">
+  <h2><span lang="en">Auth pieces</span><span lang="ro">Piesele de autentificare</span></h2>
+  <p lang="en"><code>AuthStore</code>, <code>authInterceptor</code> and <code>authGuard</code> are explained, with diagrams, in <a href="auth.html#client">Authentication → In the Angular client</a>. The guard in short:</p>
+  <p lang="ro"><code>AuthStore</code>, <code>authInterceptor</code> si <code>authGuard</code> sunt explicate, cu diagrame, in <a href="auth.html#client">Autentificare → In clientul Angular</a>. Guard-ul pe scurt:</p>
+<pre data-file="client/src/app/core/auth/auth-guard.ts">export const authGuard: CanActivateFn = () =&gt; {
+  const authStore = inject(AuthStore);
+  const router = inject(Router);
+  return authStore.isLoggedIn() ? true : router.createUrlTree(['/login']);   <span class="c">// redirect, not an error</span>
+};</pre>
+  <div class="tip">
+    <p lang="en">A guard is only for user experience. The real protection is <code>[Authorize]</code> on the server: anyone can call the API directly without the client.</p>
+    <p lang="ro">Un guard e doar pentru experienta utilizatorului. Protectia reala e <code>[Authorize]</code> pe server: oricine poate apela API-ul direct, fara client.</p>
+  </div>
+</section>
+
+<!-- ===================== GAPS ===================== -->
+<section id="gaps" data-nav="Known gaps|Lipsuri cunoscute">
+  <h2><span lang="en">Known gaps in the client</span><span lang="ro">Lipsuri cunoscute in client</span></h2>
+  <ul lang="en">
+    <li><code>RoomDetail</code> reads the slug from <code>snapshot</code> once; navigating from one room directly to another would keep the old slug (not possible from the current UI).</li>
+    <li>The rooms list shows "No rooms available" both while loading and on an error; there is no separate loading or error state.</li>
+    <li>No flag submission and no "solved" state yet (<span class="badge open">#25</span>).</li>
+    <li>Styling is minimal on purpose: the web parts are kept simple.</li>
+  </ul>
+  <ul lang="ro">
+    <li><code>RoomDetail</code> citeste slug-ul din <code>snapshot</code> o singura data; navigarea dintr-o camera direct in alta ar pastra slug-ul vechi (nu e posibil din interfata actuala).</li>
+    <li>Lista de camere arata "No rooms available" si in timpul incarcarii, si la eroare; nu exista stare separata de incarcare sau eroare.</li>
+    <li>Nu exista inca trimitere de flag si stare "rezolvat" (<span class="badge open">#25</span>).</li>
+    <li>Stilul e minimal intentionat: partile web sunt tinute simple.</li>
+  </ul>
+</section>
+
+<nav class="pager" id="pager" aria-label="Previous and next page"></nav>
+<footer id="stamp"></footer>
+</main>
+</div>
+<script src="assets/nav.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

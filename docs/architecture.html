@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture · pwnlabs docs</title>
+<script src="assets/early.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="page">
+<aside class="side" id="side"></aside>
+<main>
+
+<header class="hero">
+  <div class="kicker">Backend</div>
+  <h1><span lang="en">Four projects, dependencies in one direction</span><span lang="ro">Patru proiecte, dependente intr-o singura directie</span></h1>
+  <p class="lead" lang="en">How the ASP.NET Core backend is split, how the pieces are wired together through dependency injection, and what happens to an HTTP request from the moment it arrives until a response leaves.</p>
+  <p class="lead" lang="ro">Cum e impartit backend-ul ASP.NET Core, cum sunt legate piesele prin dependency injection si ce se intampla cu o cerere HTTP din momentul in care ajunge pana pleaca raspunsul.</p>
+</header>
+
+<!-- ===================== LAYERS ===================== -->
+<section id="layers" data-nav="The four layers|Cele patru straturi">
+  <h2><span lang="en">Clean Architecture in four projects</span><span lang="ro">Clean Architecture in patru proiecte</span></h2>
+  <p lang="en">A project may only reference the projects below it, and the compiler enforces it: <code>Pwnlabs.Application.csproj</code> has no reference to EF Core or Docker, so code there that tried to use them would not build.</p>
+  <p lang="ro">Un proiect poate referi doar proiectele de sub el, iar compilatorul verifica asta: <code>Pwnlabs.Application.csproj</code> nu are referinta la EF Core sau Docker, deci un cod de acolo care ar incerca sa le foloseasca nu ar compila.</p>
+
+  <figure>
+    <div class="fig">
+      <svg class="wide" viewBox="0 0 1000 330" role="img" aria-label="Request path: client, Api, Application, Infrastructure, then PostgreSQL and Docker. Domain is used by all.">
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--soft)"/></marker>
+          <marker id="ara" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--accent)"/></marker>
+        </defs>
+        <g font-size="13">
+          <rect x="10" y="70" width="120" height="120" rx="8" class="box"/>
+          <text x="70" y="102" text-anchor="middle" font-weight="600">Client</text>
+          <text x="70" y="126" text-anchor="middle" class="s" font-size="12">Angular</text>
+          <text x="70" y="144" text-anchor="middle" class="s" font-size="12">Postman</text>
+          <text x="70" y="162" text-anchor="middle" class="s" font-size="12">.http file</text>
+
+          <rect x="180" y="40" width="170" height="180" rx="8" class="box"/>
+          <text x="265" y="66" text-anchor="middle" font-weight="600">Pwnlabs.Api</text>
+          <text x="196" y="96" class="s" font-size="12">REST controllers</text>
+          <text x="196" y="116" class="s" font-size="12">JWT validation</text>
+          <text x="196" y="136" class="s" font-size="12">GlobalExceptionHandler</text>
+          <text x="196" y="156" class="s" font-size="12">LabExpirationWorker</text>
+          <text x="196" y="176" class="s" font-size="12">Program.cs (DI)</text>
+
+          <rect x="400" y="40" width="190" height="180" rx="8" class="box-a"/>
+          <text x="495" y="66" text-anchor="middle" font-weight="600">Pwnlabs.Application</text>
+          <text x="416" y="96" class="s" font-size="12">AuthService, LabService,</text>
+          <text x="416" y="114" class="s" font-size="12">RoomService</text>
+          <text x="416" y="138" class="s" font-size="12">DTOs, exceptions</text>
+          <text x="416" y="162" class="a" font-size="12">ILabRepository,</text>
+          <text x="416" y="180" class="a" font-size="12">ILabOrchestrator, ...</text>
+
+          <rect x="640" y="40" width="180" height="180" rx="8" class="box"/>
+          <text x="730" y="66" text-anchor="middle" font-weight="600">Pwnlabs.Infrastructure</text>
+          <text x="656" y="96" class="s" font-size="12">EF Core repositories</text>
+          <text x="656" y="116" class="s" font-size="12">DockerLabOrchestrator</text>
+          <text x="656" y="136" class="s" font-size="12">JwtTokenService</text>
+          <text x="656" y="156" class="s" font-size="12">IdentityPasswordHasher</text>
+          <text x="656" y="176" class="s" font-size="12">migrations</text>
+
+          <rect x="870" y="40" width="120" height="70" rx="8" class="box"/>
+          <text x="930" y="70" text-anchor="middle" font-weight="600">PostgreSQL</text>
+          <text x="930" y="90" text-anchor="middle" class="s" font-size="12">4 tables</text>
+          <rect x="870" y="150" width="120" height="70" rx="8" class="box"/>
+          <text x="930" y="180" text-anchor="middle" font-weight="600">Docker</text>
+          <text x="930" y="200" text-anchor="middle" class="s" font-size="12">labs + networks</text>
+
+          <rect x="180" y="262" width="640" height="48" rx="8" class="box"/>
+          <text x="500" y="282" text-anchor="middle" font-weight="600">Pwnlabs.Domain</text>
+          <text x="500" y="300" text-anchor="middle" class="s" font-size="12">User, RefreshToken, Room, LabInstance + enums</text>
+        </g>
+        <path class="ln" d="M130 130H178" marker-end="url(#ar)"/>
+        <path class="ln" d="M350 110H398" marker-end="url(#ar)"/>
+        <path class="ln" d="M590 110H638" marker-end="url(#ar)"/>
+        <path class="ln" d="M820 75H868" marker-end="url(#ar)"/>
+        <path class="ln" d="M820 185H868" marker-end="url(#ar)"/>
+        <path class="ln-a dash" d="M640 205H592" marker-end="url(#ara)"/>
+        <g font-size="11.5">
+          <text x="154" y="122" text-anchor="middle" class="s">HTTP</text>
+          <text x="845" y="67" text-anchor="middle" class="s">SQL</text>
+          <text x="845" y="177" text-anchor="middle" class="s">API</text>
+          <text x="615" y="240" text-anchor="middle" class="a" lang="en">implements</text>
+          <text x="615" y="240" text-anchor="middle" class="a" lang="ro">implementeaza</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption lang="en">Grey arrows: the path of a request at runtime. Orange dashed arrow: the code dependency. Infrastructure implements interfaces that Application defines, so the logic knows nothing about EF Core or Docker. This is the <b>dependency inversion principle</b>.</figcaption>
+    <figcaption lang="ro">Sagetile gri: drumul unei cereri la rulare. Sageata portocalie punctata: dependenta din cod. Infrastructure implementeaza interfete definite in Application, deci logica nu stie nimic de EF Core sau Docker. Acesta e <b>principiul inversarii dependentelor</b>.</figcaption>
+  </figure>
+
+  <div class="grid">
+    <div class="card"><h4>Domain</h4>
+      <p lang="en">Entities (<code>User</code>, <code>RefreshToken</code>, <code>Room</code>, <code>LabInstance</code>) and enums. Plain classes, no dependencies.</p>
+      <p lang="ro">Entitatile (<code>User</code>, <code>RefreshToken</code>, <code>Room</code>, <code>LabInstance</code>) si enum-urile. Clase simple, fara dependente.</p></div>
+    <div class="card"><h4>Application</h4>
+      <p lang="en">The use cases (<code>AuthService</code>, <code>LabService</code>, <code>RoomService</code>), DTOs, exceptions, options and the interfaces for everything external, in <code>Abstractions/</code>.</p>
+      <p lang="ro">Cazurile de utilizare (<code>AuthService</code>, <code>LabService</code>, <code>RoomService</code>), DTO-uri, exceptii, optiuni si interfetele pentru tot ce e extern, in <code>Abstractions/</code>.</p></div>
+    <div class="card"><h4>Infrastructure</h4>
+      <p lang="en">The implementations: <code>PwnlabsDbContext</code> and repositories (EF Core + Npgsql), <code>DockerLabOrchestrator</code>, <code>JwtTokenService</code>, <code>IdentityPasswordHasher</code>, migrations.</p>
+      <p lang="ro">Implementarile: <code>PwnlabsDbContext</code> si repository-urile (EF Core + Npgsql), <code>DockerLabOrchestrator</code>, <code>JwtTokenService</code>, <code>IdentityPasswordHasher</code>, migrarile.</p></div>
+    <div class="card"><h4>Api</h4>
+      <p lang="en">Controllers, JWT validation setup, <code>GlobalExceptionHandler</code>, the background worker and <code>Program.cs</code>, where everything is wired.</p>
+      <p lang="ro">Controllerele, configurarea validarii JWT, <code>GlobalExceptionHandler</code>, worker-ul de fundal si <code>Program.cs</code>, unde totul se leaga.</p></div>
+  </div>
+
+<pre data-file="server/src/Pwnlabs.Application/Pwnlabs.Application.csproj"><span class="c">&lt;!-- the only project reference: Application knows Domain, nothing else --&gt;</span>
+&lt;ProjectReference Include="..\Pwnlabs.Domain\Pwnlabs.Domain.csproj" /&gt;
+
+<span class="c">&lt;!-- only small abstraction packages, no EF Core, no Docker --&gt;</span>
+&lt;PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.14" /&gt;
+&lt;PackageReference Include="Microsoft.Extensions.Options" Version="10.0.14" /&gt;</pre>
+
+  <h3><span lang="en">Why it is built this way</span><span lang="ro">De ce e construit asa</span></h3>
+  <ul lang="en">
+    <li><b>Testing:</b> <code>LabService</code> receives an <code>ILabOrchestrator</code>, not a Docker client. A unit test passes a fake (NSubstitute) and checks the logic in milliseconds, with no Docker and no database.</li>
+    <li><b>Replacing parts:</b> virtual machines instead of containers would be one new class, for example <code>VmLabOrchestrator : ILabOrchestrator</code>, and one changed line in <code>DependencyInjection.cs</code>. <code>LabService</code> and its tests stay as they are.</li>
+    <li><b>Reading the code:</b> HTTP details stay in Api, SQL in Infrastructure, rules in Application. Each file has one kind of concern.</li>
+  </ul>
+  <ul lang="ro">
+    <li><b>Testare:</b> <code>LabService</code> primeste un <code>ILabOrchestrator</code>, nu un client Docker. Un test unitar ii da un obiect fals (NSubstitute) si verifica logica in milisecunde, fara Docker si fara baza de date.</li>
+    <li><b>Inlocuire:</b> masini virtuale in loc de containere ar insemna o singura clasa noua, de exemplu <code>VmLabOrchestrator : ILabOrchestrator</code>, si o linie schimbata in <code>DependencyInjection.cs</code>. <code>LabService</code> si testele lui raman neschimbate.</li>
+    <li><b>Citirea codului:</b> detaliile HTTP stau in Api, SQL-ul in Infrastructure, regulile in Application. Fiecare fisier are un singur tip de preocupare.</li>
+  </ul>
+  <p lang="en"><code>LabService</code> depends only on the <code>ILabOrchestrator</code> interface. Which implementation it receives (<code>DockerLabOrchestrator</code> in production, a fake in tests) is decided when services are registered, not inside the class. The <code>.csproj</code> project references enforce the direction of dependencies: a project cannot use types from a project it does not reference.</p>
+  <p lang="ro"><code>LabService</code> depinde doar de interfata <code>ILabOrchestrator</code>. Ce implementare primeste (<code>DockerLabOrchestrator</code> in productie, un fals in teste) se decide la inregistrarea serviciilor, nu in clasa. Referintele dintre proiecte din <code>.csproj</code> impun directia dependentelor: un proiect nu poate folosi tipuri dintr-un proiect pe care nu il refera.</p>
+  <div class="refs"><ul>
+    <li><a href="https://learn.microsoft.com/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures">Common web application architectures (Clean Architecture)</a></li>
+    <li><a href="https://learn.microsoft.com/dotnet/architecture/modern-web-apps-azure/architectural-principles">Architectural principles (dependency inversion)</a></li>
+  </ul></div>
+</section>
+
+<!-- ===================== DI ===================== -->
+<section id="di" data-nav="Dependency injection|Dependency injection">
+  <h2><span lang="en">Dependency injection: who builds what</span><span lang="ro">Dependency injection: cine construieste ce</span></h2>
+  <p lang="en">No class in the project calls <code>new</code> on a service. Each class lists what it needs as constructor parameters; at startup every layer registers "interface → implementation" pairs in a container, and ASP.NET Core builds the objects when they are needed.</p>
+  <p lang="ro">Nicio clasa din proiect nu face <code>new</code> pe un serviciu. Fiecare clasa isi declara nevoile ca parametri de constructor; la pornire, fiecare strat inregistreaza perechi "interfata → implementare" intr-un container, iar ASP.NET Core construieste obiectele cand e nevoie de ele.</p>
+<pre data-file="server/src/Pwnlabs.Infrastructure/DependencyInjection.cs">public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
+{
+    services.AddDbContext&lt;PwnlabsDbContext&gt;(options =&gt; options.UseNpgsql(connectionString));
+
+    services.Configure&lt;JwtOptions&gt;(configuration.GetSection("Jwt"));
+    services.Configure&lt;LabOptions&gt;(configuration.GetSection("Labs"));
+
+    services.AddScoped&lt;IUserRepository, UserRepository&gt;();          <span class="c">// one per HTTP request</span>
+    services.AddScoped&lt;IRefreshTokenRepository, RefreshTokenRepository&gt;();
+    services.AddScoped&lt;ILabRepository, LabRepository&gt;();
+    services.AddScoped&lt;IRoomRepository, RoomRepository&gt;();
+
+    services.AddSingleton&lt;IPasswordHasher, IdentityPasswordHasher&gt;(); <span class="c">// one for the whole app</span>
+    services.AddSingleton&lt;ITokenService, JwtTokenService&gt;();
+    services.AddSingleton&lt;ILabOrchestrator, DockerLabOrchestrator&gt;();
+    return services;
+}</pre>
+  <p lang="en"><code>Program.cs</code> only calls <code>builder.Services.AddInfrastructure(builder.Configuration)</code> and <code>builder.Services.AddApplication()</code>; each layer owns its own registrations. The <code>this</code> before the first parameter makes it an <b>extension method</b>: it is a static function, but it can be called as if it were a method of <code>IServiceCollection</code>.</p>
+  <p lang="ro"><code>Program.cs</code> doar apeleaza <code>builder.Services.AddInfrastructure(builder.Configuration)</code> si <code>builder.Services.AddApplication()</code>; fiecare strat isi detine inregistrarile. <code>this</code> din fata primului parametru face din functie o <b>metoda de extensie</b>: e o functie statica, dar poate fi apelata ca si cum ar fi metoda a lui <code>IServiceCollection</code>.</p>
+
+  <h3><span lang="en">Lifetimes</span><span lang="ro">Durate de viata</span></h3>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th><span lang="en">Lifetime</span><span lang="ro">Durata</span></th><th><span lang="en">One object per</span><span lang="ro">Un obiect per</span></th><th><span lang="en">Used for</span><span lang="ro">Folosit pentru</span></th></tr></thead>
+    <tbody>
+      <tr><td><code>Scoped</code></td><td><span lang="en">HTTP request</span><span lang="ro">cerere HTTP</span></td><td><code>PwnlabsDbContext</code>, <span lang="en">repositories, services</span><span lang="ro">repository-uri, servicii</span></td></tr>
+      <tr><td><code>Singleton</code></td><td><span lang="en">application</span><span lang="ro">aplicatie</span></td><td><span lang="en">hasher, token service, Docker orchestrator (no per-request state)</span><span lang="ro">hasher, serviciul de token-uri, orchestratorul Docker (fara stare per cerere)</span></td></tr>
+      <tr><td><code>Transient</code></td><td><span lang="en">every injection</span><span lang="ro">fiecare injectare</span></td><td><span lang="en">not used yet</span><span lang="ro">nefolosit inca</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="tip">
+    <p lang="en">A singleton must never keep a scoped object (a "captive dependency"): the <code>DbContext</code> would outlive its request. That is why <code>LabExpirationWorker</code> (a singleton) creates a new scope on every pass and asks that scope for <code>ILabService</code>.</p>
+    <p lang="ro">Un singleton nu trebuie sa tina niciodata un obiect scoped ("captive dependency"): <code>DbContext</code>-ul ar trai mai mult decat cererea lui. De aceea <code>LabExpirationWorker</code> (un singleton) creeaza un scope nou la fiecare trecere si ii cere acelui scope un <code>ILabService</code>.</p>
+  </div>
+  <div class="refs"><ul>
+    <li><a href="https://learn.microsoft.com/aspnet/core/fundamentals/dependency-injection">Dependency injection in ASP.NET Core</a></li>
+    <li><a href="https://learn.microsoft.com/dotnet/core/extensions/dependency-injection">.NET dependency injection (lifetimes, scope validation)</a></li>
+  </ul></div>
+</section>
+
+<!-- ===================== PIPELINE ===================== -->
+<section id="pipeline" data-nav="Program.cs and the pipeline|Program.cs si pipeline-ul">
+  <h2><span lang="en">Program.cs: register, then build the pipeline</span><span lang="ro">Program.cs: inregistrezi, apoi construiesti pipeline-ul</span></h2>
+  <p lang="en"><code>Program.cs</code> has two halves. Before <code>builder.Build()</code> it fills the DI container. After it, it builds the <b>middleware pipeline</b>: a chain of functions every request passes through, in the order they are added.</p>
+  <p lang="ro"><code>Program.cs</code> are doua jumatati. Inainte de <code>builder.Build()</code> umple containerul DI. Dupa, construieste <b>pipeline-ul de middleware</b>: un lant de functii prin care trece fiecare cerere, in ordinea in care sunt adaugate.</p>
+<pre data-file="server/src/Pwnlabs.Api/Program.cs">var app = builder.Build();
+
+app.UseExceptionHandler();           <span class="c">// 1. outermost: catches exceptions from everything below</span>
+if (app.Environment.IsDevelopment())
+    app.MapOpenApi();                <span class="c">//    OpenAPI document, development only</span>
+app.UseHttpsRedirection();           <span class="c">// 2. http:// -&gt; https://</span>
+app.UseAuthentication();             <span class="c">// 3. reads the Bearer token, builds HttpContext.User</span>
+app.UseAuthorization();              <span class="c">// 4. enforces [Authorize]</span>
+app.MapControllers();                <span class="c">// 5. routes to controller actions</span>
+app.MapHealthChecks("/health");      <span class="c">//    app + database check</span>
+app.Run();</pre>
+  <div class="tip">
+    <p lang="en">Order matters: authentication must run before authorization (you cannot check permissions for someone you have not identified), and the exception handler must be first so it wraps everything else.</p>
+    <p lang="ro">Ordinea conteaza: autentificarea trebuie sa ruleze inainte de autorizare (nu poti verifica permisiunile cuiva pe care nu l-ai identificat), iar exception handler-ul trebuie sa fie primul ca sa le cuprinda pe toate celelalte.</p>
+  </div>
+  <p lang="en">Each middleware receives the request and a <code>next</code> delegate. It can do work before calling <code>next</code>, after it returns, or decide not to call it at all (short-circuit). That is why order matters: the exception handler is added first so it wraps everything after it.</p>
+  <p lang="ro">Fiecare middleware primeste cererea si un delegate <code>next</code>. Poate face ceva inainte sa apeleze <code>next</code>, dupa ce se intoarce sau poate decide sa nu il apeleze deloc (short-circuit). De aceea conteaza ordinea: handler-ul de exceptii e adaugat primul ca sa le cuprinda pe toate cele de dupa el.</p>
+
+  <h3><span lang="en">The life of one request</span><span lang="ro">Viata unei cereri</span></h3>
+  <ol class="steps" lang="en">
+    <li><b>Routing</b> matches <code>DELETE /api/v1/labs/{labId:guid}</code> to <code>LabsController.Stop</code>. The <code>:guid</code> constraint rejects anything that is not a GUID with 404.</li>
+    <li><b>Authentication</b> validates the JWT and fills <code>User</code> (a <code>ClaimsPrincipal</code>) with the claims from the token.</li>
+    <li><b>Authorization</b>: the controller has <code>[Authorize]</code>, so no valid token means 401 before any of our code runs.</li>
+    <li><b>Model binding</b> builds the parameters (route values, JSON body → DTO); <b>validation</b> checks the DTO attributes. With <code>[ApiController]</code>, an invalid DTO returns 400 automatically.</li>
+    <li>The <b>action</b> calls a service; the service throws a custom exception if something is wrong.</li>
+    <li><b>GlobalExceptionHandler</b> turns the exception into a status code and a <code>ProblemDetails</code> body; otherwise the action's result is serialized to JSON.</li>
+  </ol>
+  <ol class="steps" lang="ro">
+    <li><b>Rutarea</b> potriveste <code>DELETE /api/v1/labs/{labId:guid}</code> cu <code>LabsController.Stop</code>. Constrangerea <code>:guid</code> respinge cu 404 orice nu e GUID.</li>
+    <li><b>Autentificarea</b> valideaza JWT-ul si completeaza <code>User</code> (un <code>ClaimsPrincipal</code>) cu claim-urile din token.</li>
+    <li><b>Autorizarea</b>: controllerul are <code>[Authorize]</code>, deci fara token valid raspunsul e 401 inainte sa ruleze codul nostru.</li>
+    <li><b>Model binding</b> construieste parametrii (valori din ruta, body JSON → DTO); <b>validarea</b> verifica atributele DTO-ului. Cu <code>[ApiController]</code>, un DTO invalid intoarce automat 400.</li>
+    <li><b>Actiunea</b> apeleaza un serviciu; serviciul arunca o exceptie proprie daca ceva nu e in regula.</li>
+    <li><b>GlobalExceptionHandler</b> transforma exceptia intr-un cod de stare si un body <code>ProblemDetails</code>; altfel, rezultatul actiunii e serializat in JSON.</li>
+  </ol>
+  <div class="refs"><ul>
+    <li><a href="https://learn.microsoft.com/aspnet/core/fundamentals/middleware/">ASP.NET Core middleware</a></li>
+    <li><a href="https://learn.microsoft.com/aspnet/core/fundamentals/routing">Routing (route constraints)</a></li>
+    <li><a href="https://learn.microsoft.com/aspnet/core/mvc/models/model-binding">Model binding</a> · <a href="https://learn.microsoft.com/aspnet/core/mvc/models/validation">Model validation</a></li>
+  </ul></div>
+</section>
+
+<!-- ===================== CONTROLLERS ===================== -->
+<section id="controllers" data-nav="Controllers|Controllere">
+  <h2><span lang="en">Controllers stay thin</span><span lang="ro">Controllerele raman subtiri</span></h2>
+  <p lang="en">A controller only translates between HTTP and the application: read input, call one service method, pick the status code. All decisions are in the services.</p>
+  <p lang="ro">Un controller doar traduce intre HTTP si aplicatie: citeste input-ul, apeleaza o metoda de serviciu, alege codul de stare. Toate deciziile sunt in servicii.</p>
+<pre data-file="server/src/Pwnlabs.Api/Controllers/LabsController.cs">[ApiController]                      <span class="c">// automatic 400 on invalid DTOs, [FromBody] inferred</span>
+[Route("api/v1/labs")]               <span class="c">// versioned route prefix</span>
+[Authorize]                          <span class="c">// every action needs a valid JWT</span>
+public class LabsController : ControllerBase
+{
+    private readonly ILabService _labService;
+    private Guid CurrentUserId =&gt; Guid.Parse(User.FindFirstValue("sub")!);   <span class="c">// user id from the token, never from the request</span>
+
+    public LabsController(ILabService labService) { _labService = labService; }
+
+    [HttpPost]
+    public async Task&lt;ActionResult&lt;LabResponse&gt;&gt; Start(StartLabRequest request)
+    {
+        var response = await _labService.StartAsync(CurrentUserId, request.RoomSlug);
+        return StatusCode(StatusCodes.Status201Created, response);
+    }
+
+    [HttpDelete("{labId:guid}")]
+    public async Task&lt;IActionResult&gt; Stop(Guid labId)
+    {
+        await _labService.StopAsync(CurrentUserId, labId);
+        return NoContent();                                                   <span class="c">// 204</span>
+    }
+}</pre>
+  <ul lang="en">
+    <li><b>Attributes</b> (<code>[HttpPost]</code>, <code>[Authorize]</code>) are metadata attached to a class or method; the framework reads them at startup.</li>
+    <li><code>ActionResult&lt;T&gt;</code> means "either a <code>T</code> serialized as JSON, or any other HTTP result".</li>
+    <li><code>=&gt;</code> on a property is an expression body: <code>CurrentUserId</code> is computed each time it is read. The <code>!</code> tells the compiler "I know this is not null" (the <code>[Authorize]</code> guarantees a <code>sub</code> claim).</li>
+  </ul>
+  <ul lang="ro">
+    <li><b>Atributele</b> (<code>[HttpPost]</code>, <code>[Authorize]</code>) sunt metadate atasate unei clase sau metode; framework-ul le citeste la pornire.</li>
+    <li><code>ActionResult&lt;T&gt;</code> inseamna "fie un <code>T</code> serializat ca JSON, fie orice alt rezultat HTTP".</li>
+    <li><code>=&gt;</code> pe o proprietate e un corp-expresie: <code>CurrentUserId</code> e calculat la fiecare citire. <code>!</code> ii spune compilatorului "stiu ca nu e null" (<code>[Authorize]</code> garanteaza claim-ul <code>sub</code>).</li>
+  </ul>
+  <div class="refs"><ul>
+    <li><a href="https://learn.microsoft.com/aspnet/core/web-api/">Create web APIs with ASP.NET Core</a></li>
+    <li><a href="https://learn.microsoft.com/aspnet/core/web-api/action-return-types">Controller action return types</a></li>
+  </ul></div>
+</section>
+
+<!-- ===================== ERRORS ===================== -->
+<section id="errors" data-nav="Errors|Erori">
+  <h2><span lang="en">Exceptions in Application, status codes in Api</span><span lang="ro">Exceptii in Application, coduri HTTP in Api</span></h2>
+  <p lang="en">Services know nothing about HTTP; they throw their own exceptions (<code>Application/Common/Exceptions</code>). One class in Api maps them to status codes, so the format is the same everywhere: a <b>ProblemDetails</b> JSON object (RFC 9457).</p>
+  <p lang="ro">Serviciile nu stiu nimic de HTTP; arunca exceptii proprii (<code>Application/Common/Exceptions</code>). O singura clasa din Api le transforma in coduri de stare, deci formatul e acelasi peste tot: un obiect JSON <b>ProblemDetails</b> (RFC 9457).</p>
+<pre data-file="server/src/Pwnlabs.Api/ExceptionHandling/GlobalExceptionHandler.cs">var problem = exception switch       <span class="c">// switch expression: pattern matching on the exception type</span>
+{
+    ConflictException     =&gt; new ProblemDetails { Status = 409, Title = "Conflict",     Detail = exception.Message },
+    UnauthorizedException =&gt; new ProblemDetails { Status = 401, Title = "Unauthorized", Detail = exception.Message },
+    NotFoundException     =&gt; new ProblemDetails { Status = 404, Title = "Not Found",    Detail = exception.Message },
+    _                     =&gt; new ProblemDetails { Status = 500, Title = "An unexpected error occurred." }  <span class="c">// no details leak</span>
+};
+if (problem.Status == 500) _logger.LogError(exception, "Unhandled exception");   <span class="c">// details only in the log</span></pre>
+  <p class="soft" lang="en">Shortened: the real code uses <code>StatusCodes.Status409Conflict</code> and friends instead of bare numbers.</p>
+  <p class="soft" lang="ro">Prescurtat: codul real foloseste <code>StatusCodes.Status409Conflict</code> si celelalte in loc de numere simple.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th><span lang="en">Exception</span><span lang="ro">Exceptie</span></th><th><span lang="en">Code</span><span lang="ro">Cod</span></th><th><span lang="en">Example</span><span lang="ro">Exemplu</span></th></tr></thead>
+    <tbody>
+      <tr><td><code>ConflictException</code></td><td>409</td><td><span lang="en">email already registered; active lab limit reached</span><span lang="ro">email deja inregistrat; limita de lab-uri active atinsa</span></td></tr>
+      <tr><td><code>UnauthorizedException</code></td><td>401</td><td><span lang="en">wrong password; invalid, expired or reused refresh token</span><span lang="ro">parola gresita; refresh token invalid, expirat sau refolosit</span></td></tr>
+      <tr><td><code>NotFoundException</code></td><td>404</td><td><span lang="en">unknown room; missing lab or someone else's lab</span><span lang="ro">camera inexistenta; lab inexistent sau al altcuiva</span></td></tr>
+      <tr><td><span lang="en">validation (automatic)</span><span lang="ro">validare (automata)</span></td><td>400</td><td><span lang="en">username too short, invalid email, missing <code>roomSlug</code></span><span lang="ro">username prea scurt, email invalid, <code>roomSlug</code> lipsa</span></td></tr>
+      <tr><td><span lang="en">anything else</span><span lang="ro">orice altceva</span></td><td>500</td><td><span lang="en">generic message to the client, stack trace only in the log</span><span lang="ro">mesaj generic catre client, stack trace doar in log</span></td></tr>
+    </tbody>
+  </table></div>
+  <p lang="en">Services throw specific exception types where the problem is detected; one global handler maps each type to an HTTP status code and a ProblemDetails body. Controllers stay free of <code>try / catch</code> blocks.</p>
+  <p lang="ro">Serviciile arunca tipuri specifice de exceptii acolo unde apare problema; un singur handler global transforma fiecare tip intr-un cod de status HTTP si un corp ProblemDetails. Controllerele raman fara blocuri <code>try / catch</code>.</p>
+  <div class="refs"><ul>
+    <li><a href="https://learn.microsoft.com/aspnet/core/fundamentals/error-handling">Handle errors in ASP.NET Core (IExceptionHandler)</a></li>
+    <li><a href="https://www.rfc-editor.org/rfc/rfc9457">RFC 9457: Problem Details for HTTP APIs</a></li>
+  </ul></div>
+</section>
+
+<!-- ===================== C# CHEAT SHEET ===================== -->
+<section id="csharp" data-nav="C# features used|Elemente C# folosite">
+  <h2><span lang="en">C# features you will meet in the code</span><span lang="ro">Elemente C# pe care le intalnesti in cod</span></h2>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th><span lang="en">Feature</span><span lang="ro">Element</span></th><th><span lang="en">Example from the project</span><span lang="ro">Exemplu din proiect</span></th><th><span lang="en">What it does</span><span lang="ro">Ce face</span></th></tr></thead>
+    <tbody>
+      <tr><td><code>async</code> / <code>await</code>, <code>Task&lt;T&gt;</code></td><td><code>await _labRepository.SaveChangesAsync()</code></td><td><span lang="en">runs I/O without blocking a thread; <code>await</code> resumes the method when the result is ready</span><span lang="ro">ruleaza I/O fara sa blocheze un fir; <code>await</code> reia metoda cand rezultatul e gata</span></td></tr>
+      <tr><td><code>record</code></td><td><code>public record LabResponse { ... }</code></td><td><span lang="en">a type with value equality: two records are equal when all their properties are equal</span><span lang="ro">un tip cu egalitate pe valori: doua record-uri sunt egale cand toate proprietatile lor sunt egale</span></td></tr>
+      <tr><td><code>init</code>, <code>required</code></td><td><code>public required string Slug { get; set; }</code></td><td><span lang="en">the property must be set when the object is created, otherwise the code does not compile</span><span lang="ro">proprietatea trebuie setata la crearea obiectului, altfel codul nu compileaza</span></td></tr>
+      <tr><td><span lang="en">nullable references</span><span lang="ro">referinte nullable</span> <code>T?</code></td><td><code>Task&lt;Room?&gt; GetPublishedBySlugAsync(...)</code></td><td><span lang="en"><code>?</code> marks a value that may be <code>null</code>; the compiler warns when it is used without a check</span><span lang="ro"><code>?</code> marcheaza o valoare care poate fi <code>null</code>; compilatorul avertizeaza cand e folosita fara verificare</span></td></tr>
+      <tr><td>LINQ</td><td><code>labs.Select(l =&gt; ToResponse(l)).ToList()</code></td><td><span lang="en">query operators over collections (filter, project, sort); on a <code>DbSet</code> they are translated to SQL</span><span lang="ro">operatori de interogare peste colectii (filtrare, proiectie, sortare); pe un <code>DbSet</code> sunt traduse in SQL</span></td></tr>
+      <tr><td><span lang="en">lambda</span><span lang="ro">lambda</span></td><td><code>r =&gt; r.IsPublished</code></td><td><span lang="en">an inline function, here a filter condition</span><span lang="ro">o functie scrisa pe loc, aici o conditie de filtrare</span></td></tr>
+      <tr><td><span lang="en">generics</span><span lang="ro">generice</span></td><td><code>List&lt;LabInstance&gt;</code>, <code>IOptions&lt;LabOptions&gt;</code></td><td><span lang="en">types parameterized by another type, e.g. a list of <code>LabInstance</code></span><span lang="ro">tipuri parametrizate cu alt tip, de ex. o lista de <code>LabInstance</code></span></td></tr>
+      <tr><td><code>??</code>, <code>??=</code>, <code>is null</code></td><td><code>?? throw new InvalidOperationException(...)</code></td><td><span lang="en"><code>a ?? b</code> gives <code>b</code> when <code>a</code> is <code>null</code>; often used with <code>throw</code> for required values</span><span lang="ro"><code>a ?? b</code> da <code>b</code> cand <code>a</code> e <code>null</code>; des folosit cu <code>throw</code> pentru valori obligatorii</span></td></tr>
+      <tr><td><span lang="en">attributes</span><span lang="ro">atribute</span></td><td><code>[Required]</code>, <code>[HttpGet("{slug}")]</code></td><td><span lang="en">metadata on classes, methods or properties, read by the framework at runtime (routing, validation)</span><span lang="ro">metadate pe clase, metode sau proprietati, citite de framework la rulare (rutare, validare)</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="refs"><ul>
+    <li><a href="https://learn.microsoft.com/dotnet/csharp/asynchronous-programming/">Asynchronous programming with async and await</a></li>
+    <li><a href="https://learn.microsoft.com/dotnet/csharp/fundamentals/types/records">Records</a> · <a href="https://learn.microsoft.com/dotnet/csharp/nullable-references">Nullable reference types</a> · <a href="https://learn.microsoft.com/dotnet/csharp/linq/">LINQ</a></li>
+  </ul></div>
+</section>
+
+<nav class="pager" id="pager" aria-label="Previous and next page"></nav>
+<footer id="stamp"></footer>
+</main>
+</div>
+<script src="assets/nav.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

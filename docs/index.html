@@ -1,18 +1,11 @@
 <!DOCTYPE html>
-<!--
-  pwnlabs backend documentation (English + Romanian).
-
-  How to add a section:
-    1. Copy one <section id="..." data-nav="English|Romana"> ... </section> block below.
-    2. Give it a new id and a short menu label in data-nav ("English label|Eticheta romana").
-    3. Write every text twice: one element with lang="en", one with lang="ro".
-  The menu, the language and theme switches and the database diagram are handled by assets/docs.js.
--->
+<!-- pwnlabs docs: start page. How to add a page: see README.md and _template.html. -->
 <html lang="en" data-lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>pwnlabs backend docs</title>
+<title>Overview · pwnlabs docs</title>
+<script src="assets/early.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -20,477 +13,245 @@
 </head>
 <body>
 <div class="page">
-
-<aside class="side">
-  <div class="side-in">
-    <div class="brand">pwnlabs docs</div>
-    <div class="seg langs" role="group" aria-label="Language / Limba">
-      <button type="button" data-lang="en" aria-pressed="true">EN</button>
-      <button type="button" data-lang="ro" aria-pressed="false">RO</button>
-    </div>
-    <div class="seg themes" role="group" aria-label="Theme / Tema">
-      <button type="button" data-theme-choice="auto" aria-pressed="true">Auto</button>
-      <button type="button" data-theme-choice="light" aria-pressed="false"><span lang="en">Light</span><span lang="ro">Luminos</span></button>
-      <button type="button" data-theme-choice="dark" aria-pressed="false"><span lang="en">Dark</span><span lang="ro">Intunecat</span></button>
-    </div>
-    <nav class="toc" id="toc" aria-label="Sections"></nav>
-  </div>
-</aside>
-
+<aside class="side" id="side"></aside>
 <main>
 
 <header class="hero">
-  <h1><span lang="en">How the pwnlabs backend works</span><span lang="ro">Cum functioneaza backend-ul pwnlabs</span></h1>
-  <p class="lead" lang="en">A user creates an account, picks a room from the catalog and gets a Docker container of their own, isolated in its own network, which stops by itself after 60 minutes. Everything goes through a REST API in ASP.NET Core 10, with the data in PostgreSQL.</p>
-  <p class="lead" lang="ro">Un utilizator isi face cont, alege o camera din catalog si primeste un container Docker doar al lui, izolat in reteaua lui, care se opreste singur dupa 60 de minute. Totul trece printr-un API REST in ASP.NET Core 10, cu datele in PostgreSQL.</p>
+  <div class="kicker">pwnlabs.space</div>
+  <h1><span lang="en">A lab of your own, started on demand</span><span lang="ro">Un lab doar al tau, pornit la cerere</span></h1>
+  <p class="lead" lang="en">pwnlabs is a hands-on cybersecurity training platform. A user creates an account, picks a room from the catalog and gets a Docker container of their own, isolated in its own network, which stops by itself after 60 minutes. The Docker part is the core of the thesis; the web parts are kept simple.</p>
+  <p class="lead" lang="ro">pwnlabs e o platforma de antrenament practic in securitate cibernetica. Un utilizator isi face cont, alege o camera din catalog si primeste un container Docker doar al lui, izolat in reteaua lui, care se opreste singur dupa 60 de minute. Partea de Docker e miezul licentei; partile web sunt tinute simple.</p>
   <ul class="facts">
+    <li><b>4</b><span lang="en">projects (backend)</span><span lang="ro">proiecte (backend)</span></li>
     <li><b>4</b><span lang="en">tables</span><span lang="ro">tabele</span></li>
     <li><b>11</b><span lang="en">endpoints</span><span lang="ro">endpoint-uri</span></li>
-    <li><b>21</b><span lang="en">unit tests</span><span lang="ro">teste unitare</span></li>
-    <li><b>67</b><span lang="en">API checks</span><span lang="ro">verificari API</span></li>
-    <li><b>7</b><span lang="en">migrations</span><span lang="ro">migrari</span></li>
+    <li><b>5</b><span lang="en">client pages</span><span lang="ro">pagini client</span></li>
+    <li><b>22 + 18</b><span lang="en">unit tests (server + client)</span><span lang="ro">teste unitare (server + client)</span></li>
+    <li><b>70</b><span lang="en">API checks (Postman)</span><span lang="ro">verificari API (Postman)</span></li>
   </ul>
 </header>
 
-<!-- ===================== ARCHITECTURE ===================== -->
-<section id="architecture" data-nav="Architecture|Arhitectura">
-  <h2><span lang="en">Four projects, dependencies in one direction</span><span lang="ro">Patru proiecte, dependente intr-o singura directie</span></h2>
-  <p lang="en">The backend follows Clean Architecture. A project may only reference the projects below it, and the compiler enforces it: if <code>Application</code> tried to use EF Core, it would not build, because it has no reference to that package.</p>
-  <p lang="ro">Backend-ul urmeaza Clean Architecture. Un proiect poate referi doar proiectele de sub el, iar compilatorul verifica asta: daca <code>Application</code> ar incerca sa foloseasca EF Core, nu ar compila, pentru ca nu are referinta catre pachet.</p>
+<!-- ===================== IDEA ===================== -->
+<section id="idea" data-nav="The idea|Ideea">
+  <h2><span lang="en">The idea in one minute</span><span lang="ro">Ideea intr-un minut</span></h2>
+  <div class="two">
+    <div>
+      <h3><span lang="en">The problem</span><span lang="ro">Problema</span></h3>
+      <p lang="en">Learning offensive security needs a vulnerable target. Installing one yourself is slow and risky; a single shared server lets students break each other's work and see each other's flags.</p>
+      <p lang="ro">Ca sa inveti securitate ofensiva ai nevoie de o tinta vulnerabila. Sa o instalezi singur e lent si riscant; un singur server comun ii lasa pe studenti sa strice munca altora si sa vada flag-urile altora.</p>
+    </div>
+    <div>
+      <h3><span lang="en">The answer</span><span lang="ro">Raspunsul</span></h3>
+      <p lang="en">Every start of a room creates a <b>new container</b> from the room's image, in a <b>new network</b>, with strict limits (CPU, memory, processes, read-only disk). It belongs to one user, the API tracks it in the database, and a background worker removes it when it expires.</p>
+      <p lang="ro">Fiecare pornire a unei camere creeaza un <b>container nou</b> din imaginea camerei, intr-o <b>retea noua</b>, cu limite stricte (CPU, memorie, procese, disc read-only). Apartine unui singur utilizator, API-ul il urmareste in baza de date, iar un worker de fundal il sterge cand expira.</p>
+    </div>
+  </div>
+  <div class="tip">
+    <p lang="en">Two words you will see everywhere: a <b>Room</b> is the recipe (catalog entry: Docker image + port). A <b>Lab</b> (<code>LabInstance</code>) is one run of that recipe for one user (container + host port + expiry).</p>
+    <p lang="ro">Doua cuvinte pe care le vezi peste tot: o <b>camera</b> (<code>Room</code>) e reteta (intrarea din catalog: imagine Docker + port). Un <b>lab</b> (<code>LabInstance</code>) e o rulare a retetei pentru un utilizator (container + port pe gazda + expirare).</p>
+  </div>
+</section>
 
+<!-- ===================== BIG PICTURE ===================== -->
+<section id="big-picture" data-nav="Big picture|Imaginea de ansamblu">
+  <h2><span lang="en">The pieces and how they talk</span><span lang="ro">Piesele si cum comunica</span></h2>
   <figure>
     <div class="fig">
-      <svg class="wide" viewBox="0 0 1000 330" role="img" aria-label="Request path: client, Api, Application, Infrastructure, then PostgreSQL and Docker">
+      <svg class="wide" viewBox="0 0 1000 345" role="img" aria-label="Browser with the Angular app talks to the Angular dev server, which proxies /api to the ASP.NET Core API. The API uses PostgreSQL and the Docker Engine. The browser opens the lab directly on 127.0.0.1 and a random port.">
         <defs>
-          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--soft)"/></marker>
-          <marker id="ara" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--accent)"/></marker>
+          <marker id="o-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--soft)"/></marker>
+          <marker id="o-ara" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--accent)"/></marker>
         </defs>
         <g font-size="13">
-          <rect x="10" y="70" width="120" height="120" rx="8" class="box"/>
-          <text x="70" y="102" text-anchor="middle" font-weight="600">Client</text>
-          <text x="70" y="126" text-anchor="middle" class="s" font-size="12">Angular</text>
-          <text x="70" y="144" text-anchor="middle" class="s" font-size="12">Postman</text>
-          <text x="70" y="162" text-anchor="middle" class="s" font-size="12">.http file</text>
+          <rect x="10" y="40" width="170" height="290" rx="10" class="box"/>
+          <text x="95" y="64" text-anchor="middle" font-weight="600">Browser</text>
+          <rect x="25" y="75" width="140" height="90" rx="8" class="box"/>
+          <text x="95" y="108" text-anchor="middle" font-weight="600">Angular app</text>
+          <text x="95" y="128" text-anchor="middle" class="s" font-size="12">AuthStore (token)</text>
+          <text x="95" y="146" text-anchor="middle" class="s" font-size="12">authInterceptor</text>
+          <rect x="25" y="235" width="140" height="80" rx="8" class="box-a"/>
+          <text x="95" y="268" text-anchor="middle" font-weight="600" lang="en">Lab tab</text>
+          <text x="95" y="268" text-anchor="middle" font-weight="600" lang="ro">Tab-ul lab-ului</text>
+          <text x="95" y="288" text-anchor="middle" class="s" font-size="12">target="_blank"</text>
 
-          <rect x="180" y="40" width="170" height="180" rx="8" class="box"/>
-          <text x="265" y="66" text-anchor="middle" font-weight="600">Pwnlabs.Api</text>
-          <text x="196" y="96" class="s" font-size="12">REST controllers</text>
-          <text x="196" y="116" class="s" font-size="12">JWT validation</text>
-          <text x="196" y="136" class="s" font-size="12">GlobalExceptionHandler</text>
-          <text x="196" y="156" class="s" font-size="12">LabExpirationWorker</text>
-          <text x="196" y="176" class="s" font-size="12">Program.cs (DI)</text>
+          <rect x="230" y="60" width="170" height="90" rx="8" class="box"/>
+          <text x="315" y="90" text-anchor="middle" font-weight="600">ng serve</text>
+          <text x="315" y="110" text-anchor="middle" class="s" font-size="12">https://localhost:4200</text>
+          <text x="315" y="128" text-anchor="middle" class="s" font-size="12">proxy.conf.json</text>
 
-          <rect x="400" y="40" width="190" height="180" rx="8" class="box-a"/>
-          <text x="495" y="66" text-anchor="middle" font-weight="600">Pwnlabs.Application</text>
-          <text x="416" y="96" class="s" font-size="12">AuthService, LabService,</text>
-          <text x="416" y="114" class="s" font-size="12">RoomService</text>
-          <text x="416" y="138" class="s" font-size="12">DTOs, exceptions</text>
-          <text x="416" y="162" class="a" font-size="12">ILabRepository,</text>
-          <text x="416" y="180" class="a" font-size="12">ILabOrchestrator, ...</text>
+          <rect x="450" y="40" width="200" height="140" rx="8" class="box"/>
+          <text x="550" y="66" text-anchor="middle" font-weight="600">ASP.NET Core API</text>
+          <text x="466" y="92" class="s" font-size="12">https://localhost:7173</text>
+          <text x="466" y="112" class="s" font-size="12">controllers + JWT</text>
+          <text x="466" y="132" class="s" font-size="12">LabService</text>
+          <text x="466" y="152" class="s" font-size="12">LabExpirationWorker</text>
 
-          <rect x="640" y="40" width="180" height="180" rx="8" class="box"/>
-          <text x="730" y="66" text-anchor="middle" font-weight="600">Pwnlabs.Infrastructure</text>
-          <text x="656" y="96" class="s" font-size="12">EF Core repositories</text>
-          <text x="656" y="116" class="s" font-size="12">DockerLabOrchestrator</text>
-          <text x="656" y="136" class="s" font-size="12">JwtTokenService</text>
-          <text x="656" y="156" class="s" font-size="12">IdentityPasswordHasher</text>
-          <text x="656" y="176" class="s" font-size="12">migrations</text>
+          <rect x="720" y="30" width="260" height="70" rx="8" class="box"/>
+          <text x="850" y="58" text-anchor="middle" font-weight="600">PostgreSQL 18</text>
+          <text x="850" y="80" text-anchor="middle" class="s" font-size="12">docker compose · 127.0.0.1:5433</text>
 
-          <rect x="870" y="40" width="120" height="70" rx="8" class="box"/>
-          <text x="930" y="70" text-anchor="middle" font-weight="600">PostgreSQL</text>
-          <text x="930" y="90" text-anchor="middle" class="s" font-size="12">4 tables</text>
-          <rect x="870" y="150" width="120" height="70" rx="8" class="box"/>
-          <text x="930" y="180" text-anchor="middle" font-weight="600">Docker</text>
-          <text x="930" y="200" text-anchor="middle" class="s" font-size="12">labs + networks</text>
-
-          <rect x="180" y="262" width="640" height="48" rx="8" class="box"/>
-          <text x="500" y="282" text-anchor="middle" font-weight="600">Pwnlabs.Domain</text>
-          <text x="500" y="300" text-anchor="middle" class="s" font-size="12">User, RefreshToken, Room, LabInstance + enums</text>
+          <rect x="720" y="130" width="260" height="200" rx="8" class="box"/>
+          <text x="850" y="156" text-anchor="middle" font-weight="600">Docker Engine</text>
+          <rect x="740" y="172" width="220" height="62" rx="6" class="box"/>
+          <text x="850" y="196" text-anchor="middle" class="mono" font-size="12">pwnlabs-{labId}</text>
+          <text x="850" y="218" text-anchor="middle" class="s" font-size="11.5">net pwnlabs-lab-{labId}</text>
+          <rect x="740" y="250" width="220" height="62" rx="6" class="box-a"/>
+          <text x="850" y="274" text-anchor="middle" class="mono" font-size="12">pwnlabs-{labId}</text>
+          <text x="850" y="296" text-anchor="middle" class="s" font-size="11.5">net pwnlabs-lab-{labId}</text>
         </g>
-        <path class="ln" d="M130 130H178" marker-end="url(#ar)"/>
-        <path class="ln" d="M350 110H398" marker-end="url(#ar)"/>
-        <path class="ln" d="M590 110H638" marker-end="url(#ar)"/>
-        <path class="ln" d="M820 75H868" marker-end="url(#ar)"/>
-        <path class="ln" d="M820 185H868" marker-end="url(#ar)"/>
-        <path class="ln-a dash" d="M640 205H592" marker-end="url(#ara)"/>
+        <path class="ln" d="M165 105H228" marker-end="url(#o-ar)"/>
+        <path class="ln" d="M400 105H448" marker-end="url(#o-ar)"/>
+        <path class="ln" d="M650 65H718" marker-end="url(#o-ar)"/>
+        <path class="ln" d="M650 160H718" marker-end="url(#o-ar)"/>
+        <path class="ln-a" d="M165 281H738" marker-end="url(#o-ara)"/>
         <g font-size="11.5">
-          <text x="154" y="122" text-anchor="middle" class="s">HTTP</text>
-          <text x="845" y="67" text-anchor="middle" class="s">SQL</text>
-          <text x="845" y="177" text-anchor="middle" class="s">API</text>
-          <text x="615" y="240" text-anchor="middle" class="a" lang="en">implements</text>
-          <text x="615" y="240" text-anchor="middle" class="a" lang="ro">implementeaza</text>
+          <text x="197" y="97" text-anchor="middle" class="s">HTTPS</text>
+          <text x="424" y="97" text-anchor="middle" class="s">/api</text>
+          <text x="684" y="57" text-anchor="middle" class="s">SQL</text>
+          <text x="684" y="152" text-anchor="middle" class="s">Docker API</text>
+          <text x="450" y="272" text-anchor="middle" class="a mono">http://127.0.0.1:{hostPort}</text>
         </g>
       </svg>
     </div>
-    <figcaption lang="en">Grey arrows: the path of a request. Orange dashed arrow: the code dependency. Infrastructure implements the interfaces defined in Application, so the logic knows nothing about EF Core or Docker and can be tested with fake objects.</figcaption>
-    <figcaption lang="ro">Sagetile gri: drumul unei cereri. Sageata portocalie punctata: dependenta din cod. Infrastructure implementeaza interfetele definite in Application, deci logica nu stie nimic de EF Core sau Docker si poate fi testata cu obiecte false.</figcaption>
+    <figcaption lang="en">Grey: the app's own traffic. Orange: the user's browser opens the lab directly, on a random port that Docker published on <code>127.0.0.1</code>. The API never sits between the user and the lab.</figcaption>
+    <figcaption lang="ro">Gri: traficul aplicatiei. Portocaliu: browserul utilizatorului deschide lab-ul direct, pe un port aleator publicat de Docker pe <code>127.0.0.1</code>. API-ul nu sta intre utilizator si lab.</figcaption>
   </figure>
 
   <div class="grid">
-    <div class="card"><h4>Domain</h4>
-      <p lang="en">Entities (<code>User</code>, <code>RefreshToken</code>, <code>Room</code>, <code>LabInstance</code>) and enums. Data and rules only, no dependencies.</p>
-      <p lang="ro">Entitatile (<code>User</code>, <code>RefreshToken</code>, <code>Room</code>, <code>LabInstance</code>) si enum-urile. Doar date si reguli, fara dependente.</p></div>
-    <div class="card"><h4>Application</h4>
-      <p lang="en">The logic (<code>AuthService</code>, <code>LabService</code>, <code>RoomService</code>), the DTOs the API receives and returns, and the interfaces for everything external, in <code>Abstractions/</code>.</p>
-      <p lang="ro">Logica (<code>AuthService</code>, <code>LabService</code>, <code>RoomService</code>), DTO-urile primite si intoarse de API si interfetele pentru tot ce e extern, in <code>Abstractions/</code>.</p></div>
-    <div class="card"><h4>Infrastructure</h4>
-      <p lang="en">Implementations of those interfaces: <code>PwnlabsDbContext</code> and repositories (EF Core + Npgsql), <code>DockerLabOrchestrator</code> (Docker.DotNet), JWT, password hashing, migrations.</p>
-      <p lang="ro">Implementarile interfetelor: <code>PwnlabsDbContext</code> si repository-urile (EF Core + Npgsql), <code>DockerLabOrchestrator</code> (Docker.DotNet), JWT, hash-ul parolelor, migrarile.</p></div>
-    <div class="card"><h4>Api</h4>
-      <p lang="en">Controllers, JWT setup, <code>GlobalExceptionHandler</code>, the background worker and <code>Program.cs</code>, where everything is wired through dependency injection.</p>
-      <p lang="ro">Controllerele, configurarea JWT, <code>GlobalExceptionHandler</code>, worker-ul de fundal si <code>Program.cs</code>, unde totul se leaga prin dependency injection.</p></div>
+    <a class="card" href="frontend.html"><h4><span lang="en">Angular client</span><span lang="ro">Clientul Angular</span></h4>
+      <p lang="en">5 pages, signals, a store for the token, an interceptor that refreshes it.</p>
+      <p lang="ro">5 pagini, signals, un store pentru token, un interceptor care il reinnoieste.</p></a>
+    <a class="card" href="architecture.html"><h4>ASP.NET Core API</h4>
+      <p lang="en">Clean Architecture in 4 projects, controllers, dependency injection.</p>
+      <p lang="ro">Clean Architecture in 4 proiecte, controllere, dependency injection.</p></a>
+    <a class="card" href="database.html"><h4>PostgreSQL + EF Core</h4>
+      <p lang="en">4 tables, migrations, enums stored as text.</p>
+      <p lang="ro">4 tabele, migrari, enum-uri salvate ca text.</p></a>
+    <a class="card" href="labs.html"><h4>Docker</h4>
+      <p lang="en">One container and one network per lab, limits, expiry, reconciliation.</p>
+      <p lang="ro">Un container si o retea per lab, limite, expirare, reconciliere.</p></a>
   </div>
-
-  <h3><span lang="en">Why it is built this way</span><span lang="ro">De ce e construit asa</span></h3>
-  <ul lang="en">
-    <li><b>Testing:</b> <code>LabService</code> receives an <code>ILabOrchestrator</code>, not a Docker client. A test passes a fake (NSubstitute) and checks the logic in milliseconds, without Docker or a database.</li>
-    <li><b>Replacing parts:</b> virtual machines instead of containers would be one new class, <code>VmLabOrchestrator</code>, implementing the same interface. <code>LabService</code> and its tests stay as they are.</li>
-    <li><b>DI lifetimes:</b> repositories and services are <code>Scoped</code> (one per HTTP request, like the <code>DbContext</code>). The hasher, the token service and the orchestrator are <code>Singleton</code>, because they keep no per-request state.</li>
-  </ul>
-  <ul lang="ro">
-    <li><b>Testare:</b> <code>LabService</code> primeste un <code>ILabOrchestrator</code>, nu un client Docker. Testul ii da un obiect fals (NSubstitute) si verifica logica in milisecunde, fara Docker si fara baza de date.</li>
-    <li><b>Inlocuire:</b> masini virtuale in loc de containere ar insemna o singura clasa noua, <code>VmLabOrchestrator</code>, cu aceeasi interfata. <code>LabService</code> si testele lui raman neschimbate.</li>
-    <li><b>Durate de viata in DI:</b> repository-urile si serviciile sunt <code>Scoped</code> (una per cerere HTTP, ca <code>DbContext</code>-ul). Hasher-ul, serviciul de token-uri si orchestratorul sunt <code>Singleton</code>, pentru ca nu tin stare per cerere.</li>
-  </ul>
 </section>
 
-<!-- ===================== DATABASE ===================== -->
-<section id="database" data-nav="Database|Baza de date">
-  <h2><span lang="en">Four tables, three one-to-many relations</span><span lang="ro">Patru tabele, trei relatii unu-la-multi</span></h2>
-  <p lang="en">In short: <b>a user</b> has many login sessions (<code>RefreshTokens</code>) and many labs (<code>LabInstances</code>). <b>A room</b> can be started many times by many users, so it also has many labs. A lab belongs to exactly one user and exactly one room.</p>
-  <p lang="ro">Pe scurt: <b>un utilizator</b> are mai multe sesiuni de login (<code>RefreshTokens</code>) si mai multe lab-uri (<code>LabInstances</code>). <b>O camera</b> poate fi pornita de multe ori, de multi utilizatori, deci are si ea mai multe lab-uri. Un lab apartine exact unui utilizator si exact unei camere.</p>
-  <figure>
-    <div class="fig"><svg class="wide" id="erd" viewBox="0 0 1000 460" role="img" aria-label="Database schema: Users 1 to N RefreshTokens, Users 1 to N LabInstances, Rooms 1 to N LabInstances"></svg></div>
-    <figcaption lang="en">Orange: foreign keys and the relations they create. Next to each relation: what happens on delete.</figcaption>
-    <figcaption lang="ro">Portocaliu: cheile straine si relatiile pe care le creeaza. Langa fiecare relatie: ce se intampla la stergere.</figcaption>
-  </figure>
+<!-- ===================== ONE CLICK ===================== -->
+<section id="one-click" data-nav="One click, end to end|Un click, cap-coada">
+  <h2><span lang="en">What happens when you press "Start lab"</span><span lang="ro">Ce se intampla cand apesi "Start lab"</span></h2>
+  <p lang="en">This is the best path for learning the project: follow one click through every layer. Each step links to the page that explains it in detail.</p>
+  <p lang="ro">Acesta e cel mai bun drum ca sa inveti proiectul: urmaresti un click prin toate straturile. Fiecare pas are link catre pagina care il explica in detaliu.</p>
+  <ol class="steps" lang="en">
+    <li><code>RoomDetail.startLab()</code> calls <code>LabsApi.start(slug)</code>, which sends <code>POST /api/v1/labs</code> with <code>{ "roomSlug": "nginx-welcome" }</code>. <a href="frontend.html">Frontend</a></li>
+    <li><code>authInterceptor</code> adds <code>Authorization: Bearer &lt;access token&gt;</code>, taken from <code>AuthStore</code> (memory only). <a href="auth.html#client">Authentication</a></li>
+    <li>The dev server (<code>ng serve</code>) proxies everything under <code>/api</code> to <code>https://localhost:7173</code>, so the browser sees a single origin. <a href="setup.html">Run it locally</a></li>
+    <li>The ASP.NET Core pipeline validates the JWT (<code>UseAuthentication</code>), checks <code>[Authorize]</code> and validates <code>StartLabRequest</code> (<code>[ApiController]</code>). <a href="architecture.html#pipeline">Architecture</a></li>
+    <li><code>LabsController.Start</code> reads the user id from the token's <code>sub</code> claim and calls <code>LabService.StartAsync(userId, roomSlug)</code>. <a href="api.html">API reference</a></li>
+    <li><code>LabService</code> checks the limit (<code>MaxActiveLabsPerUser</code> from config), finds the published room, then asks <code>ILabOrchestrator</code> to start it. <a href="labs.html#start">Labs</a></li>
+    <li><code>DockerLabOrchestrator</code> creates the network <code>pwnlabs-lab-{labId}</code> and the container <code>pwnlabs-{labId}</code> with the isolation settings, starts it and reads the random host port. <a href="labs.html#isolation">Isolation</a></li>
+    <li>A <code>LabInstance</code> row is saved through EF Core (status <code>Running</code>, expires in 60 minutes). <a href="database.html">Database</a></li>
+    <li>The API answers <code>201</code> with <code>{ id, url, status, roomSlug, roomTitle, createdAt, expiresAt }</code>; the page shows the link, and the user opens <code>http://127.0.0.1:{port}</code>.</li>
+    <li>Every 30 seconds <code>LabExpirationWorker</code> stops labs whose time is up. <a href="labs.html#expiry">Expiry</a></li>
+  </ol>
+  <ol class="steps" lang="ro">
+    <li><code>RoomDetail.startLab()</code> apeleaza <code>LabsApi.start(slug)</code>, care trimite <code>POST /api/v1/labs</code> cu <code>{ "roomSlug": "nginx-welcome" }</code>. <a href="frontend.html">Frontend</a></li>
+    <li><code>authInterceptor</code> adauga <code>Authorization: Bearer &lt;access token&gt;</code>, luat din <code>AuthStore</code> (doar in memorie). <a href="auth.html#client">Autentificare</a></li>
+    <li>Serverul de dezvoltare (<code>ng serve</code>) trimite mai departe (proxy) tot ce e sub <code>/api</code> la <code>https://localhost:7173</code>, deci browserul vede o singura origine. <a href="setup.html">Rulare locala</a></li>
+    <li>Pipeline-ul ASP.NET Core valideaza JWT-ul (<code>UseAuthentication</code>), verifica <code>[Authorize]</code> si valideaza <code>StartLabRequest</code> (<code>[ApiController]</code>). <a href="architecture.html#pipeline">Arhitectura</a></li>
+    <li><code>LabsController.Start</code> citeste id-ul utilizatorului din claim-ul <code>sub</code> al token-ului si apeleaza <code>LabService.StartAsync(userId, roomSlug)</code>. <a href="api.html">Referinta API</a></li>
+    <li><code>LabService</code> verifica limita (<code>MaxActiveLabsPerUser</code> din configurare), gaseste camera publicata, apoi ii cere lui <code>ILabOrchestrator</code> sa o porneasca. <a href="labs.html#start">Lab-uri</a></li>
+    <li><code>DockerLabOrchestrator</code> creeaza reteaua <code>pwnlabs-lab-{labId}</code> si containerul <code>pwnlabs-{labId}</code> cu setarile de izolare, il porneste si citeste portul aleator de pe gazda. <a href="labs.html#isolation">Izolare</a></li>
+    <li>Se salveaza un rand <code>LabInstance</code> prin EF Core (status <code>Running</code>, expira in 60 de minute). <a href="database.html">Baza de date</a></li>
+    <li>API-ul raspunde <code>201</code> cu <code>{ id, url, status, roomSlug, roomTitle, createdAt, expiresAt }</code>; pagina arata link-ul, iar utilizatorul deschide <code>http://127.0.0.1:{port}</code>.</li>
+    <li>La fiecare 30 de secunde, <code>LabExpirationWorker</code> opreste lab-urile al caror timp a expirat. <a href="labs.html#expiry">Expirare</a></li>
+  </ol>
+</section>
 
-  <h3><span lang="en">What one row means</span><span lang="ro">Ce inseamna un rand</span></h3>
+<!-- ===================== REPOSITORY ===================== -->
+<section id="repo" data-nav="Repository map|Harta repo-ului">
+  <h2><span lang="en">Where things live</span><span lang="ro">Unde se afla fiecare lucru</span></h2>
+<pre data-label="pwnlabs/">pwnlabs/
+├── client/                         <span class="c">Angular 22 app</span>
+│   ├── proxy.conf.json             <span class="c">/api and /health -> https://localhost:7173</span>
+│   └── src/app/
+│       ├── app.config.ts           <span class="c">providers: router, HttpClient + interceptor, restore session</span>
+│       ├── app.routes.ts           <span class="c">URL -> page component</span>
+│       ├── core/api/               <span class="c">AuthApi, RoomsApi, LabsApi + TypeScript models</span>
+│       ├── core/auth/              <span class="c">AuthStore, authInterceptor, authGuard</span>
+│       └── pages/                  <span class="c">rooms, room-detail, login, register, my-labs</span>
+├── server/
+│   ├── Pwnlabs.slnx                <span class="c">the solution (new XML format)</span>
+│   ├── src/
+│   │   ├── Pwnlabs.Domain/         <span class="c">entities + enums, no dependencies</span>
+│   │   ├── Pwnlabs.Application/    <span class="c">services, DTOs, interfaces (Abstractions/)</span>
+│   │   ├── Pwnlabs.Infrastructure/ <span class="c">EF Core, Docker, JWT, password hashing, migrations</span>
+│   │   └── Pwnlabs.Api/            <span class="c">controllers, Program.cs, background worker</span>
+│   └── tests/
+│       ├── Pwnlabs.Application.Tests/  <span class="c">xUnit + NSubstitute</span>
+│       └── postman/                <span class="c">collection run with newman</span>
+├── docs/                           <span class="c">this site</span>
+├── docker-compose.yml              <span class="c">PostgreSQL 18 for development</span>
+└── .env.example                    <span class="c">template for the database credentials</span></pre>
+</section>
+
+<!-- ===================== STACK ===================== -->
+<section id="stack" data-nav="Tech stack|Tehnologii">
+  <h2><span lang="en">Tech stack</span><span lang="ro">Tehnologii</span></h2>
   <div class="tbl"><table class="stack">
-    <thead><tr><th>Table</th><th><span lang="en">One row is</span><span lang="ro">Un rand este</span></th><th><span lang="en">Example</span><span lang="ro">Exemplu</span></th></tr></thead>
+    <thead><tr><th><span lang="en">Part</span><span lang="ro">Parte</span></th><th><span lang="en">Technology</span><span lang="ro">Tehnologie</span></th><th><span lang="en">Why it is here</span><span lang="ro">De ce e aici</span></th></tr></thead>
     <tbody>
-      <tr><td><code>Users</code></td><td><span lang="en">an account</span><span lang="ro">un cont</span></td><td><span lang="en">alice, with email, password hash and role <code>Player</code></span><span lang="ro">alice, cu email, hash-ul parolei si rolul <code>Player</code></span></td></tr>
-      <tr><td><code>RefreshTokens</code></td><td><span lang="en">one login session (one logged-in device)</span><span lang="ro">o sesiune de login (un dispozitiv logat)</span></td><td><span lang="en">alice logged in from Chrome, expires in 7 days</span><span lang="ro">alice logata din Chrome, expira in 7 zile</span></td></tr>
-      <tr><td><code>Rooms</code></td><td><span lang="en">a catalog room: the recipe for a lab</span><span lang="ro">o camera din catalog: reteta unui lab</span></td><td><code>nginx-welcome</code>: <code>nginxinc/nginx-unprivileged:alpine</code>, <span lang="en">port</span><span lang="ro">portul</span> 8080, Web, Easy, 10</td></tr>
-      <tr><td><code>LabInstances</code></td><td><span lang="en">one start of a room by one user</span><span lang="ro">o pornire a unei camere de catre un utilizator</span></td><td><span lang="en">alice started <code>nginx-welcome</code> at 20:31 on port 25321; it expires at 21:31</span><span lang="ro">alice a pornit <code>nginx-welcome</code> la 20:31 pe portul 25321; expira la 21:31</span></td></tr>
+      <tr><td>Backend</td><td>ASP.NET Core 10 Web API, controllers</td><td><span lang="en">typed, fast, built-in DI, auth and validation</span><span lang="ro">tipizat, rapid, DI, autentificare si validare incluse</span></td></tr>
+      <tr><td><span lang="en">Database</span><span lang="ro">Baza de date</span></td><td>PostgreSQL 18, EF Core 10 + Npgsql</td><td><span lang="en">relational data, migrations from C# classes</span><span lang="ro">date relationale, migrari generate din clase C#</span></td></tr>
+      <tr><td>Labs</td><td>Docker Engine, Docker.DotNet.Enhanced</td><td><span lang="en">a container starts in about a second and costs little memory</span><span lang="ro">un container porneste in aproximativ o secunda si consuma putina memorie</span></td></tr>
+      <tr><td>Auth</td><td>JWT (HS256) + refresh token in HttpOnly cookie</td><td><span lang="en">stateless API calls, long sessions that can be revoked</span><span lang="ro">cereri fara stare pe server, sesiuni lungi care pot fi revocate</span></td></tr>
+      <tr><td>Frontend</td><td>Angular 22, standalone components, signals</td><td><span lang="en">full framework: router, forms, HTTP, testing</span><span lang="ro">framework complet: router, formulare, HTTP, testare</span></td></tr>
+      <tr><td>Tests</td><td>xUnit, NSubstitute, Vitest, Postman + newman</td><td><span lang="en">logic tested alone, then the real API end to end</span><span lang="ro">logica testata izolat, apoi API-ul real cap-coada</span></td></tr>
     </tbody>
   </table></div>
-
-  <h3><span lang="en">Quick answers</span><span lang="ro">Raspunsuri rapide</span></h3>
-  <div class="grid">
-    <div class="card"><h4><span lang="en">Does a room have many labs?</span><span lang="ro">O camera are mai multe lab-uri?</span></h4>
-      <p lang="en">Yes. Every start adds a new row in <code>LabInstances</code> with the same <code>RoomId</code>. The room is the recipe, the lab is one run of it.</p>
-      <p lang="ro">Da. Fiecare pornire adauga un rand nou in <code>LabInstances</code> cu acelasi <code>RoomId</code>. Camera e reteta, lab-ul e o rulare a ei.</p></div>
-    <div class="card"><h4><span lang="en">Deleting a user?</span><span lang="ro">Sterg un utilizator?</span></h4>
-      <p lang="en"><code>Cascade</code>: their sessions and labs are deleted too.</p>
-      <p lang="ro"><code>Cascade</code>: i se sterg si sesiunile, si lab-urile.</p></div>
-    <div class="card"><h4><span lang="en">Deleting a room?</span><span lang="ro">Sterg o camera?</span></h4>
-      <p lang="en">Not if it has labs: the foreign key is <code>Restrict</code>, so history is kept. A room leaves the catalog with <code>IsPublished = false</code>.</p>
-      <p lang="ro">Nu, daca are lab-uri: cheia straina e <code>Restrict</code>, ca sa ramana istoricul. O camera iese din catalog cu <code>IsPublished = false</code>.</p></div>
-    <div class="card"><h4><span lang="en">Why Image on a lab too?</span><span lang="ro">De ce si Image pe lab?</span></h4>
-      <p lang="en">A copy taken at start. If the room's image changes, old labs still show what they actually ran.</p>
-      <p lang="ro">E o copie facuta la pornire. Daca imaginea camerei se schimba, lab-urile vechi arata tot ce au rulat de fapt.</p></div>
-    <div class="card"><h4>NormalizedUsername</h4>
-      <p lang="en">The lowercase username, with the unique index on it, so <code>Alice</code> and <code>alice</code> cannot both exist. <code>Username</code> keeps the original spelling for display.</p>
-      <p lang="ro">Username-ul cu litere mici, cu indexul unic pe el, ca <code>Alice</code> si <code>alice</code> sa nu poata exista amandoi. <code>Username</code> pastreaza scrierea originala, pentru afisare.</p></div>
-    <div class="card"><h4><span lang="en">Enums as text</span><span lang="ro">Enum-uri ca text</span></h4>
-      <p lang="en">The database stores <code>Running</code>, not <code>0</code>: readable in psql, and adding a new value never changes the meaning of old rows.</p>
-      <p lang="ro">In baza de date apare <code>Running</code>, nu <code>0</code>: se citeste usor in psql, iar o valoare noua nu schimba sensul randurilor vechi.</p></div>
-    <div class="card"><h4>GUID v7</h4>
-      <p lang="en">Ids are created in code (<code>Guid.CreateVersion7()</code>), with no trip to the database. Version 7 starts with a timestamp, so ids sort by creation time and indexes stay compact.</p>
-      <p lang="ro">Id-urile sunt create in cod (<code>Guid.CreateVersion7()</code>), fara drum la baza de date. Versiunea 7 incepe cu timpul, deci se sorteaza dupa crearea lor, iar indexurile raman compacte.</p></div>
-    <div class="card"><h4><span lang="en">Why TokenHash?</span><span lang="ro">De ce TokenHash?</span></h4>
-      <p lang="en">If the database leaks, SHA-256 hashes cannot be used as tokens. The plain token exists only in the browser's cookie.</p>
-      <p lang="ro">Daca baza de date e furata, hash-urile SHA-256 nu pot fi folosite ca token-uri. Token-ul in clar exista doar in cookie-ul browserului.</p></div>
-  </div>
 </section>
 
-<!-- ===================== AUTHENTICATION ===================== -->
-<section id="auth" data-nav="Authentication|Autentificare">
-  <h2><span lang="en">A short token and a long one that rotates</span><span lang="ro">Un token scurt si unul lung, care se roteste</span></h2>
-  <p lang="en">The <b>access token</b> is a JWT valid for 15 minutes, sent with every request in <code>Authorization: Bearer ...</code>. The <b>refresh token</b> is 64 random bytes, valid for 7 days, kept in an <code>HttpOnly</code> cookie that page JavaScript cannot read, so an XSS attack cannot steal it.</p>
-  <p lang="ro"><b>Access token-ul</b> e un JWT valabil 15 minute, trimis la fiecare cerere in <code>Authorization: Bearer ...</code>. <b>Refresh token-ul</b> are 64 de octeti aleatori, e valabil 7 zile si sta intr-un cookie <code>HttpOnly</code>, pe care JavaScript-ul paginii nu il poate citi, deci un atac XSS nu il poate fura.</p>
+<!-- ===================== HOW TO READ ===================== -->
+<section id="how-to-read" data-nav="How to use these docs|Cum folosesti documentatia">
+  <h2><span lang="en">How to use these docs</span><span lang="ro">Cum folosesti documentatia</span></h2>
   <div class="two">
     <div>
-      <h3>Register <code>POST /api/v1/auth/register</code></h3>
-      <ol class="steps" lang="en">
-        <li>ASP.NET validates <code>RegisterRequest</code>: username 3 to 16 characters (letters, digits, _ and -), valid email, password 8 to 128. On failure: 400, before any of our code runs.</li>
-        <li><code>AuthService</code> lowercases email and username and checks neither exists; otherwise 409.</li>
-        <li>The password becomes a PBKDF2 hash, the user is saved, the response is 201 with <code>UserResponse</code> (no hash).</li>
+      <h3><span lang="en">To learn the project</span><span lang="ro">Ca sa inveti proiectul</span></h3>
+      <ol lang="en">
+        <li><a href="architecture.html">Architecture</a>: the 4 projects and why.</li>
+        <li><a href="database.html">Database</a>: what is stored.</li>
+        <li><a href="auth.html">Authentication</a> and <a href="labs.html">Labs</a>: the two features, end to end.</li>
+        <li><a href="frontend.html">Angular client</a>: how the UI uses the API.</li>
+        <li><a href="security.html">Security</a>: the threats and the defenses, in one place.</li>
       </ol>
-      <ol class="steps" lang="ro">
-        <li>ASP.NET valideaza <code>RegisterRequest</code>: username de 3-16 caractere (litere, cifre, _ si -), email valid, parola de 8-128. Daca pica: 400, inainte sa ruleze codul nostru.</li>
-        <li><code>AuthService</code> trece email-ul si username-ul la litere mici si verifica sa nu existe deja; altfel 409.</li>
-        <li>Parola devine hash PBKDF2, userul se salveaza, raspunsul e 201 cu <code>UserResponse</code> (fara hash).</li>
-      </ol>
-      <h3>Login <code>POST /api/v1/auth/login</code></h3>
-      <ol class="steps" lang="en">
-        <li>Finds the user by email and verifies the password. Unknown email and wrong password get the same message, "Invalid email or password.", so nobody can find out which emails are registered.</li>
-        <li>Creates the access token (claims <code>sub</code>, <code>email</code>, <code>username</code>, <code>role</code>) and a refresh token; only the refresh token's hash is saved.</li>
-        <li>Sets the cookie (<code>HttpOnly</code>, <code>Secure</code>, <code>SameSite=Strict</code>, <code>Path=/api/v1/auth</code>) and returns the access token in the body.</li>
-      </ol>
-      <ol class="steps" lang="ro">
-        <li>Cauta userul dupa email si verifica parola. Email inexistent si parola gresita primesc acelasi mesaj, "Invalid email or password.", ca nimeni sa nu afle ce email-uri sunt inregistrate.</li>
-        <li>Creeaza access token-ul (claims <code>sub</code>, <code>email</code>, <code>username</code>, <code>role</code>) si un refresh token; se salveaza doar hash-ul celui din urma.</li>
-        <li>Seteaza cookie-ul (<code>HttpOnly</code>, <code>Secure</code>, <code>SameSite=Strict</code>, <code>Path=/api/v1/auth</code>) si intoarce access token-ul in body.</li>
+      <ol lang="ro">
+        <li><a href="architecture.html">Arhitectura</a>: cele 4 proiecte si de ce.</li>
+        <li><a href="database.html">Baza de date</a>: ce se salveaza.</li>
+        <li><a href="auth.html">Autentificare</a> si <a href="labs.html">Lab-uri</a>: cele doua functionalitati, cap-coada.</li>
+        <li><a href="frontend.html">Clientul Angular</a>: cum foloseste interfata API-ul.</li>
+        <li><a href="security.html">Securitate</a>: amenintarile si apararile, intr-un singur loc.</li>
       </ol>
     </div>
     <div>
-      <h3>Refresh <code>POST /api/v1/auth/refresh</code></h3>
-      <ol class="steps" lang="en">
-        <li>Reads the cookie, hashes it with SHA-256 and looks up the row in <code>RefreshTokens</code>.</li>
-        <li>If the row already has <code>RevokedAt</code>, a used token is being presented again, so it was probably stolen: <b>all</b> of the user's sessions are revoked and the answer is 401.</li>
-        <li>Otherwise the old token gets <code>RevokedAt</code> (rotation) and a new pair is issued.</li>
-      </ol>
-      <ol class="steps" lang="ro">
-        <li>Citeste cookie-ul, il trece prin SHA-256 si cauta randul in <code>RefreshTokens</code>.</li>
-        <li>Daca randul are deja <code>RevokedAt</code>, un token folosit apare din nou, deci probabil a fost furat: se revoca <b>toate</b> sesiunile utilizatorului si raspunsul e 401.</li>
-        <li>Altfel, token-ul vechi primeste <code>RevokedAt</code> (rotire) si se emite o pereche noua.</li>
-      </ol>
-      <h3>Logout <code>POST /api/v1/auth/logout</code></h3>
-      <p lang="en">Revokes the current session, deletes the cookie, returns 204.</p>
-      <p lang="ro">Revoca sesiunea curenta, sterge cookie-ul si raspunde 204.</p>
-      <h3><span lang="en">How a JWT is checked</span><span lang="ro">Cum e verificat un JWT</span></h3>
-      <p lang="en">In <code>Program.cs</code>: issuer and audience are checked, lifetime with 30 seconds of tolerance, HS256 signature with the key from user secrets. <code>ValidAlgorithms</code> allows only HS256, so a token with <code>alg: none</code> is rejected.</p>
-      <p lang="ro">In <code>Program.cs</code>: se verifica emitentul si audienta, durata de viata cu 30 de secunde toleranta si semnatura HS256 cu cheia din user secrets. <code>ValidAlgorithms</code> permite doar HS256, deci un token cu <code>alg: none</code> e respins.</p>
-    </div>
-  </div>
-</section>
-
-<!-- ===================== LABS ===================== -->
-<section id="labs" data-nav="Labs|Lab-uri">
-  <h2><span lang="en">From a request to a container and back</span><span lang="ro">De la cerere la container si inapoi</span></h2>
-  <figure>
-    <div class="fig">
-      <svg viewBox="0 0 900 230" style="max-width:900px;min-width:620px" role="img" aria-label="Lab states: Running, then Stopped when stopped or expired, or Failed when the container disappeared">
-        <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--soft)"/></marker></defs>
-        <text x="70" y="119" text-anchor="middle" class="s mono" font-size="13">POST /labs</text>
-        <rect x="190" y="88" width="170" height="54" rx="10" class="box-a"/>
-        <text x="275" y="120" text-anchor="middle" font-weight="600" font-size="15">Running</text>
-        <rect x="640" y="20" width="170" height="54" rx="10" class="box"/>
-        <text x="725" y="52" text-anchor="middle" font-weight="600" font-size="15">Stopped</text>
-        <rect x="640" y="156" width="170" height="54" rx="10" class="box"/>
-        <text x="725" y="188" text-anchor="middle" font-weight="600" font-size="15">Failed</text>
-        <path class="ln" d="M128 115H188" marker-end="url(#ar2)"/>
-        <path class="ln" d="M360 104C460 104 520 47 638 47" marker-end="url(#ar2)"/>
-        <path class="ln" d="M360 126C460 126 520 183 638 183" marker-end="url(#ar2)"/>
-        <g font-size="12.5" class="s">
-          <text x="500" y="44" text-anchor="middle" lang="en">DELETE /labs/{id} or expiry</text>
-          <text x="500" y="44" text-anchor="middle" lang="ro">DELETE /labs/{id} sau expirare</text>
-          <text x="500" y="202" text-anchor="middle" lang="en">reconciliation: container is gone</text>
-          <text x="500" y="202" text-anchor="middle" lang="ro">reconciliere: containerul a disparut</text>
-        </g>
-      </svg>
-    </div>
-    <figcaption lang="en">The state lives in <code>LabInstances.Status</code>. A lab never goes back to <code>Running</code>: starting again creates a new row.</figcaption>
-    <figcaption lang="ro">Starea sta in <code>LabInstances.Status</code>. Un lab nu mai revine in <code>Running</code>: o pornire noua creeaza un rand nou.</figcaption>
-  </figure>
-  <div class="two">
-    <div>
-      <h3><span lang="en">Start</span><span lang="ro">Pornire</span> <code>LabService.StartAsync</code></h3>
-      <ol class="steps" lang="en">
-        <li>Checks the limit: at most 1 active lab per user, otherwise 409.</li>
-        <li>Looks up the room by slug among published rooms, otherwise 404. This happens <b>before</b> Docker, so a bad request never leaves an orphan container.</li>
-        <li>The orchestrator creates the network <code>pwnlabs-lab-{labId}</code>, then the container <code>pwnlabs-{labId}</code> with the room's image and port, the labels <code>pwnlabs.managed</code>, <code>lab-id</code>, <code>user-id</code> and the restrictions listed under Isolation.</li>
-        <li>Docker picks a free port on <code>127.0.0.1</code>; the orchestrator reads it back with inspect.</li>
-        <li>The <code>LabInstance</code> row is saved (expires in 60 minutes) and the response holds the URL, e.g. <code>http://127.0.0.1:25321</code>.</li>
-      </ol>
-      <ol class="steps" lang="ro">
-        <li>Verifica limita: maxim 1 lab activ per utilizator, altfel 409.</li>
-        <li>Cauta camera dupa slug printre cele publicate, altfel 404. Se intampla <b>inainte</b> de Docker, ca o cerere gresita sa nu lase containere orfane.</li>
-        <li>Orchestratorul creeaza reteaua <code>pwnlabs-lab-{labId}</code>, apoi containerul <code>pwnlabs-{labId}</code> cu imaginea si portul camerei, cu etichetele <code>pwnlabs.managed</code>, <code>lab-id</code>, <code>user-id</code> si cu restrictiile de la Izolare.</li>
-        <li>Docker alege un port liber pe <code>127.0.0.1</code>; orchestratorul il citeste cu inspect.</li>
-        <li>Se salveaza randul <code>LabInstance</code> (expira in 60 de minute), iar raspunsul contine URL-ul, de exemplu <code>http://127.0.0.1:25321</code>.</li>
-      </ol>
-    </div>
-    <div>
-      <h3><span lang="en">Stop</span><span lang="ro">Oprire</span></h3>
-      <p lang="en">Someone else's lab returns 404, same as a missing one (IDOR protection). An already stopped lab does nothing. Otherwise the container is force-removed, then its network, and the row becomes <code>Stopped</code>.</p>
-      <p lang="ro">Lab-ul altcuiva raspunde 404, ca unul inexistent (protectie IDOR). Un lab deja oprit nu face nimic. Altfel, containerul e sters fortat, apoi reteaua lui, iar randul devine <code>Stopped</code>.</p>
-      <h3><span lang="en">Expiry</span><span lang="ro">Expirare</span> <code>LabExpirationWorker</code></h3>
-      <p lang="en">A <code>BackgroundService</code> with a <code>PeriodicTimer</code> runs every 30 seconds and stops <code>Running</code> labs whose <code>ExpiresAt</code> has passed. It creates a new DI scope on every pass, because scoped services cannot be held by a singleton.</p>
-      <p lang="ro">Un <code>BackgroundService</code> cu <code>PeriodicTimer</code> ruleaza la fiecare 30 de secunde si opreste lab-urile <code>Running</code> cu <code>ExpiresAt</code> depasit. Creeaza un scope DI nou la fiecare trecere, pentru ca serviciile scoped nu pot fi tinute de un singleton.</p>
-      <h3><span lang="en">Reconciliation (on API start)</span><span lang="ro">Reconciliere (la pornirea API-ului)</span></h3>
-      <p lang="en">Compares the desired state (database) with the real one (Docker): a <code>Running</code> lab without a container becomes <code>Failed</code>; a pwnlabs container without an active lab is removed; pwnlabs networks with no containers are removed.</p>
-      <p lang="ro">Compara starea dorita (baza de date) cu cea reala (Docker): un lab <code>Running</code> fara container devine <code>Failed</code>; un container pwnlabs fara lab activ e sters; retelele pwnlabs fara containere sunt sterse.</p>
-    </div>
-  </div>
-</section>
-
-<!-- ===================== ISOLATION ===================== -->
-<section id="isolation" data-nav="Isolation|Izolare">
-  <h2><span lang="en">What limits every container has</span><span lang="ro">Ce restrictii are fiecare container</span></h2>
-  <p lang="en">The starting assumption: the attacker gets code execution inside the container, because that is the exercise. These <code>HostConfig</code> settings contain the damage.</p>
-  <p lang="ro">Ipoteza de la care pornim: atacatorul obtine executie de cod in container, pentru ca asta e chiar exercitiul. Setarile din <code>HostConfig</code> limiteaza ce poate face mai departe.</p>
-  <div class="tbl"><table class="stack">
-    <thead><tr><th><span lang="en">Setting</span><span lang="ro">Setare</span></th><th><span lang="en">Value</span><span lang="ro">Valoare</span></th><th><span lang="en">Prevents</span><span lang="ro">Previne</span></th></tr></thead>
-    <tbody>
-      <tr><td><code>CapDrop</code></td><td>ALL</td><td><span lang="en">privileged operations, even as root</span><span lang="ro">operatii privilegiate, chiar ca root</span></td></tr>
-      <tr><td><code>SecurityOpt</code></td><td>no-new-privileges</td><td><span lang="en">escalation through setuid binaries</span><span lang="ro">escaladare prin binare setuid</span></td></tr>
-      <tr><td><code>Memory</code>, <code>MemorySwap</code></td><td>128 MB</td><td><span lang="en">memory exhaustion, swap included</span><span lang="ro">consumul memoriei, inclusiv prin swap</span></td></tr>
-      <tr><td><code>NanoCPUs</code></td><td>0.5 CPU</td><td><span lang="en">one lab taking the whole processor</span><span lang="ro">un lab care ocupa tot procesorul</span></td></tr>
-      <tr><td><code>PidsLimit</code></td><td>100</td><td>fork bomb</td></tr>
-      <tr><td><code>ReadonlyRootfs</code>, <code>Tmpfs</code></td><td><span lang="en">read-only disk, 16 MB <code>/tmp</code></span><span lang="ro">disc read-only, <code>/tmp</code> de 16 MB</span></td><td><span lang="en">changing the app or the flag</span><span lang="ro">modificarea aplicatiei sau a flag-ului</span></td></tr>
-      <tr><td><code>NetworkMode</code></td><td><span lang="en">own network per lab</span><span lang="ro">retea proprie per lab</span></td><td><span lang="en">attacking another user's lab</span><span lang="ro">atacarea lab-ului altui utilizator</span></td></tr>
-      <tr><td><code>PortBindings</code></td><td><code>127.0.0.1</code></td><td><span lang="en">access from the local network</span><span lang="ro">accesul din reteaua locala</span></td></tr>
-    </tbody>
-  </table></div>
-  <p class="note" lang="en">All containers share the host kernel. Rooms that need their own kernel (pwn, Windows, Active Directory) would use gVisor or virtual machines, through another implementation of <code>ILabOrchestrator</code>.</p>
-  <p class="note" lang="ro">Toate containerele impart kernel-ul gazdei. Camerele care au nevoie de kernel propriu (pwn, Windows, Active Directory) ar folosi gVisor sau masini virtuale, printr-o alta implementare a <code>ILabOrchestrator</code>.</p>
-</section>
-
-<!-- ===================== ERRORS ===================== -->
-<section id="errors" data-nav="Errors|Erori">
-  <h2><span lang="en">Exceptions in Application, status codes in Api</span><span lang="ro">Exceptii in Application, coduri HTTP in Api</span></h2>
-  <p lang="en">Services know nothing about HTTP; they throw their own exceptions. <code>GlobalExceptionHandler</code> turns them into <b>ProblemDetails</b> responses (RFC 9110), the same format everywhere. DTO validation returns 400 automatically through <code>[ApiController]</code>.</p>
-  <p lang="ro">Serviciile nu stiu nimic de HTTP; arunca exceptii proprii. <code>GlobalExceptionHandler</code> le transforma in raspunsuri <b>ProblemDetails</b> (RFC 9110), acelasi format peste tot. Validarea DTO-urilor intoarce 400 automat, prin <code>[ApiController]</code>.</p>
-  <div class="tbl"><table class="stack">
-    <thead><tr><th><span lang="en">Exception</span><span lang="ro">Exceptie</span></th><th><span lang="en">Code</span><span lang="ro">Cod</span></th><th><span lang="en">Example</span><span lang="ro">Exemplu</span></th></tr></thead>
-    <tbody>
-      <tr><td><code>ConflictException</code></td><td>409</td><td><span lang="en">email already registered; an active lab exists</span><span lang="ro">email deja inregistrat; exista un lab activ</span></td></tr>
-      <tr><td><code>UnauthorizedException</code></td><td>401</td><td><span lang="en">wrong password; invalid or reused refresh token</span><span lang="ro">parola gresita; refresh token invalid sau refolosit</span></td></tr>
-      <tr><td><code>NotFoundException</code></td><td>404</td><td><span lang="en">unknown room; missing lab or someone else's</span><span lang="ro">camera inexistenta; lab inexistent sau al altcuiva</span></td></tr>
-      <tr><td><span lang="en">anything else</span><span lang="ro">orice altceva</span></td><td>500</td><td><span lang="en">generic message to the client, details only in the log</span><span lang="ro">mesaj generic catre client, detaliile doar in log</span></td></tr>
-    </tbody>
-  </table></div>
-</section>
-
-<!-- ===================== ENDPOINTS ===================== -->
-<section id="endpoints" data-nav="Endpoints|Endpoint-uri">
-  <h2>Endpoints</h2>
-  <div class="tbl"><table class="stack">
-    <thead><tr><th><span lang="en">Method and route</span><span lang="ro">Metoda si ruta</span></th><th><span lang="en">Access</span><span lang="ro">Acces</span></th><th><span lang="en">Returns</span><span lang="ro">Raspuns</span></th></tr></thead>
-    <tbody>
-      <tr><td><code>GET /health</code></td><td>public</td><td><span lang="en">app and database status</span><span lang="ro">starea aplicatiei si a bazei de date</span></td></tr>
-      <tr><td><code>POST /api/v1/auth/register</code></td><td>public</td><td><span lang="en">201 with the new user</span><span lang="ro">201 cu userul creat</span></td></tr>
-      <tr><td><code>POST /api/v1/auth/login</code></td><td>public</td><td><span lang="en">200 with access token + cookie</span><span lang="ro">200 cu access token + cookie</span></td></tr>
-      <tr><td><code>POST /api/v1/auth/refresh</code></td><td>cookie</td><td><span lang="en">200 with a new token, cookie rotated</span><span lang="ro">200 cu token nou, cookie rotit</span></td></tr>
-      <tr><td><code>POST /api/v1/auth/logout</code></td><td>cookie</td><td><span lang="en">204, cookie deleted</span><span lang="ro">204, cookie sters</span></td></tr>
-      <tr><td><code>GET /api/v1/users/me</code></td><td>JWT</td><td><span lang="en">id, username, email, role (from the token)</span><span lang="ro">id, username, email, rol (din token)</span></td></tr>
-      <tr><td><code>GET /api/v1/rooms</code></td><td>public</td><td><span lang="en">published rooms, by category and difficulty</span><span lang="ro">camerele publicate, dupa categorie si dificultate</span></td></tr>
-      <tr><td><code>GET /api/v1/rooms/{slug}</code></td><td>public</td><td><span lang="en">one room or 404</span><span lang="ro">o camera sau 404</span></td></tr>
-      <tr><td><code>POST /api/v1/labs</code></td><td>JWT</td><td><span lang="en">201 with the started lab</span><span lang="ro">201 cu lab-ul pornit</span></td></tr>
-      <tr><td><code>GET /api/v1/labs</code></td><td>JWT</td><td><span lang="en">the user's active labs</span><span lang="ro">lab-urile active ale utilizatorului</span></td></tr>
-      <tr><td><code>DELETE /api/v1/labs/{labId}</code></td><td>JWT</td><td>204</td></tr>
-    </tbody>
-  </table></div>
-  <p class="soft" lang="en">Room responses leave out <code>Id</code>, <code>Image</code>, <code>ContainerPort</code> and <code>IsPublished</code>: the DTO exposes only what the client needs.</p>
-  <p class="soft" lang="ro">Raspunsurile pentru camere nu contin <code>Id</code>, <code>Image</code>, <code>ContainerPort</code> si <code>IsPublished</code>: DTO-ul expune doar ce ii trebuie clientului.</p>
-</section>
-
-<!-- ===================== CONFIGURATION ===================== -->
-<section id="config" data-nav="Configuration|Configurare">
-  <h2><span lang="en">Settings in the repo, secrets outside it</span><span lang="ro">Setari in repo, secrete in afara lui</span></h2>
-  <div class="two">
-    <div>
-      <h3><code>appsettings.json</code></h3>
+      <h3><span lang="en">To prepare the presentation</span><span lang="ro">Ca sa pregatesti prezentarea</span></h3>
+      <p lang="en"><a href="defense.html">Defense prep</a> has the pitch, a demo script and the likely questions with short answers. <a href="roadmap.html">Status and roadmap</a> says honestly what is done and what is not.</p>
+      <p lang="ro"><a href="defense.html">Pregatire sustinere</a> are prezentarea scurta, un scenariu de demo si intrebarile probabile cu raspunsuri scurte. <a href="roadmap.html">Stadiu si plan</a> spune sincer ce e facut si ce nu.</p>
+      <h3><span lang="en">Conventions on these pages</span><span lang="ro">Conventii pe aceste pagini</span></h3>
       <ul lang="en">
-        <li><code>Jwt</code>: issuer <code>pwnlabs-api</code>, audience <code>pwnlabs-client</code>, access token 15 minutes, refresh token 7 days.</li>
-        <li><code>Labs</code>: 128 MB memory, 100 processes, 0.5 CPU, 60 minutes, 1 active lab per user.</li>
-        <li>Read through the <b>Options pattern</b>: <code>Configure&lt;LabOptions&gt;</code>, then injected as <code>IOptions&lt;LabOptions&gt;</code>.</li>
+        <li>Code blocks show the file path on top; click it to open the file on GitHub.</li>
+        <li>Green boxes: what to remember. Orange boxes: known gaps.</li>
+        <li>"Read more" lists point to official documentation.</li>
       </ul>
       <ul lang="ro">
-        <li><code>Jwt</code>: emitent <code>pwnlabs-api</code>, audienta <code>pwnlabs-client</code>, access token 15 minute, refresh token 7 zile.</li>
-        <li><code>Labs</code>: 128 MB memorie, 100 de procese, 0,5 CPU, 60 de minute, 1 lab activ per utilizator.</li>
-        <li>Citite prin <b>Options pattern</b>: <code>Configure&lt;LabOptions&gt;</code>, apoi injectate ca <code>IOptions&lt;LabOptions&gt;</code>.</li>
-      </ul>
-    </div>
-    <div>
-      <h3><span lang="en">Outside the repo</span><span lang="ro">In afara repo-ului</span></h3>
-      <ul lang="en">
-        <li><b>User secrets:</b> <code>ConnectionStrings:DefaultConnection</code> and <code>Jwt:Key</code>. Without them the app refuses to start.</li>
-        <li><b><code>.env</code>:</b> database name, user and password for the PostgreSQL container. The repo only has <code>.env.example</code>.</li>
-        <li>PostgreSQL 18 runs in Docker Compose, published only on <code>127.0.0.1:5433</code>.</li>
-      </ul>
-      <ul lang="ro">
-        <li><b>User secrets:</b> <code>ConnectionStrings:DefaultConnection</code> si <code>Jwt:Key</code>. Fara ele, aplicatia refuza sa porneasca.</li>
-        <li><b><code>.env</code>:</b> numele bazei, userul si parola pentru containerul PostgreSQL. In repo exista doar <code>.env.example</code>.</li>
-        <li>PostgreSQL 18 ruleaza in Docker Compose, publicat doar pe <code>127.0.0.1:5433</code>.</li>
+        <li>Blocurile de cod au calea fisierului deasupra; click pe ea deschide fisierul pe GitHub.</li>
+        <li>Casetele verzi: ce sa retii. Cele portocalii: lipsuri cunoscute.</li>
+        <li>Listele "Citeste mai mult" duc la documentatia oficiala.</li>
       </ul>
     </div>
   </div>
 </section>
 
-<!-- ===================== TESTS ===================== -->
-<section id="tests" data-nav="Tests|Teste">
-  <h2><span lang="en">21 unit tests, 67 checks against the real API</span><span lang="ro">21 de teste unitare, 67 de verificari pe API-ul real</span></h2>
-  <div class="two">
-    <div>
-      <h3><span lang="en">Unit tests (xUnit + NSubstitute)</span><span lang="ro">Teste unitare (xUnit + NSubstitute)</span></h3>
-      <p lang="en">Written test-first (TDD): write the test, watch it fail, write the minimum code, refactor. They test Application services with fake dependencies.</p>
-      <p lang="ro">Scrise prin TDD: testul intai, il vezi picand, apoi codul minim, apoi refactorizare. Testeaza serviciile din Application cu dependente false.</p>
-      <ul lang="en">
-        <li><b>LabService, 16:</b> start (limit, unknown room, room image and port), stop (own, someone else's, missing, already stopped), list, expiry (including a container that fails to stop), reconciliation (lab without container, container without lab, matching pair, orphan networks).</li>
-        <li><b>RoomService, 3:</b> unknown slug, field mapping, list order.</li>
-        <li><b>AuthService, 2:</b> existing email, wrong password.</li>
-      </ul>
-      <ul lang="ro">
-        <li><b>LabService, 16:</b> pornire (limita, camera inexistenta, imaginea si portul camerei), oprire (propriul lab, al altcuiva, inexistent, deja oprit), lista, expirare (inclusiv un container care nu se poate opri), reconciliere (lab fara container, container fara lab, pereche corecta, retele orfane).</li>
-        <li><b>RoomService, 3:</b> slug inexistent, maparea campurilor, ordinea listei.</li>
-        <li><b>AuthService, 2:</b> email existent, parola gresita.</li>
-      </ul>
-    </div>
-    <div>
-      <h3><span lang="en">API tests (Postman + newman)</span><span lang="ro">Teste API (Postman + newman)</span></h3>
-      <p lang="en"><code>server/tests/postman/pwnlabs.postman_collection.json</code>: 37 requests against the running app and real Docker, covering registration, login, refresh rotation and reuse, the catalog, starting a lab and opening its page, IDOR between two users, and cleanup.</p>
-      <p lang="ro"><code>server/tests/postman/pwnlabs.postman_collection.json</code>: 37 de cereri pe aplicatia pornita si Docker real: inregistrare, login, rotirea si refolosirea refresh token-ului, catalogul, pornirea unui lab si deschiderea paginii lui, IDOR intre doi utilizatori si curatenie.</p>
-      <p><code>npx newman run server/tests/postman/pwnlabs.postman_collection.json -k</code></p>
-    </div>
-  </div>
-</section>
-
-<!-- ===================== KNOWN GAPS ===================== -->
-<section id="gaps" data-nav="Not done yet|Ce lipseste">
-  <h2><span lang="en">Not done yet</span><span lang="ro">Ce nu e facut inca</span></h2>
-  <ul lang="en">
-    <li><b>Flags and scoring:</b> rooms have <code>Points</code>, but there is no dynamic flag, flag submission or solves table yet.</li>
-    <li><b>Email confirmation:</b> the <code>EmailConfirmed</code> column exists but nothing uses it.</li>
-    <li><b><code>LastLoginAt</code></b> exists but login does not set it.</li>
-    <li><b>Roles <code>Author</code> and <code>Admin</code></b> exist in the enum but no endpoint requires them.</li>
-    <li><b><code>LabResponse</code></b> does not say which room a lab runs; the frontend needs it.</li>
-    <li><b>Expiry errors</b> are caught but not logged.</li>
-    <li><b>Integration tests</b> (WebApplicationFactory + Testcontainers) and CI in GitHub Actions: planned.</li>
-  </ul>
-  <ul lang="ro">
-    <li><b>Flag-uri si punctaj:</b> camerele au <code>Points</code>, dar nu exista inca flag dinamic, trimitere de flag sau tabel de rezolvari.</li>
-    <li><b>Confirmarea email-ului:</b> coloana <code>EmailConfirmed</code> exista, dar nu o foloseste nimic.</li>
-    <li><b><code>LastLoginAt</code></b> exista, dar login-ul nu il completeaza.</li>
-    <li><b>Rolurile <code>Author</code> si <code>Admin</code></b> exista in enum, dar niciun endpoint nu le cere.</li>
-    <li><b><code>LabResponse</code></b> nu spune ce camera ruleaza lab-ul; frontend-ul are nevoie de asta.</li>
-    <li><b>Erorile de la expirare</b> sunt prinse, dar nu sunt scrise in log.</li>
-    <li><b>Teste de integrare</b> (WebApplicationFactory + Testcontainers) si CI in GitHub Actions: planificate.</li>
-  </ul>
-</section>
-
-<!-- ===================== QUESTIONS ===================== -->
-<section id="questions" data-nav="Likely questions|Intrebari probabile">
-  <h2><span lang="en">Likely questions, short answers</span><span lang="ro">Intrebari probabile, raspunsuri scurte</span></h2>
-  <details><summary><span lang="en">How is the backend structured, and why?</span><span lang="ro">Cum e structurat backend-ul si de ce?</span></summary><div>
-    <p lang="en">Four projects following Clean Architecture: Domain, Application, Infrastructure, Api. The logic depends only on interfaces, so it is tested without a database or Docker, and the implementations (EF Core, Docker) can be replaced without touching the logic.</p>
-    <p lang="ro">Patru proiecte dupa Clean Architecture: Domain, Application, Infrastructure, Api. Logica depinde doar de interfete, deci o testez fara baza de date si fara Docker, iar implementarile (EF Core, Docker) se pot inlocui fara sa ating logica.</p></div></details>
-  <details><summary><span lang="en">What is a LabInstance and how does it relate to Room?</span><span lang="ro">Ce e un LabInstance si cum se leaga de Room?</span></summary><div>
-    <p lang="en">A Room is the catalog entry, the recipe: Docker image and port. A LabInstance is one start of it for one user: the container, the host port, the state and the expiry. A room has many labs; a lab has exactly one room and one user.</p>
-    <p lang="ro">Room e camera din catalog, reteta: imaginea Docker si portul. LabInstance e o pornire a ei pentru un utilizator: containerul, portul de pe gazda, starea si expirarea. O camera are multe lab-uri; un lab are exact o camera si un utilizator.</p></div></details>
-  <details><summary><span lang="en">How do you stop a user from stopping someone else's lab?</span><span lang="ro">Cum impiedici un user sa opreasca lab-ul altuia?</span></summary><div>
-    <p lang="en">The user id comes from the token (the <code>sub</code> claim), not from the request. If the lab is not theirs, the answer is 404, exactly like a missing lab, so they cannot even learn that it exists.</p>
-    <p lang="ro">Id-ul utilizatorului vine din token (claim-ul <code>sub</code>), nu din cerere. Daca lab-ul nu e al lui, raspunsul e 404, exact ca pentru un lab inexistent, ca sa nu afle nici macar ca exista.</p></div></details>
-  <details><summary><span lang="en">What happens if the server crashes with labs running?</span><span lang="ro">Ce se intampla daca serverul cade cu lab-uri pornite?</span></summary><div>
-    <p lang="en">On start, reconciliation runs: labs without a container become Failed, leftover containers and networks are removed. Then the expiry worker continues every 30 seconds.</p>
-    <p lang="ro">La pornire ruleaza reconcilierea: lab-urile fara container devin Failed, containerele si retelele ramase sunt sterse. Apoi worker-ul de expirare continua la fiecare 30 de secunde.</p></div></details>
-  <details><summary><span lang="en">Why a cookie for the refresh token and memory for the access token?</span><span lang="ro">De ce refresh token in cookie si access token in memorie?</span></summary><div>
-    <p lang="en">An HttpOnly cookie cannot be read by JavaScript, so XSS cannot steal the long session. The access token lives 15 minutes, so a stolen one is short-lived. Rotation plus reuse detection turns a stolen refresh token into an alarm that revokes every session.</p>
-    <p lang="ro">Un cookie HttpOnly nu poate fi citit de JavaScript, deci un XSS nu fura sesiunea lunga. Access token-ul traieste 15 minute, deci unul furat expira repede. Rotirea plus detectarea refolosirii transforma un refresh token furat intr-o alarma care revoca toate sesiunile.</p></div></details>
-  <details><summary><span lang="en">Why containers and not virtual machines?</span><span lang="ro">De ce containere si nu masini virtuale?</span></summary><div>
-    <p lang="en">A container starts in under a second and uses little memory, so the cost per user is low, which makes a free platform possible. The price is the shared kernel, offset by the restrictions above. Rooms that need their own kernel would get gVisor or VMs through another <code>ILabOrchestrator</code>.</p>
-    <p lang="ro">Un container porneste in sub o secunda si foloseste putina memorie, deci costul per utilizator e mic, ceea ce face posibila o platforma gratuita. Pretul e kernel-ul comun, compensat de restrictiile de mai sus. Camerele care cer kernel propriu ar primi gVisor sau VM-uri printr-un alt <code>ILabOrchestrator</code>.</p></div></details>
-</section>
-
-<footer>
-  <span lang="en">Written from the code at commit <code>434f914</code>, December 2026.</span>
-  <span lang="ro">Scris din codul de la commit-ul <code>434f914</code>, decembrie 2026.</span>
-</footer>
+<nav class="pager" id="pager" aria-label="Previous and next page"></nav>
+<footer id="stamp"></footer>
 </main>
 </div>
-<script src="assets/docs.js"></script>
+<script src="assets/nav.js"></script>
+<script src="assets/site.js"></script>
 </body>
 </html>

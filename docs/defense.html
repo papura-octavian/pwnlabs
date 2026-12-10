@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Defense prep · pwnlabs docs</title>
+<script src="assets/early.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="page">
+<aside class="side" id="side"></aside>
+<main>
+
+<header class="hero">
+  <div class="kicker"><span lang="en">Thesis</span><span lang="ro">Licenta</span></div>
+  <h1><span lang="en">Preparing the presentation</span><span lang="ro">Pregatirea prezentarii</span></h1>
+  <p class="lead" lang="en">The pitch, the numbers to remember, a demo script that shows the core (Docker isolation) in a few minutes, and the questions a committee is likely to ask, with short answers.</p>
+  <p class="lead" lang="ro">Prezentarea scurta, cifrele de retinut, un scenariu de demo care arata miezul (izolarea in Docker) in cateva minute si intrebarile pe care o comisie le poate pune, cu raspunsuri scurte.</p>
+</header>
+
+<!-- ===================== PITCH ===================== -->
+<section id="pitch" data-nav="The pitch|Prezentarea scurta">
+  <h2><span lang="en">The pitch</span><span lang="ro">Prezentarea scurta</span></h2>
+  <h3><span lang="en">In 30 seconds</span><span lang="ro">In 30 de secunde</span></h3>
+  <p class="note" lang="en">pwnlabs is a platform for practising offensive security. Each user starts a lab and gets a Docker container of their own, in its own network, with limits on CPU, memory, processes and disk, which stops by itself after an hour. The backend keeps the database and Docker in agreement, even after a crash, and the whole thing is built so that the user is expected to attack the lab without being able to reach anything else.</p>
+  <p class="note" lang="ro">pwnlabs e o platforma pentru exersarea securitatii ofensive. Fiecare utilizator porneste un lab si primeste un container Docker doar al lui, in reteaua lui, cu limite de CPU, memorie, procese si disc, care se opreste singur dupa o ora. Backend-ul tine baza de date si Docker in acord, chiar si dupa o cadere, iar totul e construit astfel incat utilizatorul e asteptat sa atace lab-ul fara sa poata ajunge la altceva.</p>
+  <h3><span lang="en">A possible slide outline</span><span lang="ro">O posibila structura de slide-uri</span></h3>
+  <ol lang="en">
+    <li>The problem: practice needs vulnerable targets, shared targets do not work.</li>
+    <li>The idea: one isolated container per user, on demand. Room vs Lab.</li>
+    <li>Architecture: the big picture diagram, then the 4 backend projects.</li>
+    <li>Core: starting a lab (sequence diagram) and the isolation settings table.</li>
+    <li>Reliability: expiry worker and reconciliation (desired vs actual state).</li>
+    <li>Security: auth design (two tokens, rotation, reuse detection), IDOR, threat table.</li>
+    <li>Testing: TDD with fakes, Postman against real Docker.</li>
+    <li>Demo.</li>
+    <li>Limits and future work: shared kernel, flags, global limits, the teacher/student direction.</li>
+  </ol>
+  <ol lang="ro">
+    <li>Problema: exersarea cere tinte vulnerabile, tintele comune nu merg.</li>
+    <li>Ideea: un container izolat per utilizator, la cerere. Room vs Lab.</li>
+    <li>Arhitectura: diagrama de ansamblu, apoi cele 4 proiecte backend.</li>
+    <li>Miezul: pornirea unui lab (diagrama de secventa) si tabelul cu setarile de izolare.</li>
+    <li>Fiabilitate: worker-ul de expirare si reconcilierea (stare dorita vs stare reala).</li>
+    <li>Securitate: designul autentificarii (doua token-uri, rotire, detectarea refolosirii), IDOR, tabelul de amenintari.</li>
+    <li>Testare: TDD cu obiecte false, Postman pe Docker real.</li>
+    <li>Demo.</li>
+    <li>Limite si planuri: kernel comun, flag-uri, limite globale, directia profesor/student.</li>
+  </ol>
+</section>
+
+<!-- ===================== NUMBERS ===================== -->
+<section id="numbers" data-nav="Numbers to remember|Cifre de retinut">
+  <h2><span lang="en">Numbers to remember</span><span lang="ro">Cifre de retinut</span></h2>
+  <div class="grid">
+    <div class="card"><h4>15 min / 7 <span lang="en">days</span><span lang="ro">zile</span></h4><p lang="en">access token / refresh token</p><p lang="ro">access token / refresh token</p></div>
+    <div class="card"><h4>60 min, 30 s</h4><p lang="en">lab lifetime, expiry check interval</p><p lang="ro">durata unui lab, intervalul de verificare a expirarii</p></div>
+    <div class="card"><h4>0.5 CPU · 128 MB · 100 PIDs</h4><p lang="en">limits per lab, from config</p><p lang="ro">limite per lab, din configurare</p></div>
+    <div class="card"><h4>1</h4><p lang="en">active lab per user (config)</p><p lang="ro">lab activ per utilizator (configurare)</p></div>
+    <div class="card"><h4>4 · 4 · 11</h4><p lang="en">projects · tables · endpoints</p><p lang="ro">proiecte · tabele · endpoint-uri</p></div>
+    <div class="card"><h4>22 + 18 + 70</h4><p lang="en">backend unit · client · Postman checks</p><p lang="ro">unitare backend · client · verificari Postman</p></div>
+  </div>
+</section>
+
+<!-- ===================== DEMO ===================== -->
+<section id="demo" data-nav="Demo script|Scenariu de demo">
+  <h2><span lang="en">Demo script</span><span lang="ro">Scenariu de demo</span></h2>
+  <p lang="en">Before: Docker Desktop running, <code>docker compose up -d</code>, API and client started, image pulled, two accounts created, no labs running. Keep a terminal next to the browser.</p>
+  <p lang="ro">Inainte: Docker Desktop pornit, <code>docker compose up -d</code>, API-ul si clientul pornite, imaginea descarcata, doua conturi create, niciun lab pornit. Tine un terminal langa browser.</p>
+  <ol class="steps" lang="en">
+    <li>Log in, open the catalog, open <code>nginx-welcome</code>, press <b>Start lab</b>. Open the link: the lab's own page.</li>
+    <li>Terminal: show the container and its limits.</li>
+    <li>Press Start again on another account in a private window: a second, separate container and network. Show <code>docker network ls</code>.</li>
+    <li>Try to start a second lab with the same account: 409, the limit from config.</li>
+    <li>In Postman, as the second user, <code>DELETE</code> the first user's lab id: 404, and the lab keeps running (IDOR).</li>
+    <li>Stop a lab from My labs; show it disappeared from <code>docker ps</code>.</li>
+    <li>Optional: <code>docker rm -f</code> a lab by hand, restart the API, show the row became <code>Failed</code> (reconciliation).</li>
+  </ol>
+  <ol class="steps" lang="ro">
+    <li>Te loghezi, deschizi catalogul, deschizi <code>nginx-welcome</code>, apesi <b>Start lab</b>. Deschizi link-ul: pagina lab-ului.</li>
+    <li>Terminal: arati containerul si limitele lui.</li>
+    <li>Apesi Start si din alt cont, intr-o fereastra privata: un al doilea container si o a doua retea, separate. Arati <code>docker network ls</code>.</li>
+    <li>Incerci un al doilea lab cu acelasi cont: 409, limita din configurare.</li>
+    <li>In Postman, ca al doilea utilizator, dai <code>DELETE</code> pe id-ul lab-ului primului utilizator: 404, iar lab-ul continua sa ruleze (IDOR).</li>
+    <li>Opresti un lab din My labs; arati ca a disparut din <code>docker ps</code>.</li>
+    <li>Optional: <code>docker rm -f</code> pe un lab de mana, repornesti API-ul, arati ca randul a devenit <code>Failed</code> (reconciliere).</li>
+  </ol>
+<pre data-label="PowerShell, for step 2">docker ps --filter "label=pwnlabs.managed=true" --format "table {{.Names}}\t{{.Ports}}\t{{.Status}}"
+docker inspect pwnlabs-&lt;labId&gt; --format "{{.HostConfig.Memory}} {{.HostConfig.NanoCpus}} {{.HostConfig.PidsLimit}} {{.HostConfig.ReadonlyRootfs}} {{.HostConfig.CapDrop}}"
+docker exec pwnlabs-&lt;labId&gt; touch /etc/test       <span class="c"># fails: read-only file system</span>
+docker stats --no-stream</pre>
+  <div class="tip">
+    <p lang="en">Rehearse the demo on the exact machine you will present on, and have a recorded video as a backup in case Docker or the network misbehaves.</p>
+    <p lang="ro">Repeta demo-ul pe exact masina pe care prezinti si pregateste o inregistrare video de rezerva, in caz ca Docker sau reteaua fac probleme.</p>
+  </div>
+</section>
+
+<!-- ===================== QUESTIONS ===================== -->
+<section id="questions" data-nav="Likely questions|Intrebari probabile">
+  <h2><span lang="en">Likely questions, short answers</span><span lang="ro">Intrebari probabile, raspunsuri scurte</span></h2>
+
+  <details><summary><span lang="en">How is the backend structured, and why?</span><span lang="ro">Cum e structurat backend-ul si de ce?</span></summary><div>
+    <p lang="en">Four projects following Clean Architecture: Domain, Application, Infrastructure, Api. The logic depends only on interfaces, so it is tested without a database or Docker, and the implementations (EF Core, Docker) can be replaced without touching it. The compiler enforces the direction through project references. <a href="architecture.html">More</a></p>
+    <p lang="ro">Patru proiecte dupa Clean Architecture: Domain, Application, Infrastructure, Api. Logica depinde doar de interfete, deci o testez fara baza de date si fara Docker, iar implementarile (EF Core, Docker) se pot inlocui fara sa o ating. Compilatorul impune directia prin referintele dintre proiecte. <a href="architecture.html">Detalii</a></p></div></details>
+
+  <details><summary><span lang="en">What is a LabInstance and how does it relate to Room?</span><span lang="ro">Ce e un LabInstance si cum se leaga de Room?</span></summary><div>
+    <p lang="en">A Room is the catalog entry, the recipe: Docker image and port. A LabInstance is one start of it for one user: the container, the host port, the state and the expiry. One room has many labs; a lab has exactly one room and one user.</p>
+    <p lang="ro">Room e camera din catalog, reteta: imaginea Docker si portul. LabInstance e o pornire a ei pentru un utilizator: containerul, portul de pe gazda, starea si expirarea. O camera are multe lab-uri; un lab are exact o camera si un utilizator.</p></div></details>
+
+  <details><summary><span lang="en">Can a user escape the container?</span><span lang="ro">Poate un utilizator sa iasa din container?</span></summary><div>
+    <p lang="en">The usual paths are closed: no capabilities, no new privileges, read-only disk, resource limits, separate network, loopback-only port. What remains is a kernel exploit, because containers share the host kernel. For rooms that need more, the design allows gVisor or VMs through another <code>ILabOrchestrator</code>. <a href="labs.html#isolation">More</a></p>
+    <p lang="ro">Drumurile obisnuite sunt inchise: fara capabilitati, fara privilegii noi, disc read-only, limite de resurse, retea separata, port doar pe loopback. Ramane un exploit de kernel, pentru ca toate containerele impart kernel-ul gazdei. Pentru camerele care au nevoie de mai mult, designul permite gVisor sau VM-uri printr-un alt <code>ILabOrchestrator</code>. <a href="labs.html#isolation">Detalii</a></p></div></details>
+
+  <details><summary><span lang="en">Why containers and not virtual machines?</span><span lang="ro">De ce containere si nu masini virtuale?</span></summary><div>
+    <p lang="en">A container starts in about a second and uses little memory, so the cost per user is low. The price is the shared kernel, reduced by the restrictions. The orchestrator interface keeps VMs possible later without changing the logic.</p>
+    <p lang="ro">Un container porneste in aproximativ o secunda si foloseste putina memorie, deci costul per utilizator e mic. Pretul e kernel-ul comun, redus prin restrictii. Interfata orchestratorului pastreaza posibilitatea VM-urilor mai tarziu fara sa schimbi logica.</p></div></details>
+
+  <details><summary><span lang="en">How do you stop a user from stopping someone else's lab?</span><span lang="ro">Cum impiedici un user sa opreasca lab-ul altuia?</span></summary><div>
+    <p lang="en">The user id comes from the token (the <code>sub</code> claim), never from the request. If the lab is not theirs, the answer is 404, exactly like a missing lab, so they cannot even learn that it exists. The Postman collection tests this with two users.</p>
+    <p lang="ro">Id-ul utilizatorului vine din token (claim-ul <code>sub</code>), niciodata din cerere. Daca lab-ul nu e al lui, raspunsul e 404, exact ca pentru un lab inexistent, ca sa nu afle nici macar ca exista. Colectia Postman testeaza asta cu doi utilizatori.</p></div></details>
+
+  <details><summary><span lang="en">What happens if the server crashes with labs running?</span><span lang="ro">Ce se intampla daca serverul cade cu lab-uri pornite?</span></summary><div>
+    <p lang="en">On start, reconciliation compares the database with Docker: labs without a container become Failed, containers and networks without an active lab are removed. Then the expiry worker continues every 30 seconds. <a href="labs.html#reconcile">More</a></p>
+    <p lang="ro">La pornire, reconcilierea compara baza de date cu Docker: lab-urile fara container devin Failed, containerele si retelele fara lab activ sunt sterse. Apoi worker-ul de expirare continua la fiecare 30 de secunde. <a href="labs.html#reconcile">Detalii</a></p></div></details>
+
+  <details><summary><span lang="en">Why a cookie for the refresh token and memory for the access token?</span><span lang="ro">De ce refresh token in cookie si access token in memorie?</span></summary><div>
+    <p lang="en">An HttpOnly cookie cannot be read by JavaScript, so XSS cannot steal the long session. The access token lives 15 minutes in memory, so a stolen one is short-lived. Rotation plus reuse detection turns a stolen refresh token into an alarm that revokes every session. <a href="auth.html">More</a></p>
+    <p lang="ro">Un cookie HttpOnly nu poate fi citit de JavaScript, deci un XSS nu fura sesiunea lunga. Access token-ul traieste 15 minute in memorie, deci unul furat expira repede. Rotirea plus detectarea refolosirii transforma un refresh token furat intr-o alarma care revoca toate sesiunile. <a href="auth.html">Detalii</a></p></div></details>
+
+  <details><summary><span lang="en">What about CSRF, if there is a cookie?</span><span lang="ro">Si CSRF, daca exista un cookie?</span></summary><div>
+    <p lang="en">The cookie only reaches <code>/api/v1/auth</code> and is <code>SameSite=Strict</code>, so other sites cannot make the browser send it. All other endpoints need the Authorization header, which a foreign site cannot add.</p>
+    <p lang="ro">Cookie-ul ajunge doar la <code>/api/v1/auth</code> si e <code>SameSite=Strict</code>, deci alte site-uri nu pot face browserul sa il trimita. Toate celelalte endpoint-uri cer header-ul Authorization, pe care un site strain nu il poate adauga.</p></div></details>
+
+  <details><summary><span lang="en">What if the user has two tabs open?</span><span lang="ro">Ce se intampla daca utilizatorul are doua tab-uri deschise?</span></summary><div>
+    <p lang="en">Each tab keeps its own access token in memory and shares the cookie. Within one tab, only one refresh runs at a time (<code>shareReplay</code>). If two tabs refresh at the exact same moment with the same cookie, the second one looks like reuse and the user is logged out everywhere. It is a known limitation; the usual fixes are a short grace period for a just-rotated token or coordinating tabs with <code>BroadcastChannel</code>.</p>
+    <p lang="ro">Fiecare tab isi tine propriul access token in memorie si imparte cookie-ul. Intr-un tab ruleaza un singur refresh odata (<code>shareReplay</code>). Daca doua tab-uri fac refresh exact in acelasi moment cu acelasi cookie, al doilea arata ca o refolosire si utilizatorul e delogat peste tot. E o limitare cunoscuta; solutiile obisnuite sunt o scurta perioada de gratie pentru un token abia rotit sau coordonarea tab-urilor cu <code>BroadcastChannel</code>.</p></div></details>
+
+  <details><summary><span lang="en">How do you test code that needs Docker without Docker?</span><span lang="ro">Cum testezi cod care are nevoie de Docker, fara Docker?</span></summary><div>
+    <p lang="en"><code>LabService</code> only knows <code>ILabOrchestrator</code>. Unit tests give it an NSubstitute fake and check what it was asked to do (for example: unknown room means Docker is never called). The real Docker path is covered by the Postman collection. <a href="testing.html">More</a></p>
+    <p lang="ro"><code>LabService</code> cunoaste doar <code>ILabOrchestrator</code>. Testele unitare ii dau un fals NSubstitute si verifica ce i s-a cerut (de exemplu: camera necunoscuta inseamna ca Docker nu e apelat deloc). Drumul real prin Docker e acoperit de colectia Postman. <a href="testing.html">Detalii</a></p></div></details>
+
+  <details><summary><span lang="en">How would you allow 3 labs per user instead of 1?</span><span lang="ro">Cum ai permite 3 lab-uri per utilizator in loc de 1?</span></summary><div>
+    <p lang="en">Change <code>Labs:MaxActiveLabsPerUser</code> to 3 in configuration. No code change: every limit is read through <code>LabOptions</code>.</p>
+    <p lang="ro">Schimbi <code>Labs:MaxActiveLabsPerUser</code> la 3 in configurare. Fara modificari de cod: fiecare limita e citita prin <code>LabOptions</code>.</p></div></details>
+
+  <details><summary><span lang="en">What would change for a real deployment?</span><span lang="ro">Ce s-ar schimba pentru o instalare reala?</span></summary><div>
+    <p lang="en">A reverse proxy in front of the labs (today the URL is <code>127.0.0.1</code>), HSTS, rate limiting on login, a global lab limit, restricted outbound traffic from labs, a Docker socket proxy for the API, and CI running all tests on every PR. <a href="security.html">More</a></p>
+    <p lang="ro">Un reverse proxy in fata lab-urilor (azi URL-ul e <code>127.0.0.1</code>), HSTS, rate limiting la login, o limita globala de lab-uri, trafic de iesire restrictionat din lab-uri, un proxy pentru socket-ul Docker folosit de API si CI care ruleaza toate testele la fiecare PR. <a href="security.html">Detalii</a></p></div></details>
+
+  <details><summary><span lang="en">How will dynamic flags stop cheating?</span><span lang="ro">Cum vor opri flag-urile dinamice copiatul?</span></summary><div>
+    <p lang="en">Planned (#22, #23): the API generates a unique flag per lab, stores it with the lab and passes it to the container at creation. A submitted flag is accepted only if it matches the submitter's own lab, so a flag copied from someone else is useless, and it even shows who shared it.</p>
+    <p lang="ro">Planificat (#22, #23): API-ul genereaza un flag unic per lab, il salveaza cu lab-ul si il da containerului la creare. Un flag trimis e acceptat doar daca se potriveste cu lab-ul celui care il trimite, deci un flag copiat de la altcineva nu ajuta, ba chiar arata cine l-a dat mai departe.</p></div></details>
+</section>
+
+<nav class="pager" id="pager" aria-label="Previous and next page"></nav>
+<footer id="stamp"></footer>
+</main>
+</div>
+<script src="assets/nav.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

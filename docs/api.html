@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API reference · pwnlabs docs</title>
+<script src="assets/early.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="page">
+<aside class="side" id="side"></aside>
+<main>
+
+<header class="hero">
+  <div class="kicker">Backend</div>
+  <h1><span lang="en">API reference</span><span lang="ro">Referinta API</span></h1>
+  <p class="lead" lang="en">Every endpoint with what it takes, what it returns and how it fails. All routes are under <code>/api/v1</code>, except <code>/health</code>. JSON property names are camelCase.</p>
+  <p class="lead" lang="ro">Fiecare endpoint cu ce primeste, ce intoarce si cum esueaza. Toate rutele sunt sub <code>/api/v1</code>, in afara de <code>/health</code>. Numele proprietatilor JSON sunt camelCase.</p>
+</header>
+
+<section id="overview" data-nav="All endpoints|Toate endpoint-urile">
+  <h2><span lang="en">All endpoints</span><span lang="ro">Toate endpoint-urile</span></h2>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th><span lang="en">Method and route</span><span lang="ro">Metoda si ruta</span></th><th><span lang="en">Access</span><span lang="ro">Acces</span></th><th><span lang="en">Success</span><span lang="ro">Succes</span></th><th>Controller</th></tr></thead>
+    <tbody>
+      <tr><td><code>GET /health</code></td><td>public</td><td>200 <code>Healthy</code></td><td><span lang="en">health checks</span><span lang="ro">health checks</span></td></tr>
+      <tr><td><a href="#register"><code>POST /api/v1/auth/register</code></a></td><td>public</td><td>201</td><td><code>AuthController</code></td></tr>
+      <tr><td><a href="#login"><code>POST /api/v1/auth/login</code></a></td><td>public</td><td>200 + cookie</td><td><code>AuthController</code></td></tr>
+      <tr><td><a href="#refresh"><code>POST /api/v1/auth/refresh</code></a></td><td>cookie</td><td>200 + cookie</td><td><code>AuthController</code></td></tr>
+      <tr><td><a href="#logout"><code>POST /api/v1/auth/logout</code></a></td><td>cookie</td><td>204</td><td><code>AuthController</code></td></tr>
+      <tr><td><a href="#me"><code>GET /api/v1/users/me</code></a></td><td>JWT</td><td>200</td><td><code>UsersController</code></td></tr>
+      <tr><td><a href="#rooms"><code>GET /api/v1/rooms</code></a></td><td>public</td><td>200</td><td><code>RoomsController</code></td></tr>
+      <tr><td><a href="#rooms"><code>GET /api/v1/rooms/{slug}</code></a></td><td>public</td><td>200</td><td><code>RoomsController</code></td></tr>
+      <tr><td><a href="#labs"><code>POST /api/v1/labs</code></a></td><td>JWT</td><td>201</td><td><code>LabsController</code></td></tr>
+      <tr><td><a href="#labs"><code>GET /api/v1/labs</code></a></td><td>JWT</td><td>200</td><td><code>LabsController</code></td></tr>
+      <tr><td><a href="#labs"><code>DELETE /api/v1/labs/{labId}</code></a></td><td>JWT</td><td>204</td><td><code>LabsController</code></td></tr>
+    </tbody>
+  </table></div>
+  <p lang="en"><b>JWT</b> means the header <code>Authorization: Bearer &lt;accessToken&gt;</code>. <b>cookie</b> means the <code>refreshToken</code> cookie, which the browser sends by itself only to paths under <code>/api/v1/auth</code>.</p>
+  <p lang="ro"><b>JWT</b> inseamna header-ul <code>Authorization: Bearer &lt;accessToken&gt;</code>. <b>cookie</b> inseamna cookie-ul <code>refreshToken</code>, pe care browserul il trimite singur doar catre path-uri sub <code>/api/v1/auth</code>.</p>
+  <div class="tip">
+    <p lang="en">Why <code>/v1</code>: if a response shape ever has to change in a breaking way, a <code>/v2</code> route can live next to it while old clients keep working.</p>
+    <p lang="ro">De ce <code>/v1</code>: daca forma unui raspuns trebuie schimbata intr-un mod incompatibil, o ruta <code>/v2</code> poate exista alaturi, iar clientii vechi continua sa mearga.</p>
+  </div>
+</section>
+
+<section id="errors" data-nav="Error format|Formatul erorilor">
+  <h2><span lang="en">Error format</span><span lang="ro">Formatul erorilor</span></h2>
+  <div class="two">
+    <div>
+      <p lang="en">Errors from our services (401, 404, 409) come from <code>GlobalExceptionHandler</code>:</p>
+      <p lang="ro">Erorile din serviciile noastre (401, 404, 409) vin din <code>GlobalExceptionHandler</code>:</p>
+<pre data-label="409 Conflict">{
+  "title": "Conflict",
+  "status": 409,
+  "detail": "You already have an active lab. Stop it before starting a new one."
+}</pre>
+    </div>
+    <div>
+      <p lang="en">Validation errors (400) come from <code>[ApiController]</code>, with one list of messages per field:</p>
+      <p lang="ro">Erorile de validare (400) vin din <code>[ApiController]</code>, cu o lista de mesaje per camp:</p>
+<pre data-label="400 Bad Request">{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+  "title": "One or more validation errors occurred.",
+  "status": 400,
+  "errors": { "Username": [ "The field Username must be a string ..." ] }
+}</pre>
+    </div>
+  </div>
+  <p lang="en">The client reads <code>err.error?.detail</code> to show the server's message (for example on 409 in <code>RoomDetail</code> and <code>Register</code>).</p>
+  <p lang="ro">Clientul citeste <code>err.error?.detail</code> ca sa afiseze mesajul serverului (de exemplu la 409 in <code>RoomDetail</code> si <code>Register</code>).</p>
+  <div class="refs"><ul>
+    <li><a href="https://learn.microsoft.com/aspnet/core/web-api/handle-errors">Handle errors in ASP.NET Core controller-based web APIs</a></li>
+    <li><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Status">MDN: HTTP response status codes</a></li>
+  </ul></div>
+</section>
+
+<section id="register" data-nav="Register|Register">
+  <h2><code>POST /api/v1/auth/register</code></h2>
+<pre data-label="Request body (RegisterRequest)">{ "username": "alice", "email": "alice@example.com", "password": "correct horse battery" }</pre>
+  <ul lang="en">
+    <li><code>username</code>: 3 to 16 characters, only letters, digits, <code>_</code> and <code>-</code>. <code>email</code>: valid, max 254. <code>password</code>: 8 to 128.</li>
+    <li>Email is stored lowercase; username keeps its spelling, but uniqueness ignores case.</li>
+  </ul>
+  <ul lang="ro">
+    <li><code>username</code>: 3-16 caractere, doar litere, cifre, <code>_</code> si <code>-</code>. <code>email</code>: valid, maxim 254. <code>password</code>: 8-128.</li>
+    <li>Email-ul se salveaza cu litere mici; username-ul isi pastreaza scrierea, dar unicitatea ignora majusculele.</li>
+  </ul>
+<pre data-label="201 Created (UserResponse)">{ "id": "0193f5c2-...", "username": "alice", "email": "alice@example.com", "role": "Player", "createdAt": "2026-12-10T18:02:11Z" }</pre>
+  <p lang="en"><b>Errors:</b> 400 invalid data; 409 <code>Email is already registered.</code> or <code>Username is already taken.</code></p>
+  <p lang="ro"><b>Erori:</b> 400 date invalide; 409 <code>Email is already registered.</code> sau <code>Username is already taken.</code></p>
+</section>
+
+<section id="login" data-nav="Login|Login">
+  <h2><code>POST /api/v1/auth/login</code></h2>
+<pre data-label="Request body (LoginRequest)">{ "email": "alice@example.com", "password": "correct horse battery" }</pre>
+<pre data-label="200 OK (AuthResponse) + header">{ "accessToken": "eyJhbGciOiJIUzI1NiIs...", "expiresAt": "2026-12-10T18:17:11Z" }
+
+Set-Cookie: refreshToken=9F2C...; expires=...; path=/api/v1/auth; secure; samesite=strict; httponly</pre>
+  <p lang="en"><b>Errors:</b> 400 invalid data; 401 <code>Invalid email or password.</code> (same message for unknown email and wrong password).</p>
+  <p lang="ro"><b>Erori:</b> 400 date invalide; 401 <code>Invalid email or password.</code> (acelasi mesaj pentru email necunoscut si parola gresita).</p>
+</section>
+
+<section id="refresh" data-nav="Refresh|Refresh">
+  <h2><code>POST /api/v1/auth/refresh</code></h2>
+  <p lang="en">No body; the cookie is the input. Returns a new <code>AuthResponse</code> and a new cookie (rotation). The old refresh token is revoked.</p>
+  <p lang="ro">Fara body; cookie-ul e input-ul. Intoarce un <code>AuthResponse</code> nou si un cookie nou (rotire). Refresh token-ul vechi e revocat.</p>
+  <p lang="en"><b>Errors:</b> 401 with no cookie; 401 <code>Invalid refresh token.</code> for unknown, expired or already used tokens. A reused token also revokes all of the user's sessions. Details in <a href="auth.html#refresh">Authentication</a>.</p>
+  <p lang="ro"><b>Erori:</b> 401 fara cookie; 401 <code>Invalid refresh token.</code> pentru token-uri necunoscute, expirate sau deja folosite. Un token refolosit revoca si toate sesiunile utilizatorului. Detalii in <a href="auth.html#refresh">Autentificare</a>.</p>
+</section>
+
+<section id="logout" data-nav="Logout|Logout">
+  <h2><code>POST /api/v1/auth/logout</code></h2>
+  <p lang="en">Revokes the current refresh token (if any), deletes the cookie, returns 204. It never fails, so the client can always clear its state.</p>
+  <p lang="ro">Revoca refresh token-ul curent (daca exista), sterge cookie-ul, intoarce 204. Nu esueaza niciodata, deci clientul isi poate curata mereu starea.</p>
+</section>
+
+<section id="me" data-nav="Current user|Utilizatorul curent">
+  <h2><code>GET /api/v1/users/me</code></h2>
+  <p lang="en">Reads everything from the token's claims, without touching the database. Useful to check that a token works.</p>
+  <p lang="ro">Citeste totul din claim-urile token-ului, fara sa atinga baza de date. Util ca sa verifici ca un token merge.</p>
+<pre data-label="200 OK">{ "id": "0193f5c2-...", "username": "alice", "email": "alice@example.com", "role": "Player" }</pre>
+  <p lang="en"><b>Errors:</b> 401 without a valid token.</p>
+  <p lang="ro"><b>Erori:</b> 401 fara token valid.</p>
+</section>
+
+<section id="rooms" data-nav="Rooms|Camere">
+  <h2><code>GET /api/v1/rooms</code>, <code>GET /api/v1/rooms/{slug}</code></h2>
+  <p lang="en">Public. Only rooms with <code>IsPublished = true</code>. The list is ordered by category, then difficulty (enum order).</p>
+  <p lang="ro">Publice. Doar camerele cu <code>IsPublished = true</code>. Lista e ordonata dupa categorie, apoi dupa dificultate (ordinea din enum).</p>
+<pre data-label="200 OK (RoomResponse[])">[
+  { "slug": "nginx-welcome", "title": "Welcome to nginx", "description": "A test room that runs a plain nginx server.",
+    "category": "Web", "difficulty": "Easy", "points": 10 }
+]</pre>
+  <p lang="en">The response leaves out <code>Id</code>, <code>Image</code>, <code>ContainerPort</code> and <code>IsPublished</code>: the DTO exposes only what the client needs. <b>Errors:</b> 404 <code>Room not found.</code> for an unknown or unpublished slug.</p>
+  <p lang="ro">Raspunsul nu contine <code>Id</code>, <code>Image</code>, <code>ContainerPort</code> si <code>IsPublished</code>: DTO-ul expune doar ce ii trebuie clientului. <b>Erori:</b> 404 <code>Room not found.</code> pentru un slug necunoscut sau nepublicat.</p>
+</section>
+
+<section id="labs" data-nav="Labs|Lab-uri">
+  <h2><code>POST</code>, <code>GET</code>, <code>DELETE /api/v1/labs</code></h2>
+  <h3><span lang="en">Start a lab</span><span lang="ro">Pornire lab</span></h3>
+<pre data-label="POST /api/v1/labs (StartLabRequest)">{ "roomSlug": "nginx-welcome" }</pre>
+<pre data-label="201 Created (LabResponse)">{
+  "id": "0193f5d0-...",
+  "url": "http://127.0.0.1:25321",
+  "status": "Running",
+  "roomSlug": "nginx-welcome",
+  "roomTitle": "Welcome to nginx",
+  "createdAt": "2026-12-10T18:31:00Z",
+  "expiresAt": "2026-12-10T19:31:00Z"
+}</pre>
+  <p lang="en"><b>Errors:</b> 400 missing <code>roomSlug</code>; 401 no token; 404 <code>Room not found.</code>; 409 when the active lab limit is reached; 500 if Docker fails (Docker not running, image missing).</p>
+  <p lang="ro"><b>Erori:</b> 400 lipseste <code>roomSlug</code>; 401 fara token; 404 <code>Room not found.</code>; 409 cand limita de lab-uri active e atinsa; 500 daca Docker esueaza (Docker oprit, imagine lipsa).</p>
+  <h3><span lang="en">List my labs</span><span lang="ro">Lista lab-urilor mele</span></h3>
+  <p lang="en"><code>GET /api/v1/labs</code> returns only the caller's <code>Running</code> labs, newest first, as <code>LabResponse[]</code>.</p>
+  <p lang="ro"><code>GET /api/v1/labs</code> intoarce doar lab-urile <code>Running</code> ale apelantului, cele mai noi primele, ca <code>LabResponse[]</code>.</p>
+  <h3><span lang="en">Stop a lab</span><span lang="ro">Oprire lab</span></h3>
+  <p lang="en"><code>DELETE /api/v1/labs/{labId}</code> returns 204. A lab that does not exist <b>or belongs to someone else</b> returns 404 (same answer, on purpose). Stopping an already stopped lab returns 204 and does nothing (idempotent).</p>
+  <p lang="ro"><code>DELETE /api/v1/labs/{labId}</code> intoarce 204. Un lab care nu exista <b>sau apartine altcuiva</b> intoarce 404 (acelasi raspuns, intentionat). Oprirea unui lab deja oprit intoarce 204 si nu face nimic (idempotent).</p>
+</section>
+
+<section id="try" data-nav="Try it|Incearca">
+  <h2><span lang="en">Try it without the client</span><span lang="ro">Incearca fara client</span></h2>
+  <ul lang="en">
+    <li><a data-src="server/src/Pwnlabs.Api/Pwnlabs.Api.http"></a>: requests you can send from VS Code (REST Client) or Visual Studio.</li>
+    <li><a data-src="server/tests/postman/pwnlabs.postman_collection.json"></a>: the full scenario, with checks; see <a href="testing.html#postman">Testing</a>.</li>
+    <li>In Development, the OpenAPI document is at <code>https://localhost:7173/openapi/v1.json</code>.</li>
+  </ul>
+  <ul lang="ro">
+    <li><a data-src="server/src/Pwnlabs.Api/Pwnlabs.Api.http"></a>: cereri pe care le trimiti din VS Code (REST Client) sau Visual Studio.</li>
+    <li><a data-src="server/tests/postman/pwnlabs.postman_collection.json"></a>: scenariul complet, cu verificari; vezi <a href="testing.html#postman">Testare</a>.</li>
+    <li>In Development, documentul OpenAPI e la <code>https://localhost:7173/openapi/v1.json</code>.</li>
+  </ul>
+  <div class="refs"><ul>
+    <li><a href="https://learn.microsoft.com/aspnet/core/fundamentals/openapi/overview">OpenAPI support in ASP.NET Core</a></li>
+    <li><a href="https://learn.microsoft.com/aspnet/core/test/http-files">Use .http files</a></li>
+  </ul></div>
+</section>
+
+<nav class="pager" id="pager" aria-label="Previous and next page"></nav>
+<footer id="stamp"></footer>
+</main>
+</div>
+<script src="assets/nav.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

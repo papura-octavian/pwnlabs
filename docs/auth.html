@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Authentication · pwnlabs docs</title>
+<script src="assets/early.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="page">
+<aside class="side" id="side"></aside>
+<main>
+
+<header class="hero">
+  <div class="kicker"><span lang="en">Features, end to end</span><span lang="ro">Functionalitati, cap-coada</span></div>
+  <h1><span lang="en">A short token and a long one that rotates</span><span lang="ro">Un token scurt si unul lung, care se roteste</span></h1>
+  <p class="lead" lang="en">How a user registers, logs in and stays logged in, on the server and in the Angular client. The design keeps the long-lived secret out of JavaScript's reach and turns a stolen session into an alarm.</p>
+  <p class="lead" lang="ro">Cum se inregistreaza un utilizator, cum se logheaza si cum ramane logat, pe server si in clientul Angular. Designul tine secretul de lunga durata departe de JavaScript si transforma o sesiune furata intr-o alarma.</p>
+</header>
+
+<!-- ===================== CONCEPTS ===================== -->
+<section id="concepts" data-nav="The two tokens|Cele doua token-uri">
+  <h2><span lang="en">The two tokens</span><span lang="ro">Cele doua token-uri</span></h2>
+  <p lang="en"><b>Authentication</b> answers "who are you?"; <b>authorization</b> answers "are you allowed to do this?". pwnlabs authenticates with two tokens that have opposite properties:</p>
+  <p lang="ro"><b>Autentificarea</b> raspunde la "cine esti?"; <b>autorizarea</b> raspunde la "ai voie sa faci asta?". pwnlabs autentifica folosind doua token-uri cu proprietati opuse:</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th></th><th>Access token</th><th>Refresh token</th></tr></thead>
+    <tbody>
+      <tr><td><span lang="en">What it is</span><span lang="ro">Ce este</span></td><td><span lang="en">a signed JWT</span><span lang="ro">un JWT semnat</span></td><td><span lang="en">64 random bytes, as hex</span><span lang="ro">64 de octeti aleatori, in hex</span></td></tr>
+      <tr><td><span lang="en">Lives</span><span lang="ro">Traieste</span></td><td>15 <span lang="en">minutes</span><span lang="ro">minute</span></td><td>7 <span lang="en">days</span><span lang="ro">zile</span></td></tr>
+      <tr><td><span lang="en">Kept in</span><span lang="ro">Tinut in</span></td><td><span lang="en">client memory (<code>AuthStore</code> signal)</span><span lang="ro">memoria clientului (signal-ul din <code>AuthStore</code>)</span></td><td><span lang="en"><code>HttpOnly</code> cookie; server keeps only its SHA-256 hash</span><span lang="ro">cookie <code>HttpOnly</code>; serverul tine doar hash-ul SHA-256</span></td></tr>
+      <tr><td><span lang="en">Sent to</span><span lang="ro">Trimis catre</span></td><td><span lang="en">every API call, header <code>Authorization: Bearer</code></span><span lang="ro">fiecare cerere API, header-ul <code>Authorization: Bearer</code></span></td><td><span lang="en">only <code>/api/v1/auth/*</code> (cookie path)</span><span lang="ro">doar <code>/api/v1/auth/*</code> (path-ul cookie-ului)</span></td></tr>
+      <tr><td><span lang="en">Checked by</span><span lang="ro">Verificat prin</span></td><td><span lang="en">signature and expiry, no database</span><span lang="ro">semnatura si expirare, fara baza de date</span></td><td><span lang="en">lookup in <code>RefreshTokens</code></span><span lang="ro">cautare in <code>RefreshTokens</code></span></td></tr>
+      <tr><td><span lang="en">Can be revoked</span><span lang="ro">Poate fi revocat</span></td><td><span lang="en">no, it just expires</span><span lang="ro">nu, doar expira</span></td><td><span lang="en">yes, <code>RevokedAt</code></span><span lang="ro">da, <code>RevokedAt</code></span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="tip">
+    <p lang="en">The trade-off in one line: the access token is fast to check but impossible to revoke, so it lives 15 minutes; the refresh token can be revoked but needs a database lookup, so it is used rarely and only on one path.</p>
+    <p lang="ro">Compromisul intr-o propozitie: access token-ul se verifica rapid dar nu poate fi revocat, deci traieste 15 minute; refresh token-ul poate fi revocat dar cere o cautare in baza de date, deci e folosit rar si doar pe un singur path.</p>
+  </div>
+
+  <h3><span lang="en">What is inside a JWT</span><span lang="ro">Ce contine un JWT</span></h3>
+  <p lang="en">Three Base64URL parts separated by dots: <code>header.payload.signature</code>. The payload is <b>readable by anyone</b> (paste a token in a JWT decoder); the signature only proves it was not changed. So it holds identifiers, never secrets.</p>
+  <p lang="ro">Trei parti Base64URL separate prin puncte: <code>header.payload.signature</code>. Payload-ul e <b>citibil de oricine</b> (lipesti un token intr-un decodor JWT); semnatura doar dovedeste ca nu a fost modificat. Deci contine identificatori, niciodata secrete.</p>
+<pre data-label="decoded payload">{
+  "sub": "0193f5c2-7b1e-7c3a-9d1f-2b8e4a6c0f11",   <span class="c">// user id, used as CurrentUserId</span>
+  "email": "alice@example.com",
+  "username": "alice",
+  "role": "Player",
+  "iss": "pwnlabs-api",                             <span class="c">// who issued it</span>
+  "aud": "pwnlabs-client",                          <span class="c">// who it is for</span>
+  "exp": 1765391431                                 <span class="c">// expiry, seconds since 1970 (plus iat, nbf)</span>
+}</pre>
+<pre data-file="server/src/Pwnlabs.Infrastructure/Security/JwtTokenService.cs">var claims = new List&lt;Claim&gt;
+{
+    new(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
+    new(JwtRegisteredClaimNames.Email, user.Email),
+    new("username", user.Username),
+    new("role", user.Role.ToString())
+};
+var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_options.Key));          <span class="c">// Jwt:Key from user secrets</span>
+var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);     <span class="c">// HS256</span>
+var token = new JsonWebTokenHandler().CreateToken(descriptor);</pre>
+  <p lang="en">HS256 is an HMAC: <code>signature = HMAC_SHA256(secret_key, header + "." + payload)</code>. Only the server has the key, so changing a single byte of the payload makes the signature invalid. The payload is only Base64Url-encoded, not encrypted: anyone can read it, nobody can change it.</p>
+  <p lang="ro">HS256 e un HMAC: <code>semnatura = HMAC_SHA256(cheie_secreta, header + "." + payload)</code>. Doar serverul are cheia, deci schimbarea unui singur octet din payload face semnatura invalida. Payload-ul e doar codat Base64Url, nu criptat: oricine il poate citi, nimeni nu il poate modifica.</p>
+  <div class="refs"><ul>
+    <li><a href="https://www.rfc-editor.org/rfc/rfc7519">RFC 7519: JSON Web Token</a></li>
+    <li><a href="https://portswigger.net/web-security/jwt">PortSwigger: JWT attacks</a></li>
+  </ul></div>
+</section>
+
+<!-- ===================== REGISTER / LOGIN ===================== -->
+<section id="register-login" data-nav="Register and login|Inregistrare si login">
+  <h2><span lang="en">Register and login</span><span lang="ro">Inregistrare si login</span></h2>
+  <div class="two">
+    <div>
+      <h3>Register</h3>
+      <ol class="steps" lang="en">
+        <li><code>[ApiController]</code> validates <code>RegisterRequest</code> against its attributes (<code>[Required]</code>, <code>[StringLength]</code>, <code>[RegularExpression]</code>, <code>[EmailAddress]</code>). Failure: 400 before our code runs.</li>
+        <li><code>AuthService.RegisterAsync</code> trims, lowercases email and username, and checks both are free; otherwise 409.</li>
+        <li>The password becomes a hash (<code>IPasswordHasher</code>), the user is saved with role <code>Player</code>, and the answer is 201 with <code>UserResponse</code> (never the hash).</li>
+      </ol>
+      <ol class="steps" lang="ro">
+        <li><code>[ApiController]</code> valideaza <code>RegisterRequest</code> dupa atributele lui (<code>[Required]</code>, <code>[StringLength]</code>, <code>[RegularExpression]</code>, <code>[EmailAddress]</code>). Daca pica: 400 inainte sa ruleze codul nostru.</li>
+        <li><code>AuthService.RegisterAsync</code> elimina spatiile, trece email-ul si username-ul la litere mici si verifica sa fie libere; altfel 409.</li>
+        <li>Parola devine hash (<code>IPasswordHasher</code>), utilizatorul se salveaza cu rolul <code>Player</code>, iar raspunsul e 201 cu <code>UserResponse</code> (niciodata hash-ul).</li>
+      </ol>
+    </div>
+    <div>
+      <h3><span lang="en">Password hashing</span><span lang="ro">Hash-ul parolei</span></h3>
+      <p lang="en"><code>IdentityPasswordHasher</code> wraps ASP.NET Core Identity's <code>PasswordHasher</code>: PBKDF2 with HMAC-SHA512, a random salt per password and many iterations (100,000 in current .NET), so each guess is deliberately slow. The salt and the parameters are stored inside the hash string, so <code>Verify</code> knows how to repeat the computation.</p>
+      <p lang="ro"><code>IdentityPasswordHasher</code> imbraca <code>PasswordHasher</code>-ul din ASP.NET Core Identity: PBKDF2 cu HMAC-SHA512, un salt aleator per parola si multe iteratii (100.000 in .NET actual), deci fiecare incercare e intentionat lenta. Salt-ul si parametrii sunt salvati in string-ul hash-ului, deci <code>Verify</code> stie cum sa refaca calculul.</p>
+    </div>
+  </div>
+
+  <h3>Login</h3>
+  <figure>
+    <div class="fig"><div class="seq"><script type="application/json">
+{ "aria": "Login sequence",
+  "actors": ["Login page|Pagina Login", "AuthController", "AuthService", "JwtTokenService", "PostgreSQL"],
+  "steps": [
+    { "f": 0, "t": 1, "en": "POST /auth/login" },
+    { "f": 1, "t": 2, "en": "LoginAsync(request)" },
+    { "f": 2, "t": 4, "en": "SELECT user by email", "ro": "SELECT user dupa email" },
+    { "f": 2, "t": 2, "en": "verify password hash", "ro": "verifica hash-ul parolei" },
+    { "f": 2, "t": 3, "en": "JWT + refresh token" },
+    { "f": 2, "t": 4, "en": "INSERT token hash only", "ro": "INSERT doar hash-ul" },
+    { "f": 2, "t": 1, "en": "AuthResult", "reply": true },
+    { "f": 1, "t": 0, "en": "200 token + Set-Cookie", "reply": true, "hl": true },
+    { "note": [0, 1], "en": "authStore.setToken(), go to /rooms", "ro": "authStore.setToken(), mergi la /rooms" }
+  ] }
+    </script></div></div>
+    <figcaption lang="en">Unknown email and wrong password produce the same 401 <code>Invalid email or password.</code>, so the response does not reveal which emails exist.</figcaption>
+    <figcaption lang="ro">Email necunoscut si parola gresita produc acelasi 401 <code>Invalid email or password.</code>, deci raspunsul nu dezvaluie ce email-uri exista.</figcaption>
+  </figure>
+
+  <h3><span lang="en">The cookie</span><span lang="ro">Cookie-ul</span></h3>
+<pre data-file="server/src/Pwnlabs.Api/Controllers/AuthController.cs">Response.Cookies.Append("refreshToken", token, new CookieOptions
+{
+    HttpOnly = true,                  <span class="c">// document.cookie cannot read it: XSS cannot steal it</span>
+    Secure = true,                    <span class="c">// sent only over HTTPS</span>
+    SameSite = SameSiteMode.Strict,   <span class="c">// not sent on requests started by other sites: CSRF protection</span>
+    Path = "/api/v1/auth",            <span class="c">// sent only to the auth endpoints, not with every API call</span>
+    Expires = expiresAt               <span class="c">// 7 days</span>
+});</pre>
+  <div class="refs"><ul>
+    <li><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Set-Cookie">MDN: Set-Cookie (HttpOnly, Secure, SameSite, Path)</a></li>
+    <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html">OWASP: Password Storage Cheat Sheet</a></li>
+    <li><a href="https://learn.microsoft.com/aspnet/core/security/data-protection/consumer-apis/password-hashing">ASP.NET Core: hash passwords</a></li>
+  </ul></div>
+</section>
+
+<!-- ===================== REFRESH ===================== -->
+<section id="refresh" data-nav="Refresh, rotation, reuse|Refresh, rotire, refolosire">
+  <h2><span lang="en">Refresh: rotation and reuse detection</span><span lang="ro">Refresh: rotire si detectarea refolosirii</span></h2>
+  <p lang="en">Every refresh token can be used <b>once</b>. Using it gives a new pair and marks the old one with <code>RevokedAt</code> (<b>rotation</b>). If a revoked token shows up again, two parties hold the same token, so one of them stole it. The server cannot tell which, so it revokes <b>every</b> session of that user (<b>reuse detection</b>): the thief is out, and the real user simply logs in again.</p>
+  <p lang="ro">Fiecare refresh token poate fi folosit <b>o singura data</b>. Folosirea lui da o pereche noua si il marcheaza pe cel vechi cu <code>RevokedAt</code> (<b>rotire</b>). Daca un token revocat apare din nou, doua parti au acelasi token, deci una l-a furat. Serverul nu stie care, asa ca revoca <b>toate</b> sesiunile acelui utilizator (<b>detectarea refolosirii</b>): hotul e scos, iar utilizatorul real doar se logheaza din nou.</p>
+  <figure>
+    <div class="fig"><div class="seq"><script type="application/json">
+{ "aria": "Refresh sequence with reuse detection",
+  "col": 230,
+  "actors": ["Browser", "AuthController", "AuthService", "PostgreSQL"],
+  "steps": [
+    { "f": 0, "t": 1, "en": "POST /auth/refresh + cookie" },
+    { "f": 1, "t": 2, "en": "RefreshAsync(token)" },
+    { "f": 2, "t": 3, "en": "SELECT by SHA-256(token)", "ro": "SELECT dupa SHA-256(token)" },
+    { "note": [1, 3], "en": "if RevokedAt is already set: the token was used before", "ro": "daca RevokedAt e deja setat: token-ul a mai fost folosit" },
+    { "f": 2, "t": 3, "en": "revoke ALL user's tokens", "ro": "revoca TOATE token-urile", "hl": true },
+    { "f": 1, "t": 0, "en": "401", "reply": true, "hl": true },
+    { "note": [1, 3], "en": "otherwise, if not expired: rotate", "ro": "altfel, daca nu a expirat: rotire" },
+    { "f": 2, "t": 3, "en": "old.RevokedAt = now + INSERT new" },
+    { "f": 1, "t": 0, "en": "200 new token + new cookie", "ro": "200 token nou + cookie nou", "reply": true }
+  ] }
+    </script></div></div>
+  </figure>
+<pre data-file="server/src/Pwnlabs.Application/Auth/AuthService.cs">var hash = _tokenService.HashToken(refreshToken);
+var stored = await _refreshTokenRepository.GetByHashAsync(hash);
+if (stored is null) throw new UnauthorizedException("Invalid refresh token.");
+
+if (stored.RevokedAt is not null)                         <span class="c">// reuse: someone presents a used token</span>
+{
+    await _refreshTokenRepository.RevokeAllForUserAsync(stored.UserId);
+    throw new UnauthorizedException("Invalid refresh token.");
+}
+if (stored.ExpiresAt &lt;= DateTime.UtcNow) throw new UnauthorizedException("Invalid refresh token.");
+
+stored.RevokedAt = DateTime.UtcNow;                       <span class="c">// rotation: saved together with the new token</span>
+return await IssueTokensAsync(stored.User!);</pre>
+  <p lang="en">The revocation of the old token and the insert of the new one are saved by the same <code>SaveChangesAsync</code> call inside <code>IssueTokensAsync</code>, because both entities are tracked by the same <code>DbContext</code>.</p>
+  <p lang="ro">Revocarea token-ului vechi si inserarea celui nou sunt salvate de acelasi apel <code>SaveChangesAsync</code> din <code>IssueTokensAsync</code>, pentru ca ambele entitati sunt urmarite de acelasi <code>DbContext</code>.</p>
+  <h3>Logout</h3>
+  <p lang="en">Revokes the current token (if the cookie is there and still valid), deletes the cookie with the same options it was set with (otherwise the browser would not match it) and returns 204.</p>
+  <p lang="ro">Revoca token-ul curent (daca exista cookie-ul si e inca valid), sterge cookie-ul cu aceleasi optiuni cu care a fost setat (altfel browserul nu l-ar potrivi) si raspunde 204.</p>
+  <div class="refs"><ul>
+    <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html">OWASP: Session Management Cheat Sheet</a></li>
+    <li><a href="https://www.rfc-editor.org/rfc/rfc9700">RFC 9700: OAuth 2.0 Security Best Current Practice (refresh token rotation)</a></li>
+  </ul></div>
+</section>
+
+<!-- ===================== VALIDATION ===================== -->
+<section id="validation" data-nav="How a JWT is checked|Cum e verificat un JWT">
+  <h2><span lang="en">How the API checks a JWT</span><span lang="ro">Cum verifica API-ul un JWT</span></h2>
+<pre data-file="server/src/Pwnlabs.Api/Program.cs">options.MapInboundClaims = false;            <span class="c">// keep "sub" as "sub" (no long URI claim names)</span>
+options.TokenValidationParameters = new TokenValidationParameters
+{
+    ValidateIssuer = true,   ValidIssuer = jwtOptions.Issuer,
+    ValidateAudience = true, ValidAudience = jwtOptions.Audience,
+    ValidateLifetime = true, ClockSkew = TimeSpan.FromSeconds(30),     <span class="c">// default would be 5 minutes</span>
+    ValidateIssuerSigningKey = true,
+    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.Key)),
+    ValidAlgorithms = [SecurityAlgorithms.HmacSha256],                <span class="c">// "alg": "none" or RS256 tricks are rejected</span>
+    NameClaimType = "username",
+    RoleClaimType = "role"
+};</pre>
+  <ul lang="en">
+    <li><code>ValidAlgorithms</code> pins the algorithm, so the token cannot choose it (classic JWT attacks: <code>alg: none</code>, algorithm confusion).</li>
+    <li><code>ClockSkew</code> of 30 seconds tolerates small clock differences without keeping expired tokens alive for 5 minutes.</li>
+    <li><code>MapInboundClaims = false</code> is why controllers can write <code>User.FindFirstValue("sub")</code>.</li>
+  </ul>
+  <ul lang="ro">
+    <li><code>ValidAlgorithms</code> fixeaza algoritmul, deci token-ul nu il poate alege (atacuri JWT clasice: <code>alg: none</code>, confuzia de algoritm).</li>
+    <li><code>ClockSkew</code> de 30 de secunde tolereaza diferente mici de ceas fara sa tina in viata token-uri expirate 5 minute.</li>
+    <li><code>MapInboundClaims = false</code> e motivul pentru care controllerele pot scrie <code>User.FindFirstValue("sub")</code>.</li>
+  </ul>
+  <div class="refs"><ul>
+    <li><a href="https://learn.microsoft.com/aspnet/core/security/authentication/">Overview of ASP.NET Core authentication</a></li>
+    <li><a href="https://learn.microsoft.com/aspnet/core/security/authorization/simple">Simple authorization ([Authorize])</a></li>
+  </ul></div>
+</section>
+
+<!-- ===================== CLIENT ===================== -->
+<section id="client" data-nav="In the Angular client|In clientul Angular">
+  <h2><span lang="en">In the Angular client</span><span lang="ro">In clientul Angular</span></h2>
+  <div class="grid">
+    <div class="card"><h4><code>AuthStore</code></h4>
+      <p lang="en">Holds the access token in a <code>signal</code> (memory only, gone on reload) and exposes <code>isLoggedIn</code> as a <code>computed</code>.</p>
+      <p lang="ro">Tine access token-ul intr-un <code>signal</code> (doar in memorie, dispare la reload) si expune <code>isLoggedIn</code> ca <code>computed</code>.</p></div>
+    <div class="card"><h4><code>authInterceptor</code></h4>
+      <p lang="en">Adds the Bearer header to <code>/api/</code> calls; on 401 refreshes once and retries.</p>
+      <p lang="ro">Adauga header-ul Bearer la cererile <code>/api/</code>; la 401 face refresh o data si reincearca.</p></div>
+    <div class="card"><h4><code>authGuard</code></h4>
+      <p lang="en">Protects <code>/labs</code>: not logged in means a redirect to <code>/login</code>.</p>
+      <p lang="ro">Protejeaza <code>/labs</code>: nelogat inseamna redirect la <code>/login</code>.</p></div>
+    <div class="card"><h4><span lang="en">Session restore</span><span lang="ro">Restaurarea sesiunii</span></h4>
+      <p lang="en"><code>provideAppInitializer</code> calls <code>restoreSession()</code> before the first page: one refresh call turns the cookie back into an access token.</p>
+      <p lang="ro"><code>provideAppInitializer</code> apeleaza <code>restoreSession()</code> inainte de prima pagina: un singur refresh transforma cookie-ul inapoi intr-un access token.</p></div>
+  </div>
+
+  <h3><span lang="en">A 401 in the middle of the session</span><span lang="ro">Un 401 in mijlocul sesiunii</span></h3>
+  <figure>
+    <div class="fig"><div class="seq"><script type="application/json">
+{ "aria": "Interceptor refreshes the token after a 401 and retries",
+  "actors": ["Component|Componenta", "authInterceptor", "AuthStore", "API"],
+  "steps": [
+    { "f": 0, "t": 1, "en": "GET /api/v1/labs" },
+    { "f": 1, "t": 3, "en": "Bearer old token", "ro": "Bearer token vechi" },
+    { "f": 3, "t": 1, "en": "401 (expired)", "ro": "401 (expirat)", "reply": true, "hl": true },
+    { "f": 1, "t": 2, "en": "refreshAccessToken()" },
+    { "f": 2, "t": 3, "en": "POST /auth/refresh (cookie)" },
+    { "f": 3, "t": 2, "en": "200 new token", "ro": "200 token nou", "reply": true },
+    { "f": 2, "t": 1, "en": "new token (shared)", "ro": "token nou (partajat)", "reply": true },
+    { "f": 1, "t": 3, "en": "retry, Bearer new token", "ro": "reincercare, Bearer nou" },
+    { "f": 3, "t": 1, "en": "200 data", "ro": "200 date", "reply": true },
+    { "f": 1, "t": 0, "en": "data", "ro": "date", "reply": true }
+  ] }
+    </script></div></div>
+    <figcaption lang="en">The component never sees the 401. If the refresh itself fails, the store is cleared and the original error goes to the component.</figcaption>
+    <figcaption lang="ro">Componenta nu vede niciodata 401-ul. Daca refresh-ul insusi esueaza, store-ul e golit si eroarea originala ajunge la componenta.</figcaption>
+  </figure>
+<pre data-file="client/src/app/core/auth/auth-interceptor.ts">export const authInterceptor: HttpInterceptorFn = (req, next) =&gt; {
+  if (!req.url.startsWith('/api/')) return next(req);           <span class="c">// never send the token to other hosts</span>
+  const authStore = inject(AuthStore);
+
+  return next(withToken(req, authStore.accessToken())).pipe(
+    catchError((err) =&gt; {
+      const isUnauthorized = err instanceof HttpErrorResponse &amp;&amp; err.status === 401;
+      if (!isUnauthorized || req.url.startsWith('/api/v1/auth/')) {
+        return throwError(() =&gt; err);                           <span class="c">// no refresh loop on login/refresh itself</span>
+      }
+      return authStore.refreshAccessToken().pipe(
+        catchError(() =&gt; { authStore.clear(); return throwError(() =&gt; err); }),
+        switchMap((token) =&gt; next(withToken(req, token))),      <span class="c">// retry once with the new token</span>
+      );
+    }),
+  );
+};</pre>
+  <h3><span lang="en">Only one refresh at a time</span><span lang="ro">Un singur refresh odata</span></h3>
+  <p lang="en">If two requests get 401 at the same moment and each started its own refresh, the second refresh would present a token the first one already rotated, and the server would see it as <b>reuse</b> and log the user out everywhere. <code>AuthStore</code> prevents this: the first caller creates the refresh observable, every other caller gets the same one.</p>
+  <p lang="ro">Daca doua cereri primesc 401 in acelasi moment si fiecare porneste propriul refresh, al doilea refresh ar prezenta un token pe care primul l-a rotit deja, iar serverul l-ar vedea ca <b>refolosire</b> si ar deloga utilizatorul peste tot. <code>AuthStore</code> previne asta: primul apelant creeaza observable-ul de refresh, toti ceilalti il primesc pe acelasi.</p>
+<pre data-file="client/src/app/core/auth/auth-store.ts">refreshAccessToken(): Observable&lt;string&gt; {
+  this.refreshInFlight ??= this.authApi.refresh().pipe(       <span class="c">// create only if none is in flight</span>
+    map((response) =&gt; response.accessToken),
+    tap((token) =&gt; this.setToken(token)),
+    finalize(() =&gt; (this.refreshInFlight = null)),            <span class="c">// allow a new refresh later</span>
+    shareReplay(1),                                           <span class="c">// one HTTP call, result shared with all subscribers</span>
+  );
+  return this.refreshInFlight;
+}</pre>
+  <p lang="en"><code>shareReplay(1)</code> turns the refresh request into a shared one: the first 401 starts it and stores the Observable; every other 401 that arrives while it is running subscribes to the same Observable and gets the same result. Only one refresh call reaches the server.</p>
+  <p lang="ro"><code>shareReplay(1)</code> transforma cererea de refresh intr-una partajata: primul 401 o porneste si salveaza Observable-ul; orice alt 401 care apare cat ruleaza se aboneaza la acelasi Observable si primeste acelasi rezultat. Un singur apel de refresh ajunge la server.</p>
+  <div class="refs"><ul>
+    <li><a href="https://angular.dev/guide/http/interceptors">Angular: HTTP interceptors</a></li>
+    <li><a href="https://angular.dev/guide/routing/route-guards">Angular: route guards</a></li>
+    <li><a href="https://rxjs.dev/api/operators/shareReplay">RxJS: shareReplay</a> · <a href="https://rxjs.dev/api/operators/switchMap">switchMap</a> · <a href="https://rxjs.dev/api/operators/catchError">catchError</a></li>
+  </ul></div>
+</section>
+
+<nav class="pager" id="pager" aria-label="Previous and next page"></nav>
+<footer id="stamp"></footer>
+</main>
+</div>
+<script src="assets/nav.js"></script>
+<script src="assets/diagrams.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

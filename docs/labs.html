@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Labs and Docker · pwnlabs docs</title>
+<script src="assets/early.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="page">
+<aside class="side" id="side"></aside>
+<main>
+
+<header class="hero">
+  <div class="kicker"><span lang="en">Features, end to end · the core of the thesis</span><span lang="ro">Functionalitati, cap-coada · miezul licentei</span></div>
+  <h1><span lang="en">From a request to a container and back</span><span lang="ro">De la cerere la container si inapoi</span></h1>
+  <p class="lead" lang="en">How the API starts an isolated Docker container for one user, how it keeps the database and Docker in agreement, and how labs are stopped, expired and cleaned up after a crash.</p>
+  <p class="lead" lang="ro">Cum porneste API-ul un container Docker izolat pentru un utilizator, cum tine baza de date si Docker in acord si cum sunt oprite lab-urile, expirate si curatate dupa o cadere.</p>
+</header>
+
+<!-- ===================== DOCKER BASICS ===================== -->
+<section id="docker-basics" data-nav="Docker in five words|Docker in cinci cuvinte">
+  <h2><span lang="en">Docker in five words</span><span lang="ro">Docker in cinci cuvinte</span></h2>
+  <div class="grid">
+    <div class="card"><h4>Image</h4>
+      <p lang="en">A read-only template: files of an application plus the command to start it. <code>Room.Image</code> names one.</p>
+      <p lang="ro">Un sablon read-only: fisierele unei aplicatii plus comanda de pornire. <code>Room.Image</code> numeste una.</p></div>
+    <div class="card"><h4>Container</h4>
+      <p lang="en">A running instance of an image: isolated processes with their own filesystem view, network and limits.</p>
+      <p lang="ro">O instanta pornita a unei imagini: procese izolate, cu propria vedere asupra fisierelor, retea si limite.</p></div>
+    <div class="card"><h4>Network</h4>
+      <p lang="en">A virtual switch. Containers on different bridge networks cannot reach each other.</p>
+      <p lang="ro">Un switch virtual. Containerele din retele bridge diferite nu se pot accesa intre ele.</p></div>
+    <div class="card"><h4><span lang="en">Port publishing</span><span lang="ro">Publicare port</span></h4>
+      <p lang="en">Maps a port on the host (here a random one on <code>127.0.0.1</code>) to a port inside the container (<code>Room.ContainerPort</code>).</p>
+      <p lang="ro">Leaga un port de pe gazda (aici unul aleator pe <code>127.0.0.1</code>) de un port din container (<code>Room.ContainerPort</code>).</p></div>
+    <div class="card"><h4>Label</h4>
+      <p lang="en">Key/value metadata on a container or network. pwnlabs uses labels to find its own objects: <code>pwnlabs.managed=true</code>, <code>pwnlabs.lab-id</code>, <code>pwnlabs.user-id</code>.</p>
+      <p lang="ro">Metadate cheie/valoare pe un container sau o retea. pwnlabs foloseste etichete ca sa isi gaseasca obiectele: <code>pwnlabs.managed=true</code>, <code>pwnlabs.lab-id</code>, <code>pwnlabs.user-id</code>.</p></div>
+  </div>
+  <p lang="en">An <b>image</b> is a read-only template (file system + start command). A <b>container</b> is a running instance of an image, with its own file system, network and resource limits; Linux namespaces and cgroups provide the isolation. In pwnlabs a <code>Room</code> points to an image, and each <code>LabInstance</code> is one container started from it for one user.</p>
+  <p lang="ro">O <b>imagine</b> e un sablon read-only (sistem de fisiere + comanda de pornire). Un <b>container</b> e o instanta pornita dintr-o imagine, cu propriul sistem de fisiere, propria retea si limite de resurse; izolarea o fac namespace-urile si cgroups din Linux. In pwnlabs un <code>Room</code> indica o imagine, iar fiecare <code>LabInstance</code> e un container pornit din ea pentru un utilizator.</p>
+  <p lang="en">The API talks to Docker through <b>Docker.DotNet</b>, a C# client for the Docker Engine REST API. <code>new DockerClientConfiguration().CreateClient()</code> connects to the local engine (named pipe <code>npipe://./pipe/docker_engine</code> on Windows, <code>unix:///var/run/docker.sock</code> on Linux).</p>
+  <p lang="ro">API-ul vorbeste cu Docker prin <b>Docker.DotNet</b>, un client C# pentru API-ul REST al Docker Engine. <code>new DockerClientConfiguration().CreateClient()</code> se conecteaza la engine-ul local (named pipe <code>npipe://./pipe/docker_engine</code> pe Windows, <code>unix:///var/run/docker.sock</code> pe Linux).</p>
+  <div class="refs"><ul>
+    <li><a href="https://docs.docker.com/get-started/docker-overview/">Docker overview</a></li>
+    <li><a href="https://docs.docker.com/reference/api/engine/">Docker Engine API</a></li>
+    <li><a href="https://www.nuget.org/packages/Docker.DotNet.Enhanced">Docker.DotNet.Enhanced (NuGet)</a></li>
+    <li><a href="https://docs.docker.com/engine/manage-resources/labels/">Docker object labels</a></li>
+  </ul></div>
+</section>
+
+<!-- ===================== LIFECYCLE ===================== -->
+<section id="lifecycle" data-nav="Lifecycle|Ciclul de viata">
+  <h2><span lang="en">The lab lifecycle</span><span lang="ro">Ciclul de viata al unui lab</span></h2>
+  <figure>
+    <div class="fig">
+      <svg viewBox="0 0 900 230" style="max-width:900px;min-width:620px" role="img" aria-label="Lab states: Running, then Stopped when stopped or expired, or Failed when the container disappeared">
+        <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--soft)"/></marker></defs>
+        <text x="70" y="119" text-anchor="middle" class="s mono" font-size="13">POST /labs</text>
+        <rect x="190" y="88" width="170" height="54" rx="10" class="box-a"/>
+        <text x="275" y="120" text-anchor="middle" font-weight="600" font-size="15">Running</text>
+        <rect x="640" y="20" width="170" height="54" rx="10" class="box"/>
+        <text x="725" y="52" text-anchor="middle" font-weight="600" font-size="15">Stopped</text>
+        <rect x="640" y="156" width="170" height="54" rx="10" class="box"/>
+        <text x="725" y="188" text-anchor="middle" font-weight="600" font-size="15">Failed</text>
+        <path class="ln" d="M128 115H188" marker-end="url(#ar2)"/>
+        <path class="ln" d="M360 104C460 104 520 47 638 47" marker-end="url(#ar2)"/>
+        <path class="ln" d="M360 126C460 126 520 183 638 183" marker-end="url(#ar2)"/>
+        <g font-size="12.5" class="s">
+          <text x="500" y="44" text-anchor="middle" lang="en">DELETE /labs/{id} or expiry</text>
+          <text x="500" y="44" text-anchor="middle" lang="ro">DELETE /labs/{id} sau expirare</text>
+          <text x="500" y="202" text-anchor="middle" lang="en">reconciliation: container is gone</text>
+          <text x="500" y="202" text-anchor="middle" lang="ro">reconciliere: containerul a disparut</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption lang="en">The state lives in <code>LabInstances.Status</code> (enum <code>LabStatus</code>). A lab never goes back to <code>Running</code>: starting again creates a new row, so the table is also the history.</figcaption>
+    <figcaption lang="ro">Starea sta in <code>LabInstances.Status</code> (enum-ul <code>LabStatus</code>). Un lab nu mai revine in <code>Running</code>: o pornire noua creeaza un rand nou, deci tabelul e si istoricul.</figcaption>
+  </figure>
+</section>
+
+<!-- ===================== START ===================== -->
+<section id="start" data-nav="Starting a lab|Pornirea unui lab">
+  <h2><span lang="en">Starting a lab</span><span lang="ro">Pornirea unui lab</span></h2>
+  <figure>
+    <div class="fig"><div class="seq"><script type="application/json">
+{ "aria": "Start lab sequence",
+  "col": 178,
+  "actors": ["Client", "LabsController", "LabService", "DockerLabOrchestrator", "Docker Engine", "PostgreSQL"],
+  "steps": [
+    { "f": 0, "t": 1, "en": "POST /labs {roomSlug}" },
+    { "f": 1, "t": 2, "en": "StartAsync(userId, slug)" },
+    { "f": 2, "t": 5, "en": "COUNT active labs of the user", "ro": "COUNT lab-uri active ale userului" },
+    { "f": 2, "t": 5, "en": "SELECT published room by slug", "ro": "SELECT camera publicata dupa slug" },
+    { "f": 2, "t": 3, "en": "StartLabAsync(...)" },
+    { "f": 3, "t": 4, "en": "create network", "ro": "creeaza reteaua" },
+    { "f": 3, "t": 4, "en": "create container", "ro": "creeaza containerul" },
+    { "f": 3, "t": 4, "en": "start" },
+    { "f": 3, "t": 4, "en": "inspect: host port", "ro": "inspect: portul gazdei" },
+    { "f": 3, "t": 2, "en": "ContainerId, HostPort", "reply": true },
+    { "f": 2, "t": 5, "en": "INSERT LabInstance (Running)" },
+    { "f": 1, "t": 0, "en": "201 LabResponse", "reply": true, "hl": true }
+  ] }
+    </script></div></div>
+  </figure>
+<pre data-file="server/src/Pwnlabs.Application/Labs/LabService.cs">public async Task&lt;LabResponse&gt; StartAsync(Guid userId, string roomSlug)
+{
+    var count = await _labRepository.CountActiveByUserAsync(userId);
+    if (count &gt;= _options.MaxActiveLabsPerUser)                       <span class="c">// limit from appsettings.json</span>
+        throw new ConflictException("You already have an active lab. Stop it before starting a new one.");
+
+    var room = await _roomRepository.GetPublishedBySlugAsync(roomSlug);
+    if (room is null) throw new NotFoundException("Room not found."); <span class="c">// checked BEFORE Docker: no orphan container</span>
+
+    var labId = Guid.CreateVersion7();                                <span class="c">// id known before the container exists</span>
+    var started = await _orchestrator.StartLabAsync(room.Image, room.ContainerPort, labId, userId);
+
+    var lab = new LabInstance
+    {
+        Id = labId, UserId = userId, RoomId = room.Id, Room = room,
+        ContainerId = started.ContainerId, HostPort = started.HostPort, Image = room.Image,
+        ExpiresAt = DateTime.UtcNow.AddMinutes(_options.LifetimeMinutes)
+    };
+    _labRepository.Add(lab);
+    await _labRepository.SaveChangesAsync();
+    return ToResponse(lab);                                           <span class="c">// Url = "http://127.0.0.1:{HostPort}"</span>
+}</pre>
+  <p lang="en">The lab id is generated <b>before</b> the container exists, so the container and its network can carry it in their name and labels. This is what lets reconciliation match a container to its database row later.</p>
+  <p lang="ro">Id-ul lab-ului e generat <b>inainte</b> sa existe containerul, ca acesta si reteaua lui sa il poarte in nume si etichete. Asta permite reconcilierii sa potriveasca mai tarziu un container cu randul lui din baza de date.</p>
+
+  <h3><span lang="en">The same thing with the Docker CLI</span><span lang="ro">Acelasi lucru cu Docker CLI</span></h3>
+  <p lang="en"><code>DockerLabOrchestrator.StartLabAsync</code> makes four Engine API calls. Written as commands, which is handy for a demo or for debugging by hand:</p>
+  <p lang="ro"><code>DockerLabOrchestrator.StartLabAsync</code> face patru apeluri la Engine API. Scrise ca si comenzi, utile la demo sau la depanare de mana:</p>
+<pre data-label="equivalent docker commands">docker network create --driver bridge --label pwnlabs.managed=true --label pwnlabs.lab-id=&lt;labId&gt; pwnlabs-lab-&lt;labId&gt;
+
+docker create --name pwnlabs-&lt;labId&gt; \
+  --label pwnlabs.managed=true --label pwnlabs.lab-id=&lt;labId&gt; --label pwnlabs.user-id=&lt;userId&gt; \
+  --cap-drop ALL --security-opt no-new-privileges \
+  --memory 128m --memory-swap 128m --cpus 0.5 --pids-limit 100 \
+  --read-only --tmpfs /tmp:size=16m \
+  --network pwnlabs-lab-&lt;labId&gt; \
+  -p 127.0.0.1::8080 \
+  nginxinc/nginx-unprivileged:alpine
+
+docker start pwnlabs-&lt;labId&gt;
+docker port pwnlabs-&lt;labId&gt; 8080          <span class="c"># -&gt; 127.0.0.1:25321</span></pre>
+  <p class="soft" lang="en"><code>-p 127.0.0.1::8080</code> (empty host port) asks Docker for a free random port, bound only to the loopback interface. In code: <code>HostPort = ""</code>, <code>HostIP = "127.0.0.1"</code>.</p>
+  <p class="soft" lang="ro"><code>-p 127.0.0.1::8080</code> (port de gazda gol) ii cere lui Docker un port liber aleator, legat doar de interfata loopback. In cod: <code>HostPort = ""</code>, <code>HostIP = "127.0.0.1"</code>.</p>
+
+  <div class="warn">
+    <p lang="en">If something fails between "create network" and "INSERT", the partly created objects stay behind until the next API start, when <a href="#reconcile">reconciliation</a> removes them. There is no rollback inside <code>StartAsync</code> yet.</p>
+    <p lang="ro">Daca ceva esueaza intre "creeaza reteaua" si "INSERT", obiectele create partial raman pana la urmatoarea pornire a API-ului, cand <a href="#reconcile">reconcilierea</a> le sterge. Nu exista inca rollback in <code>StartAsync</code>.</p>
+  </div>
+  <div class="refs"><ul>
+    <li><a href="https://docs.docker.com/reference/cli/docker/container/create/">docker container create</a> · <a href="https://docs.docker.com/reference/cli/docker/network/create/">docker network create</a></li>
+    <li><a href="https://docs.docker.com/engine/network/port-publishing/">Port publishing and mapping</a></li>
+  </ul></div>
+</section>
+
+<!-- ===================== ISOLATION ===================== -->
+<section id="isolation" data-nav="Isolation|Izolare">
+  <h2><span lang="en">What limits every container has</span><span lang="ro">Ce restrictii are fiecare container</span></h2>
+  <p lang="en">The starting assumption: the user gets code execution inside the container, because that is the exercise. The <code>HostConfig</code> settings decide how far they can go from there.</p>
+  <p lang="ro">Ipoteza de la care pornim: utilizatorul obtine executie de cod in container, pentru ca asta e chiar exercitiul. Setarile din <code>HostConfig</code> decid cat de departe poate merge de acolo.</p>
+<pre data-file="server/src/Pwnlabs.Infrastructure/Labs/DockerLabOrchestrator.cs">HostConfig = new HostConfig
+{
+    PortBindings = new Dictionary&lt;string, IList&lt;PortBinding&gt;&gt;
+    {
+        [portKey] = [new PortBinding { HostIP = "127.0.0.1", HostPort = "" }]
+    },
+    Memory = memoryBytes,                                  <span class="c">// from LabOptions.MemoryLimitMb</span>
+    MemorySwap = memoryBytes,                              <span class="c">// = Memory: no extra swap</span>
+    CapDrop = ["ALL"],
+    SecurityOpt = ["no-new-privileges"],
+    PidsLimit = _options.PidsLimit,
+    NanoCPUs = (long)(_options.CpuLimit * 1000000000),    <span class="c">// 0.5 CPU = 500,000,000 nano-CPUs</span>
+    ReadonlyRootfs = true,
+    Tmpfs = new Dictionary&lt;string, string&gt; {{"/tmp", "size=16m"}},
+    NetworkMode = networkName,                             <span class="c">// pwnlabs-lab-{labId}</span>
+}</pre>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th><span lang="en">Setting</span><span lang="ro">Setare</span></th><th><span lang="en">Value</span><span lang="ro">Valoare</span></th><th><span lang="en">Prevents</span><span lang="ro">Previne</span></th></tr></thead>
+    <tbody>
+      <tr><td><code>CapDrop</code></td><td>ALL</td><td><span lang="en">privileged kernel operations (raw sockets, mounting, changing file owners...), even as root inside</span><span lang="ro">operatii privilegiate in kernel (socket-uri raw, mount, schimbarea proprietarului fisierelor...), chiar ca root in container</span></td></tr>
+      <tr><td><code>SecurityOpt</code></td><td>no-new-privileges</td><td><span lang="en">gaining privileges through setuid binaries (like <code>sudo</code>)</span><span lang="ro">castigarea de privilegii prin binare setuid (ca <code>sudo</code>)</span></td></tr>
+      <tr><td><code>Memory</code>, <code>MemorySwap</code></td><td>128 MB</td><td><span lang="en">one lab using all the host's memory, swap included</span><span lang="ro">un lab care ia toata memoria gazdei, inclusiv swap</span></td></tr>
+      <tr><td><code>NanoCPUs</code></td><td>0.5 CPU</td><td><span lang="en">one lab taking the whole processor</span><span lang="ro">un lab care ocupa tot procesorul</span></td></tr>
+      <tr><td><code>PidsLimit</code></td><td>100</td><td><span lang="en">fork bombs</span><span lang="ro">fork bomb</span></td></tr>
+      <tr><td><code>ReadonlyRootfs</code>, <code>Tmpfs</code></td><td><span lang="en">read-only disk, 16 MB <code>/tmp</code> in RAM</span><span lang="ro">disc read-only, <code>/tmp</code> de 16 MB in RAM</span></td><td><span lang="en">changing the app, planting files, filling the host disk</span><span lang="ro">modificarea aplicatiei, plantarea de fisiere, umplerea discului gazdei</span></td></tr>
+      <tr><td><code>NetworkMode</code></td><td><span lang="en">own bridge network per lab</span><span lang="ro">retea bridge proprie per lab</span></td><td><span lang="en">reaching another user's lab</span><span lang="ro">accesarea lab-ului altui utilizator</span></td></tr>
+      <tr><td><code>PortBindings</code></td><td><code>127.0.0.1</code></td><td><span lang="en">access from the local network</span><span lang="ro">accesul din reteaua locala</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="note">
+    <p lang="en">All containers share the host's kernel. A kernel exploit would cross every limit above. Rooms that need stronger isolation or their own kernel (pwn, Windows, Active Directory) would use gVisor or virtual machines through another <code>ILabOrchestrator</code>.</p>
+    <p lang="ro">Toate containerele impart kernel-ul gazdei. Un exploit de kernel ar trece de toate limitele de mai sus. Camerele care au nevoie de izolare mai puternica sau de kernel propriu (pwn, Windows, Active Directory) ar folosi gVisor sau masini virtuale printr-o alta implementare a <code>ILabOrchestrator</code>.</p>
+  </div>
+  <div class="refs"><ul>
+    <li><a href="https://docs.docker.com/engine/containers/resource_constraints/">Docker: resource constraints</a></li>
+    <li><a href="https://docs.docker.com/engine/security/">Docker Engine security (capabilities, namespaces)</a></li>
+    <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Docker_Security_Cheat_Sheet.html">OWASP: Docker Security Cheat Sheet</a></li>
+    <li><a href="https://man7.org/linux/man-pages/man7/capabilities.7.html">capabilities(7)</a> · <a href="https://gvisor.dev/">gVisor</a></li>
+  </ul></div>
+</section>
+
+<!-- ===================== STOP ===================== -->
+<section id="stop" data-nav="Stopping|Oprirea">
+  <h2><span lang="en">Stopping a lab</span><span lang="ro">Oprirea unui lab</span></h2>
+<pre data-file="server/src/Pwnlabs.Application/Labs/LabService.cs">var lab = await _labRepository.GetByIdAsync(labId);
+if (lab is null || lab.UserId != userId)              <span class="c">// someone else's lab looks exactly like a missing one</span>
+    throw new NotFoundException("Lab not found.");
+if (lab.Status != LabStatus.Running) return;          <span class="c">// already stopped: nothing to do (idempotent)</span>
+
+await _orchestrator.StopLabAsync(lab.ContainerId);    <span class="c">// docker rm -f, then remove the network</span>
+lab.Status = LabStatus.Stopped;
+lab.StoppedAt = DateTime.UtcNow;
+await _labRepository.SaveChangesAsync();</pre>
+  <ul lang="en">
+    <li><b>IDOR protection:</b> the user id comes from the token, and the ownership check answers 404, not 403, so nobody can probe which lab ids exist.</li>
+    <li><b>Docker first, database second:</b> if Docker fails, the row stays <code>Running</code> and the user can try again; the opposite order could leave a running container marked as stopped.</li>
+    <li><code>StopLabAsync</code> inspects the container to read its <code>pwnlabs.lab-id</code> label, force-removes it (<code>Force = true</code> = stop + remove) and deletes its network. "Not found" errors are ignored: if it is already gone, the goal is reached.</li>
+  </ul>
+  <ul lang="ro">
+    <li><b>Protectie IDOR:</b> id-ul utilizatorului vine din token, iar verificarea proprietarului raspunde 404, nu 403, ca nimeni sa nu poata testa ce id-uri de lab exista.</li>
+    <li><b>Intai Docker, apoi baza de date:</b> daca Docker esueaza, randul ramane <code>Running</code> si utilizatorul poate incerca din nou; ordinea inversa ar putea lasa un container pornit marcat ca oprit.</li>
+    <li><code>StopLabAsync</code> inspecteaza containerul ca sa citeasca eticheta <code>pwnlabs.lab-id</code>, il sterge fortat (<code>Force = true</code> = stop + remove) si ii sterge reteaua. Erorile "not found" sunt ignorate: daca a disparut deja, scopul e atins.</li>
+  </ul>
+  <div class="refs"><ul>
+    <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html">OWASP: IDOR Prevention Cheat Sheet</a></li>
+  </ul></div>
+</section>
+
+<!-- ===================== EXPIRY ===================== -->
+<section id="expiry" data-nav="Expiry worker|Worker-ul de expirare">
+  <h2><span lang="en">Expiry: a background worker</span><span lang="ro">Expirare: un worker de fundal</span></h2>
+  <p lang="en"><code>LabExpirationWorker</code> is a <code>BackgroundService</code>: ASP.NET Core starts it with the app and runs its <code>ExecuteAsync</code> on its own, beside the HTTP requests. It reconciles once, then wakes up every 30 seconds.</p>
+  <p lang="ro"><code>LabExpirationWorker</code> e un <code>BackgroundService</code>: ASP.NET Core il porneste odata cu aplicatia si ii ruleaza singur <code>ExecuteAsync</code>, alaturi de cererile HTTP. Reconciliaza o data, apoi se trezeste la fiecare 30 de secunde.</p>
+<pre data-file="server/src/Pwnlabs.Api/BackgroundJobs/LabExpirationWorker.cs">using var timer = new PeriodicTimer(TimeSpan.FromSeconds(30));
+while (await timer.WaitForNextTickAsync(stoppingToken))            <span class="c">// false when the app shuts down</span>
+{
+    try
+    {
+        await using var scope = _serviceScopeFactory.CreateAsyncScope();  <span class="c">// new DbContext for every pass</span>
+        var labService = scope.ServiceProvider.GetRequiredService&lt;ILabService&gt;();
+        var count = await labService.ExpireLabsAsync();             <span class="c">// Running and ExpiresAt &lt;= now</span>
+        if (count &gt; 0) _logger.LogInformation("Expired {Count} labs", count);
+    }
+    catch (Exception ex) { _logger.LogError(ex, "Lab expiration failed"); }  <span class="c">// one bad pass does not kill the worker</span>
+}</pre>
+  <p lang="en"><code>ExpireLabsAsync</code> stops each expired lab in its own <code>try / catch</code>, so one container that cannot be stopped does not block the others (there is a unit test for exactly this).</p>
+  <p lang="ro"><code>ExpireLabsAsync</code> opreste fiecare lab expirat in propriul <code>try / catch</code>, deci un container care nu poate fi oprit nu le blocheaza pe celelalte (exista un test unitar exact pentru asta).</p>
+  <div class="warn">
+    <p lang="en">The <code>catch</code> inside <code>ExpireLabsAsync</code> is empty: a lab that fails to stop is retried on the next pass, but the error is not logged anywhere.</p>
+    <p lang="ro"><code>catch</code>-ul din <code>ExpireLabsAsync</code> e gol: un lab care nu se opreste e reincercat la trecerea urmatoare, dar eroarea nu e scrisa nicaieri in log.</p>
+  </div>
+  <p lang="en">A <code>BackgroundService</code> runs for the whole life of the application. <code>PeriodicTimer</code> waits for the next tick, and the <code>CancellationToken</code> is signalled when the host shuts down, which ends the loop cleanly.</p>
+  <p lang="ro">Un <code>BackgroundService</code> ruleaza cat traieste aplicatia. <code>PeriodicTimer</code> asteapta urmatorul tick, iar <code>CancellationToken</code> e semnalat cand host-ul se opreste, ceea ce incheie bucla curat.</p>
+  <div class="refs"><ul>
+    <li><a href="https://learn.microsoft.com/aspnet/core/fundamentals/host/hosted-services">Background tasks with hosted services</a></li>
+    <li><a href="https://learn.microsoft.com/dotnet/api/system.threading.periodictimer">PeriodicTimer</a></li>
+  </ul></div>
+</section>
+
+<!-- ===================== RECONCILE ===================== -->
+<section id="reconcile" data-nav="Reconciliation|Reconciliere">
+  <h2><span lang="en">Reconciliation: database vs reality</span><span lang="ro">Reconciliere: baza de date vs realitate</span></h2>
+  <p lang="en">Two sources of truth can disagree: the database says what <i>should</i> run, Docker says what <i>does</i> run. After a crash, a manual <code>docker rm</code> or a failed start, they drift apart. <code>ReconcileAsync</code> runs once at API start and brings them back together, using the labels to match containers to rows.</p>
+  <p lang="ro">Doua surse de adevar pot sa nu fie de acord: baza de date spune ce <i>ar trebui</i> sa ruleze, Docker spune ce <i>chiar</i> ruleaza. Dupa o cadere, un <code>docker rm</code> manual sau o pornire esuata, ele se despart. <code>ReconcileAsync</code> ruleaza o data la pornirea API-ului si le aduce inapoi in acord, folosind etichetele ca sa potriveasca containerele cu randurile.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th><span lang="en">Found</span><span lang="ro">Gasit</span></th><th><span lang="en">Meaning</span><span lang="ro">Inseamna</span></th><th><span lang="en">Action</span><span lang="ro">Actiune</span></th></tr></thead>
+    <tbody>
+      <tr><td><span lang="en"><code>Running</code> row, no container</span><span lang="ro">rand <code>Running</code>, fara container</span></td><td><span lang="en">the container died or was removed</span><span lang="ro">containerul a murit sau a fost sters</span></td><td><span lang="en">row → <code>Failed</code></span><span lang="ro">randul → <code>Failed</code></span></td></tr>
+      <tr><td><span lang="en">pwnlabs container, no <code>Running</code> row</span><span lang="ro">container pwnlabs, fara rand <code>Running</code></span></td><td><span lang="en">orphan: start failed before INSERT, or row already stopped</span><span lang="ro">orfan: pornirea a esuat inainte de INSERT sau randul e deja oprit</span></td><td><span lang="en">remove container + network</span><span lang="ro">sterge containerul + reteaua</span></td></tr>
+      <tr><td><span lang="en">pwnlabs network with no containers</span><span lang="ro">retea pwnlabs fara containere</span></td><td><span lang="en">leftover from a failed start</span><span lang="ro">ramasita de la o pornire esuata</span></td><td><span lang="en">remove network</span><span lang="ro">sterge reteaua</span></td></tr>
+      <tr><td><span lang="en">row and container match</span><span lang="ro">randul si containerul se potrivesc</span></td><td><span lang="en">all good</span><span lang="ro">totul e in regula</span></td><td><span lang="en">nothing</span><span lang="ro">nimic</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="tip">
+    <p lang="en">This "desired state vs actual state" loop is the same idea Kubernetes controllers are built on. Saying it this way in the presentation shows the design is deliberate, not a patch.</p>
+    <p lang="ro">Bucla "stare dorita vs stare reala" e aceeasi idee pe care sunt construite controllerele din Kubernetes. Spusa asa la prezentare, arata ca designul e intentionat, nu un petic.</p>
+  </div>
+  <div class="refs"><ul>
+    <li><a href="https://kubernetes.io/docs/concepts/architecture/controller/">Kubernetes: controllers (desired vs current state)</a></li>
+  </ul></div>
+</section>
+
+<!-- ===================== LIMITS ===================== -->
+<section id="limits" data-nav="Limits and next steps|Limite si pasi urmatori">
+  <h2><span lang="en">Limits and what comes next</span><span lang="ro">Limite si ce urmeaza</span></h2>
+  <p lang="en">All limits are in <code>LabOptions</code>, bound from the <code>Labs</code> section of <code>appsettings.json</code> (see <a href="setup.html#config">Configuration</a>). Planned work on labs, from the open issues:</p>
+  <p lang="ro">Toate limitele sunt in <code>LabOptions</code>, legate din sectiunea <code>Labs</code> din <code>appsettings.json</code> (vezi <a href="setup.html#config">Configurare</a>). Ce e planificat pentru lab-uri, din issue-urile deschise:</p>
+  <ul lang="en">
+    <li><span class="badge open">#19</span> the 409 message is fixed text; it should use <code>MaxActiveLabsPerUser</code>.</li>
+    <li><span class="badge open">#20</span> only one active lab per room per user.</li>
+    <li><span class="badge open">#21</span> a global limit for running labs on the host, also from config.</li>
+    <li><span class="badge open">#22</span> dynamic flags: a unique flag per lab, generated by the API and passed to the container at creation (for example as an environment variable), so copying a flag from someone else does not work.</li>
+    <li><span class="badge open">#24</span> a first real vulnerable room image, for an end-to-end demo.</li>
+  </ul>
+  <ul lang="ro">
+    <li><span class="badge open">#19</span> mesajul 409 e text fix; ar trebui sa foloseasca <code>MaxActiveLabsPerUser</code>.</li>
+    <li><span class="badge open">#20</span> un singur lab activ per camera per utilizator.</li>
+    <li><span class="badge open">#21</span> o limita globala pentru lab-urile pornite pe gazda, tot din configurare.</li>
+    <li><span class="badge open">#22</span> flag-uri dinamice: un flag unic per lab, generat de API si dat containerului la creare (de exemplu ca variabila de mediu), ca un flag copiat de la altcineva sa nu mearga.</li>
+    <li><span class="badge open">#24</span> o prima imagine de camera cu adevarat vulnerabila, pentru un demo cap-coada.</li>
+  </ul>
+  <div class="warn">
+    <p lang="en">The limit check is "count, then start": two requests from the same user at the same moment could both pass the count and start two labs. Closing it needs a database constraint or a lock; worth handling together with #20 and #21.</p>
+    <p lang="ro">Verificarea limitei e "numara, apoi porneste": doua cereri ale aceluiasi utilizator in acelasi moment ar putea trece amandoua de numarare si porni doua lab-uri. Inchiderea ei cere o constrangere in baza de date sau un lock; merita tratata impreuna cu #20 si #21.</p>
+  </div>
+  <div class="warn">
+    <p lang="en">The lab URL is built as <code>http://127.0.0.1:{port}</code>, so it only works when the browser runs on the same machine as Docker. A hosted version needs a reverse proxy in front of the labs.</p>
+    <p lang="ro">URL-ul lab-ului e construit ca <code>http://127.0.0.1:{port}</code>, deci merge doar cand browserul ruleaza pe aceeasi masina cu Docker. O versiune gazduita are nevoie de un reverse proxy in fata lab-urilor.</p>
+  </div>
+</section>
+
+<nav class="pager" id="pager" aria-label="Previous and next page"></nav>
+<footer id="stamp"></footer>
+</main>
+</div>
+<script src="assets/nav.js"></script>
+<script src="assets/diagrams.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

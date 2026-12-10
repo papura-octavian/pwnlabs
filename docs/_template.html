@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<!--
+  TEMPLATE for a new docs page.
+    1. Copy this file, e.g. to flags.html.
+    2. Add one line for it in assets/nav.js (inside the group where it belongs).
+    3. Write one <section id="..." data-nav="English label|Eticheta romana"> per topic.
+       The sidebar lists the sections of the current page automatically.
+    4. Write every text twice: one element with lang="en", one with lang="ro".
+       Code, file names and identifiers are written once.
+  Building blocks (see assets/style.css):
+    <pre data-file="server/src/...">code</pre>       code block with a link to the file on GitHub
+    <a data-src="server/src/.../File.cs"></a>        link to a source file
+    <div class="tip">...</div>                       something to remember
+    <div class="warn">...</div>                      known gap / not done yet
+    <div class="refs"><ul>...</ul></div>             "Read more" links (official docs)
+    <div class="seq"><script type="application/json">{...}</script></div>
+                                                     sequence diagram (format in assets/diagrams.js,
+                                                     also add <script src="assets/diagrams.js"></script>)
+-->
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New page · pwnlabs docs</title>
+<script src="assets/early.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="page">
+<aside class="side" id="side"></aside>
+<main>
+
+<header class="hero">
+  <div class="kicker"><span lang="en">Group name</span><span lang="ro">Numele grupului</span></div>
+  <h1><span lang="en">Page title</span><span lang="ro">Titlul paginii</span></h1>
+  <p class="lead" lang="en">One or two sentences: what this page explains.</p>
+  <p class="lead" lang="ro">Una sau doua propozitii: ce explica pagina.</p>
+</header>
+
+<section id="first-topic" data-nav="First topic|Primul subiect">
+  <h2><span lang="en">First topic</span><span lang="ro">Primul subiect</span></h2>
+  <p lang="en">Text.</p>
+  <p lang="ro">Text.</p>
+</section>
+
+<nav class="pager" id="pager" aria-label="Previous and next page"></nav>
+<footer id="stamp"></footer>
+</main>
+</div>
+<script src="assets/nav.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

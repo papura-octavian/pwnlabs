@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glossary and links · pwnlabs docs</title>
+<script src="assets/early.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="page">
+<aside class="side" id="side"></aside>
+<main>
+
+<header class="hero">
+  <div class="kicker"><span lang="en">Thesis</span><span lang="ro">Licenta</span></div>
+  <h1><span lang="en">Glossary and links</span><span lang="ro">Glosar si linkuri</span></h1>
+  <p class="lead" lang="en">Every term used in these docs, in one sentence, with the page that explains it in context. At the end, the official documentation grouped by topic.</p>
+  <p class="lead" lang="ro">Fiecare termen folosit in documentatie, intr-o propozitie, cu pagina care il explica in context. La final, documentatia oficiala grupata pe subiecte.</p>
+</header>
+
+<section id="terms" data-nav="Terms|Termeni">
+  <h2><span lang="en">Terms, A to Z</span><span lang="ro">Termeni, de la A la Z</span></h2>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th><span lang="en">Term</span><span lang="ro">Termen</span></th><th><span lang="en">Meaning</span><span lang="ro">Inseamna</span></th><th><span lang="en">See</span><span lang="ro">Vezi</span></th></tr></thead>
+    <tbody>
+      <tr><td>Access token</td><td><span lang="en">short-lived JWT sent in the <code>Authorization</code> header</span><span lang="ro">JWT de scurta durata trimis in header-ul <code>Authorization</code></span></td><td><a href="auth.html#concepts">Auth</a></td></tr>
+      <tr><td>Arrange / Act / Assert</td><td><span lang="en">the three parts of a unit test: prepare, run, check</span><span lang="ro">cele trei parti ale unui test unitar: pregatesti, rulezi, verifici</span></td><td><a href="testing.html#backend">Testing</a></td></tr>
+      <tr><td>BackgroundService</td><td><span lang="en">a long-running task started with the app, outside HTTP requests</span><span lang="ro">o sarcina de lunga durata pornita cu aplicatia, in afara cererilor HTTP</span></td><td><a href="labs.html#expiry">Labs</a></td></tr>
+      <tr><td>Bridge network</td><td><span lang="en">a private virtual network for containers; one per lab here</span><span lang="ro">o retea virtuala privata pentru containere; aici una per lab</span></td><td><a href="labs.html#isolation">Labs</a></td></tr>
+      <tr><td>Capabilities</td><td><span lang="en">pieces of root's power in Linux; all dropped for labs</span><span lang="ro">bucati din puterea lui root in Linux; toate eliminate pentru lab-uri</span></td><td><a href="labs.html#isolation">Labs</a></td></tr>
+      <tr><td>Claim</td><td><span lang="en">a key/value statement inside a JWT (<code>sub</code>, <code>role</code>...)</span><span lang="ro">o pereche cheie/valoare dintr-un JWT (<code>sub</code>, <code>role</code>...)</span></td><td><a href="auth.html#concepts">Auth</a></td></tr>
+      <tr><td>Clean Architecture</td><td><span lang="en">layers where dependencies point inward, toward the business rules</span><span lang="ro">straturi in care dependentele indica spre interior, spre regulile de business</span></td><td><a href="architecture.html#layers">Architecture</a></td></tr>
+      <tr><td>Container / Image</td><td><span lang="en">a running isolated instance / its read-only template</span><span lang="ro">o instanta izolata pornita / sablonul ei read-only</span></td><td><a href="labs.html#docker-basics">Labs</a></td></tr>
+      <tr><td>CSRF</td><td><span lang="en">another site making your browser send an authenticated request</span><span lang="ro">alt site care face browserul tau sa trimita o cerere autentificata</span></td><td><a href="security.html#web">Security</a></td></tr>
+      <tr><td>DbContext</td><td><span lang="en">EF Core's session with the database; tracks and saves entities</span><span lang="ro">sesiunea EF Core cu baza de date; urmareste si salveaza entitatile</span></td><td><a href="database.html#repositories">Database</a></td></tr>
+      <tr><td>Dependency injection</td><td><span lang="en">objects receive their dependencies instead of creating them</span><span lang="ro">obiectele isi primesc dependentele in loc sa le creeze</span></td><td><a href="architecture.html#di">Architecture</a></td></tr>
+      <tr><td>DTO</td><td><span lang="en">data transfer object: the exact shape of a request or response</span><span lang="ro">data transfer object: forma exacta a unei cereri sau a unui raspuns</span></td><td><a href="api.html">API</a></td></tr>
+      <tr><td>EF Core</td><td><span lang="en">Entity Framework Core, the ORM that maps classes to tables</span><span lang="ro">Entity Framework Core, ORM-ul care leaga clasele de tabele</span></td><td><a href="database.html">Database</a></td></tr>
+      <tr><td>Entity</td><td><span lang="en">a domain class stored as a table row</span><span lang="ro">o clasa din domeniu salvata ca rand intr-un tabel</span></td><td><a href="database.html#entities">Database</a></td></tr>
+      <tr><td>Guard</td><td><span lang="en">Angular function deciding if a route may open</span><span lang="ro">functie Angular care decide daca o ruta se poate deschide</span></td><td><a href="frontend.html#auth">Frontend</a></td></tr>
+      <tr><td>HMAC</td><td><span lang="en">a hash keyed with a secret; HS256 signs JWTs with it</span><span lang="ro">un hash cu cheie secreta; HS256 semneaza JWT-urile cu el</span></td><td><a href="auth.html#concepts">Auth</a></td></tr>
+      <tr><td>HttpOnly</td><td><span lang="en">cookie flag that hides the cookie from JavaScript</span><span lang="ro">flag de cookie care ascunde cookie-ul de JavaScript</span></td><td><a href="auth.html#register-login">Auth</a></td></tr>
+      <tr><td>IDOR</td><td><span lang="en">accessing someone else's object by changing an id</span><span lang="ro">accesarea obiectului altcuiva schimband un id</span></td><td><a href="labs.html#stop">Labs</a></td></tr>
+      <tr><td>Idempotent</td><td><span lang="en">doing it twice has the same effect as once (stopping a stopped lab)</span><span lang="ro">facut de doua ori are acelasi efect ca o data (oprirea unui lab oprit)</span></td><td><a href="api.html#labs">API</a></td></tr>
+      <tr><td>Interceptor</td><td><span lang="en">code that sees every HTTP request of the Angular app</span><span lang="ro">cod care vede fiecare cerere HTTP a aplicatiei Angular</span></td><td><a href="auth.html#client">Auth</a></td></tr>
+      <tr><td>JWT</td><td><span lang="en">JSON Web Token: signed, readable claims in three Base64URL parts</span><span lang="ro">JSON Web Token: claim-uri semnate, citibile, in trei parti Base64URL</span></td><td><a href="auth.html#concepts">Auth</a></td></tr>
+      <tr><td>LINQ</td><td><span lang="en">C# query syntax over collections; EF Core turns it into SQL</span><span lang="ro">sintaxa C# de interogare a colectiilor; EF Core o transforma in SQL</span></td><td><a href="database.html#repositories">Database</a></td></tr>
+      <tr><td>Middleware</td><td><span lang="en">one step in the ASP.NET Core request pipeline</span><span lang="ro">un pas din pipeline-ul de cereri ASP.NET Core</span></td><td><a href="architecture.html#pipeline">Architecture</a></td></tr>
+      <tr><td>Migration</td><td><span lang="en">a versioned, reversible change of the database schema</span><span lang="ro">o modificare versionata si reversibila a schemei bazei de date</span></td><td><a href="database.html#migrations">Database</a></td></tr>
+      <tr><td>Observable</td><td><span lang="en">RxJS stream of future values; lazy until subscribed</span><span lang="ro">flux RxJS de valori viitoare; lenes pana la subscribe</span></td><td><a href="frontend.html#http">Frontend</a></td></tr>
+      <tr><td>Options pattern</td><td><span lang="en">a config section bound to a class, injected as <code>IOptions&lt;T&gt;</code></span><span lang="ro">o sectiune de configurare legata de o clasa, injectata ca <code>IOptions&lt;T&gt;</code></span></td><td><a href="setup.html#config">Setup</a></td></tr>
+      <tr><td>PBKDF2</td><td><span lang="en">slow, salted password hashing function</span><span lang="ro">functie de hash pentru parole, lenta si cu salt</span></td><td><a href="auth.html#register-login">Auth</a></td></tr>
+      <tr><td>ProblemDetails</td><td><span lang="en">standard JSON shape for HTTP API errors (RFC 9457)</span><span lang="ro">forma JSON standard pentru erorile unui API HTTP (RFC 9457)</span></td><td><a href="architecture.html#errors">Architecture</a></td></tr>
+      <tr><td>Reconciliation</td><td><span lang="en">making the actual state (Docker) match the desired state (database)</span><span lang="ro">aducerea starii reale (Docker) la starea dorita (baza de date)</span></td><td><a href="labs.html#reconcile">Labs</a></td></tr>
+      <tr><td>Refresh token</td><td><span lang="en">long-lived, single-use token that gets a new access token</span><span lang="ro">token de lunga durata, de unica folosinta, care obtine un access token nou</span></td><td><a href="auth.html#refresh">Auth</a></td></tr>
+      <tr><td>Repository</td><td><span lang="en">a class that hides the queries for one kind of entity</span><span lang="ro">o clasa care ascunde interogarile pentru un tip de entitate</span></td><td><a href="database.html#repositories">Database</a></td></tr>
+      <tr><td>Reuse detection</td><td><span lang="en">a used refresh token showing up again revokes every session</span><span lang="ro">un refresh token folosit care apare din nou revoca toate sesiunile</span></td><td><a href="auth.html#refresh">Auth</a></td></tr>
+      <tr><td>Room / Lab</td><td><span lang="en">catalog recipe / one running instance of it for one user</span><span lang="ro">reteta din catalog / o instanta pornita a ei pentru un utilizator</span></td><td><a href="index.html#idea">Overview</a></td></tr>
+      <tr><td>SameSite</td><td><span lang="en">cookie flag controlling cross-site sending; <code>Strict</code> here</span><span lang="ro">flag de cookie care controleaza trimiterea intre site-uri; aici <code>Strict</code></span></td><td><a href="auth.html#register-login">Auth</a></td></tr>
+      <tr><td>Signal</td><td><span lang="en">Angular reactive value; templates update when it changes</span><span lang="ro">valoare reactiva Angular; template-urile se actualizeaza cand se schimba</span></td><td><a href="frontend.html#signals">Frontend</a></td></tr>
+      <tr><td>Slug</td><td><span lang="en">URL-friendly unique name of a room (<code>nginx-welcome</code>)</span><span lang="ro">nume unic al unei camere, potrivit pentru URL (<code>nginx-welcome</code>)</span></td><td><a href="api.html#rooms">API</a></td></tr>
+      <tr><td>Standalone component</td><td><span lang="en">Angular component that declares its own imports, no NgModule</span><span lang="ro">componenta Angular care isi declara singura importurile, fara NgModule</span></td><td><a href="frontend.html#components">Frontend</a></td></tr>
+      <tr><td>TDD</td><td><span lang="en">test-driven development: red, green, refactor</span><span lang="ro">dezvoltare ghidata de teste: rosu, verde, refactor</span></td><td><a href="testing.html#backend">Testing</a></td></tr>
+      <tr><td>Unit of work</td><td><span lang="en">collect changes in memory, save them together</span><span lang="ro">aduni modificarile in memorie, le salvezi impreuna</span></td><td><a href="database.html#repositories">Database</a></td></tr>
+      <tr><td>XSS</td><td><span lang="en">attacker's JavaScript running in your page</span><span lang="ro">JavaScript-ul atacatorului ruland in pagina ta</span></td><td><a href="security.html#web">Security</a></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="links" data-nav="Official docs|Documentatie oficiala">
+  <h2><span lang="en">Official documentation by topic</span><span lang="ro">Documentatie oficiala pe subiecte</span></h2>
+  <div class="two">
+    <div>
+      <h3>ASP.NET Core / .NET</h3>
+      <ul>
+        <li><a href="https://learn.microsoft.com/aspnet/core/web-api/">Web APIs with ASP.NET Core</a></li>
+        <li><a href="https://learn.microsoft.com/aspnet/core/fundamentals/dependency-injection">Dependency injection</a></li>
+        <li><a href="https://learn.microsoft.com/aspnet/core/fundamentals/middleware/">Middleware</a></li>
+        <li><a href="https://learn.microsoft.com/aspnet/core/fundamentals/configuration/options">Options pattern</a></li>
+        <li><a href="https://learn.microsoft.com/aspnet/core/security/authentication/">Authentication</a></li>
+        <li><a href="https://learn.microsoft.com/aspnet/core/fundamentals/host/hosted-services">Hosted services</a></li>
+        <li><a href="https://learn.microsoft.com/aspnet/core/host-and-deploy/health-checks">Health checks</a></li>
+        <li><a href="https://learn.microsoft.com/dotnet/csharp/">C# documentation</a></li>
+      </ul>
+      <h3><span lang="en">Data</span><span lang="ro">Date</span></h3>
+      <ul>
+        <li><a href="https://learn.microsoft.com/ef/core/">EF Core</a></li>
+        <li><a href="https://www.npgsql.org/efcore/">Npgsql EF Core provider</a></li>
+        <li><a href="https://www.postgresql.org/docs/current/">PostgreSQL documentation</a></li>
+      </ul>
+      <h3>Docker</h3>
+      <ul>
+        <li><a href="https://docs.docker.com/engine/">Docker Engine</a></li>
+        <li><a href="https://docs.docker.com/engine/security/">Docker security</a></li>
+        <li><a href="https://docs.docker.com/compose/">Docker Compose</a></li>
+        <li><a href="https://docs.docker.com/reference/api/engine/">Engine API reference</a></li>
+      </ul>
+    </div>
+    <div>
+      <h3>Angular</h3>
+      <ul>
+        <li><a href="https://angular.dev/overview">Angular overview</a></li>
+        <li><a href="https://angular.dev/guide/signals">Signals</a></li>
+        <li><a href="https://angular.dev/guide/http">HTTP client</a></li>
+        <li><a href="https://angular.dev/guide/routing">Routing</a></li>
+        <li><a href="https://angular.dev/guide/forms/reactive-forms">Reactive forms</a></li>
+        <li><a href="https://rxjs.dev/guide/overview">RxJS</a></li>
+      </ul>
+      <h3><span lang="en">Security</span><span lang="ro">Securitate</span></h3>
+      <ul>
+        <li><a href="https://cheatsheetseries.owasp.org/">OWASP Cheat Sheet Series</a></li>
+        <li><a href="https://owasp.org/API-Security/editions/2023/en/0x11-t10/">OWASP API Security Top 10 (2023)</a></li>
+        <li><a href="https://portswigger.net/web-security">PortSwigger Web Security Academy</a></li>
+        <li><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies">MDN: HTTP cookies</a></li>
+        <li><a href="https://www.rfc-editor.org/rfc/rfc7519">RFC 7519 (JWT)</a> · <a href="https://www.rfc-editor.org/rfc/rfc9457">RFC 9457 (Problem Details)</a></li>
+      </ul>
+      <h3><span lang="en">Testing</span><span lang="ro">Testare</span></h3>
+      <ul>
+        <li><a href="https://xunit.net/">xUnit</a> · <a href="https://nsubstitute.github.io/">NSubstitute</a></li>
+        <li><a href="https://vitest.dev/">Vitest</a> · <a href="https://angular.dev/guide/testing">Angular testing</a></li>
+        <li><a href="https://learning.postman.com/docs/">Postman docs</a></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<nav class="pager" id="pager" aria-label="Previous and next page"></nav>
+<footer id="stamp"></footer>
+</main>
+</div>
+<script src="assets/nav.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>
