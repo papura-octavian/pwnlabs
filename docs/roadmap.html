@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Status and roadmap · pwnlabs docs</title>
+<script src="assets/early.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="page">
+<aside class="side" id="side"></aside>
+<main>
+
+<header class="hero">
+  <div class="kicker"><span lang="en">Thesis</span><span lang="ro">Licenta</span></div>
+  <h1><span lang="en">Where the project is, and where it goes</span><span lang="ro">Unde e proiectul si incotro merge</span></h1>
+  <p class="lead" lang="en">What has been built (one pull request per feature), what is open, the known gaps collected from all pages, and the proposed direction that is still waiting for a decision.</p>
+  <p class="lead" lang="ro">Ce s-a construit (un pull request per functionalitate), ce e deschis, lipsurile cunoscute adunate din toate paginile si directia propusa care inca asteapta o decizie.</p>
+</header>
+
+<!-- ===================== DONE ===================== -->
+<section id="done" data-nav="Done|Facut">
+  <h2><span lang="en">Built so far</span><span lang="ro">Construit pana acum</span></h2>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>PR</th><th><span lang="en">Merged</span><span lang="ro">Unit</span></th><th><span lang="en">What</span><span lang="ro">Ce</span></th></tr></thead>
+    <tbody>
+      <tr><td>#2</td><td>2026-11-07</td><td><span lang="en">project skeleton: 4 backend projects, Angular app, dev proxy, health check</span><span lang="ro">scheletul proiectului: 4 proiecte backend, aplicatia Angular, proxy de dezvoltare, health check</span></td></tr>
+      <tr><td>#3</td><td>2026-11-11</td><td><span lang="en">PostgreSQL in Docker Compose, DbContext, first migration, DB health check</span><span lang="ro">PostgreSQL in Docker Compose, DbContext, prima migrare, health check pentru DB</span></td></tr>
+      <tr><td>#4</td><td>2026-11-11</td><td><span lang="en">registration, password hashing, ProblemDetails error handler</span><span lang="ro">inregistrare, hash pentru parole, handler de erori ProblemDetails</span></td></tr>
+      <tr><td>#5</td><td>2026-11-13</td><td><span lang="en">login, JWT, protected <code>/users/me</code></span><span lang="ro">login, JWT, <code>/users/me</code> protejat</span></td></tr>
+      <tr><td>#6</td><td>2026-11-13</td><td><span lang="en">refresh tokens with rotation and reuse detection, logout</span><span lang="ro">refresh token-uri cu rotire si detectarea refolosirii, logout</span></td></tr>
+      <tr><td>#7</td><td>2026-11-14</td><td><span lang="en"><code>LabInstance</code>, <code>ILabOrchestrator</code>, Docker orchestrator</span><span lang="ro"><code>LabInstance</code>, <code>ILabOrchestrator</code>, orchestratorul Docker</span></td></tr>
+      <tr><td>#8</td><td>2026-11-18</td><td><span lang="en">lab lifecycle: stop, list, expiry worker, reconciliation</span><span lang="ro">ciclul de viata al lab-urilor: oprire, lista, worker de expirare, reconciliere</span></td></tr>
+      <tr><td>#9</td><td>2026-12-02</td><td><span lang="en">rooms catalog, labs started from a room</span><span lang="ro">catalogul de camere, lab-uri pornite dintr-o camera</span></td></tr>
+      <tr><td>#10</td><td>2026-12-04</td><td><span lang="en">container hardening: network per lab, read-only filesystem, unprivileged seed image</span><span lang="ro">hardening pentru containere: retea per lab, sistem de fisiere read-only, imagine seed fara privilegii</span></td></tr>
+      <tr><td>#11</td><td>2026-12-05</td><td><span lang="en">room slug and title in <code>LabResponse</code></span><span lang="ro">slug-ul si titlul camerei in <code>LabResponse</code></span></td></tr>
+      <tr><td>#12–#14</td><td>2026-12-07/08</td><td><span lang="en">client foundation, rooms catalog page, base styles</span><span lang="ro">fundatia clientului, pagina catalogului, stiluri de baza</span></td></tr>
+      <tr><td>#15–#16</td><td>2026-12-09</td><td><span lang="en">client register and login</span><span lang="ro">register si login in client</span></td></tr>
+      <tr><td>#17</td><td>2026-12-09</td><td><span lang="en">client: start lab, my labs with stop, auth guard</span><span lang="ro">client: pornire lab, my labs cu oprire, auth guard</span></td></tr>
+      <tr><td>#18</td><td>2026-12-10</td><td><span lang="en">client: refresh the access token once and retry</span><span lang="ro">client: reinnoirea access token-ului o data si reincercarea cererii</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ===================== OPEN ===================== -->
+<section id="open" data-nav="Open issues|Issue-uri deschise">
+  <h2><span lang="en">Open issues, in order</span><span lang="ro">Issue-uri deschise, in ordine</span></h2>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Issue</th><th><span lang="en">What</span><span lang="ro">Ce</span></th><th><span lang="en">Where it will touch</span><span lang="ro">Unde va atinge codul</span></th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge open">#19</span></td><td><span lang="en">409 message uses the configured <code>MaxActiveLabsPerUser</code></span><span lang="ro">mesajul 409 foloseste <code>MaxActiveLabsPerUser</code> din configurare</span></td><td><code>LabService.StartAsync</code></td></tr>
+      <tr><td><span class="badge open">#20</span></td><td><span lang="en">one active lab per room per user</span><span lang="ro">un singur lab activ per camera per utilizator</span></td><td><code>LabService</code>, <code>ILabRepository</code></td></tr>
+      <tr><td><span class="badge open">#21</span></td><td><span lang="en">global limit of running labs on the host (from config)</span><span lang="ro">limita globala de lab-uri pornite pe gazda (din configurare)</span></td><td><code>LabOptions</code>, <code>LabService</code></td></tr>
+      <tr><td><span class="badge open">#22</span></td><td><span lang="en">dynamic per-lab flags passed to the container</span><span lang="ro">flag-uri dinamice per lab, date containerului</span></td><td><code>LabInstance</code>, <code>ILabOrchestrator</code>, migration</td></tr>
+      <tr><td><span class="badge open">#23</span></td><td><span lang="en">flag submission endpoint and solves</span><span lang="ro">endpoint de trimitere a flag-ului si rezolvari</span></td><td><span lang="en">new entity, service, controller</span><span lang="ro">entitate, serviciu, controller noi</span></td></tr>
+      <tr><td><span class="badge open">#24</span></td><td><span lang="en">first real vulnerable room image, end-to-end demo</span><span lang="ro">prima imagine de camera cu adevarat vulnerabila, demo cap-coada</span></td><td><span lang="en">a Dockerfile, a new room row</span><span lang="ro">un Dockerfile, un rand nou in Rooms</span></td></tr>
+      <tr><td><span class="badge open">#25</span></td><td><span lang="en">client: submit flag, show solved rooms</span><span lang="ro">client: trimitere flag, camere rezolvate</span></td><td><code>RoomDetail</code>, <code>Rooms</code>, <span lang="en">new API service</span><span lang="ro">serviciu API nou</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ===================== GAPS ===================== -->
+<section id="gaps" data-nav="Known gaps|Lipsuri cunoscute">
+  <h2><span lang="en">Known gaps, all in one list</span><span lang="ro">Lipsuri cunoscute, intr-o singura lista</span></h2>
+  <p lang="en">Small things noticed while writing these docs. None of them blocks the current features; each is a candidate for an issue.</p>
+  <p lang="ro">Lucruri mici observate cand am scris documentatia. Niciunul nu blocheaza functionalitatile actuale; fiecare e un candidat pentru un issue.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th><span lang="en">Gap</span><span lang="ro">Lipsa</span></th><th><span lang="en">Details</span><span lang="ro">Detalii</span></th></tr></thead>
+    <tbody>
+      <tr><td><span lang="en">errors swallowed on expiry</span><span lang="ro">erori ignorate la expirare</span></td><td><a href="labs.html#expiry">Labs → Expiry</a></td></tr>
+      <tr><td><span lang="en">no rollback if a lab start fails halfway</span><span lang="ro">fara rollback daca pornirea unui lab esueaza la jumatate</span></td><td><a href="labs.html#start">Labs → Start</a></td></tr>
+      <tr><td><span lang="en">race on the active lab limit</span><span lang="ro">conditie de cursa la limita de lab-uri active</span></td><td><a href="labs.html#limits">Labs → Limits</a></td></tr>
+      <tr><td><span lang="en">lab URL works only on the Docker machine</span><span lang="ro">URL-ul lab-ului merge doar pe masina cu Docker</span></td><td><a href="labs.html#limits">Labs → Limits</a></td></tr>
+      <tr><td><span lang="en">no rate limiting, user enumeration, no HSTS, labs have internet access</span><span lang="ro">fara rate limiting, enumerare utilizatori, fara HSTS, lab-urile au acces la internet</span></td><td><a href="security.html">Security</a></td></tr>
+      <tr><td><code>LastLoginAt</code>, <code>EmailConfirmed</code></td><td><span lang="en">columns exist, nothing sets or uses them</span><span lang="ro">coloanele exista, nimic nu le seteaza sau foloseste</span></td></tr>
+      <tr><td><span lang="en">expired refresh tokens are never deleted</span><span lang="ro">refresh token-urile expirate nu sunt sterse niciodata</span></td><td><span lang="en">the table only grows; a cleanup in the background worker would fix it</span><span lang="ro">tabelul doar creste; o curatare in worker-ul de fundal ar rezolva</span></td></tr>
+      <tr><td><span lang="en">two tabs refreshing at once</span><span lang="ro">doua tab-uri care fac refresh simultan</span></td><td><span lang="en">looks like token reuse and logs the user out; see <a href="defense.html#questions">Defense prep</a></span><span lang="ro">arata ca o refolosire de token si delogheaza utilizatorul; vezi <a href="defense.html#questions">Pregatire sustinere</a></span></td></tr>
+      <tr><td><span lang="en">roles not used</span><span lang="ro">roluri nefolosite</span></td><td><span lang="en"><code>Author</code> and <code>Admin</code> exist, no endpoint requires them</span><span lang="ro"><code>Author</code> si <code>Admin</code> exista, niciun endpoint nu le cere</span></td></tr>
+      <tr><td><span lang="en">tests</span><span lang="ro">teste</span></td><td><a href="testing.html#gaps">Testing → Not tested yet</a></td></tr>
+      <tr><td><span lang="en">client states</span><span lang="ro">stari in client</span></td><td><a href="frontend.html#gaps">Angular client → Known gaps</a></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ===================== PIVOT ===================== -->
+<section id="pivot" data-nav="Proposed pivot|Directia propusa">
+  <h2><span lang="en">Proposed pivot <span class="badge idea">not decided</span></span><span lang="ro">Directia propusa <span class="badge idea">nedecis</span></span></h2>
+  <div class="warn">
+    <p lang="en">This is a proposal waiting for the coordinator's answer. Nothing below is implemented, and it should not be until it is accepted.</p>
+    <p lang="ro">E o propunere care asteapta raspunsul coordonatorului. Nimic de mai jos nu e implementat si nu trebuie implementat pana nu e acceptat.</p>
+  </div>
+  <p lang="en">pwnlabs as a platform for teachers to evaluate students in practice:</p>
+  <p lang="ro">pwnlabs ca platforma prin care profesorii isi evalueaza practic studentii:</p>
+  <ul lang="en">
+    <li><b>Two roles:</b> Teacher and Student. Teachers register themselves; student accounts are generated by the teacher, with usernames unique per teacher; students log in with class code + username + password.</li>
+    <li><b>One codebase, two distributions:</b> hosted with billing, or installed at a school, different only through configuration (for example <code>Features:PublicRegistration</code>, <code>Features:Billing</code>, lab limits). This continues the "limits from config" rule already used for labs.</li>
+    <li><b>Class sessions</b> started and stopped by the teacher, a live leaderboard, dynamic flags per student.</li>
+    <li><b>A Kali desktop in the browser</b> for each student, inside the lab network; the teacher can watch a student's screen, view-only.</li>
+    <li><b>Main security concern:</b> tenant isolation between teachers (IDOR across classes) and container isolation.</li>
+  </ul>
+  <ul lang="ro">
+    <li><b>Doua roluri:</b> Profesor si Student. Profesorii se inregistreaza singuri; conturile studentilor sunt generate de profesor, cu username-uri unice per profesor; studentii se logheaza cu codul clasei + username + parola.</li>
+    <li><b>Un singur cod, doua distributii:</b> gazduit cu plata sau instalat la o scoala, diferite doar prin configurare (de exemplu <code>Features:PublicRegistration</code>, <code>Features:Billing</code>, limitele lab-urilor). Continua regula "limite din configurare" folosita deja pentru lab-uri.</li>
+    <li><b>Sesiuni de clasa</b> pornite si oprite de profesor, clasament live, flag-uri dinamice per student.</li>
+    <li><b>Un desktop Kali in browser</b> pentru fiecare student, in reteaua lab-ului; profesorul poate vedea ecranul unui student, fara sa intervina.</li>
+    <li><b>Preocuparea principala de securitate:</b> izolarea intre profesori (IDOR intre clase) si izolarea containerelor.</li>
+  </ul>
+  <p lang="en">What already fits: Clean Architecture (new use cases go in Application), <code>ILabOrchestrator</code> (a lab with two containers, target + Kali, is a new orchestrator method), options classes for every limit, and the "404 for someone else's object" rule, which extends naturally to classes and teachers.</p>
+  <p lang="ro">Ce se potriveste deja: Clean Architecture (cazurile noi de utilizare merg in Application), <code>ILabOrchestrator</code> (un lab cu doua containere, tinta + Kali, e o metoda noua in orchestrator), clasele de optiuni pentru fiecare limita si regula "404 pentru obiectul altcuiva", care se extinde natural la clase si profesori.</p>
+</section>
+
+<nav class="pager" id="pager" aria-label="Previous and next page"></nav>
+<footer id="stamp"></footer>
+</main>
+</div>
+<script src="assets/nav.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

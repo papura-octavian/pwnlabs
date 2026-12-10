@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Database · pwnlabs docs</title>
+<script src="assets/early.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="page">
+<aside class="side" id="side"></aside>
+<main>
+
+<header class="hero">
+  <div class="kicker">Backend</div>
+  <h1><span lang="en">Four tables, three one-to-many relations</span><span lang="ro">Patru tabele, trei relatii unu-la-multi</span></h1>
+  <p class="lead" lang="en">PostgreSQL 18 in Docker, accessed through Entity Framework Core. The tables are generated from C# classes (code first) and changed only through migrations.</p>
+  <p class="lead" lang="ro">PostgreSQL 18 in Docker, accesat prin Entity Framework Core. Tabelele sunt generate din clase C# (code first) si modificate doar prin migrari.</p>
+</header>
+
+<!-- ===================== SCHEMA ===================== -->
+<section id="schema" data-nav="Schema|Schema">
+  <h2><span lang="en">The schema</span><span lang="ro">Schema</span></h2>
+  <p lang="en">In short: <b>a user</b> has many login sessions (<code>RefreshTokens</code>) and many labs (<code>LabInstances</code>). <b>A room</b> can be started many times by many users, so it also has many labs. A lab belongs to exactly one user and exactly one room.</p>
+  <p lang="ro">Pe scurt: <b>un utilizator</b> are mai multe sesiuni de login (<code>RefreshTokens</code>) si mai multe lab-uri (<code>LabInstances</code>). <b>O camera</b> poate fi pornita de multe ori, de multi utilizatori, deci are si ea mai multe lab-uri. Un lab apartine exact unui utilizator si exact unei camere.</p>
+  <figure>
+    <div class="fig"><svg class="wide" id="erd" viewBox="0 0 1000 460" role="img" aria-label="Database schema: Users 1 to N RefreshTokens, Users 1 to N LabInstances, Rooms 1 to N LabInstances"></svg></div>
+    <figcaption lang="en">Orange: foreign keys and the relations they create. Next to each relation: what happens on delete. The diagram is drawn from <code>SCHEMA</code> in <code>docs/assets/diagrams.js</code>.</figcaption>
+    <figcaption lang="ro">Portocaliu: cheile straine si relatiile pe care le creeaza. Langa fiecare relatie: ce se intampla la stergere. Diagrama e desenata din <code>SCHEMA</code> din <code>docs/assets/diagrams.js</code>.</figcaption>
+  </figure>
+
+  <h3><span lang="en">What one row means</span><span lang="ro">Ce inseamna un rand</span></h3>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Table</th><th><span lang="en">One row is</span><span lang="ro">Un rand este</span></th><th><span lang="en">Example</span><span lang="ro">Exemplu</span></th></tr></thead>
+    <tbody>
+      <tr><td><code>Users</code></td><td><span lang="en">an account</span><span lang="ro">un cont</span></td><td><span lang="en">alice, with email, password hash and role <code>Player</code></span><span lang="ro">alice, cu email, hash-ul parolei si rolul <code>Player</code></span></td></tr>
+      <tr><td><code>RefreshTokens</code></td><td><span lang="en">one login session (one logged-in browser)</span><span lang="ro">o sesiune de login (un browser logat)</span></td><td><span lang="en">alice logged in from Chrome, expires in 7 days</span><span lang="ro">alice logata din Chrome, expira in 7 zile</span></td></tr>
+      <tr><td><code>Rooms</code></td><td><span lang="en">a catalog room: the recipe for a lab</span><span lang="ro">o camera din catalog: reteta unui lab</span></td><td><code>nginx-welcome</code>: <code>nginxinc/nginx-unprivileged:alpine</code>, <span lang="en">port</span><span lang="ro">portul</span> 8080, Web, Easy, 10</td></tr>
+      <tr><td><code>LabInstances</code></td><td><span lang="en">one start of a room by one user</span><span lang="ro">o pornire a unei camere de catre un utilizator</span></td><td><span lang="en">alice started <code>nginx-welcome</code> at 20:31 on port 25321; it expires at 21:31</span><span lang="ro">alice a pornit <code>nginx-welcome</code> la 20:31 pe portul 25321; expira la 21:31</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ===================== ENTITIES ===================== -->
+<section id="entities" data-nav="Entities and configuration|Entitati si configurare">
+  <h2><span lang="en">From a C# class to a table</span><span lang="ro">De la o clasa C# la un tabel</span></h2>
+  <p lang="en">An <b>entity</b> is a plain class in <code>Domain/Entities</code>. Each property becomes a column. A property that points to another entity (<code>User? User</code>) is a <b>navigation property</b>: it is not a column, EF Core fills it only when you ask with <code>Include</code>.</p>
+  <p lang="ro">O <b>entitate</b> e o clasa simpla din <code>Domain/Entities</code>. Fiecare proprietate devine o coloana. O proprietate care indica spre alta entitate (<code>User? User</code>) e o <b>proprietate de navigare</b>: nu e coloana, EF Core o completeaza doar cand ceri cu <code>Include</code>.</p>
+<pre data-file="server/src/Pwnlabs.Domain/Entities/LabInstance.cs">public class LabInstance
+{
+    public Guid Id { get; set; } = Guid.CreateVersion7();     <span class="c">// id made in code, sortable by time</span>
+    public required Guid UserId { get; set; }                 <span class="c">// foreign key column</span>
+    public User? User { get; set; }                           <span class="c">// navigation, not a column</span>
+    public required string ContainerId { get; set; }
+    public required string Image { get; set; }                <span class="c">// copy of the room's image at start</span>
+    public int HostPort { get; set; }
+    public LabStatus Status { get; set; } = LabStatus.Running;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public required DateTime ExpiresAt { get; set; }
+    public DateTime? StoppedAt { get; set; }                  <span class="c">// nullable column</span>
+    public required Guid RoomId { get; set; }
+    public Room? Room { get; set; }
+}</pre>
+  <p lang="en">Lengths, indexes, conversions and relations are not put on the entity with attributes; they are in one configuration class per entity (<b>Fluent API</b>), in <code>Infrastructure/Persistence/Configurations</code>. This keeps Domain free of database details.</p>
+  <p lang="ro">Lungimile, indexurile, conversiile si relatiile nu sunt puse pe entitate cu atribute; sunt intr-o clasa de configurare per entitate (<b>Fluent API</b>), in <code>Infrastructure/Persistence/Configurations</code>. Asa, Domain ramane fara detalii de baza de date.</p>
+<pre data-file="server/src/Pwnlabs.Infrastructure/Persistence/Configurations/LabInstanceConfiguration.cs">builder.Property(l =&gt; l.ContainerId).IsRequired().HasMaxLength(64);
+builder.HasIndex(l =&gt; l.ContainerId).IsUnique();
+
+builder.Property(l =&gt; l.Status)
+    .HasConversion&lt;string&gt;()                <span class="c">// stored as 'Running', not 0</span>
+    .HasMaxLength(16);
+
+builder.HasOne(l =&gt; l.User).WithMany()
+    .HasForeignKey(l =&gt; l.UserId)
+    .OnDelete(DeleteBehavior.Cascade);       <span class="c">// delete user =&gt; delete their labs</span>
+
+builder.HasOne(l =&gt; l.Room).WithMany()
+    .HasForeignKey(l =&gt; l.RoomId)
+    .OnDelete(DeleteBehavior.Restrict);      <span class="c">// a room with labs cannot be deleted</span></pre>
+  <p lang="en"><code>PwnlabsDbContext.OnModelCreating</code> calls <code>ApplyConfigurationsFromAssembly</code>, which finds every <code>IEntityTypeConfiguration&lt;T&gt;</code> class by itself. A new entity needs a new configuration class, a <code>DbSet</code> and a migration; nothing else.</p>
+  <p lang="ro"><code>PwnlabsDbContext.OnModelCreating</code> apeleaza <code>ApplyConfigurationsFromAssembly</code>, care gaseste singur fiecare clasa <code>IEntityTypeConfiguration&lt;T&gt;</code>. O entitate noua cere o clasa de configurare noua, un <code>DbSet</code> si o migrare; nimic altceva.</p>
+
+  <h3><span lang="en">Quick answers</span><span lang="ro">Raspunsuri rapide</span></h3>
+  <div class="grid">
+    <div class="card"><h4><span lang="en">Deleting a user?</span><span lang="ro">Sterg un utilizator?</span></h4>
+      <p lang="en"><code>Cascade</code>: their sessions and labs are deleted too.</p>
+      <p lang="ro"><code>Cascade</code>: i se sterg si sesiunile, si lab-urile.</p></div>
+    <div class="card"><h4><span lang="en">Deleting a room?</span><span lang="ro">Sterg o camera?</span></h4>
+      <p lang="en">Not if it has labs (<code>Restrict</code>), so history is kept. A room leaves the catalog with <code>IsPublished = false</code>.</p>
+      <p lang="ro">Nu, daca are lab-uri (<code>Restrict</code>), ca sa ramana istoricul. O camera iese din catalog cu <code>IsPublished = false</code>.</p></div>
+    <div class="card"><h4><span lang="en">Why Image on a lab too?</span><span lang="ro">De ce si Image pe lab?</span></h4>
+      <p lang="en">A copy taken at start. If the room's image changes, old labs still show what they actually ran.</p>
+      <p lang="ro">E o copie facuta la pornire. Daca imaginea camerei se schimba, lab-urile vechi arata tot ce au rulat de fapt.</p></div>
+    <div class="card"><h4>NormalizedUsername</h4>
+      <p lang="en">The lowercase username carries the unique index, so <code>Alice</code> and <code>alice</code> cannot both exist. <code>Username</code> keeps the original spelling for display.</p>
+      <p lang="ro">Username-ul cu litere mici are indexul unic, ca <code>Alice</code> si <code>alice</code> sa nu poata exista amandoi. <code>Username</code> pastreaza scrierea originala pentru afisare.</p></div>
+    <div class="card"><h4><span lang="en">Enums as text</span><span lang="ro">Enum-uri ca text</span></h4>
+      <p lang="en">Readable in psql, and adding or reordering enum values never changes the meaning of old rows.</p>
+      <p lang="ro">Se citesc usor in psql, iar adaugarea sau reordonarea valorilor din enum nu schimba sensul randurilor vechi.</p></div>
+    <div class="card"><h4>GUID v7</h4>
+      <p lang="en"><code>Guid.CreateVersion7()</code> starts with a timestamp, so ids sort by creation time and B-tree indexes stay compact; no trip to the database to get an id.</p>
+      <p lang="ro"><code>Guid.CreateVersion7()</code> incepe cu momentul crearii, deci id-urile se sorteaza dupa timp si indexurile B-tree raman compacte; nu e nevoie de drum la baza de date pentru id.</p></div>
+    <div class="card"><h4><span lang="en">Why TokenHash?</span><span lang="ro">De ce TokenHash?</span></h4>
+      <p lang="en">If the database leaks, SHA-256 hashes cannot be used as tokens. The plain token only exists in the browser's cookie.</p>
+      <p lang="ro">Daca baza de date e furata, hash-urile SHA-256 nu pot fi folosite ca token-uri. Token-ul in clar exista doar in cookie-ul browserului.</p></div>
+    <div class="card"><h4><span lang="en">Times in UTC</span><span lang="ro">Ore in UTC</span></h4>
+      <p lang="en">All dates use <code>DateTime.UtcNow</code> and become <code>timestamptz</code>; the browser converts to local time for display.</p>
+      <p lang="ro">Toate datele folosesc <code>DateTime.UtcNow</code> si devin <code>timestamptz</code>; browserul le converteste in ora locala la afisare.</p></div>
+  </div>
+  <div class="refs"><ul>
+    <li><a href="https://learn.microsoft.com/ef/core/modeling/">EF Core: creating and configuring a model</a></li>
+    <li><a href="https://learn.microsoft.com/ef/core/modeling/relationships">Relationships</a> · <a href="https://learn.microsoft.com/ef/core/saving/cascade-delete">Cascade delete</a> · <a href="https://learn.microsoft.com/ef/core/modeling/value-conversions">Value conversions</a></li>
+    <li><a href="https://www.rfc-editor.org/rfc/rfc9562">RFC 9562: UUIDs (including version 7)</a></li>
+  </ul></div>
+</section>
+
+<!-- ===================== REPOSITORIES ===================== -->
+<section id="repositories" data-nav="DbContext and repositories|DbContext si repository-uri">
+  <h2><span lang="en">DbContext and repositories</span><span lang="ro">DbContext si repository-uri</span></h2>
+  <p lang="en"><code>PwnlabsDbContext</code> is the session with the database: one per HTTP request. It <b>tracks</b> every entity it loaded. You change properties in memory, then <code>SaveChangesAsync()</code> compares them with the originals and sends only the needed <code>UPDATE</code>s, in one transaction. This is the <b>unit of work</b> pattern.</p>
+  <p lang="ro"><code>PwnlabsDbContext</code> e sesiunea cu baza de date: una per cerere HTTP. <b>Urmareste</b> fiecare entitate pe care a incarcat-o. Modifici proprietatile in memorie, apoi <code>SaveChangesAsync()</code> le compara cu originalele si trimite doar <code>UPDATE</code>-urile necesare, intr-o tranzactie. Acesta e modelul <b>unit of work</b>.</p>
+  <p lang="en">Repositories wrap the queries, so Application only sees methods like <code>GetPublishedBySlugAsync</code>, never EF Core. The LINQ expression inside is translated to SQL:</p>
+  <p lang="ro">Repository-urile ascund interogarile, deci Application vede doar metode ca <code>GetPublishedBySlugAsync</code>, niciodata EF Core. Expresia LINQ dinauntru e tradusa in SQL:</p>
+<pre data-file="server/src/Pwnlabs.Infrastructure/Persistence/Repositories/LabRepository.cs">return await _db.LabInstances
+    .Include(l =&gt; l.Room)                                          <span class="c">// JOIN "Rooms"</span>
+    .Where(l =&gt; l.UserId == userId &amp;&amp; l.Status == LabStatus.Running) <span class="c">// WHERE ... AND "Status" = 'Running'</span>
+    .OrderByDescending(l =&gt; l.CreatedAt)                           <span class="c">// ORDER BY "CreatedAt" DESC</span>
+    .ToListAsync();                                                <span class="c">// the query runs here</span></pre>
+  <div class="grid">
+    <div class="card"><h4><span lang="en">Rooms are sorted in memory</span><span lang="ro">Camerele sunt sortate in memorie</span></h4>
+      <p lang="en"><code>RoomRepository.GetPublishedAsync</code> calls <code>ToListAsync()</code> first, then sorts. In SQL, enums stored as text would sort alphabetically (<code>Easy, Hard, Medium</code>); in memory they sort by enum value (<code>Easy, Medium, Hard</code>).</p>
+      <p lang="ro"><code>RoomRepository.GetPublishedAsync</code> apeleaza intai <code>ToListAsync()</code>, apoi sorteaza. In SQL, enum-urile salvate ca text s-ar sorta alfabetic (<code>Easy, Hard, Medium</code>); in memorie se sorteaza dupa valoarea enum-ului (<code>Easy, Medium, Hard</code>).</p></div>
+    <div class="card"><h4><code>ExecuteUpdateAsync</code></h4>
+      <p lang="en"><code>RevokeAllForUserAsync</code> revokes every session with one <code>UPDATE</code>, without loading rows into memory. It runs immediately, not at <code>SaveChanges</code>.</p>
+      <p lang="ro"><code>RevokeAllForUserAsync</code> revoca toate sesiunile cu un singur <code>UPDATE</code>, fara sa incarce randurile in memorie. Ruleaza imediat, nu la <code>SaveChanges</code>.</p></div>
+    <div class="card"><h4><span lang="en">Parameters, not strings</span><span lang="ro">Parametri, nu string-uri</span></h4>
+      <p lang="en">LINQ values become SQL parameters (<code>@__userId_0</code>), so user input never ends up concatenated in SQL: no SQL injection by construction.</p>
+      <p lang="ro">Valorile din LINQ devin parametri SQL (<code>@__userId_0</code>), deci input-ul utilizatorului nu ajunge niciodata concatenat in SQL: fara SQL injection prin constructie.</p></div>
+  </div>
+  <p lang="en">The <code>DbContext</code> tracks the entities it loaded. You change them as normal objects, and <code>SaveChangesAsync</code> detects what changed and sends the matching <code>INSERT</code> / <code>UPDATE</code> / <code>DELETE</code> statements in one transaction. A LINQ query is not executed step by step: EF Core translates the whole expression into one SQL statement when you call <code>ToListAsync</code> (or <code>FirstOrDefaultAsync</code>, <code>CountAsync</code>, ...).</p>
+  <p lang="ro"><code>DbContext</code>-ul urmareste entitatile pe care le-a incarcat. Le modifici ca pe niste obiecte obisnuite, iar <code>SaveChangesAsync</code> detecteaza ce s-a schimbat si trimite <code>INSERT</code> / <code>UPDATE</code> / <code>DELETE</code> corespunzatoare intr-o singura tranzactie. Un query LINQ nu se executa pas cu pas: EF Core traduce toata expresia intr-un singur SQL cand apelezi <code>ToListAsync</code> (sau <code>FirstOrDefaultAsync</code>, <code>CountAsync</code>, ...).</p>
+  <div class="refs"><ul>
+    <li><a href="https://learn.microsoft.com/ef/core/dbcontext-configuration/">DbContext lifetime, configuration and initialization</a></li>
+    <li><a href="https://learn.microsoft.com/ef/core/change-tracking/">Change tracking</a> · <a href="https://learn.microsoft.com/ef/core/querying/related-data/eager">Eager loading (Include)</a></li>
+    <li><a href="https://learn.microsoft.com/ef/core/saving/execute-insert-update-delete">ExecuteUpdate and ExecuteDelete</a></li>
+    <li><a href="https://www.npgsql.org/efcore/">Npgsql EF Core provider</a></li>
+  </ul></div>
+</section>
+
+<!-- ===================== MIGRATIONS ===================== -->
+<section id="migrations" data-nav="Migrations|Migrari">
+  <h2><span lang="en">Migrations: the history of the schema</span><span lang="ro">Migrari: istoria schemei</span></h2>
+  <p lang="en">A migration is a C# class with <code>Up()</code> (apply) and <code>Down()</code> (undo), generated by comparing the current model with <code>PwnlabsDbContextModelSnapshot.cs</code>. PostgreSQL keeps the list of applied migrations in the table <code>__EFMigrationsHistory</code>.</p>
+  <p lang="ro">O migrare e o clasa C# cu <code>Up()</code> (aplica) si <code>Down()</code> (anuleaza), generata comparand modelul curent cu <code>PwnlabsDbContextModelSnapshot.cs</code>. PostgreSQL tine lista migrarilor aplicate in tabelul <code>__EFMigrationsHistory</code>.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th><span lang="en">Migration</span><span lang="ro">Migrare</span></th><th><span lang="en">What it did</span><span lang="ro">Ce a facut</span></th></tr></thead>
+    <tbody>
+      <tr><td><code>InitialCreate</code></td><td><span lang="en">table <code>Users</code></span><span lang="ro">tabelul <code>Users</code></span></td></tr>
+      <tr><td><code>AddNormalizedUsername</code></td><td><span lang="en">case-insensitive unique usernames</span><span lang="ro">username-uri unice fara a tine cont de majuscule</span></td></tr>
+      <tr><td><code>AddRefreshTokens</code></td><td><span lang="en">table <code>RefreshTokens</code></span><span lang="ro">tabelul <code>RefreshTokens</code></span></td></tr>
+      <tr><td><code>AddLabInstances</code></td><td><span lang="en">table <code>LabInstances</code></span><span lang="ro">tabelul <code>LabInstances</code></span></td></tr>
+      <tr><td><code>AddRooms</code></td><td><span lang="en">table <code>Rooms</code> + the seed room</span><span lang="ro">tabelul <code>Rooms</code> + camera initiala</span></td></tr>
+      <tr><td><code>AddRoomToLabInstance</code></td><td><span lang="en"><code>RoomId</code> foreign key on labs</span><span lang="ro">cheia straina <code>RoomId</code> pe lab-uri</span></td></tr>
+      <tr><td><code>UpdateSeedRoomToUnprivilegedImage</code></td><td><span lang="en">seed room moved to <code>nginx-unprivileged</code>, port 8080</span><span lang="ro">camera initiala mutata pe <code>nginx-unprivileged</code>, portul 8080</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="tip">
+    <p lang="en">Why the last one (part of the container hardening PR): with <code>CapDrop ALL</code> and a read-only disk, the plain <code>nginx</code> image cannot start: its master process runs as root, needs capabilities to switch to the <code>nginx</code> user and writes to <code>/var/cache/nginx</code>. The unprivileged image runs as a normal user from the start, listens on 8080 and keeps its temporary files in <code>/tmp</code>, which is the one writable tmpfs.</p>
+    <p lang="ro">De ce ultima (parte din PR-ul de hardening al containerelor): cu <code>CapDrop ALL</code> si disc read-only, imaginea <code>nginx</code> obisnuita nu porneste: procesul master ruleaza ca root, are nevoie de capabilitati ca sa treaca pe utilizatorul <code>nginx</code> si scrie in <code>/var/cache/nginx</code>. Imaginea unprivileged ruleaza ca utilizator normal de la inceput, asculta pe 8080 si isi tine fisierele temporare in <code>/tmp</code>, singurul tmpfs in care se poate scrie.</p>
+  </div>
+  <p lang="en">The seed room is declared with <code>HasData(...)</code> in <code>RoomConfiguration</code>, marked "Temporary Testing". Seed data needs a fixed <code>Id</code> and fixed dates, because EF Core compares them between migrations.</p>
+  <p lang="ro">Camera initiala e declarata cu <code>HasData(...)</code> in <code>RoomConfiguration</code>, marcata "Temporary Testing". Datele seed au nevoie de <code>Id</code> fix si date fixe, pentru ca EF Core le compara intre migrari.</p>
+  <p lang="en">Migrations are applied in order. Each one has an <code>Up</code> method (apply) and a <code>Down</code> method (revert), and the database records the ones already applied in the <code>__EFMigrationsHistory</code> table, so <code>database update</code> only runs the missing ones.</p>
+  <p lang="ro">Migrarile se aplica in ordine. Fiecare are o metoda <code>Up</code> (aplica) si una <code>Down</code> (anuleaza), iar baza de date tine evidenta celor aplicate in tabela <code>__EFMigrationsHistory</code>, asa ca <code>database update</code> ruleaza doar ce lipseste.</p>
+  <div class="refs"><ul>
+    <li><a href="https://learn.microsoft.com/ef/core/managing-schemas/migrations/">Migrations overview</a></li>
+    <li><a href="https://learn.microsoft.com/ef/core/modeling/data-seeding">Data seeding</a></li>
+  </ul></div>
+</section>
+
+<nav class="pager" id="pager" aria-label="Previous and next page"></nav>
+<footer id="stamp"></footer>
+</main>
+</div>
+<script src="assets/nav.js"></script>
+<script src="assets/diagrams.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

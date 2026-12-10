@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run it locally · pwnlabs docs</title>
+<script src="assets/early.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="page">
+<aside class="side" id="side"></aside>
+<main>
+
+<header class="hero">
+  <div class="kicker">Start</div>
+  <h1><span lang="en">Run it locally</span><span lang="ro">Rulare locala</span></h1>
+  <p class="lead" lang="en">Everything you need to start the database, the API and the client on Windows, plus the commands you use every day and what to do when something fails. All commands are PowerShell, run from the repository root unless said otherwise.</p>
+  <p class="lead" lang="ro">Tot ce iti trebuie ca sa pornesti baza de date, API-ul si clientul pe Windows, plus comenzile de zi cu zi si ce faci cand ceva nu merge. Toate comenzile sunt PowerShell, rulate din radacina repo-ului daca nu se spune altfel.</p>
+</header>
+
+<section id="prerequisites" data-nav="Prerequisites|Cerinte">
+  <h2><span lang="en">Install once</span><span lang="ro">Instalezi o singura data</span></h2>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Tool</th><th><span lang="en">Used for</span><span lang="ro">Folosit pentru</span></th></tr></thead>
+    <tbody>
+      <tr><td>.NET 10 SDK</td><td><span lang="en">building and running the API and the tests</span><span lang="ro">compilarea si rularea API-ului si a testelor</span></td></tr>
+      <tr><td><code>dotnet-ef</code></td><td><span lang="en">creating and applying migrations</span><span lang="ro">crearea si aplicarea migrarilor</span> (<code>dotnet tool install --global dotnet-ef</code>)</td></tr>
+      <tr><td>Docker Desktop</td><td><span lang="en">PostgreSQL and every lab container</span><span lang="ro">PostgreSQL si fiecare container de lab</span></td></tr>
+      <tr><td>Node.js + npm</td><td><span lang="en">the Angular client</span><span lang="ro">clientul Angular</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="refs"><ul>
+    <li><a href="https://dotnet.microsoft.com/download">.NET downloads</a></li>
+    <li><a href="https://learn.microsoft.com/ef/core/cli/dotnet">EF Core tools (dotnet ef)</a></li>
+    <li><a href="https://docs.docker.com/desktop/">Docker Desktop</a></li>
+  </ul></div>
+</section>
+
+<section id="first-run" data-nav="First run|Prima rulare">
+  <h2><span lang="en">First run, step by step</span><span lang="ro">Prima rulare, pas cu pas</span></h2>
+  <h3>1. <span lang="en">Database credentials</span><span lang="ro">Datele de acces la baza de date</span></h3>
+  <p lang="en">Copy the template and put your own values in <code>.env</code>. The file is git-ignored; Docker Compose reads it automatically.</p>
+  <p lang="ro">Copiezi sablonul si pui valorile tale in <code>.env</code>. Fisierul e ignorat de git; Docker Compose il citeste automat.</p>
+<pre data-label="PowerShell">Copy-Item .env.example .env
+docker compose up -d</pre>
+  <h3>2. <span lang="en">Secrets for the API</span><span lang="ro">Secretele pentru API</span></h3>
+  <p lang="en">The connection string and the JWT signing key live in <b>user secrets</b>: a JSON file in your Windows profile, outside the repository, linked to the project through <code>UserSecretsId</code> in <code>Pwnlabs.Api.csproj</code>. Use the same values as in <code>.env</code>.</p>
+  <p lang="ro">Connection string-ul si cheia de semnare JWT stau in <b>user secrets</b>: un fisier JSON din profilul tau Windows, in afara repo-ului, legat de proiect prin <code>UserSecretsId</code> din <code>Pwnlabs.Api.csproj</code>. Folosesti aceleasi valori ca in <code>.env</code>.</p>
+<pre data-label="PowerShell">dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5433;Database=&lt;POSTGRES_DB&gt;;Username=&lt;POSTGRES_USER&gt;;Password=&lt;POSTGRES_PASSWORD&gt;" --project server/src/Pwnlabs.Api
+
+$bytes = New-Object byte[] 64
+[System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+$key = [Convert]::ToBase64String($bytes)
+dotnet user-secrets set "Jwt:Key" $key --project server/src/Pwnlabs.Api</pre>
+  <h3>3. <span lang="en">Create the tables</span><span lang="ro">Creezi tabelele</span></h3>
+<pre data-label="PowerShell">dotnet ef database update --project server/src/Pwnlabs.Infrastructure --startup-project server/src/Pwnlabs.Api</pre>
+  <p lang="en"><code>--project</code> is where the migrations live (Infrastructure); <code>--startup-project</code> is the app whose configuration (user secrets) is used to connect.</p>
+  <p lang="ro"><code>--project</code> e locul unde stau migrarile (Infrastructure); <code>--startup-project</code> e aplicatia a carei configurare (user secrets) e folosita pentru conectare.</p>
+  <h3>4. <span lang="en">Start the API</span><span lang="ro">Pornesti API-ul</span></h3>
+<pre data-label="PowerShell">dotnet run --project server/src/Pwnlabs.Api --launch-profile https</pre>
+  <p lang="en">Check <code>https://localhost:7173/health</code>: it says <code>Healthy</code> when the database answers. On start, the reconciliation runs once (see <a href="labs.html#reconcile">Labs</a>).</p>
+  <p lang="ro">Verifici <code>https://localhost:7173/health</code>: raspunde <code>Healthy</code> cand baza de date raspunde. La pornire, reconcilierea ruleaza o data (vezi <a href="labs.html#reconcile">Lab-uri</a>).</p>
+  <h3>5. <span lang="en">Start the client</span><span lang="ro">Pornesti clientul</span></h3>
+  <p lang="en">The dev server uses HTTPS with the .NET development certificate exported to <code>client/certs</code> (git-ignored). If the folder is empty, one way to create the two files:</p>
+  <p lang="ro">Serverul de dezvoltare foloseste HTTPS cu certificatul de dezvoltare .NET exportat in <code>client/certs</code> (ignorat de git). Daca folderul e gol, o metoda de a crea cele doua fisiere:</p>
+<pre data-label="PowerShell">dotnet dev-certs https --trust
+dotnet dev-certs https --export-path client/certs/localhost.pem --format Pem --no-password
+cd client
+npm install
+npm start</pre>
+  <p lang="en">Open <code>https://localhost:4200</code>. <code>angular.json</code> points <code>sslCert</code> / <code>sslKey</code> to those files and <code>proxyConfig</code> to <code>proxy.conf.json</code>.</p>
+  <p lang="ro">Deschizi <code>https://localhost:4200</code>. <code>angular.json</code> indica spre aceste fisiere prin <code>sslCert</code> / <code>sslKey</code> si spre <code>proxy.conf.json</code> prin <code>proxyConfig</code>.</p>
+  <div class="tip">
+    <p lang="en">Why HTTPS for the client too? The refresh cookie is <code>Secure</code> and <code>SameSite=Strict</code>. With both sides on HTTPS and the proxy making them one origin, the browser sends the cookie exactly like in production.</p>
+    <p lang="ro">De ce HTTPS si pentru client? Cookie-ul de refresh e <code>Secure</code> si <code>SameSite=Strict</code>. Cu ambele parti pe HTTPS si cu proxy-ul care le face o singura origine, browserul trimite cookie-ul exact ca in productie.</p>
+  </div>
+  <div class="refs"><ul>
+    <li><a href="https://learn.microsoft.com/aspnet/core/security/app-secrets">Safe storage of app secrets in development (user secrets)</a></li>
+    <li><a href="https://learn.microsoft.com/dotnet/core/tools/dotnet-dev-certs">dotnet dev-certs</a></li>
+    <li><a href="https://angular.dev/tools/cli/serve">Angular: serving for development (proxy)</a></li>
+  </ul></div>
+</section>
+
+<section id="daily" data-nav="Every day|Zi de zi">
+  <h2><span lang="en">Every day</span><span lang="ro">Zi de zi</span></h2>
+  <ol class="steps" lang="en">
+    <li>Start Docker Desktop, then <code>docker compose up -d</code>.</li>
+    <li>Terminal 1: <code>dotnet run --project server/src/Pwnlabs.Api --launch-profile https</code></li>
+    <li>Terminal 2: <code>cd client; npm start</code></li>
+    <li>Open <code>https://localhost:4200</code>.</li>
+  </ol>
+  <ol class="steps" lang="ro">
+    <li>Pornesti Docker Desktop, apoi <code>docker compose up -d</code>.</li>
+    <li>Terminal 1: <code>dotnet run --project server/src/Pwnlabs.Api --launch-profile https</code></li>
+    <li>Terminal 2: <code>cd client; npm start</code></li>
+    <li>Deschizi <code>https://localhost:4200</code>.</li>
+  </ol>
+  <h3><span lang="en">Ports</span><span lang="ro">Porturi</span></h3>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Port</th><th><span lang="en">What</span><span lang="ro">Ce</span></th><th><span lang="en">Set in</span><span lang="ro">Setat in</span></th></tr></thead>
+    <tbody>
+      <tr><td><code>4200</code></td><td><span lang="en">Angular dev server (HTTPS)</span><span lang="ro">serverul de dezvoltare Angular (HTTPS)</span></td><td><code>angular.json</code></td></tr>
+      <tr><td><code>7173</code> / <code>5131</code></td><td><span lang="en">API over HTTPS / HTTP (HTTP redirects to HTTPS)</span><span lang="ro">API pe HTTPS / HTTP (HTTP redirectioneaza spre HTTPS)</span></td><td><code>launchSettings.json</code></td></tr>
+      <tr><td><code>5433</code></td><td><span lang="en">PostgreSQL, only on 127.0.0.1 (5432 inside the container)</span><span lang="ro">PostgreSQL, doar pe 127.0.0.1 (5432 in container)</span></td><td><code>docker-compose.yml</code></td></tr>
+      <tr><td><span lang="en">random</span><span lang="ro">aleator</span></td><td><span lang="en">one per running lab, on 127.0.0.1</span><span lang="ro">unul per lab pornit, pe 127.0.0.1</span></td><td><span lang="en">chosen by Docker</span><span lang="ro">ales de Docker</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="config" data-nav="Configuration|Configurare">
+  <h2><span lang="en">Settings in the repo, secrets outside it</span><span lang="ro">Setari in repo, secrete in afara lui</span></h2>
+<pre data-file="server/src/Pwnlabs.Api/appsettings.json">"Jwt": {
+  "Issuer": "pwnlabs-api",
+  "Audience": "pwnlabs-client",
+  "AccessTokenMinutes": 15,
+  "RefreshTokenDays": 7
+},
+"Labs": {
+  "MemoryLimitMb": 128,
+  "PidsLimit": 100,
+  "CpuLimit": 0.5,
+  "LifetimeMinutes": 60,
+  "MaxActiveLabsPerUser": 1
+}</pre>
+  <p lang="en">Each section is bound to a class through the <b>Options pattern</b>: <code>services.Configure&lt;LabOptions&gt;(configuration.GetSection("Labs"))</code> in <code>Infrastructure/DependencyInjection.cs</code>, then any class asks for <code>IOptions&lt;LabOptions&gt;</code> in its constructor. Property names must match the JSON keys.</p>
+  <p lang="ro">Fiecare sectiune e legata de o clasa prin <b>Options pattern</b>: <code>services.Configure&lt;LabOptions&gt;(configuration.GetSection("Labs"))</code> in <code>Infrastructure/DependencyInjection.cs</code>, apoi orice clasa cere <code>IOptions&lt;LabOptions&gt;</code> in constructor. Numele proprietatilor trebuie sa fie identice cu cheile din JSON.</p>
+  <div class="tip">
+    <p lang="en">Project rule: limits come from configuration, never from code. Going from 1 lab per user to 3 means changing <code>MaxActiveLabsPerUser</code> and nothing else.</p>
+    <p lang="ro">Regula proiectului: limitele vin din configurare, niciodata din cod. Ca sa treci de la 1 lab per utilizator la 3, schimbi <code>MaxActiveLabsPerUser</code> si nimic altceva.</p>
+  </div>
+  <p lang="en">Configuration is layered: <code>appsettings.json</code>, then <code>appsettings.Development.json</code>, then user secrets (Development only), then environment variables. A later source overrides an earlier one, so <code>Jwt:Key</code> from user secrets is merged into the <code>Jwt</code> section from the JSON file.</p>
+  <p lang="ro">Configurarea vine in straturi: <code>appsettings.json</code>, apoi <code>appsettings.Development.json</code>, apoi user secrets (doar in Development), apoi variabilele de mediu. O sursa de mai tarziu o suprascrie pe una anterioara, deci <code>Jwt:Key</code> din user secrets se adauga in sectiunea <code>Jwt</code> din fisierul JSON.</p>
+  <p lang="en"><code>LabOptions</code> is a plain class whose properties are filled from the <code>Labs</code> section of the configuration at startup. Services receive it as <code>IOptions&lt;LabOptions&gt;</code> and read the values through <code>.Value</code>.</p>
+  <p lang="ro"><code>LabOptions</code> e o clasa simpla ale carei proprietati sunt completate la pornire din sectiunea <code>Labs</code> a configurarii. Serviciile o primesc ca <code>IOptions&lt;LabOptions&gt;</code> si citesc valorile prin <code>.Value</code>.</p>
+  <div class="refs"><ul>
+    <li><a href="https://learn.microsoft.com/aspnet/core/fundamentals/configuration/">Configuration in ASP.NET Core</a></li>
+    <li><a href="https://learn.microsoft.com/aspnet/core/fundamentals/configuration/options">Options pattern in ASP.NET Core</a></li>
+  </ul></div>
+</section>
+
+<section id="commands" data-nav="Useful commands|Comenzi utile">
+  <h2><span lang="en">Useful commands</span><span lang="ro">Comenzi utile</span></h2>
+  <h3><span lang="en">Tests</span><span lang="ro">Teste</span></h3>
+<pre data-label="PowerShell">dotnet test server/Pwnlabs.slnx
+cd client; npm test
+npx newman run server/tests/postman/pwnlabs.postman_collection.json -k</pre>
+  <h3><span lang="en">Migrations</span><span lang="ro">Migrari</span></h3>
+<pre data-label="PowerShell">dotnet ef migrations add &lt;Name&gt; --project server/src/Pwnlabs.Infrastructure --startup-project server/src/Pwnlabs.Api --output-dir Persistence/Migrations
+dotnet ef database update --project server/src/Pwnlabs.Infrastructure --startup-project server/src/Pwnlabs.Api
+dotnet ef migrations remove --project server/src/Pwnlabs.Infrastructure --startup-project server/src/Pwnlabs.Api</pre>
+  <p class="soft" lang="en"><code>migrations remove</code> only for a migration that was not applied yet.</p>
+  <p class="soft" lang="ro"><code>migrations remove</code> doar pentru o migrare care nu a fost aplicata inca.</p>
+  <h3><span lang="en">Look inside</span><span lang="ro">Te uiti inauntru</span></h3>
+<pre data-label="PowerShell">docker exec -it pwnlabs-db psql -U &lt;user&gt; -d &lt;db&gt;
+docker ps --filter "label=pwnlabs.managed=true"
+docker network ls --filter "label=pwnlabs.managed=true"
+docker inspect pwnlabs-&lt;labId&gt;</pre>
+<pre data-label="psql">\dt                                         -- list tables
+SELECT "Slug", "Image", "ContainerPort" FROM "Rooms";
+SELECT "Id", "Status", "HostPort", "ExpiresAt" FROM "LabInstances" ORDER BY "CreatedAt" DESC LIMIT 5;</pre>
+  <p class="soft" lang="en">Table and column names are in double quotes because EF Core created them with capital letters; PostgreSQL lowercases names without quotes.</p>
+  <p class="soft" lang="ro">Numele tabelelor si coloanelor sunt intre ghilimele duble pentru ca EF Core le-a creat cu majuscule; PostgreSQL transforma in litere mici numele fara ghilimele.</p>
+</section>
+
+<section id="troubleshooting" data-nav="Troubleshooting|Probleme frecvente">
+  <h2><span lang="en">When something fails</span><span lang="ro">Cand ceva nu merge</span></h2>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th><span lang="en">Symptom</span><span lang="ro">Simptom</span></th><th><span lang="en">Likely cause and fix</span><span lang="ro">Cauza probabila si rezolvare</span></th></tr></thead>
+    <tbody>
+      <tr><td><code>Connection string 'DefaultConnection' is not configured</code></td><td><span lang="en">user secret missing: step 2. The message itself contains the command.</span><span lang="ro">lipseste secretul: pasul 2. Mesajul contine chiar comanda.</span></td></tr>
+      <tr><td><span lang="en">API crashes at startup about the signing key, or login returns 500</span><span lang="ro">API-ul cade la pornire din cauza cheii de semnare sau login-ul da 500</span></td><td><span lang="en"><code>Jwt:Key</code> is missing (crash at startup) or shorter than 256 bits, which HS256 refuses (500 when a token is created): step 2.</span><span lang="ro"><code>Jwt:Key</code> lipseste (cade la pornire) sau e mai scurta de 256 de biti, pe care HS256 o refuza (500 cand se creeaza un token): pasul 2.</span></td></tr>
+      <tr><td><code>/health</code> = <code>Unhealthy</code></td><td><span lang="en">the database container is not running: <code>docker compose up -d</code>, check <code>docker ps</code>.</span><span lang="ro">containerul bazei de date nu ruleaza: <code>docker compose up -d</code>, verifici <code>docker ps</code>.</span></td></tr>
+      <tr><td><span lang="en">"Lab reconciliation failed" in the log, or 500 on Start lab</span><span lang="ro">"Lab reconciliation failed" in log sau 500 la Start lab</span></td><td><span lang="en">Docker Desktop is not running, or the room's image cannot be pulled. Docker.DotNet does not pull images by itself: run <code>docker pull nginxinc/nginx-unprivileged:alpine</code> once.</span><span lang="ro">Docker Desktop nu ruleaza sau imaginea camerei nu poate fi descarcata. Docker.DotNet nu descarca imagini singur: rulezi o data <code>docker pull nginxinc/nginx-unprivileged:alpine</code>.</span></td></tr>
+      <tr><td><span lang="en">Logged out after every page reload</span><span lang="ro">Delogat la fiecare reincarcare a paginii</span></td><td><span lang="en">the refresh cookie is not sent: open the app through <code>https://localhost:4200</code> (not 127.0.0.1, not the API port), so the proxy and the cookie path match.</span><span lang="ro">cookie-ul de refresh nu se trimite: deschizi aplicatia prin <code>https://localhost:4200</code> (nu 127.0.0.1, nu portul API-ului), ca proxy-ul si path-ul cookie-ului sa se potriveasca.</span></td></tr>
+      <tr><td><span lang="en"><code>npm start</code> fails about <code>certs/localhost.pem</code></span><span lang="ro"><code>npm start</code> pica din cauza <code>certs/localhost.pem</code></span></td><td><span lang="en">export the dev certificate: step 5.</span><span lang="ro">exporti certificatul de dezvoltare: pasul 5.</span></td></tr>
+      <tr><td><span lang="en">409 "You already have an active lab"</span><span lang="ro">409 "You already have an active lab"</span></td><td><span lang="en">expected: stop the running lab in My labs, or raise <code>MaxActiveLabsPerUser</code>.</span><span lang="ro">comportament asteptat: opresti lab-ul pornit din My labs sau maresti <code>MaxActiveLabsPerUser</code>.</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<nav class="pager" id="pager" aria-label="Previous and next page"></nav>
+<footer id="stamp"></footer>
+</main>
+</div>
+<script src="assets/nav.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

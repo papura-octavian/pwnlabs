@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security · pwnlabs docs</title>
+<script src="assets/early.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="page">
+<aside class="side" id="side"></aside>
+<main>
+
+<header class="hero">
+  <div class="kicker"><span lang="en">Quality</span><span lang="ro">Calitate</span></div>
+  <h1><span lang="en">Threats and defenses, in one place</span><span lang="ro">Amenintari si aparari, intr-un singur loc</span></h1>
+  <p class="lead" lang="en">pwnlabs hands attackers a shell on purpose, so security is part of the design, not an add-on. This page collects every threat the code already handles and, just as clearly, the ones it does not handle yet.</p>
+  <p class="lead" lang="ro">pwnlabs da intentionat un shell atacatorilor, deci securitatea face parte din design, nu e un adaos. Pagina aduna fiecare amenintare pe care codul o trateaza deja si, la fel de clar, pe cele pe care nu le trateaza inca.</p>
+</header>
+
+<!-- ===================== ASSETS ===================== -->
+<section id="model" data-nav="Threat model|Modelul de amenintari">
+  <h2><span lang="en">What we protect, from whom</span><span lang="ro">Ce protejam si de cine</span></h2>
+  <div class="two">
+    <div>
+      <h3><span lang="en">Assets</span><span lang="ro">Active</span></h3>
+      <ul lang="en">
+        <li>the host machine (Docker, the API, the database)</li>
+        <li>user accounts and sessions</li>
+        <li>each user's lab and, later, their flags</li>
+        <li>availability of the platform for everyone</li>
+      </ul>
+      <ul lang="ro">
+        <li>masina gazda (Docker, API-ul, baza de date)</li>
+        <li>conturile si sesiunile utilizatorilor</li>
+        <li>lab-ul fiecarui utilizator si, mai tarziu, flag-urile lui</li>
+        <li>disponibilitatea platformei pentru toti</li>
+      </ul>
+    </div>
+    <div>
+      <h3><span lang="en">Attackers</span><span lang="ro">Atacatori</span></h3>
+      <ul lang="en">
+        <li><b>a curious user</b> with a shell in their own lab (expected, it is the exercise)</li>
+        <li><b>another user</b> trying to reach or stop someone else's lab, or copy their flag</li>
+        <li><b>an outsider</b> going after accounts and tokens through the web app</li>
+      </ul>
+      <ul lang="ro">
+        <li><b>un utilizator curios</b> cu shell in propriul lab (asteptat, e chiar exercitiul)</li>
+        <li><b>alt utilizator</b> care incearca sa ajunga la lab-ul altcuiva, sa il opreasca sau sa ii copieze flag-ul</li>
+        <li><b>cineva din afara</b> care vizeaza conturi si token-uri prin aplicatia web</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== LABS ===================== -->
+<section id="labs" data-nav="Labs and the host|Lab-uri si gazda">
+  <h2><span lang="en">Labs and the host</span><span lang="ro">Lab-uri si gazda</span></h2>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th><span lang="en">Threat</span><span lang="ro">Amenintare</span></th><th><span lang="en">Defense</span><span lang="ro">Aparare</span></th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td><span lang="en">privilege escalation inside the container</span><span lang="ro">escaladare de privilegii in container</span></td><td><code>CapDrop ALL</code>, <code>no-new-privileges</code></td><td><span class="badge done">done</span></td></tr>
+      <tr><td><span lang="en">one lab eating CPU, memory, processes</span><span lang="ro">un lab care consuma CPU, memorie, procese</span></td><td><span lang="en">0.5 CPU, 128 MB (no swap), 100 PIDs, from config</span><span lang="ro">0,5 CPU, 128 MB (fara swap), 100 PID-uri, din configurare</span></td><td><span class="badge done">done</span></td></tr>
+      <tr><td><span lang="en">tampering with the app or planting tools on disk</span><span lang="ro">modificarea aplicatiei sau plantarea de unelte pe disc</span></td><td><span lang="en">read-only root filesystem, 16 MB <code>/tmp</code></span><span lang="ro">sistem de fisiere read-only, <code>/tmp</code> de 16 MB</span></td><td><span class="badge done">done</span></td></tr>
+      <tr><td><span lang="en">attacking another user's lab over the network</span><span lang="ro">atacarea lab-ului altui utilizator prin retea</span></td><td><span lang="en">one bridge network per lab</span><span lang="ro">o retea bridge per lab</span></td><td><span class="badge done">done</span></td></tr>
+      <tr><td><span lang="en">labs reachable from the LAN</span><span lang="ro">lab-uri accesibile din reteaua locala</span></td><td><span lang="en">ports published on <code>127.0.0.1</code> only</span><span lang="ro">porturi publicate doar pe <code>127.0.0.1</code></span></td><td><span class="badge done">done</span></td></tr>
+      <tr><td><span lang="en">forgotten labs running forever</span><span lang="ro">lab-uri uitate care ruleaza la infinit</span></td><td><span lang="en">60-minute expiry worker, reconciliation at start</span><span lang="ro">worker de expirare la 60 de minute, reconciliere la pornire</span></td><td><span class="badge done">done</span></td></tr>
+      <tr><td><span lang="en">too many labs on the host at once</span><span lang="ro">prea multe lab-uri pe gazda simultan</span></td><td><span lang="en">per-user limit; global limit planned</span><span lang="ro">limita per utilizator; limita globala planificata</span></td><td><span class="badge open">#21</span></td></tr>
+      <tr><td><span lang="en">outbound traffic from a lab (scanning or attacking the internet)</span><span lang="ro">trafic de iesire dintr-un lab (scanare sau atacuri spre internet)</span></td><td><span lang="en">bridge networks still have internet access; an <code>Internal</code> network or egress rules would block it</span><span lang="ro">retelele bridge au inca acces la internet; o retea <code>Internal</code> sau reguli de iesire l-ar bloca</span></td><td><span class="badge open">gap</span></td></tr>
+      <tr><td><span lang="en">kernel exploit (container escape)</span><span lang="ro">exploit de kernel (iesire din container)</span></td><td><span lang="en">shared kernel; mitigation would be gVisor or VMs behind <code>ILabOrchestrator</code></span><span lang="ro">kernel comun; atenuarea ar fi gVisor sau VM-uri in spatele <code>ILabOrchestrator</code></span></td><td><span class="badge idea">future</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="warn">
+    <p lang="en">The API itself can do anything Docker can, and access to the Docker engine is equivalent to root on the host. A bug in the API that lets someone control container parameters would be a host compromise. Ideas for later: run the API with a Docker socket proxy that allows only the calls it needs, or rootless Docker.</p>
+    <p lang="ro">API-ul poate face orice poate face Docker, iar accesul la engine-ul Docker e echivalent cu root pe gazda. Un bug in API care lasa pe cineva sa controleze parametrii containerelor ar insemna compromiterea gazdei. Idei pentru mai tarziu: API-ul ruleaza printr-un proxy pentru socket-ul Docker care permite doar apelurile necesare, sau Docker rootless.</p>
+  </div>
+  <div class="refs"><ul>
+    <li><a href="https://docs.docker.com/engine/security/#docker-daemon-attack-surface">Docker daemon attack surface</a> · <a href="https://docs.docker.com/engine/security/rootless/">Rootless mode</a></li>
+    <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Docker_Security_Cheat_Sheet.html">OWASP: Docker Security Cheat Sheet</a></li>
+  </ul></div>
+</section>
+
+<!-- ===================== WEB ===================== -->
+<section id="web" data-nav="Accounts and the API|Conturi si API">
+  <h2><span lang="en">Accounts and the API</span><span lang="ro">Conturi si API</span></h2>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th><span lang="en">Threat</span><span lang="ro">Amenintare</span></th><th><span lang="en">Defense</span><span lang="ro">Aparare</span></th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td><span lang="en">IDOR: acting on someone else's lab</span><span lang="ro">IDOR: actiuni pe lab-ul altcuiva</span></td><td><span lang="en">user id from the token's <code>sub</code>; foreign lab = 404; tested in Postman folder 7</span><span lang="ro">id-ul utilizatorului din <code>sub</code>; lab strain = 404; testat in folderul Postman 7</span></td><td><span class="badge done">done</span></td></tr>
+      <tr><td><span lang="en">stealing the session through XSS</span><span lang="ro">furtul sesiunii prin XSS</span></td><td><span lang="en">refresh token in an <code>HttpOnly</code> cookie; access token only in memory, lives 15 min; Angular escapes <code>{{ }}</code> output</span><span lang="ro">refresh token in cookie <code>HttpOnly</code>; access token doar in memorie, 15 minute; Angular escapeaza ce afiseaza <code>{{ }}</code></span></td><td><span class="badge done">done</span></td></tr>
+      <tr><td>CSRF</td><td><span lang="en">API calls need a header the attacker cannot set; the cookie is <code>SameSite=Strict</code> and limited to <code>/api/v1/auth</code></span><span lang="ro">cererile API cer un header pe care atacatorul nu il poate seta; cookie-ul e <code>SameSite=Strict</code> si limitat la <code>/api/v1/auth</code></span></td><td><span class="badge done">done</span></td></tr>
+      <tr><td><span lang="en">stolen refresh token</span><span lang="ro">refresh token furat</span></td><td><span lang="en">rotation + reuse detection revokes every session; stored only as SHA-256</span><span lang="ro">rotirea + detectarea refolosirii revoca toate sesiunile; salvat doar ca SHA-256</span></td><td><span class="badge done">done</span></td></tr>
+      <tr><td><span lang="en">forged JWT</span><span lang="ro">JWT falsificat</span></td><td><span lang="en">HS256 pinned (<code>ValidAlgorithms</code>), key from user secrets, issuer, audience and lifetime checked</span><span lang="ro">HS256 fixat (<code>ValidAlgorithms</code>), cheie din user secrets, emitent, audienta si durata verificate</span></td><td><span class="badge done">done</span></td></tr>
+      <tr><td><span lang="en">leaked password database</span><span lang="ro">baza de parole furata</span></td><td><span lang="en">PBKDF2 with salt and many iterations (ASP.NET Core Identity hasher)</span><span lang="ro">PBKDF2 cu salt si multe iteratii (hasher-ul ASP.NET Core Identity)</span></td><td><span class="badge done">done</span></td></tr>
+      <tr><td>SQL injection</td><td><span lang="en">EF Core sends parameters, never concatenated SQL</span><span lang="ro">EF Core trimite parametri, niciodata SQL concatenat</span></td><td><span class="badge done">done</span></td></tr>
+      <tr><td><span lang="en">over-posting (e.g. registering as Admin)</span><span lang="ro">over-posting (de ex. inregistrare ca Admin)</span></td><td><span lang="en">requests bind to DTOs that have no <code>Role</code> field; responses use DTOs that leave out internal fields</span><span lang="ro">cererile se leaga de DTO-uri fara camp <code>Role</code>; raspunsurile folosesc DTO-uri fara campurile interne</span></td><td><span class="badge done">done</span></td></tr>
+      <tr><td><span lang="en">details leaking in errors</span><span lang="ro">detalii scapate in erori</span></td><td><span lang="en">500 returns a generic title; the exception goes only to the log</span><span lang="ro">500 intoarce un titlu generic; exceptia ajunge doar in log</span></td><td><span class="badge done">done</span></td></tr>
+      <tr><td><span lang="en">secrets in the repository</span><span lang="ro">secrete in repo</span></td><td><span lang="en">user secrets and a git-ignored <code>.env</code>; only <code>.env.example</code> is committed</span><span lang="ro">user secrets si <code>.env</code> ignorat de git; doar <code>.env.example</code> e in repo</span></td><td><span class="badge done">done</span></td></tr>
+      <tr><td><span lang="en">brute force on login</span><span lang="ro">brute force la login</span></td><td><span lang="en">no rate limiting or lockout yet; ASP.NET Core has a rate limiting middleware</span><span lang="ro">inca fara rate limiting sau blocare; ASP.NET Core are un middleware de rate limiting</span></td><td><span class="badge open">gap</span></td></tr>
+      <tr><td><span lang="en">user enumeration</span><span lang="ro">enumerarea utilizatorilor</span></td><td><span lang="en">login hides it, but register answers "Email is already registered." and an unknown email skips the slow hash, so login time differs</span><span lang="ro">login-ul o ascunde, dar register raspunde "Email is already registered." iar un email necunoscut sare peste hash-ul lent, deci timpul login-ului difera</span></td><td><span class="badge open">gap</span></td></tr>
+      <tr><td>HSTS</td><td><span lang="en">HTTPS redirection is on; <code>UseHsts()</code> is not in the pipeline (fine for development, needed in production)</span><span lang="ro">redirectionarea HTTPS e activa; <code>UseHsts()</code> nu e in pipeline (ok in dezvoltare, necesar in productie)</span></td><td><span class="badge open">gap</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="refs"><ul>
+    <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html">OWASP: Authentication Cheat Sheet</a></li>
+    <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html">OWASP: CSRF Prevention</a> · <a href="https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html">XSS Prevention</a></li>
+    <li><a href="https://learn.microsoft.com/aspnet/core/performance/rate-limit">ASP.NET Core rate limiting middleware</a></li>
+    <li><a href="https://angular.dev/best-practices/security">Angular: security</a></li>
+  </ul></div>
+</section>
+
+<!-- ===================== OWASP API ===================== -->
+<section id="owasp" data-nav="OWASP API Top 10|OWASP API Top 10">
+  <h2><span lang="en">Against the OWASP API Security Top 10 (2023)</span><span lang="ro">Fata de OWASP API Security Top 10 (2023)</span></h2>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th><span lang="en">Risk</span><span lang="ro">Risc</span></th><th><span lang="en">In pwnlabs</span><span lang="ro">In pwnlabs</span></th></tr></thead>
+    <tbody>
+      <tr><td>API1 Broken Object Level Authorization</td><td><span lang="en">labs checked against the token's user; 404 for others</span><span lang="ro">lab-urile verificate fata de utilizatorul din token; 404 pentru altii</span> <span class="badge done">ok</span></td></tr>
+      <tr><td>API2 Broken Authentication</td><td><span lang="en">solid token design; missing rate limiting</span><span lang="ro">design solid al token-urilor; lipseste rate limiting</span> <span class="badge open">partial</span></td></tr>
+      <tr><td>API3 Broken Object Property Level Authorization</td><td><span lang="en">DTOs in and out, no entity is exposed directly</span><span lang="ro">DTO-uri la intrare si iesire, nicio entitate expusa direct</span> <span class="badge done">ok</span></td></tr>
+      <tr><td>API4 Unrestricted Resource Consumption</td><td><span lang="en">container limits, lab lifetime, per-user limit; no global or request rate limit yet</span><span lang="ro">limite pe container, durata lab-ului, limita per utilizator; inca fara limita globala sau de rata</span> <span class="badge open">partial</span></td></tr>
+      <tr><td>API5 Broken Function Level Authorization</td><td><span lang="en">roles exist (<code>Player</code>, <code>Author</code>, <code>Admin</code>) but no admin endpoints yet</span><span lang="ro">rolurile exista (<code>Player</code>, <code>Author</code>, <code>Admin</code>) dar inca nu exista endpoint-uri de admin</span> <span class="badge idea">n/a</span></td></tr>
+      <tr><td>API8 Security Misconfiguration</td><td><span lang="en">secrets out of the repo, DB and labs on loopback, generic 500; HSTS missing</span><span lang="ro">secrete in afara repo-ului, DB si lab-uri pe loopback, 500 generic; lipseste HSTS</span> <span class="badge open">partial</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="refs"><ul>
+    <li><a href="https://owasp.org/API-Security/editions/2023/en/0x11-t10/">OWASP API Security Top 10, 2023</a></li>
+    <li><a href="https://portswigger.net/web-security/access-control/idor">PortSwigger: IDOR</a></li>
+  </ul></div>
+</section>
+
+<nav class="pager" id="pager" aria-label="Previous and next page"></nav>
+<footer id="stamp"></footer>
+</main>
+</div>
+<script src="assets/nav.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

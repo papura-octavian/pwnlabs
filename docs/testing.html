@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testing · pwnlabs docs</title>
+<script src="assets/early.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="page">
+<aside class="side" id="side"></aside>
+<main>
+
+<header class="hero">
+  <div class="kicker"><span lang="en">Quality</span><span lang="ro">Calitate</span></div>
+  <h1><span lang="en">Three kinds of tests</span><span lang="ro">Trei tipuri de teste</span></h1>
+  <p class="lead" lang="en">Unit tests for the backend logic (written test-first), unit tests for the Angular client, and a Postman collection that drives the real API, the real database and real Docker.</p>
+  <p class="lead" lang="ro">Teste unitare pentru logica din backend (scrise test-first), teste unitare pentru clientul Angular si o colectie Postman care foloseste API-ul real, baza de date reala si Docker real.</p>
+  <ul class="facts">
+    <li><b>22</b><span lang="en">backend unit tests</span><span lang="ro">teste unitare backend</span></li>
+    <li><b>18</b><span lang="en">client tests</span><span lang="ro">teste client</span></li>
+    <li><b>37</b><span lang="en">Postman requests</span><span lang="ro">cereri Postman</span></li>
+    <li><b>70</b><span lang="en">Postman checks</span><span lang="ro">verificari Postman</span></li>
+  </ul>
+</header>
+
+<!-- ===================== PYRAMID ===================== -->
+<section id="strategy" data-nav="What is tested where|Ce se testeaza unde">
+  <h2><span lang="en">What is tested where</span><span lang="ro">Ce se testeaza unde</span></h2>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th><span lang="en">Level</span><span lang="ro">Nivel</span></th><th><span lang="en">Tools</span><span lang="ro">Unelte</span></th><th><span lang="en">Covers</span><span lang="ro">Acopera</span></th><th><span lang="en">Command</span><span lang="ro">Comanda</span></th></tr></thead>
+    <tbody>
+      <tr><td><span lang="en">Backend unit</span><span lang="ro">Unitar backend</span></td><td>xUnit, NSubstitute</td><td><code>AuthService</code>, <code>LabService</code>, <code>RoomService</code></td><td><code>dotnet test server/Pwnlabs.slnx</code></td></tr>
+      <tr><td><span lang="en">Client unit</span><span lang="ro">Unitar client</span></td><td>Vitest, Angular TestBed</td><td><span lang="en">API services, interceptor, store, guard, pages</span><span lang="ro">servicii API, interceptor, store, guard, pagini</span></td><td><code>cd client; npm test</code></td></tr>
+      <tr><td><span lang="en">API end to end</span><span lang="ro">API cap-coada</span></td><td>Postman, newman</td><td><span lang="en">the running API with PostgreSQL and Docker</span><span lang="ro">API-ul pornit, cu PostgreSQL si Docker</span></td><td><code>npx newman run ... -k</code></td></tr>
+    </tbody>
+  </table></div>
+  <p lang="en">Unit tests are fast and pinpoint the broken rule; the Postman run proves the pieces work together (routing, JWT, EF Core, Docker). Between them there are no automated integration tests yet.</p>
+  <p lang="ro">Testele unitare sunt rapide si arata exact regula stricata; rularea Postman dovedeste ca piesele merg impreuna (rutare, JWT, EF Core, Docker). Intre ele nu exista inca teste de integrare automate.</p>
+</section>
+
+<!-- ===================== BACKEND UNIT ===================== -->
+<section id="backend" data-nav="Backend unit tests|Teste unitare backend">
+  <h2><span lang="en">Backend unit tests</span><span lang="ro">Teste unitare backend</span></h2>
+  <p lang="en">Written with <b>TDD</b>, one test at a time: write a failing test (red), the minimum code to pass it (green), then clean up (refactor). Each test follows <b>Arrange / Act / Assert</b> and is named <code>Method_Situation_ExpectedResult</code>.</p>
+  <p lang="ro">Scrise prin <b>TDD</b>, cate un test odata: scrii un test care pica (rosu), codul minim ca sa treaca (verde), apoi faci curat (refactor). Fiecare test urmeaza <b>Arrange / Act / Assert</b> si e numit <code>Metoda_Situatie_RezultatAsteptat</code>.</p>
+<pre data-file="server/tests/Pwnlabs.Application.Tests/Labs/LabServiceTests.cs">private readonly ILabRepository _labRepository = Substitute.For&lt;ILabRepository&gt;();   <span class="c">// fake, no database</span>
+private readonly ILabOrchestrator _orchestrator = Substitute.For&lt;ILabOrchestrator&gt;(); <span class="c">// fake, no Docker</span>
+
+[Fact]
+public async Task StartAsync_ActiveLabExists_ThrowsConflictException()
+{
+    // Arrange
+    _labRepository.CountActiveByUserAsync(_userId).Returns(1);       <span class="c">// "pretend the user has 1 lab"</span>
+
+    // Act + Assert
+    await Assert.ThrowsAsync&lt;ConflictException&gt;(() =&gt; _sut.StartAsync(_userId, "nginx-welcome"));
+    await _orchestrator.DidNotReceive()                               <span class="c">// and Docker was never touched</span>
+        .StartLabAsync(Arg.Any&lt;string&gt;(), Arg.Any&lt;int&gt;(), Arg.Any&lt;Guid&gt;(), Arg.Any&lt;Guid&gt;());
+}</pre>
+  <p class="soft" lang="en">Illustrative: the shape matches the real tests; open the file for the exact code.</p>
+  <p class="soft" lang="ro">Ilustrativ: forma se potriveste cu testele reale; deschide fisierul pentru codul exact.</p>
+  <div class="two">
+    <div>
+      <h3>LabService (17)</h3>
+      <ul class="soft">
+        <li>StartAsync: no active labs → starts and saves; active lab exists → 409; unknown room → 404 and Docker untouched; uses the room's image and port; returns room slug and title</li>
+        <li>StopAsync: own running lab; someone else's → 404; missing → 404; already stopped → nothing</li>
+        <li>GetMyLabsAsync: returns the user's active labs</li>
+        <li>ExpireLabsAsync: expired labs stopped; nothing expired; one container fails, the others still stop</li>
+        <li>ReconcileAsync: lab without container → Failed; container without lab → removed; matching pair left alone; orphan networks always removed</li>
+      </ul>
+    </div>
+    <div>
+      <h3>RoomService (3), AuthService (2)</h3>
+      <ul class="soft">
+        <li>GetBySlugAsync: unknown slug → 404; existing room mapped to the response</li>
+        <li>GetAllAsync: keeps the repository's order</li>
+        <li>RegisterAsync: existing email → 409</li>
+        <li>LoginAsync: wrong password → 401</li>
+      </ul>
+    </div>
+  </div>
+  <p lang="en"><code>Substitute.For&lt;IUserRepository&gt;()</code> creates a fake implementation of the interface at runtime. <code>.Returns(...)</code> sets what a call returns, <code>.Received(1)</code> checks that a call happened exactly once, and <code>[Fact]</code> marks a method as a test.</p>
+  <p lang="ro"><code>Substitute.For&lt;IUserRepository&gt;()</code> creeaza la rulare o implementare falsa a interfetei. <code>.Returns(...)</code> stabileste ce intoarce un apel, <code>.Received(1)</code> verifica ca un apel a avut loc exact o data, iar <code>[Fact]</code> marcheaza o metoda drept test.</p>
+  <div class="refs"><ul>
+    <li><a href="https://learn.microsoft.com/dotnet/core/testing/unit-testing-with-dotnet-test">Unit testing C# with xUnit and dotnet test</a></li>
+    <li><a href="https://nsubstitute.github.io/help/getting-started/">NSubstitute: getting started</a></li>
+    <li><a href="https://learn.microsoft.com/dotnet/core/testing/unit-testing-best-practices">Unit testing best practices (naming, AAA)</a></li>
+  </ul></div>
+</section>
+
+<!-- ===================== CLIENT ===================== -->
+<section id="client" data-nav="Client tests|Teste client">
+  <h2><span lang="en">Client tests</span><span lang="ro">Teste client</span></h2>
+  <p lang="en">Angular runs the specs with <b>Vitest</b>. <code>TestBed</code> builds a small Angular environment; <code>HttpTestingController</code> replaces the network, so a test says which request it expects and what the "server" answers.</p>
+  <p lang="ro">Angular ruleaza fisierele spec cu <b>Vitest</b>. <code>TestBed</code> construieste un mic mediu Angular; <code>HttpTestingController</code> inlocuieste reteaua, deci un test spune ce cerere asteapta si ce raspunde "serverul".</p>
+<pre data-file="client/src/app/core/auth/auth-interceptor.spec.ts">it('uses a single refresh for concurrent 401s', () =&gt; {
+  authStore.setToken('old');
+  http.get('/api/v1/labs').subscribe();
+  http.get('/api/v1/rooms').subscribe();
+
+  httpTesting.expectOne('/api/v1/labs').flush(null, { status: 401, statusText: 'Unauthorized' });
+  httpTesting.expectOne('/api/v1/rooms').flush(null, { status: 401, statusText: 'Unauthorized' });
+  httpTesting.expectOne('/api/v1/auth/refresh').flush({ accessToken: 'new', expiresAt: '' });  <span class="c">// exactly ONE refresh</span>
+
+  httpTesting.expectOne('/api/v1/labs').flush([]);    <span class="c">// both requests retried</span>
+  httpTesting.expectOne('/api/v1/rooms').flush([]);
+});</pre>
+  <p lang="en">The interceptor has 7 tests: adds the token when logged in; no header when logged out; never sends the token to other hosts; refresh on 401 and retry; a single refresh for concurrent 401s; no refresh when an auth endpoint returns 401; logout when the refresh fails. The other 11 specs check that each service, page, the store and the guard are created.</p>
+  <p lang="ro">Interceptor-ul are 7 teste: adauga token-ul cand esti logat; fara header cand nu esti; nu trimite niciodata token-ul catre alte host-uri; refresh la 401 si reincercare; un singur refresh pentru 401-uri simultane; fara refresh cand un endpoint de auth da 401; delogare cand refresh-ul esueaza. Celelalte 11 fisiere spec verifica doar ca fiecare serviciu, pagina, store-ul si guard-ul se creeaza.</p>
+  <div class="refs"><ul>
+    <li><a href="https://angular.dev/guide/testing">Angular: testing</a> · <a href="https://angular.dev/guide/http/testing">testing HTTP requests</a></li>
+    <li><a href="https://vitest.dev/guide/">Vitest guide</a></li>
+  </ul></div>
+</section>
+
+<!-- ===================== POSTMAN ===================== -->
+<section id="postman" data-nav="Postman collection|Colectia Postman">
+  <h2><span lang="en">Postman collection: the real thing</span><span lang="ro">Colectia Postman: pe sistemul real</span></h2>
+  <p lang="en"><a data-src="server/tests/postman/pwnlabs.postman_collection.json"></a> is a scenario run top to bottom against the running API. Requests save values (tokens, lab ids) in collection variables for the next ones; <code>pm.test</code> scripts check status codes and bodies.</p>
+  <p lang="ro"><a data-src="server/tests/postman/pwnlabs.postman_collection.json"></a> e un scenariu rulat de sus in jos pe API-ul pornit. Cererile salveaza valori (token-uri, id-uri de lab) in variabile de colectie pentru cele urmatoare; scripturile <code>pm.test</code> verifica codurile de stare si body-urile.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th><span lang="en">Folder</span><span lang="ro">Folder</span></th><th><span lang="en">Proves</span><span lang="ro">Dovedeste</span></th></tr></thead>
+    <tbody>
+      <tr><td>0. Health</td><td><span lang="en">API and database are up</span><span lang="ro">API-ul si baza de date sunt pornite</span></td></tr>
+      <tr><td>1. Registration</td><td><span lang="en">two users; duplicate email or username in another case → 409; invalid data → 400</span><span lang="ro">doi utilizatori; email sau username duplicat cu alte majuscule → 409; date invalide → 400</span></td></tr>
+      <tr><td>2. Login</td><td><span lang="en">login, wrong password → 401, <code>/users/me</code> with and without token</span><span lang="ro">login, parola gresita → 401, <code>/users/me</code> cu si fara token</span></td></tr>
+      <tr><td>3. Refresh and logout</td><td><span lang="en">refresh works; after logout the cookie is dead</span><span lang="ro">refresh-ul merge; dupa logout cookie-ul e mort</span></td></tr>
+      <tr><td>4. Reuse detection</td><td><span lang="en">a used token → 401, and the rotated token is revoked too</span><span lang="ro">un token folosit → 401, iar token-ul rotit e revocat si el</span></td></tr>
+      <tr><td>5. Rooms</td><td><span lang="en">list, by slug, unknown slug → 404, a bad token does not break public endpoints</span><span lang="ro">lista, dupa slug, slug necunoscut → 404, un token gresit nu strica endpoint-urile publice</span></td></tr>
+      <tr><td>6. Labs, one user</td><td><span lang="en">unknown room → 404, missing slug → 400, start → 201, list, second lab → 409</span><span lang="ro">camera necunoscuta → 404, slug lipsa → 400, pornire → 201, lista, al doilea lab → 409</span></td></tr>
+      <tr><td>7. Two users, isolation</td><td><span lang="en">each sees only their labs; stopping someone else's lab → 404 (IDOR) and it keeps running</span><span lang="ro">fiecare isi vede doar lab-urile lui; oprirea lab-ului altcuiva → 404 (IDOR) si acesta continua sa ruleze</span></td></tr>
+      <tr><td>8. Cleanup</td><td><span lang="en">stop → 204, stop again → 204 (idempotent), no labs left</span><span lang="ro">oprire → 204, din nou → 204 (idempotent), niciun lab ramas</span></td></tr>
+    </tbody>
+  </table></div>
+<pre data-label="PowerShell">npx newman run server/tests/postman/pwnlabs.postman_collection.json -k</pre>
+  <p class="soft" lang="en"><code>-k</code> accepts the self-signed development certificate.</p>
+  <p class="soft" lang="ro"><code>-k</code> accepta certificatul de dezvoltare auto-semnat.</p>
+  <div class="refs"><ul>
+    <li><a href="https://learning.postman.com/docs/tests-and-scripts/write-scripts/test-scripts/">Postman: writing tests</a></li>
+    <li><a href="https://learning.postman.com/docs/collections/using-newman-cli/command-line-integration-with-newman/">Newman CLI</a></li>
+  </ul></div>
+</section>
+
+<!-- ===================== GAPS ===================== -->
+<section id="gaps" data-nav="Not tested yet|Netestat inca">
+  <h2><span lang="en">Not tested yet</span><span lang="ro">Netestat inca</span></h2>
+  <ul lang="en">
+    <li>Repositories, <code>DockerLabOrchestrator</code> and <code>JwtTokenService</code> have no automated tests of their own (Postman covers them indirectly).</li>
+    <li><code>AuthService.RefreshAsync</code> and <code>LogoutAsync</code> have no unit tests; rotation and reuse are covered by Postman folders 3 and 4.</li>
+    <li>Planned: integration tests with <code>WebApplicationFactory</code> and Testcontainers (a throwaway PostgreSQL), and a GitHub Actions workflow that runs everything on every PR.</li>
+  </ul>
+  <ul lang="ro">
+    <li>Repository-urile, <code>DockerLabOrchestrator</code> si <code>JwtTokenService</code> nu au teste automate proprii (Postman le acopera indirect).</li>
+    <li><code>AuthService.RefreshAsync</code> si <code>LogoutAsync</code> nu au teste unitare; rotirea si refolosirea sunt acoperite de folderele Postman 3 si 4.</li>
+    <li>Planificat: teste de integrare cu <code>WebApplicationFactory</code> si Testcontainers (un PostgreSQL de unica folosinta) si un workflow GitHub Actions care ruleaza totul la fiecare PR.</li>
+  </ul>
+  <div class="refs"><ul>
+    <li><a href="https://learn.microsoft.com/aspnet/core/test/integration-tests">Integration tests in ASP.NET Core (WebApplicationFactory)</a></li>
+    <li><a href="https://dotnet.testcontainers.org/">Testcontainers for .NET</a></li>
+  </ul></div>
+</section>
+
+<nav class="pager" id="pager" aria-label="Previous and next page"></nav>
+<footer id="stamp"></footer>
+</main>
+</div>
+<script src="assets/nav.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>
