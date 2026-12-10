@@ -430,3 +430,6 @@ FodyWeavers.xsd
 # Angular
 node_modules/
 .angular/
+
+# Claude Code
+/CLAUDE.md
