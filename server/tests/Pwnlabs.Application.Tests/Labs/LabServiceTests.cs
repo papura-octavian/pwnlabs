@@ -30,6 +30,8 @@ public class LabServiceTests
         _sut = new LabService(_labRepository, _orchestrator, _roomRepository, options);
     }
 
+    // ---------- StartAsync ----------
+
     [Fact]
     public async Task StartAsync_NoActiveLabs_StartsContainerAndSavesLab()
     {
@@ -63,6 +65,71 @@ public class LabServiceTests
     }
 
     [Fact]
+    public async Task StartAsync_KnownRoom_StartsContainerWithRoomImageAndPort()
+    {
+        // Arrange
+        var userId = Guid.CreateVersion7();
+
+        var room = CreateRoom("custom-room");
+        room.Image = "pwnlabs/test-room:1";
+        room.ContainerPort = 8080;
+
+        _roomRepository.GetPublishedBySlugAsync("custom-room").Returns(room);
+
+        _orchestrator
+            .StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>())
+            .Returns(new StartedLab { ContainerId = "container-123", HostPort = 49152 });
+
+        // Act
+        await _sut.StartAsync(userId, "custom-room");
+
+        // Assert
+        await _orchestrator.Received(1)
+            .StartLabAsync("pwnlabs/test-room:1", 8080, Arg.Any<Guid>(), userId);
+
+        _labRepository.Received(1).Add(Arg.Is<LabInstance>(l =>
+            l.RoomId == room.Id &&
+            l.Image == "pwnlabs/test-room:1"));
+    }
+
+    [Fact]
+    public async Task StartAsync_ReturnsRoomSlugAndTitle()
+    {
+        // Arrange
+        _labRepository.CountActiveByUserAsync(_userId).Returns(0);
+        _roomRepository.GetPublishedBySlugAsync("nginx-welcome").Returns(CreateRoom());
+        _orchestrator.StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>())
+            .Returns(new StartedLab
+            {
+                ContainerId = "container-123",
+                HostPort = 55012
+            });
+
+        // Act
+        var result = await _sut.StartAsync(_userId, "nginx-welcome");
+
+        // Assert
+        Assert.Equal("nginx-welcome", result.RoomSlug);
+        Assert.Equal("Nginx Welcome", result.RoomTitle);
+    }
+
+    [Fact]
+    public async Task StartAsync_UnknownRoom_ThrowsNotFoundAndDoesNotStartContainer()
+    {
+        // Arrange 
+        var userId = Guid.CreateVersion7();
+        _roomRepository.GetPublishedBySlugAsync("does-not-exist").Returns((Room?)null);
+
+        // Act + Assert
+        await Assert.ThrowsAsync<NotFoundException>(
+            () => _sut.StartAsync(userId, "does-not-exist"));
+
+        await _orchestrator.DidNotReceive()
+            .StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>());
+        _labRepository.DidNotReceive().Add(Arg.Any<LabInstance>());
+    }
+
+    [Fact]
     public async Task StartAsync_ActiveLabExists_ThrowsConflictException()
     {
         // Arrange
@@ -79,27 +146,67 @@ public class LabServiceTests
     }
 
     [Fact]
-    public async Task StopAsync_LabOfAnotherUser_ThrowsNotFoundException()
+    public async Task StartAsync_LimitReached_MessageContainsConfiguredLimit()
     {
         // Arrange
-        var lab = CreateLab(ownerId: Guid.NewGuid());
-        _labRepository.GetByIdAsync(lab.Id).Returns(lab);
+        var options = Options.Create(new LabOptions
+        {
+            LifetimeMinutes = 60,
+            MaxActiveLabsPerUser = 3,
+        });
+        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options);
 
-        // Act + Assert
-        await Assert.ThrowsAsync<NotFoundException>(() => _sut.StopAsync(_userId, lab.Id));
-        await _orchestrator.DidNotReceive().StopLabAsync(Arg.Any<string>());
+        _labRepository.CountActiveByUserAsync(_userId).Returns(3);   // user is AT the limit
+
+        // Act
+        var ex = await Assert.ThrowsAsync<ConflictException>(() => 
+            sut.StartAsync(_userId, "nginx-welcome")
+        );
+
+        // Assert
+        Assert.Contains("You already have 3 labs open. Stop one of them to start a new one.", ex.Message);
     }
 
     [Fact]
-    public async Task StopAsync_LabDoesNotExist_ThrowsNotFoundException()
+    public async Task StartAsync_LimitOfOne_MessageUsesSingular()
     {
         // Arrange
-        var labId = Guid.NewGuid();
-        _labRepository.GetByIdAsync(labId).Returns((LabInstance?)null);
+        var options = Options.Create(new LabOptions
+        {
+            LifetimeMinutes = 60,
+            MaxActiveLabsPerUser = 1,
+        });
+        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options);
 
-        // Act + Assert
-        await Assert.ThrowsAsync<NotFoundException>(() => _sut.StopAsync(_userId, labId));
+        _labRepository.CountActiveByUserAsync(_userId).Returns(1);   // user is AT the limit
+
+        // Act
+        var ex = await Assert.ThrowsAsync<ConflictException>(() => 
+            sut.StartAsync(_userId, "nginx-welcome")
+        );
+
+        // Assert
+        Assert.Contains("You already have an active lab. Stop it before starting a new one.", ex.Message);
     }
+
+    // ---------- GetMyLabsAsync ----------
+
+    [Fact]
+    public async Task GetMyLabsAsync_ReturnsActiveLabsOfUser()
+    {
+        // Arrange
+        var labs = new List<LabInstance> { CreateLab(_userId), CreateLab(_userId) };
+        _labRepository.GetActiveByUserAsync(_userId).Returns(labs);
+
+        // Act
+        var result = await _sut.GetMyLabsAsync(_userId);
+
+        // Assert
+        Assert.Equal(2, result.Count);
+        Assert.All(result, r => Assert.Equal("http://127.0.0.1:55012", r.Url));
+    }
+
+    // ---------- StopAsync ----------
 
     [Fact]
     public async Task StopAsync_OwnRunningLab_StopsContainerAndMarksStopped()
@@ -134,19 +241,29 @@ public class LabServiceTests
     }
 
     [Fact]
-    public async Task GetMyLabsAsync_ReturnsActiveLabsOfUser()
+    public async Task StopAsync_LabDoesNotExist_ThrowsNotFoundException()
     {
         // Arrange
-        var labs = new List<LabInstance> { CreateLab(_userId), CreateLab(_userId) };
-        _labRepository.GetActiveByUserAsync(_userId).Returns(labs);
+        var labId = Guid.NewGuid();
+        _labRepository.GetByIdAsync(labId).Returns((LabInstance?)null);
 
-        // Act
-        var result = await _sut.GetMyLabsAsync(_userId);
-
-        // Assert
-        Assert.Equal(2, result.Count);
-        Assert.All(result, r => Assert.Equal("http://127.0.0.1:55012", r.Url));
+        // Act + Assert
+        await Assert.ThrowsAsync<NotFoundException>(() => _sut.StopAsync(_userId, labId));
     }
+
+    [Fact]
+    public async Task StopAsync_LabOfAnotherUser_ThrowsNotFoundException()
+    {
+        // Arrange
+        var lab = CreateLab(ownerId: Guid.NewGuid());
+        _labRepository.GetByIdAsync(lab.Id).Returns(lab);
+
+        // Act + Assert
+        await Assert.ThrowsAsync<NotFoundException>(() => _sut.StopAsync(_userId, lab.Id));
+        await _orchestrator.DidNotReceive().StopLabAsync(Arg.Any<string>());
+    }
+
+    // ---------- ExpireLabsAsync ----------
 
     [Fact]
     public async Task ExpireLabsAsync_ExpiredLabs_StopsContainersAndMarksStopped()
@@ -208,6 +325,8 @@ public class LabServiceTests
         await _labRepository.Received(1).SaveChangesAsync();
     }
 
+    // ---------- ReconcileAsync ----------
+
     [Fact]
     public async Task ReconcileAsync_RunningLabWithoutContainer_IsMarkedFailed()
     {
@@ -267,50 +386,6 @@ public class LabServiceTests
     }
 
     [Fact]
-    public async Task StartAsync_UnknownRoom_ThrowsNotFoundAndDoesNotStartContainer()
-    {
-        // Arrange 
-        var userId = Guid.CreateVersion7();
-        _roomRepository.GetPublishedBySlugAsync("does-not-exist").Returns((Room?)null);
-
-        // Act + Assert
-        await Assert.ThrowsAsync<NotFoundException>(
-            () => _sut.StartAsync(userId, "does-not-exist"));
-
-        await _orchestrator.DidNotReceive()
-            .StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>());
-        _labRepository.DidNotReceive().Add(Arg.Any<LabInstance>());
-    }
-
-    [Fact]
-    public async Task StartAsync_KnownRoom_StartsContainerWithRoomImageAndPort()
-    {
-        // Arrange
-        var userId = Guid.CreateVersion7();
-
-        var room = CreateRoom("custom-room");
-        room.Image = "pwnlabs/test-room:1";
-        room.ContainerPort = 8080;
-
-        _roomRepository.GetPublishedBySlugAsync("custom-room").Returns(room);
-
-        _orchestrator
-            .StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>())
-            .Returns(new StartedLab { ContainerId = "container-123", HostPort = 49152 });
-
-        // Act
-        await _sut.StartAsync(userId, "custom-room");
-
-        // Assert
-        await _orchestrator.Received(1)
-            .StartLabAsync("pwnlabs/test-room:1", 8080, Arg.Any<Guid>(), userId);
-
-        _labRepository.Received(1).Add(Arg.Is<LabInstance>(l =>
-            l.RoomId == room.Id &&
-            l.Image == "pwnlabs/test-room:1"));
-    }
-
-    [Fact]
     public async Task ReconcileAsync_Always_RemovesOrphanNetworks()
     {
         // Arrange 
@@ -322,27 +397,6 @@ public class LabServiceTests
 
         // Assert
         await _orchestrator.Received(1).RemoveOrphanNetworksAsync();
-    }
-
-    [Fact]
-    public async Task StartAsync_ReturnsRoomSlugAndTitle()
-    {
-        // Arrange
-        _labRepository.CountActiveByUserAsync(_userId).Returns(0);
-        _roomRepository.GetPublishedBySlugAsync("nginx-welcome").Returns(CreateRoom());
-        _orchestrator.StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>())
-            .Returns(new StartedLab
-            {
-                ContainerId = "container-123",
-                HostPort = 55012
-            });
-
-        // Act
-        var result = await _sut.StartAsync(_userId, "nginx-welcome");
-
-        // Assert
-        Assert.Equal("nginx-welcome", result.RoomSlug);
-        Assert.Equal("Nginx Welcome", result.RoomTitle);
     }
 
     private static LabInstance CreateLab(Guid ownerId, LabStatus status = LabStatus.Running)

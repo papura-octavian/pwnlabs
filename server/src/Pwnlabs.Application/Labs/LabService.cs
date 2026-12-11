@@ -31,7 +31,12 @@ public class LabService : ILabService
         var count = await _labRepository.CountActiveByUserAsync(userId);
         if (count >= _options.MaxActiveLabsPerUser)
         {
-            throw new ConflictException("You already have an active lab. Stop it before starting a new one.");
+            if (_options.MaxActiveLabsPerUser == 1)
+            {
+                throw new ConflictException("You already have an active lab. Stop it before starting a new one.");   
+            }
+            
+            throw new ConflictException($"You already have {_options.MaxActiveLabsPerUser} labs open. Stop one of them to start a new one.");
         }
 
         var room = await _roomRepository.GetPublishedBySlugAsync(roomSlug);
