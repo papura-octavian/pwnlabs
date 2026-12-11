@@ -47,7 +47,7 @@ export class RoomDetail {
         this.starting.set(false);
 
         if (err.status === 409) {
-          this.startError.set(err.error?.detail ?? 'You already have an active lab.');
+          this.startError.set(err.error?.detail ?? 'You have reached the limit of active labs.');
         } else {
           this.startError.set('Could not start the lab. Please try again.');
         }

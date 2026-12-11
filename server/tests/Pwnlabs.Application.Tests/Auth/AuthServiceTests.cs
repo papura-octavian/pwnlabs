@@ -20,6 +20,8 @@ public class AuthServiceTests
         _sut = new AuthService(_userRepository, _passwordHasher, _tokenService, _refreshTokenRepository);
     }
 
+    // ---------- RegisterAsync ----------
+
     [Fact]
     public async Task RegisterAsync_EmailAlreadyExists_ThrowsConflictException()
     {
@@ -37,6 +39,8 @@ public class AuthServiceTests
 
         await _userRepository.DidNotReceive().AddAsync(Arg.Any<User>());
     }
+
+    // ---------- LoginAsync ----------
 
     [Fact]
     public async Task LoginAsync_WrongPassword_ThrowsUnauthorizedException()
