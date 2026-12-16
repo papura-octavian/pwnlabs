@@ -42,6 +42,9 @@
       <tr><td>#15–#16</td><td>2026-12-09</td><td><span lang="en">client register and login</span><span lang="ro">register si login in client</span></td></tr>
       <tr><td>#17</td><td>2026-12-09</td><td><span lang="en">client: start lab, my labs with stop, auth guard</span><span lang="ro">client: pornire lab, my labs cu oprire, auth guard</span></td></tr>
       <tr><td>#18</td><td>2026-12-10</td><td><span lang="en">client: refresh the access token once and retry</span><span lang="ro">client: reinnoirea access token-ului o data si reincercarea cererii</span></td></tr>
+      <tr><td>#26</td><td>2026-12-10</td><td><span lang="en">this documentation</span><span lang="ro">documentatia de fata</span></td></tr>
+      <tr><td>#27</td><td>2026-12-11</td><td><span lang="en">409 message uses the configured <code>MaxActiveLabsPerUser</code> (issue #19)</span><span lang="ro">mesajul 409 foloseste <code>MaxActiveLabsPerUser</code> din configurare (issue #19)</span></td></tr>
+      <tr><td>#28</td><td>2026-12-16</td><td><span lang="en">one active lab per room per user (issue #20)</span><span lang="ro">un singur lab activ per camera per utilizator (issue #20)</span></td></tr>
     </tbody>
   </table></div>
 </section>
@@ -52,9 +55,7 @@
   <div class="tbl"><table class="stack">
     <thead><tr><th>Issue</th><th><span lang="en">What</span><span lang="ro">Ce</span></th><th><span lang="en">Where it will touch</span><span lang="ro">Unde va atinge codul</span></th></tr></thead>
     <tbody>
-      <tr><td><span class="badge open">#19</span></td><td><span lang="en">409 message uses the configured <code>MaxActiveLabsPerUser</code></span><span lang="ro">mesajul 409 foloseste <code>MaxActiveLabsPerUser</code> din configurare</span></td><td><code>LabService.StartAsync</code></td></tr>
-      <tr><td><span class="badge open">#20</span></td><td><span lang="en">one active lab per room per user</span><span lang="ro">un singur lab activ per camera per utilizator</span></td><td><code>LabService</code>, <code>ILabRepository</code></td></tr>
-      <tr><td><span class="badge open">#21</span></td><td><span lang="en">global limit of running labs on the host (from config)</span><span lang="ro">limita globala de lab-uri pornite pe gazda (din configurare)</span></td><td><code>LabOptions</code>, <code>LabService</code></td></tr>
+      <tr><td><span class="badge done">#21</span></td><td><span lang="en">global limit of running labs on the host (<code>MaxActiveLabsServer</code>)</span><span lang="ro">limita globala de lab-uri pornite pe gazda (<code>MaxActiveLabsServer</code>)</span></td><td><code>LabOptions</code>, <code>LabService</code></td></tr>
       <tr><td><span class="badge open">#22</span></td><td><span lang="en">dynamic per-lab flags passed to the container</span><span lang="ro">flag-uri dinamice per lab, date containerului</span></td><td><code>LabInstance</code>, <code>ILabOrchestrator</code>, migration</td></tr>
       <tr><td><span class="badge open">#23</span></td><td><span lang="en">flag submission endpoint and solves</span><span lang="ro">endpoint de trimitere a flag-ului si rezolvari</span></td><td><span lang="en">new entity, service, controller</span><span lang="ro">entitate, serviciu, controller noi</span></td></tr>
       <tr><td><span class="badge open">#24</span></td><td><span lang="en">first real vulnerable room image, end-to-end demo</span><span lang="ro">prima imagine de camera cu adevarat vulnerabila, demo cap-coada</span></td><td><span lang="en">a Dockerfile, a new room row</span><span lang="ro">un Dockerfile, un rand nou in Rooms</span></td></tr>
@@ -73,7 +74,7 @@
     <tbody>
       <tr><td><span lang="en">errors swallowed on expiry</span><span lang="ro">erori ignorate la expirare</span></td><td><a href="labs.html#expiry">Labs → Expiry</a></td></tr>
       <tr><td><span lang="en">no rollback if a lab start fails halfway</span><span lang="ro">fara rollback daca pornirea unui lab esueaza la jumatate</span></td><td><a href="labs.html#start">Labs → Start</a></td></tr>
-      <tr><td><span lang="en">race on the active lab limit</span><span lang="ro">conditie de cursa la limita de lab-uri active</span></td><td><a href="labs.html#limits">Labs → Limits</a></td></tr>
+      <tr><td><span lang="en">race on the lab limits and the same-room rule</span><span lang="ro">conditie de cursa la limitele de lab-uri si la regula pentru aceeasi camera</span></td><td><a href="labs.html#limits">Labs → Limits</a></td></tr>
       <tr><td><span lang="en">lab URL works only on the Docker machine</span><span lang="ro">URL-ul lab-ului merge doar pe masina cu Docker</span></td><td><a href="labs.html#limits">Labs → Limits</a></td></tr>
       <tr><td><span lang="en">no rate limiting, user enumeration, no HSTS, labs have internet access</span><span lang="ro">fara rate limiting, enumerare utilizatori, fara HSTS, lab-urile au acces la internet</span></td><td><a href="security.html">Security</a></td></tr>
       <tr><td><code>LastLoginAt</code>, <code>EmailConfirmed</code></td><td><span lang="en">columns exist, nothing sets or uses them</span><span lang="ro">coloanele exista, nimic nu le seteaza sau foloseste</span></td></tr>
