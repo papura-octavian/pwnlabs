@@ -227,6 +227,38 @@ public class LabServiceTests
         );
     }
 
+    [Fact]
+    public async Task StartAsync_ActiveLabForOtherRoom_StartsContainer()
+    {
+        // Arrange
+        var options = Options.Create(new LabOptions
+        {
+            LifetimeMinutes = 60,
+            MaxActiveLabsPerUser = 3
+        });
+        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options);
+
+        var room = CreateRoom();
+        var existingLab = CreateLab(_userId);
+
+        _labRepository.CountActiveByUserAsync(_userId).Returns(1);
+        _labRepository.GetActiveByUserAsync(_userId).Returns(new List<LabInstance> { existingLab });
+        _roomRepository.GetPublishedBySlugAsync("nginx-welcome").Returns(room);
+        _orchestrator.StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>())
+            .Returns(new StartedLab { ContainerId = "container-456", HostPort = 55013 });
+
+        // Act
+        await sut.StartAsync(_userId, "nginx-welcome");
+
+        // Assert
+        await _orchestrator.Received(1).StartLabAsync(
+            Arg.Any<string>(),
+            Arg.Any<int>(),
+            Arg.Any<Guid>(),
+            Arg.Any<Guid>()
+        );
+    }
+
     // ---------- GetMyLabsAsync ----------
 
     [Fact]
