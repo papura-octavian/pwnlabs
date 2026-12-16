@@ -14,6 +14,7 @@ public class LabInstance
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public required DateTime ExpiresAt { get; set; }
     public DateTime? StoppedAt { get; set; }
+    public string FlagHash { get; set; } = string.Empty;
 
     // Room relation
     public required Guid RoomId { get; set; }

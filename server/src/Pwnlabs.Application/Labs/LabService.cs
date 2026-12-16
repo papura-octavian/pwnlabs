@@ -13,17 +13,20 @@ public class LabService : ILabService
     private readonly ILabOrchestrator _orchestrator;
     private readonly IRoomRepository _roomRepository;
     private readonly LabOptions _options;
+    private readonly IFlagGenerator _flagGenerator;
 
     public LabService(
         ILabRepository labRepository,
         ILabOrchestrator orchestrator,
         IRoomRepository roomRepository,
-        IOptions<LabOptions> options)
+        IOptions<LabOptions> options,
+        IFlagGenerator flagGenerator)
     {
         _labRepository = labRepository;
         _orchestrator = orchestrator;
         _roomRepository = roomRepository;
         _options = options.Value;
+        _flagGenerator = flagGenerator;
     }
 
     public async Task<LabResponse> StartAsync(Guid userId, string roomSlug)
@@ -59,8 +62,10 @@ public class LabService : ILabService
         }
 
         var labId = Guid.CreateVersion7();
+        var flag = _flagGenerator.Generate();
+        var flagHash = _flagGenerator.Hash(flag);
 
-        var started = await _orchestrator.StartLabAsync(room.Image, room.ContainerPort, labId, userId);
+        var started = await _orchestrator.StartLabAsync(room.Image, room.ContainerPort, labId, userId, flag);
 
         var lab = new LabInstance
         {
@@ -70,6 +75,7 @@ public class LabService : ILabService
             Image = room.Image,
             HostPort = started.HostPort,
             ExpiresAt = DateTime.UtcNow.AddMinutes(_options.LifetimeMinutes),
+            FlagHash = flagHash,
             RoomId = room.Id,
             Room = room
         };
