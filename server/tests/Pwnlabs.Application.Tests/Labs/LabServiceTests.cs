@@ -617,5 +617,16 @@ public class LabServiceTests
             () => _sut.SubmitFlagAsync(_userId, labId, "pwnlabs{test}"));
     }
 
-    
+    [Fact]
+    public async Task SubmitFlagAsync_LabOfAnotherUser_ThrowsNotFoundException()
+    {
+        // Arrange
+        var lab = CreateLab(ownerId: Guid.NewGuid());
+        _labRepository.GetByIdAsync(lab.Id).Returns(lab);
+
+        // Act + Assert
+        await Assert.ThrowsAsync<NotFoundException>(
+            () => _sut.SubmitFlagAsync(_userId, lab.Id, "pwnlabs{test}"));
+    }
+
 }

@@ -191,6 +191,11 @@ public class LabService : ILabService
             throw new NotFoundException("Lab not found");
         }
 
+        if (lab.UserId != userId)
+        {
+            throw new NotFoundException("Lab not found");
+        }
+
         return new SubmitFlagResponse();
     }
 
