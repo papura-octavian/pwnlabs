@@ -9,4 +9,5 @@ public interface ILabService
     Task StopAsync(Guid userId, Guid labId);
     Task<int> ExpireLabsAsync();
     Task ReconcileAsync();
+    Task<SubmitFlagResponse> SubmitFlagAsync(Guid userId, Guid labId, string flag);
 }

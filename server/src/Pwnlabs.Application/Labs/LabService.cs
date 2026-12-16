@@ -113,20 +113,6 @@ public class LabService : ILabService
         await _labRepository.SaveChangesAsync();
     }
 
-    private static LabResponse ToResponse(LabInstance lab)
-    {
-        return new LabResponse
-        {
-            Id = lab.Id,
-            Url = $"http://127.0.0.1:{lab.HostPort}",
-            Status = lab.Status.ToString(),
-            RoomSlug = lab.Room?.Slug ?? string.Empty,
-            RoomTitle = lab.Room?.Title ?? string.Empty,
-            CreatedAt = lab.CreatedAt,
-            ExpiresAt = lab.ExpiresAt
-        };
-    }
-
     public async Task<int> ExpireLabsAsync()
     {
         var expired = await _labRepository.GetExpiredRunningAsync(DateTime.UtcNow);
@@ -194,5 +180,31 @@ public class LabService : ILabService
 
         await _orchestrator.RemoveOrphanNetworksAsync();
 
+    }
+
+    public async Task<SubmitFlagResponse> SubmitFlagAsync(Guid userId, Guid labId, string flag)
+    {
+        var lab = await _labRepository.GetByIdAsync(labId);
+
+        if (lab is null)
+        {
+            throw new NotFoundException("Lab not found");
+        }
+
+        return new SubmitFlagResponse();
+    }
+
+    private static LabResponse ToResponse(LabInstance lab)
+    {
+        return new LabResponse
+        {
+            Id = lab.Id,
+            Url = $"http://127.0.0.1:{lab.HostPort}",
+            Status = lab.Status.ToString(),
+            RoomSlug = lab.Room?.Slug ?? string.Empty,
+            RoomTitle = lab.Room?.Title ?? string.Empty,
+            CreatedAt = lab.CreatedAt,
+            ExpiresAt = lab.ExpiresAt
+        };
     }
 }

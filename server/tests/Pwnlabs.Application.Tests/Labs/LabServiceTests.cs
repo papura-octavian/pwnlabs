@@ -602,4 +602,20 @@ public class LabServiceTests
             IsPublished = true
         };
     }
+
+    // ---------- SubmitFlagAsync ----------
+
+    [Fact]
+    public async Task SubmitFlagAsync_LabNotFound_ThrowsNotFoundException()
+    {
+        // Arrange
+        var labId = Guid.NewGuid();
+        _labRepository.GetByIdAsync(labId).Returns((LabInstance?)null);
+
+        // Act + Assert
+        await Assert.ThrowsAsync<NotFoundException>(
+            () => _sut.SubmitFlagAsync(_userId, labId, "pwnlabs{test}"));
+    }
+
+    
 }
