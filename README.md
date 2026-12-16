@@ -80,6 +80,11 @@ dotnet ef database update --project server/src/Pwnlabs.Infrastructure --startup-
 ```powershell
 dotnet run --project server/src/Pwnlabs.Api --launch-profile https
 ```
+To run the Postman collection, start the API with a limit of 2 active labs per user (request 6.5 checks the "same room" rule, which a limit of 1 would hide):
+
+```powershell
+$env:Labs__MaxActiveLabsPerUser = "2"; dotnet run --project server/src/Pwnlabs.Api --launch-profile https
+```
 
 Health check: `https://localhost:7173/health`
 
