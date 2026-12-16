@@ -18,7 +18,7 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
         _docker = new DockerClientConfiguration().CreateClient();
     }
 
-    public async Task<StartedLab> StartLabAsync(string image, int containerPort, Guid labId, Guid userId)
+    public async Task<StartedLab> StartLabAsync(string image, int containerPort, Guid labId, Guid userId, string flag)
     {
         var portKey = $"{containerPort}/tcp";
         var memoryBytes = _options.MemoryLimitMb * 1024L * 1024L;
@@ -39,6 +39,9 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
         {
             Image = image,
             Name = $"pwnlabs-{labId}",
+            Env = new List<string>{
+                $"PWNLABS_FLAG={flag}",
+            },
             Labels = new Dictionary<string, string>
             {
                 ["pwnlabs.managed"] = "true",

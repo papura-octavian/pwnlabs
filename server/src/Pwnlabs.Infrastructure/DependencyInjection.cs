@@ -38,6 +38,7 @@ public static class DependencyInjection
 
         services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
         services.AddSingleton<ITokenService, JwtTokenService>();
+        services.AddSingleton<IFlagGenerator, FlagGenerator>();
         services.AddSingleton<ILabOrchestrator, DockerLabOrchestrator>();
 
         return services;
