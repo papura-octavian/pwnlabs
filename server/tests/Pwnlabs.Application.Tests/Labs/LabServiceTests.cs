@@ -27,6 +27,8 @@ public class LabServiceTests
             MaxActiveLabsPerUser = 1
         });
 
+        _labRepository.GetActiveByUserAsync(Arg.Any<Guid>()).Returns(new List<LabInstance>());
+
         _sut = new LabService(_labRepository, _orchestrator, _roomRepository, options);
     }
 
@@ -187,6 +189,42 @@ public class LabServiceTests
 
         // Assert
         Assert.Contains("You already have an active lab. Stop it before starting a new one.", ex.Message);
+    }
+
+    [Fact]
+    public async Task StartAsync_ActiveLabForSameRoom_ThrowsConflictAndDoesNotStartContainer()
+    {
+        // Arrange
+        var options = Options.Create(new LabOptions
+        {
+            LifetimeMinutes = 60,
+            MaxActiveLabsPerUser = 3
+        });
+        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options);
+
+        var room = CreateRoom();
+        var existingLab = CreateLab(_userId);
+        existingLab.RoomId = room.Id;
+
+        _labRepository.CountActiveByUserAsync(_userId).Returns(1);
+        _labRepository.GetActiveByUserAsync(_userId).Returns(new List<LabInstance> { existingLab });
+        _roomRepository.GetPublishedBySlugAsync("nginx-welcome").Returns(room);
+        _orchestrator.StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>())
+            .Returns(new StartedLab { ContainerId = "container-456", HostPort = 55013 });
+
+        // Act
+        var ex = await Assert.ThrowsAsync<ConflictException>(() =>
+            sut.StartAsync(_userId, "nginx-welcome")
+        );
+
+        // Assert
+        Assert.Contains("same lab", ex.Message);
+        await _orchestrator.DidNotReceive().StartLabAsync(
+            Arg.Any<string>(),
+            Arg.Any<int>(),
+            Arg.Any<Guid>(),
+            Arg.Any<Guid>()
+        );
     }
 
     // ---------- GetMyLabsAsync ----------

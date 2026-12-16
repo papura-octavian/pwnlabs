@@ -46,6 +46,12 @@ public class LabService : ILabService
             throw new NotFoundException("Room not found.");
         }
 
+        var activeLabs = await _labRepository.GetActiveByUserAsync(userId);
+        if (activeLabs.Any(l => l.RoomId == room.Id))
+        {
+            throw new ConflictException("You cannot start two instances of the same lab.");
+        }
+
         var labId = Guid.CreateVersion7();
 
         var started = await _orchestrator.StartLabAsync(room.Image, room.ContainerPort, labId, userId);
