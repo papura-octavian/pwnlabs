@@ -28,8 +28,8 @@ public class LabService : ILabService
 
     public async Task<LabResponse> StartAsync(Guid userId, string roomSlug)
     {
-        var count = await _labRepository.CountActiveByUserAsync(userId);
-        if (count >= _options.MaxActiveLabsPerUser)
+        var countUserLabs = await _labRepository.CountActiveByUserAsync(userId);
+        if (countUserLabs >= _options.MaxActiveLabsPerUser)
         {
             if (_options.MaxActiveLabsPerUser == 1)
             {
@@ -37,6 +37,12 @@ public class LabService : ILabService
             }
             
             throw new ConflictException($"You already have {_options.MaxActiveLabsPerUser} labs open. Stop one of them to start a new one.");
+        }
+
+        var countServerLabs = await _labRepository.CountAllRunningAsync();
+        if (countServerLabs >= _options.MaxActiveLabsServer)
+        {
+            throw new ConflictException("The server is at full capacity. Please try again in a few minutes.");
         }
 
         var room = await _roomRepository.GetPublishedBySlugAsync(roomSlug);

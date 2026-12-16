@@ -7,4 +7,5 @@ public class LabOptions
     public double CpuLimit { get; set; }
     public int LifetimeMinutes  { get; set; }
     public int MaxActiveLabsPerUser  { get; set; }
+    public int MaxActiveLabsServer { get; set; }
 }

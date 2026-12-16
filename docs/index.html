@@ -26,7 +26,7 @@
     <li><b>4</b><span lang="en">tables</span><span lang="ro">tabele</span></li>
     <li><b>11</b><span lang="en">endpoints</span><span lang="ro">endpoint-uri</span></li>
     <li><b>5</b><span lang="en">client pages</span><span lang="ro">pagini client</span></li>
-    <li><b>22 + 18</b><span lang="en">unit tests (server + client)</span><span lang="ro">teste unitare (server + client)</span></li>
+    <li><b>28 + 18</b><span lang="en">unit tests (server + client)</span><span lang="ro">teste unitare (server + client)</span></li>
     <li><b>70</b><span lang="en">API checks (Postman)</span><span lang="ro">verificari API (Postman)</span></li>
   </ul>
 </header>
@@ -144,7 +144,7 @@
     <li>The dev server (<code>ng serve</code>) proxies everything under <code>/api</code> to <code>https://localhost:7173</code>, so the browser sees a single origin. <a href="setup.html">Run it locally</a></li>
     <li>The ASP.NET Core pipeline validates the JWT (<code>UseAuthentication</code>), checks <code>[Authorize]</code> and validates <code>StartLabRequest</code> (<code>[ApiController]</code>). <a href="architecture.html#pipeline">Architecture</a></li>
     <li><code>LabsController.Start</code> reads the user id from the token's <code>sub</code> claim and calls <code>LabService.StartAsync(userId, roomSlug)</code>. <a href="api.html">API reference</a></li>
-    <li><code>LabService</code> checks the limit (<code>MaxActiveLabsPerUser</code> from config), finds the published room, then asks <code>ILabOrchestrator</code> to start it. <a href="labs.html#start">Labs</a></li>
+    <li><code>LabService</code> checks the limits (<code>MaxActiveLabsPerUser</code> and <code>MaxActiveLabsServer</code> from config), finds the published room, refuses a second lab for the same room, then asks <code>ILabOrchestrator</code> to start it. <a href="labs.html#start">Labs</a></li>
     <li><code>DockerLabOrchestrator</code> creates the network <code>pwnlabs-lab-{labId}</code> and the container <code>pwnlabs-{labId}</code> with the isolation settings, starts it and reads the random host port. <a href="labs.html#isolation">Isolation</a></li>
     <li>A <code>LabInstance</code> row is saved through EF Core (status <code>Running</code>, expires in 60 minutes). <a href="database.html">Database</a></li>
     <li>The API answers <code>201</code> with <code>{ id, url, status, roomSlug, roomTitle, createdAt, expiresAt }</code>; the page shows the link, and the user opens <code>http://127.0.0.1:{port}</code>.</li>
@@ -156,7 +156,7 @@
     <li>Serverul de dezvoltare (<code>ng serve</code>) trimite mai departe (proxy) tot ce e sub <code>/api</code> la <code>https://localhost:7173</code>, deci browserul vede o singura origine. <a href="setup.html">Rulare locala</a></li>
     <li>Pipeline-ul ASP.NET Core valideaza JWT-ul (<code>UseAuthentication</code>), verifica <code>[Authorize]</code> si valideaza <code>StartLabRequest</code> (<code>[ApiController]</code>). <a href="architecture.html#pipeline">Arhitectura</a></li>
     <li><code>LabsController.Start</code> citeste id-ul utilizatorului din claim-ul <code>sub</code> al token-ului si apeleaza <code>LabService.StartAsync(userId, roomSlug)</code>. <a href="api.html">Referinta API</a></li>
-    <li><code>LabService</code> verifica limita (<code>MaxActiveLabsPerUser</code> din configurare), gaseste camera publicata, apoi ii cere lui <code>ILabOrchestrator</code> sa o porneasca. <a href="labs.html#start">Lab-uri</a></li>
+    <li><code>LabService</code> verifica limitele (<code>MaxActiveLabsPerUser</code> si <code>MaxActiveLabsServer</code> din configurare), gaseste camera publicata, refuza un al doilea lab pentru aceeasi camera, apoi ii cere lui <code>ILabOrchestrator</code> sa o porneasca. <a href="labs.html#start">Lab-uri</a></li>
     <li><code>DockerLabOrchestrator</code> creeaza reteaua <code>pwnlabs-lab-{labId}</code> si containerul <code>pwnlabs-{labId}</code> cu setarile de izolare, il porneste si citeste portul aleator de pe gazda. <a href="labs.html#isolation">Izolare</a></li>
     <li>Se salveaza un rand <code>LabInstance</code> prin EF Core (status <code>Running</code>, expira in 60 de minute). <a href="database.html">Baza de date</a></li>
     <li>API-ul raspunde <code>201</code> cu <code>{ id, url, status, roomSlug, roomTitle, createdAt, expiresAt }</code>; pagina arata link-ul, iar utilizatorul deschide <code>http://127.0.0.1:{port}</code>.</li>

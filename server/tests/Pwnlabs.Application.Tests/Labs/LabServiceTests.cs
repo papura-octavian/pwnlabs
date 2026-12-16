@@ -24,7 +24,8 @@ public class LabServiceTests
         var options = Options.Create(new LabOptions
         {
             LifetimeMinutes = 60,
-            MaxActiveLabsPerUser = 1
+            MaxActiveLabsPerUser = 1,
+            MaxActiveLabsServer = 10,
         });
 
         _labRepository.GetActiveByUserAsync(Arg.Any<Guid>()).Returns(new List<LabInstance>());
@@ -198,7 +199,8 @@ public class LabServiceTests
         var options = Options.Create(new LabOptions
         {
             LifetimeMinutes = 60,
-            MaxActiveLabsPerUser = 3
+            MaxActiveLabsPerUser = 3,
+            MaxActiveLabsServer = 10
         });
         var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options);
 
@@ -234,7 +236,8 @@ public class LabServiceTests
         var options = Options.Create(new LabOptions
         {
             LifetimeMinutes = 60,
-            MaxActiveLabsPerUser = 3
+            MaxActiveLabsPerUser = 3,
+            MaxActiveLabsServer = 10
         });
         var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options);
 
@@ -252,6 +255,60 @@ public class LabServiceTests
 
         // Assert
         await _orchestrator.Received(1).StartLabAsync(
+            Arg.Any<string>(),
+            Arg.Any<int>(),
+            Arg.Any<Guid>(),
+            Arg.Any<Guid>()
+        );
+    }
+
+    [Fact]
+    public async Task StartAsync_GlobalLimitReached_ThrowsConflictAndDoesNotStartContainer()
+    {
+        // Arrange
+        var room = CreateRoom();
+
+        _labRepository.CountActiveByUserAsync(_userId).Returns(0);   // user is under his own limit
+        _labRepository.CountAllRunningAsync().Returns(10);           // host is AT MaxActiveLabsTotal
+        _roomRepository.GetPublishedBySlugAsync("nginx-welcome").Returns(room);
+        _orchestrator.StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>())
+            .Returns(new StartedLab { ContainerId = "container-789", HostPort = 55014 });
+
+        // Act
+        var ex = await Assert.ThrowsAsync<ConflictException>(() =>
+            _sut.StartAsync(_userId, "nginx-welcome")
+        );
+
+        // Assert
+        Assert.Contains("full capacity", ex.Message);
+        await _orchestrator.DidNotReceive().StartLabAsync(
+            Arg.Any<string>(),
+            Arg.Any<int>(),
+            Arg.Any<Guid>(),
+            Arg.Any<Guid>()
+        );
+    }
+
+    [Fact]
+    public async Task StartAsync_GlobalLimitExceeded_ThrowsConflictAndDoesNotStartContainer()
+    {
+        // Arrange
+        var room = CreateRoom();
+
+        _labRepository.CountActiveByUserAsync(_userId).Returns(0);   // user is under his own limit
+        _labRepository.CountAllRunningAsync().Returns(11);           // host is ABOVE MaxActiveLabsServer (10)
+        _roomRepository.GetPublishedBySlugAsync("nginx-welcome").Returns(room);
+        _orchestrator.StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>())
+            .Returns(new StartedLab { ContainerId = "container-790", HostPort = 55015 });
+
+        // Act
+        var ex = await Assert.ThrowsAsync<ConflictException>(() =>
+            _sut.StartAsync(_userId, "nginx-welcome")
+        );
+
+        // Assert
+        Assert.Contains("full capacity", ex.Message);
+        await _orchestrator.DidNotReceive().StartLabAsync(
             Arg.Any<string>(),
             Arg.Any<int>(),
             Arg.Any<Guid>(),

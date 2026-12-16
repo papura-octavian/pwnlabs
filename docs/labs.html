@@ -96,7 +96,9 @@
     { "f": 0, "t": 1, "en": "POST /labs {roomSlug}" },
     { "f": 1, "t": 2, "en": "StartAsync(userId, slug)" },
     { "f": 2, "t": 5, "en": "COUNT active labs of the user", "ro": "COUNT lab-uri active ale userului" },
+    { "f": 2, "t": 5, "en": "COUNT running labs (all users)", "ro": "COUNT lab-uri pornite (toti userii)" },
     { "f": 2, "t": 5, "en": "SELECT published room by slug", "ro": "SELECT camera publicata dupa slug" },
+    { "f": 2, "t": 5, "en": "SELECT active labs of the user", "ro": "SELECT lab-urile active ale userului" },
     { "f": 2, "t": 3, "en": "StartLabAsync(...)" },
     { "f": 3, "t": 4, "en": "create network", "ro": "creeaza reteaua" },
     { "f": 3, "t": 4, "en": "create container", "ro": "creeaza containerul" },
@@ -110,12 +112,24 @@
   </figure>
 <pre data-file="server/src/Pwnlabs.Application/Labs/LabService.cs">public async Task&lt;LabResponse&gt; StartAsync(Guid userId, string roomSlug)
 {
-    var count = await _labRepository.CountActiveByUserAsync(userId);
-    if (count &gt;= _options.MaxActiveLabsPerUser)                       <span class="c">// limit from appsettings.json</span>
-        throw new ConflictException("You already have an active lab. Stop it before starting a new one.");
+    var countUserLabs = await _labRepository.CountActiveByUserAsync(userId);
+    if (countUserLabs &gt;= _options.MaxActiveLabsPerUser)               <span class="c">// 1. per-user limit, from appsettings.json</span>
+    {
+        if (_options.MaxActiveLabsPerUser == 1)
+            throw new ConflictException("You already have an active lab. Stop it before starting a new one.");
+        throw new ConflictException($"You already have {_options.MaxActiveLabsPerUser} labs open. Stop one of them to start a new one.");
+    }
+
+    var countServerLabs = await _labRepository.CountAllRunningAsync();
+    if (countServerLabs &gt;= _options.MaxActiveLabsServer)              <span class="c">// 2. global limit for the whole host</span>
+        throw new ConflictException("The server is at full capacity. Please try again in a few minutes.");
 
     var room = await _roomRepository.GetPublishedBySlugAsync(roomSlug);
-    if (room is null) throw new NotFoundException("Room not found."); <span class="c">// checked BEFORE Docker: no orphan container</span>
+    if (room is null) throw new NotFoundException("Room not found."); <span class="c">// 3. checked BEFORE Docker: no orphan container</span>
+
+    var activeLabs = await _labRepository.GetActiveByUserAsync(userId);
+    if (activeLabs.Any(l =&gt; l.RoomId == room.Id))                     <span class="c">// 4. one active lab per room per user</span>
+        throw new ConflictException("You cannot start two instances of the same lab.");
 
     var labId = Guid.CreateVersion7();                                <span class="c">// id known before the container exists</span>
     var started = await _orchestrator.StartLabAsync(room.Image, room.ContainerPort, labId, userId);
@@ -130,6 +144,8 @@
     await _labRepository.SaveChangesAsync();
     return ToResponse(lab);                                           <span class="c">// Url = "http://127.0.0.1:{HostPort}"</span>
 }</pre>
+  <p lang="en">Every rule that can refuse the request runs <b>before</b> the orchestrator is called, so a refused request never leaves a container or a network behind. Unit tests check this with <code>DidNotReceive().StartLabAsync(...)</code>.</p>
+  <p lang="ro">Toate regulile care pot refuza cererea ruleaza <b>inainte</b> de apelul catre orchestrator, deci o cerere refuzata nu lasa in urma niciun container si nicio retea. Testele unitare verifica asta cu <code>DidNotReceive().StartLabAsync(...)</code>.</p>
   <p lang="en">The lab id is generated <b>before</b> the container exists, so the container and its network can carry it in their name and labels. This is what lets reconciliation match a container to its database row later.</p>
   <p lang="ro">Id-ul lab-ului e generat <b>inainte</b> sa existe containerul, ca acesta si reteaua lui sa il poarte in nume si etichete. Asta permite reconcilierii sa potriveasca mai tarziu un container cu randul lui din baza de date.</p>
 
@@ -292,25 +308,37 @@ while (await timer.WaitForNextTickAsync(stoppingToken))            <span class="
 <!-- ===================== LIMITS ===================== -->
 <section id="limits" data-nav="Limits and next steps|Limite si pasi urmatori">
   <h2><span lang="en">Limits and what comes next</span><span lang="ro">Limite si ce urmeaza</span></h2>
-  <p lang="en">All limits are in <code>LabOptions</code>, bound from the <code>Labs</code> section of <code>appsettings.json</code> (see <a href="setup.html#config">Configuration</a>). Planned work on labs, from the open issues:</p>
-  <p lang="ro">Toate limitele sunt in <code>LabOptions</code>, legate din sectiunea <code>Labs</code> din <code>appsettings.json</code> (vezi <a href="setup.html#config">Configurare</a>). Ce e planificat pentru lab-uri, din issue-urile deschise:</p>
+  <p lang="en">All limits are in <code>LabOptions</code>, bound from the <code>Labs</code> section of <code>appsettings.json</code> (see <a href="setup.html#config">Configuration</a>). Every refusal is a <b>409 Conflict</b> with a message in <code>detail</code>, so the client shows it without knowing which rule fired.</p>
+  <p lang="ro">Toate limitele sunt in <code>LabOptions</code>, legate din sectiunea <code>Labs</code> din <code>appsettings.json</code> (vezi <a href="setup.html#config">Configurare</a>). Orice refuz e un <b>409 Conflict</b> cu mesajul in <code>detail</code>, deci clientul il afiseaza fara sa stie ce regula l-a declansat.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th><span lang="en">Rule</span><span lang="ro">Regula</span></th><th><span lang="en">Setting</span><span lang="ro">Setare</span></th><th><span lang="en">Message</span><span lang="ro">Mesaj</span></th></tr></thead>
+    <tbody>
+      <tr><td><span lang="en">labs per user</span><span lang="ro">lab-uri per utilizator</span></td><td><code>MaxActiveLabsPerUser</code></td><td><span lang="en">"You already have an active lab..." (limit 1) or "You already have N labs open..."</span><span lang="ro">"You already have an active lab..." (limita 1) sau "You already have N labs open..."</span></td></tr>
+      <tr><td><span lang="en">labs on the whole host</span><span lang="ro">lab-uri pe toata gazda</span></td><td><code>MaxActiveLabsServer</code></td><td>"The server is at full capacity..."</td></tr>
+      <tr><td><span lang="en">one lab per room per user</span><span lang="ro">un lab per camera per utilizator</span></td><td><span lang="en">always on</span><span lang="ro">mereu activa</span></td><td>"You cannot start two instances of the same lab."</td></tr>
+    </tbody>
+  </table></div>
+  <p lang="en">Why 409 and not 503 for a full host: it is the same kind of answer as the per-user limit, and the client already shows the <code>detail</code> of any 409. 503 Service Unavailable would describe "no capacity" more precisely, but it would need a new mapping in <code>GlobalExceptionHandler</code> and new handling in the client.</p>
+  <p lang="ro">De ce 409 si nu 503 cand gazda e plina: e acelasi tip de raspuns ca la limita per utilizator, iar clientul afiseaza deja <code>detail</code> pentru orice 409. 503 Service Unavailable ar descrie mai exact "nu mai e capacitate", dar ar cere o mapare noua in <code>GlobalExceptionHandler</code> si cod nou in client.</p>
+  <p lang="en">Done and planned work on labs:</p>
+  <p lang="ro">Ce s-a facut si ce e planificat pentru lab-uri:</p>
   <ul lang="en">
-    <li><span class="badge open">#19</span> the 409 message is fixed text; it should use <code>MaxActiveLabsPerUser</code>.</li>
-    <li><span class="badge open">#20</span> only one active lab per room per user.</li>
-    <li><span class="badge open">#21</span> a global limit for running labs on the host, also from config.</li>
+    <li><span class="badge done">#19</span> the per-user 409 message uses the configured <code>MaxActiveLabsPerUser</code>.</li>
+    <li><span class="badge done">#20</span> only one active lab per room per user.</li>
+    <li><span class="badge done">#21</span> a global limit for running labs on the host (<code>MaxActiveLabsServer</code>), see <a href="setup.html#capacity">how to choose it</a>.</li>
     <li><span class="badge open">#22</span> dynamic flags: a unique flag per lab, generated by the API and passed to the container at creation (for example as an environment variable), so copying a flag from someone else does not work.</li>
     <li><span class="badge open">#24</span> a first real vulnerable room image, for an end-to-end demo.</li>
   </ul>
   <ul lang="ro">
-    <li><span class="badge open">#19</span> mesajul 409 e text fix; ar trebui sa foloseasca <code>MaxActiveLabsPerUser</code>.</li>
-    <li><span class="badge open">#20</span> un singur lab activ per camera per utilizator.</li>
-    <li><span class="badge open">#21</span> o limita globala pentru lab-urile pornite pe gazda, tot din configurare.</li>
+    <li><span class="badge done">#19</span> mesajul 409 pentru limita per utilizator foloseste <code>MaxActiveLabsPerUser</code> din configurare.</li>
+    <li><span class="badge done">#20</span> un singur lab activ per camera per utilizator.</li>
+    <li><span class="badge done">#21</span> o limita globala pentru lab-urile pornite pe gazda (<code>MaxActiveLabsServer</code>), vezi <a href="setup.html#capacity">cum o alegi</a>.</li>
     <li><span class="badge open">#22</span> flag-uri dinamice: un flag unic per lab, generat de API si dat containerului la creare (de exemplu ca variabila de mediu), ca un flag copiat de la altcineva sa nu mearga.</li>
     <li><span class="badge open">#24</span> o prima imagine de camera cu adevarat vulnerabila, pentru un demo cap-coada.</li>
   </ul>
   <div class="warn">
-    <p lang="en">The limit check is "count, then start": two requests from the same user at the same moment could both pass the count and start two labs. Closing it needs a database constraint or a lock; worth handling together with #20 and #21.</p>
-    <p lang="ro">Verificarea limitei e "numara, apoi porneste": doua cereri ale aceluiasi utilizator in acelasi moment ar putea trece amandoua de numarare si porni doua lab-uri. Inchiderea ei cere o constrangere in baza de date sau un lock; merita tratata impreuna cu #20 si #21.</p>
+    <p lang="en">All three rules are "check, then start": two requests at the same moment can both pass the check before either lab is saved, so a user can end up one lab over the limit, with two labs for one room, or the host one lab over <code>MaxActiveLabsServer</code>. The global check uses <code>&gt;=</code>, so once the host is over the limit it stays closed until labs stop. The same-room case could be closed by a partial unique index on (<code>UserId</code>, <code>RoomId</code>) where <code>Status = Running</code>; the counts need a lock or a serializable transaction.</p>
+    <p lang="ro">Toate cele trei reguli sunt "verifica, apoi porneste": doua cereri in acelasi moment pot trece amandoua de verificare inainte ca vreun lab sa fie salvat, deci un utilizator poate ajunge cu un lab peste limita, cu doua lab-uri pentru aceeasi camera, sau gazda cu un lab peste <code>MaxActiveLabsServer</code>. Verificarea globala foloseste <code>&gt;=</code>, deci odata ce gazda e peste limita ramane inchisa pana se opresc lab-uri. Cazul cu aceeasi camera s-ar putea inchide cu un index unic partial pe (<code>UserId</code>, <code>RoomId</code>) unde <code>Status = Running</code>; numararile au nevoie de un lock sau de o tranzactie serializable.</p>
   </div>
   <div class="warn">
     <p lang="en">The lab URL is built as <code>http://127.0.0.1:{port}</code>, so it only works when the browser runs on the same machine as Docker. A hosted version needs a reverse proxy in front of the labs.</p>

@@ -124,7 +124,8 @@ npm start</pre>
   "PidsLimit": 100,
   "CpuLimit": 0.5,
   "LifetimeMinutes": 60,
-  "MaxActiveLabsPerUser": 1
+  "MaxActiveLabsPerUser": 1,
+  "MaxActiveLabsServer": 10
 }</pre>
   <p lang="en">Each section is bound to a class through the <b>Options pattern</b>: <code>services.Configure&lt;LabOptions&gt;(configuration.GetSection("Labs"))</code> in <code>Infrastructure/DependencyInjection.cs</code>, then any class asks for <code>IOptions&lt;LabOptions&gt;</code> in its constructor. Property names must match the JSON keys.</p>
   <p lang="ro">Fiecare sectiune e legata de o clasa prin <b>Options pattern</b>: <code>services.Configure&lt;LabOptions&gt;(configuration.GetSection("Labs"))</code> in <code>Infrastructure/DependencyInjection.cs</code>, apoi orice clasa cere <code>IOptions&lt;LabOptions&gt;</code> in constructor. Numele proprietatilor trebuie sa fie identice cu cheile din JSON.</p>
@@ -132,6 +133,25 @@ npm start</pre>
     <p lang="en">Project rule: limits come from configuration, never from code. Going from 1 lab per user to 3 means changing <code>MaxActiveLabsPerUser</code> and nothing else.</p>
     <p lang="ro">Regula proiectului: limitele vin din configurare, niciodata din cod. Ca sa treci de la 1 lab per utilizator la 3, schimbi <code>MaxActiveLabsPerUser</code> si nimic altceva.</p>
   </div>
+
+  <h3 id="capacity"><span lang="en">Choosing <code>MaxActiveLabsServer</code> (deploy setting)</span><span lang="ro">Cum alegi <code>MaxActiveLabsServer</code> (setare de deploy)</span></h3>
+  <p lang="en"><code>MaxActiveLabsServer</code> caps the number of labs running at the same time on the Docker host, for all users together. When it is reached, starting a lab returns <b>409</b> "The server is at full capacity. Please try again in a few minutes." The value depends on the machine, so it is set per deployment. Take the smallest of these:</p>
+  <p lang="ro"><code>MaxActiveLabsServer</code> limiteaza numarul de lab-uri care ruleaza in acelasi timp pe gazda Docker, pentru toti utilizatorii la un loc. Cand e atinsa, pornirea unui lab intoarce <b>409</b> "The server is at full capacity. Please try again in a few minutes." Valoarea depinde de masina, deci se seteaza la fiecare deploy. Iei cea mai mica dintre:</p>
+  <ul lang="en">
+    <li><b>Memory:</b> (RAM of the host − what the OS, Docker, PostgreSQL and the API need) ÷ <code>MemoryLimitMb</code>. Example: 16 GB host, about 4 GB reserved, 12 GB ÷ 128 MB ≈ 96 labs.</li>
+    <li><b>Docker networks:</b> every lab gets its own bridge network, and the daemon's default address pools allow only around 30 of them (minus the networks that already exist). More need a larger <code>default-address-pools</code> setting in the daemon configuration.</li>
+    <li><b>CPU:</b> each lab may use up to <code>CpuLimit</code> (0.5) of a core, but labs are idle most of the time, so CPU can be overcommitted: busy labs only get slower.</li>
+  </ul>
+  <ul lang="ro">
+    <li><b>Memoria:</b> (RAM-ul gazdei − ce le trebuie sistemului de operare, Docker-ului, PostgreSQL-ului si API-ului) ÷ <code>MemoryLimitMb</code>. Exemplu: gazda de 16 GB, cam 4 GB rezervati, 12 GB ÷ 128 MB ≈ 96 de lab-uri.</li>
+    <li><b>Retelele Docker:</b> fiecare lab primeste propria retea bridge, iar pool-urile implicite de adrese ale daemon-ului permit doar in jur de 30 (minus retelele care exista deja). Pentru mai multe trebuie marita setarea <code>default-address-pools</code> din configurarea daemon-ului.</li>
+    <li><b>CPU-ul:</b> fiecare lab poate folosi pana la <code>CpuLimit</code> (0,5) dintr-un nucleu, dar lab-urile stau aproape tot timpul degeaba, deci CPU-ul poate fi supraalocat: lab-urile ocupate doar devin mai lente.</li>
+  </ul>
+  <p lang="en">On a development machine a small value such as 10 is enough and makes the limit easy to test. To see what running labs actually use: <code>docker stats --no-stream</code>.</p>
+  <p lang="ro">Pe o masina de dezvoltare ajunge o valoare mica, de exemplu 10, care face limita usor de testat. Ca sa vezi cat consuma de fapt lab-urile pornite: <code>docker stats --no-stream</code>.</p>
+  <p lang="en">Any value can be overridden without touching the file, through an environment variable where <code>:</code> becomes <code>__</code>. The Postman collection needs a per-user limit of 2 (request 6.5 checks the same-room rule):</p>
+  <p lang="ro">Orice valoare poate fi suprascrisa fara sa modifici fisierul, printr-o variabila de mediu in care <code>:</code> devine <code>__</code>. Colectia Postman are nevoie de o limita per utilizator de 2 (request-ul 6.5 verifica regula pentru aceeasi camera):</p>
+<pre data-label="PowerShell">$env:Labs__MaxActiveLabsPerUser = "2"; dotnet run --project server/src/Pwnlabs.Api --launch-profile https</pre>
   <p lang="en">Configuration is layered: <code>appsettings.json</code>, then <code>appsettings.Development.json</code>, then user secrets (Development only), then environment variables. A later source overrides an earlier one, so <code>Jwt:Key</code> from user secrets is merged into the <code>Jwt</code> section from the JSON file.</p>
   <p lang="ro">Configurarea vine in straturi: <code>appsettings.json</code>, apoi <code>appsettings.Development.json</code>, apoi user secrets (doar in Development), apoi variabilele de mediu. O sursa de mai tarziu o suprascrie pe una anterioara, deci <code>Jwt:Key</code> din user secrets se adauga in sectiunea <code>Jwt</code> din fisierul JSON.</p>
   <p lang="en"><code>LabOptions</code> is a plain class whose properties are filled from the <code>Labs</code> section of the configuration at startup. Services receive it as <code>IOptions&lt;LabOptions&gt;</code> and read the values through <code>.Value</code>.</p>
@@ -178,6 +198,8 @@ SELECT "Id", "Status", "HostPort", "ExpiresAt" FROM "LabInstances" ORDER BY "Cre
       <tr><td><span lang="en">Logged out after every page reload</span><span lang="ro">Delogat la fiecare reincarcare a paginii</span></td><td><span lang="en">the refresh cookie is not sent: open the app through <code>https://localhost:4200</code> (not 127.0.0.1, not the API port), so the proxy and the cookie path match.</span><span lang="ro">cookie-ul de refresh nu se trimite: deschizi aplicatia prin <code>https://localhost:4200</code> (nu 127.0.0.1, nu portul API-ului), ca proxy-ul si path-ul cookie-ului sa se potriveasca.</span></td></tr>
       <tr><td><span lang="en"><code>npm start</code> fails about <code>certs/localhost.pem</code></span><span lang="ro"><code>npm start</code> pica din cauza <code>certs/localhost.pem</code></span></td><td><span lang="en">export the dev certificate: step 5.</span><span lang="ro">exporti certificatul de dezvoltare: pasul 5.</span></td></tr>
       <tr><td><span lang="en">409 "You already have an active lab"</span><span lang="ro">409 "You already have an active lab"</span></td><td><span lang="en">expected: stop the running lab in My labs, or raise <code>MaxActiveLabsPerUser</code>.</span><span lang="ro">comportament asteptat: opresti lab-ul pornit din My labs sau maresti <code>MaxActiveLabsPerUser</code>.</span></td></tr>
+      <tr><td><span lang="en">409 "You cannot start two instances of the same lab"</span><span lang="ro">409 "You cannot start two instances of the same lab"</span></td><td><span lang="en">expected: the user already has a running lab for this room; open it from My labs.</span><span lang="ro">comportament asteptat: utilizatorul are deja un lab pornit pentru camera asta; il deschide din My labs.</span></td></tr>
+      <tr><td><span lang="en">409 "The server is at full capacity"</span><span lang="ro">409 "The server is at full capacity"</span></td><td><span lang="en">expected: <code>MaxActiveLabsServer</code> labs are running. Stop some labs, or raise the value if the machine has room (<a href="#capacity">how to choose it</a>).</span><span lang="ro">comportament asteptat: ruleaza deja <code>MaxActiveLabsServer</code> lab-uri. Opresti cateva sau maresti valoarea daca masina permite (<a href="#capacity">cum o alegi</a>).</span></td></tr>
     </tbody>
   </table></div>
 </section>

@@ -57,4 +57,9 @@ public class LabRepository : ILabRepository
             .ToListAsync();
     }
 
+    public async Task<int> CountAllRunningAsync()
+    {
+        return await _db.LabInstances.CountAsync(lab => lab.Status == LabStatus.Running);
+    }
+
 }
