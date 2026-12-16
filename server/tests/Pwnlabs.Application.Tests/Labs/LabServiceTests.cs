@@ -644,4 +644,21 @@ public class LabServiceTests
         // Assert
         Assert.True(result.Correct);
     }
+
+    [Fact]
+    public async Task SubmitFlagAsync_WrongFlag_ReturnsIncorrect()
+    {
+        // Arrange
+        var lab = CreateLab(ownerId: _userId);
+        lab.FlagHash = "AABB";
+        _labRepository.GetByIdAsync(lab.Id).Returns(lab);
+        _flagGenerator.Hash("pwnlabs{wrong}").Returns("CCDD");
+
+        // Act
+        var result = await _sut.SubmitFlagAsync(_userId, lab.Id, "pwnlabs{wrong}");
+
+        // Assert
+        Assert.False(result.Correct);
+    }
+    
 }
