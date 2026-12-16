@@ -11,4 +11,5 @@ public interface ILabRepository
     Task SaveChangesAsync();
     Task<List<LabInstance>> GetExpiredRunningAsync(DateTime now);
     Task<List<LabInstance>> GetAllRunningAsync();
+    Task<int> CountAllRunningAsync();
 }
