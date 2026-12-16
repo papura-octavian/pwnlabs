@@ -196,7 +196,9 @@ public class LabService : ILabService
             throw new NotFoundException("Lab not found");
         }
 
-        return new SubmitFlagResponse();
+        var hashedFlag = _flagGenerator.Hash(flag);
+
+        return new SubmitFlagResponse { Correct = lab.FlagHash == hashedFlag};
     }
 
     private static LabResponse ToResponse(LabInstance lab)

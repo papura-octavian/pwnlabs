@@ -629,4 +629,19 @@ public class LabServiceTests
             () => _sut.SubmitFlagAsync(_userId, lab.Id, "pwnlabs{test}"));
     }
 
+    [Fact]
+    public async Task SubmitFlagAsync_CorrectFlag_ReturnsCorrect()
+    {
+        // Arrange
+        var lab = CreateLab(ownerId: _userId);
+        lab.FlagHash = "AABB";
+        _labRepository.GetByIdAsync(lab.Id).Returns(lab);
+        _flagGenerator.Hash("pwnlabs{right}").Returns("AABB");
+
+        // Act
+        var result = await _sut.SubmitFlagAsync(_userId, lab.Id, "pwnlabs{right}");
+
+        // Assert
+        Assert.True(result.Correct);
+    }
 }
