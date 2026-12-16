@@ -132,12 +132,15 @@
         throw new ConflictException("You cannot start two instances of the same lab.");
 
     var labId = Guid.CreateVersion7();                                <span class="c">// id known before the container exists</span>
-    var started = await _orchestrator.StartLabAsync(room.Image, room.ContainerPort, labId, userId);
+    var flag = _flagGenerator.Generate();                             <span class="c">// pwnlabs{32 random hex chars}, only after all checks</span>
+    var flagHash = _flagGenerator.Hash(flag);                         <span class="c">// SHA-256, the only thing stored</span>
+    var started = await _orchestrator.StartLabAsync(room.Image, room.ContainerPort, labId, userId, flag);
 
     var lab = new LabInstance
     {
         Id = labId, UserId = userId, RoomId = room.Id, Room = room,
         ContainerId = started.ContainerId, HostPort = started.HostPort, Image = room.Image,
+        FlagHash = flagHash,
         ExpiresAt = DateTime.UtcNow.AddMinutes(_options.LifetimeMinutes)
     };
     _labRepository.Add(lab);
@@ -160,6 +163,7 @@ docker create --name pwnlabs-&lt;labId&gt; \
   --memory 128m --memory-swap 128m --cpus 0.5 --pids-limit 100 \
   --read-only --tmpfs /tmp:size=16m \
   --network pwnlabs-lab-&lt;labId&gt; \
+  -e PWNLABS_FLAG=pwnlabs{&lt;32 hex chars&gt;} \
   -p 127.0.0.1::8080 \
   nginxinc/nginx-unprivileged:alpine
 
@@ -305,6 +309,46 @@ while (await timer.WaitForNextTickAsync(stoppingToken))            <span class="
   </ul></div>
 </section>
 
+<!-- ===================== FLAGS ===================== -->
+<section id="flags" data-nav="Per-lab flags|Flag-uri per lab">
+  <h2><span lang="en">A unique flag for every lab</span><span lang="ro">Un flag unic pentru fiecare lab</span></h2>
+  <p lang="en">If the flag were baked into the room's image, every student of that room would have the same flag and could pass it around. Instead, the API generates a new flag each time a lab starts, gives it to the container, and keeps only its hash. When flag submission arrives (<span class="badge open">#23</span>), a flag is accepted only if its hash matches the submitter's own lab.</p>
+  <p lang="ro">Daca flag-ul ar fi pus in imaginea camerei, toti studentii acelei camere ar avea acelasi flag si si l-ar putea da unul altuia. In schimb, API-ul genereaza un flag nou la fiecare pornire de lab, il da containerului si pastreaza doar hash-ul lui. Cand va exista trimiterea flag-ului (<span class="badge open">#23</span>), un flag va fi acceptat doar daca hash-ul lui se potriveste cu lab-ul celui care il trimite.</p>
+<pre data-file="server/src/Pwnlabs.Infrastructure/Security/FlagGenerator.cs">public class FlagGenerator : IFlagGenerator
+{
+    public string Generate()
+    {
+        var secret = RandomNumberGenerator.GetHexString(32, lowercase: true);   <span class="c">// 128 bits from a cryptographic RNG</span>
+        return $"pwnlabs{{{secret}}}";                                           <span class="c">// {{ and }} are literal braces</span>
+    }
+
+    public string Hash(string flag)
+    {
+        var bytes = Encoding.UTF8.GetBytes(flag);
+        var hash = SHA256.HashData(bytes);
+        return Convert.ToHexString(hash);                                         <span class="c">// 64 uppercase hex characters</span>
+    }
+}</pre>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th><span lang="en">Where</span><span lang="ro">Unde</span></th><th><span lang="en">What is there</span><span lang="ro">Ce e acolo</span></th></tr></thead>
+    <tbody>
+      <tr><td><span lang="en">container</span><span lang="ro">container</span></td><td><span lang="en">environment variable <code>PWNLABS_FLAG=pwnlabs{...}</code>, set through <code>CreateContainerParameters.Env</code>; the room's program reads it (for example <code>getenv("PWNLABS_FLAG")</code>)</span><span lang="ro">variabila de mediu <code>PWNLABS_FLAG=pwnlabs{...}</code>, setata prin <code>CreateContainerParameters.Env</code>; programul camerei o citeste (de exemplu <code>getenv("PWNLABS_FLAG")</code>)</span></td></tr>
+      <tr><td><span lang="en">database</span><span lang="ro">baza de date</span></td><td><span lang="en"><code>LabInstances.FlagHash</code>: SHA-256 only, so a database leak reveals no flags</span><span lang="ro"><code>LabInstances.FlagHash</code>: doar SHA-256, deci o scurgere din baza de date nu dezvaluie flag-uri</span></td></tr>
+      <tr><td><span lang="en">API response, logs</span><span lang="ro">raspunsul API-ului, loguri</span></td><td><span lang="en">never: <code>LabResponse</code> has no flag field and nothing logs it</span><span lang="ro">niciodata: <code>LabResponse</code> nu are camp pentru flag si nimic nu il logheaza</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="tip">
+    <p lang="en">Why SHA-256 and not a slow hash like PBKDF2 (used for passwords): a slow hash protects values a person chose, which can be guessed. A flag carries 128 random bits, so there is nothing to guess, however fast the hash. Same reasoning as for refresh tokens.</p>
+    <p lang="ro">De ce SHA-256 si nu un hash lent ca PBKDF2 (folosit la parole): un hash lent protejeaza valori alese de oameni, care pot fi ghicite. Un flag are 128 de biti aleatori, deci nu are ce fi ghicit, oricat de rapid ar fi hash-ul. Acelasi rationament ca la refresh token-uri.</p>
+  </div>
+  <p lang="en">To check it by hand: start a lab, then <code>docker exec &lt;container&gt; env</code> shows <code>PWNLABS_FLAG</code>, and its SHA-256 equals the lab's <code>FlagHash</code>. Anyone with access to the Docker host can read the variable with <code>docker inspect</code>, but that person already controls the machine.</p>
+  <p lang="ro">Ca sa verifici de mana: pornesti un lab, apoi <code>docker exec &lt;container&gt; env</code> arata <code>PWNLABS_FLAG</code>, iar SHA-256 al lui e egal cu <code>FlagHash</code> al lab-ului. Oricine are acces la gazda Docker poate citi variabila cu <code>docker inspect</code>, dar acea persoana controleaza oricum masina.</p>
+  <div class="refs"><ul>
+    <li><a href="https://learn.microsoft.com/dotnet/api/system.security.cryptography.randomnumbergenerator">RandomNumberGenerator</a> · <a href="https://learn.microsoft.com/dotnet/api/system.security.cryptography.sha256">SHA256</a></li>
+    <li><a href="https://docs.docker.com/reference/cli/docker/container/run/#env">docker run --env</a></li>
+  </ul></div>
+</section>
+
 <!-- ===================== LIMITS ===================== -->
 <section id="limits" data-nav="Limits and next steps|Limite si pasi urmatori">
   <h2><span lang="en">Limits and what comes next</span><span lang="ro">Limite si ce urmeaza</span></h2>
@@ -326,14 +370,14 @@ while (await timer.WaitForNextTickAsync(stoppingToken))            <span class="
     <li><span class="badge done">#19</span> the per-user 409 message uses the configured <code>MaxActiveLabsPerUser</code>.</li>
     <li><span class="badge done">#20</span> only one active lab per room per user.</li>
     <li><span class="badge done">#21</span> a global limit for running labs on the host (<code>MaxActiveLabsServer</code>), see <a href="setup.html#capacity">how to choose it</a>.</li>
-    <li><span class="badge open">#22</span> dynamic flags: a unique flag per lab, generated by the API and passed to the container at creation (for example as an environment variable), so copying a flag from someone else does not work.</li>
+    <li><span class="badge done">#22</span> a unique flag per lab, passed to the container as <code>PWNLABS_FLAG</code>, only its hash stored (<a href="#flags">Per-lab flags</a>).</li>
     <li><span class="badge open">#24</span> a first real vulnerable room image, for an end-to-end demo.</li>
   </ul>
   <ul lang="ro">
     <li><span class="badge done">#19</span> mesajul 409 pentru limita per utilizator foloseste <code>MaxActiveLabsPerUser</code> din configurare.</li>
     <li><span class="badge done">#20</span> un singur lab activ per camera per utilizator.</li>
     <li><span class="badge done">#21</span> o limita globala pentru lab-urile pornite pe gazda (<code>MaxActiveLabsServer</code>), vezi <a href="setup.html#capacity">cum o alegi</a>.</li>
-    <li><span class="badge open">#22</span> flag-uri dinamice: un flag unic per lab, generat de API si dat containerului la creare (de exemplu ca variabila de mediu), ca un flag copiat de la altcineva sa nu mearga.</li>
+    <li><span class="badge done">#22</span> un flag unic per lab, dat containerului ca <code>PWNLABS_FLAG</code>, salvat doar hash-ul (<a href="#flags">Flag-uri per lab</a>).</li>
     <li><span class="badge open">#24</span> o prima imagine de camera cu adevarat vulnerabila, pentru un demo cap-coada.</li>
   </ul>
   <div class="warn">

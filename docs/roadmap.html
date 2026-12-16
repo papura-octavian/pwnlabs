@@ -45,6 +45,8 @@
       <tr><td>#26</td><td>2026-12-10</td><td><span lang="en">this documentation</span><span lang="ro">documentatia de fata</span></td></tr>
       <tr><td>#27</td><td>2026-12-11</td><td><span lang="en">409 message uses the configured <code>MaxActiveLabsPerUser</code> (issue #19)</span><span lang="ro">mesajul 409 foloseste <code>MaxActiveLabsPerUser</code> din configurare (issue #19)</span></td></tr>
       <tr><td>#28</td><td>2026-12-16</td><td><span lang="en">one active lab per room per user (issue #20)</span><span lang="ro">un singur lab activ per camera per utilizator (issue #20)</span></td></tr>
+      <tr><td>#29</td><td>2026-12-16</td><td><span lang="en">global limit of running labs, <code>MaxActiveLabsServer</code> (issue #21)</span><span lang="ro">limita globala de lab-uri pornite, <code>MaxActiveLabsServer</code> (issue #21)</span></td></tr>
+      <tr><td>#30</td><td>2026-12-16</td><td><span lang="en">a unique flag per lab, stored as a hash (issue #22)</span><span lang="ro">un flag unic per lab, salvat ca hash (issue #22)</span></td></tr>
     </tbody>
   </table></div>
 </section>
@@ -55,8 +57,6 @@
   <div class="tbl"><table class="stack">
     <thead><tr><th>Issue</th><th><span lang="en">What</span><span lang="ro">Ce</span></th><th><span lang="en">Where it will touch</span><span lang="ro">Unde va atinge codul</span></th></tr></thead>
     <tbody>
-      <tr><td><span class="badge done">#21</span></td><td><span lang="en">global limit of running labs on the host (<code>MaxActiveLabsServer</code>)</span><span lang="ro">limita globala de lab-uri pornite pe gazda (<code>MaxActiveLabsServer</code>)</span></td><td><code>LabOptions</code>, <code>LabService</code></td></tr>
-      <tr><td><span class="badge open">#22</span></td><td><span lang="en">dynamic per-lab flags passed to the container</span><span lang="ro">flag-uri dinamice per lab, date containerului</span></td><td><code>LabInstance</code>, <code>ILabOrchestrator</code>, migration</td></tr>
       <tr><td><span class="badge open">#23</span></td><td><span lang="en">flag submission endpoint and solves</span><span lang="ro">endpoint de trimitere a flag-ului si rezolvari</span></td><td><span lang="en">new entity, service, controller</span><span lang="ro">entitate, serviciu, controller noi</span></td></tr>
       <tr><td><span class="badge open">#24</span></td><td><span lang="en">first real vulnerable room image, end-to-end demo</span><span lang="ro">prima imagine de camera cu adevarat vulnerabila, demo cap-coada</span></td><td><span lang="en">a Dockerfile, a new room row</span><span lang="ro">un Dockerfile, un rand nou in Rooms</span></td></tr>
       <tr><td><span class="badge open">#25</span></td><td><span lang="en">client: submit flag, show solved rooms</span><span lang="ro">client: trimitere flag, camere rezolvate</span></td><td><code>RoomDetail</code>, <code>Rooms</code>, <span lang="en">new API service</span><span lang="ro">serviciu API nou</span></td></tr>

@@ -157,6 +157,7 @@
     services.AddSingleton&lt;IPasswordHasher, IdentityPasswordHasher&gt;(); <span class="c">// one for the whole app</span>
     services.AddSingleton&lt;ITokenService, JwtTokenService&gt;();
     services.AddSingleton&lt;ILabOrchestrator, DockerLabOrchestrator&gt;();
+    services.AddSingleton&lt;IFlagGenerator, FlagGenerator&gt;();
     return services;
 }</pre>
   <p lang="en"><code>Program.cs</code> only calls <code>builder.Services.AddInfrastructure(builder.Configuration)</code> and <code>builder.Services.AddApplication()</code>; each layer owns its own registrations. The <code>this</code> before the first parameter makes it an <b>extension method</b>: it is a static function, but it can be called as if it were a method of <code>IServiceCollection</code>.</p>
@@ -167,7 +168,7 @@
     <thead><tr><th><span lang="en">Lifetime</span><span lang="ro">Durata</span></th><th><span lang="en">One object per</span><span lang="ro">Un obiect per</span></th><th><span lang="en">Used for</span><span lang="ro">Folosit pentru</span></th></tr></thead>
     <tbody>
       <tr><td><code>Scoped</code></td><td><span lang="en">HTTP request</span><span lang="ro">cerere HTTP</span></td><td><code>PwnlabsDbContext</code>, <span lang="en">repositories, services</span><span lang="ro">repository-uri, servicii</span></td></tr>
-      <tr><td><code>Singleton</code></td><td><span lang="en">application</span><span lang="ro">aplicatie</span></td><td><span lang="en">hasher, token service, Docker orchestrator (no per-request state)</span><span lang="ro">hasher, serviciul de token-uri, orchestratorul Docker (fara stare per cerere)</span></td></tr>
+      <tr><td><code>Singleton</code></td><td><span lang="en">application</span><span lang="ro">aplicatie</span></td><td><span lang="en">hasher, token service, Docker orchestrator, flag generator (no per-request state)</span><span lang="ro">hasher, serviciul de token-uri, orchestratorul Docker, generatorul de flag-uri (fara stare per cerere)</span></td></tr>
       <tr><td><code>Transient</code></td><td><span lang="en">every injection</span><span lang="ro">fiecare injectare</span></td><td><span lang="en">not used yet</span><span lang="ro">nefolosit inca</span></td></tr>
     </tbody>
   </table></div>

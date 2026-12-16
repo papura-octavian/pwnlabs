@@ -21,7 +21,7 @@
   <p class="lead" lang="en">Unit tests for the backend logic (written test-first), unit tests for the Angular client, and a Postman collection that drives the real API, the real database and real Docker.</p>
   <p class="lead" lang="ro">Teste unitare pentru logica din backend (scrise test-first), teste unitare pentru clientul Angular si o colectie Postman care foloseste API-ul real, baza de date reala si Docker real.</p>
   <ul class="facts">
-    <li><b>28</b><span lang="en">backend unit tests</span><span lang="ro">teste unitare backend</span></li>
+    <li><b>30</b><span lang="en">backend unit tests</span><span lang="ro">teste unitare backend</span></li>
     <li><b>18</b><span lang="en">client tests</span><span lang="ro">teste client</span></li>
     <li><b>37</b><span lang="en">Postman requests</span><span lang="ro">cereri Postman</span></li>
     <li><b>70</b><span lang="en">Postman checks</span><span lang="ro">verificari Postman</span></li>
@@ -60,15 +60,15 @@ public async Task StartAsync_ActiveLabExists_ThrowsConflictException()
     // Act + Assert
     await Assert.ThrowsAsync&lt;ConflictException&gt;(() =&gt; _sut.StartAsync(_userId, "nginx-welcome"));
     await _orchestrator.DidNotReceive()                               <span class="c">// and Docker was never touched</span>
-        .StartLabAsync(Arg.Any&lt;string&gt;(), Arg.Any&lt;int&gt;(), Arg.Any&lt;Guid&gt;(), Arg.Any&lt;Guid&gt;());
+        .StartLabAsync(Arg.Any&lt;string&gt;(), Arg.Any&lt;int&gt;(), Arg.Any&lt;Guid&gt;(), Arg.Any&lt;Guid&gt;(), Arg.Any&lt;string&gt;());
 }</pre>
   <p class="soft" lang="en">Illustrative: the shape matches the real tests; open the file for the exact code.</p>
   <p class="soft" lang="ro">Ilustrativ: forma se potriveste cu testele reale; deschide fisierul pentru codul exact.</p>
   <div class="two">
     <div>
-      <h3>LabService (23)</h3>
+      <h3>LabService (25)</h3>
       <ul class="soft">
-        <li>StartAsync: no active labs → starts and saves; uses the room's image and port; returns room slug and title; unknown room → 404 and Docker untouched; per-user limit → 409 (message for limit 1 and for limit 3); lab already running for the same room → 409, for another room → starts; host at or over <code>MaxActiveLabsServer</code> (10, 11) → 409</li>
+        <li>StartAsync: no active labs → starts and saves; uses the room's image and port; returns room slug and title; unknown room → 404 and Docker untouched; per-user limit → 409 (message for limit 1 and for limit 3); lab already running for the same room → 409, for another room → starts; host at or over <code>MaxActiveLabsServer</code> (10, 11) → 409; the generated flag is passed to the orchestrator and its hash is saved on the lab</li>
         <li>StopAsync: own running lab; someone else's → 404; missing → 404; already stopped → nothing</li>
         <li>GetMyLabsAsync: returns the user's active labs</li>
         <li>ExpireLabsAsync: expired labs stopped; nothing expired; one container fails, the others still stop</li>

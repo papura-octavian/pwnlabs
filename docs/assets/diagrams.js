@@ -85,7 +85,7 @@
       ['ExpiresAt', 'timestamptz'], ['CreatedAt', 'timestamptz'], ['RevokedAt', 'timestamptz', 'n']] },
     LabInstances: { x: 360, y: 20, cols: [
       ['Id', 'uuid', 'pk'], ['UserId', 'uuid', 'fk'], ['RoomId', 'uuid', 'fk'], ['ContainerId', 'varchar(64)', 'u'],
-      ['Image', 'varchar(256)'], ['HostPort', 'integer'], ['Status', 'varchar(16)'],
+      ['Image', 'varchar(256)'], ['HostPort', 'integer'], ['Status', 'varchar(16)'], ['FlagHash', 'varchar(64)'],
       ['CreatedAt', 'timestamptz'], ['ExpiresAt', 'timestamptz'], ['StoppedAt', 'timestamptz', 'n']] },
     Rooms: { x: 690, y: 20, cols: [
       ['Id', 'uuid', 'pk'], ['Slug', 'varchar(64)', 'u'], ['Title', 'varchar(128)'], ['Description', 'varchar(4000)'],
