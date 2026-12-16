@@ -1175,7 +1175,7 @@
           "response": []
         },
         {
-          "name": "6.5 Second lab -> 409",
+          "name": "6.5 Same room again -> 409",
           "event": [
             {
               "listen": "test",
@@ -1183,7 +1183,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status 409', () => pm.response.to.have.status(409));",
-                  "pm.test('detail mentions \"active lab\"', () => pm.expect(pm.response.json().detail).to.include('active lab'));"
+                  "pm.test('detail mentions \"same lab\"', () => {pm.expect(pm.response.json().detail).to.include('same lab');});"
                 ]
               }
             }
