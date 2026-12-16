@@ -4,6 +4,7 @@ using Pwnlabs.Application.Labs.Dtos;
 using Pwnlabs.Domain.Entities;
 using Pwnlabs.Application.Common.Exceptions;
 using Pwnlabs.Domain.Enums;
+using System.Security.Cryptography;
 
 namespace Pwnlabs.Application.Labs;
 
@@ -197,8 +198,11 @@ public class LabService : ILabService
         }
 
         var hashedFlag = _flagGenerator.Hash(flag);
+        var correct = CryptographicOperations.FixedTimeEquals(
+            Convert.FromHexString(lab.FlagHash),
+            Convert.FromHexString(hashedFlag));
 
-        return new SubmitFlagResponse { Correct = lab.FlagHash == hashedFlag};
+        return new SubmitFlagResponse { Correct = correct};
     }
 
     private static LabResponse ToResponse(LabInstance lab)
