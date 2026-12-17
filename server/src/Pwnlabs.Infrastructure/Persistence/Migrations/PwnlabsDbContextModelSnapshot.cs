@@ -180,6 +180,20 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                             Points = 10,
                             Slug = "nginx-welcome",
                             Title = "Welcome to nginx"
+                        },
+                        new
+                        {
+                            Id = new Guid("01a1f000-0000-7000-8000-000000000002"),
+                            Category = "Web",
+                            ContainerPort = 8349,
+                            CreatedAt = new DateTime(2026, 12, 17, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "A small online shop with a staff login. The login form trusts what you type a little too much.",
+                            Difficulty = "Easy",
+                            Image = "pwnlabs/sally-shop:latest",
+                            IsPublished = true,
+                            Points = 20,
+                            Slug = "sally-shop",
+                            Title = "Sally's Shop"
                         });
                 });
 
