@@ -15,7 +15,7 @@ public class LabService : ILabService
     private readonly IRoomRepository _roomRepository;
     private readonly LabOptions _options;
     private readonly IFlagGenerator _flagGenerator;
-    private readonly ISolveRepository _solverepository;
+    private readonly ISolveRepository _solveRepository;
 
     public LabService(
         ILabRepository labRepository,
@@ -23,14 +23,14 @@ public class LabService : ILabService
         IRoomRepository roomRepository,
         IOptions<LabOptions> options,
         IFlagGenerator flagGenerator,
-        ISolveRepository solverepository)
+        ISolveRepository solveRepository)
     {
         _labRepository = labRepository;
         _orchestrator = orchestrator;
         _roomRepository = roomRepository;
         _options = options.Value;
         _flagGenerator = flagGenerator;
-        _solverepository = solverepository;
+        _solveRepository = solveRepository;
     }
 
     public async Task<LabResponse> StartAsync(Guid userId, string roomSlug)
@@ -207,12 +207,12 @@ public class LabService : ILabService
         
         if (correct)
         {
-            _solverepository.Add(new Solve
+            _solveRepository.Add(new Solve
             {
                 UserId = userId,
                 RoomId = lab.RoomId,
             });
-            await _solverepository.SaveChangesAsync();
+            await _solveRepository.SaveChangesAsync();
         }
 
         return new SubmitFlagResponse { Correct = correct};
