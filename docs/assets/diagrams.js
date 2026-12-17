@@ -90,7 +90,9 @@
     Rooms: { x: 690, y: 20, cols: [
       ['Id', 'uuid', 'pk'], ['Slug', 'varchar(64)', 'u'], ['Title', 'varchar(128)'], ['Description', 'varchar(4000)'],
       ['Category', 'varchar(16)'], ['Difficulty', 'varchar(16)'], ['Points', 'integer'], ['Image', 'varchar(256)'],
-      ['ContainerPort', 'integer'], ['IsPublished', 'boolean'], ['CreatedAt', 'timestamptz']] }
+      ['ContainerPort', 'integer'], ['IsPublished', 'boolean'], ['CreatedAt', 'timestamptz']] },
+    Solves: { x: 360, y: 320, cols: [
+      ['Id', 'uuid', 'pk'], ['UserId', 'uuid', 'fk'], ['RoomId', 'uuid', 'fk'], ['SolvedAt', 'timestamptz']] }
   };
   const erd = document.getElementById('erd');
   if (erd) {
@@ -121,6 +123,12 @@
     out += t(316, uId - 7, '1') + t(355, lU - 7, 'N', '', 'end') + t(335, lR + 30, 'cascade', 's', 'middle', 11);
     out += t(684, rId - 7, '1', '', 'end') + t(645, lR - 7, 'N') + t(665, lR + 30, 'restrict', 's', 'middle', 11);
     out += t(4, uId - 8, '1') + t(4, tU - 8, 'N') + t(38, 266, 'cascade', 's', 'start', 11);
+    // Solves: UserId goes up through the gap between Users and RefreshTokens, RoomId goes to the bottom of Rooms
+    const sU = rowY('Solves', 'UserId'), sR = rowY('Solves', 'RoomId');
+    out += `<path class="ln-a" d="M360 ${sU}H340V260H170V242" marker-end="url(#er-ar)"/>`;
+    out += `<path class="ln-a" d="M640 ${sR}H830V282" marker-end="url(#er-ar)"/>`;
+    out += t(176, 256, '1') + t(355, sU - 7, 'N', '', 'end') + t(255, 254, 'cascade', 's', 'middle', 11);
+    out += t(836, 298, '1') + t(645, sR - 7, 'N') + t(735, sR - 7, 'restrict', 's', 'middle', 11);
     erd.innerHTML = out;
   }
 }

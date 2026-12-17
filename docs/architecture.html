@@ -153,6 +153,7 @@
     services.AddScoped&lt;IRefreshTokenRepository, RefreshTokenRepository&gt;();
     services.AddScoped&lt;ILabRepository, LabRepository&gt;();
     services.AddScoped&lt;IRoomRepository, RoomRepository&gt;();
+    services.AddScoped&lt;ISolveRepository, SolveRepository&gt;();
 
     services.AddSingleton&lt;IPasswordHasher, IdentityPasswordHasher&gt;(); <span class="c">// one for the whole app</span>
     services.AddSingleton&lt;ITokenService, JwtTokenService&gt;();

@@ -312,8 +312,8 @@ while (await timer.WaitForNextTickAsync(stoppingToken))            <span class="
 <!-- ===================== FLAGS ===================== -->
 <section id="flags" data-nav="Per-lab flags|Flag-uri per lab">
   <h2><span lang="en">A unique flag for every lab</span><span lang="ro">Un flag unic pentru fiecare lab</span></h2>
-  <p lang="en">If the flag were baked into the room's image, every student of that room would have the same flag and could pass it around. Instead, the API generates a new flag each time a lab starts, gives it to the container, and keeps only its hash. When flag submission arrives (<span class="badge open">#23</span>), a flag is accepted only if its hash matches the submitter's own lab.</p>
-  <p lang="ro">Daca flag-ul ar fi pus in imaginea camerei, toti studentii acelei camere ar avea acelasi flag si si l-ar putea da unul altuia. In schimb, API-ul genereaza un flag nou la fiecare pornire de lab, il da containerului si pastreaza doar hash-ul lui. Cand va exista trimiterea flag-ului (<span class="badge open">#23</span>), un flag va fi acceptat doar daca hash-ul lui se potriveste cu lab-ul celui care il trimite.</p>
+  <p lang="en">If the flag were baked into the room's image, every student of that room would have the same flag and could pass it around. Instead, the API generates a new flag each time a lab starts, gives it to the container, and keeps only its hash. When a student submits a flag, it is accepted only if its hash matches the submitter's own lab (<a href="#submit">Submitting a flag</a>).</p>
+  <p lang="ro">Daca flag-ul ar fi pus in imaginea camerei, toti studentii acelei camere ar avea acelasi flag si si l-ar putea da unul altuia. In schimb, API-ul genereaza un flag nou la fiecare pornire de lab, il da containerului si pastreaza doar hash-ul lui. Cand un student trimite un flag, acesta e acceptat doar daca hash-ul lui se potriveste cu lab-ul celui care il trimite (<a href="#submit">Trimiterea flag-ului</a>).</p>
 <pre data-file="server/src/Pwnlabs.Infrastructure/Security/FlagGenerator.cs">public class FlagGenerator : IFlagGenerator
 {
     public string Generate()
@@ -349,6 +349,57 @@ while (await timer.WaitForNextTickAsync(stoppingToken))            <span class="
   </ul></div>
 </section>
 
+<!-- ===================== SUBMIT ===================== -->
+<section id="submit" data-nav="Submitting a flag|Trimiterea flag-ului">
+  <h2><span lang="en">Submitting a flag and recording a solve</span><span lang="ro">Trimiterea flag-ului si inregistrarea rezolvarii</span></h2>
+  <p lang="en">The student sends the flag to <code>POST /api/v1/labs/{labId}/flag</code>. The API hashes it the same way it hashed the original and compares the two hashes. A correct flag creates a <code>Solve</code> row: "this user solved this room". The solve belongs to the room, not to the lab, so it stays when the lab expires and a new lab of the same room does not undo it.</p>
+  <p lang="ro">Studentul trimite flag-ul la <code>POST /api/v1/labs/{labId}/flag</code>. API-ul face hash pe el la fel ca pe cel original si compara cele doua hash-uri. Un flag corect creeaza un rand <code>Solve</code>: "acest utilizator a rezolvat aceasta camera". Rezolvarea tine de camera, nu de lab, deci ramane cand lab-ul expira, iar un lab nou al aceleiasi camere nu o anuleaza.</p>
+<pre data-file="server/src/Pwnlabs.Application/Labs/LabService.cs">public async Task&lt;SubmitFlagResponse&gt; SubmitFlagAsync(Guid userId, Guid labId, string flag)
+{
+    var lab = await _labRepository.GetByIdAsync(labId);
+    if (lab is null) throw new NotFoundException("Lab not found");
+    if (lab.UserId != userId) throw new NotFoundException("Lab not found");   <span class="c">// same answer: no IDOR, no existence leak</span>
+
+    var hashedFlag = _flagGenerator.Hash(flag);
+    var correct = CryptographicOperations.FixedTimeEquals(                   <span class="c">// constant-time comparison</span>
+        Convert.FromHexString(lab.FlagHash),
+        Convert.FromHexString(hashedFlag));
+
+    var alreadySolved = await _solveRepository.ExistsAsync(userId, lab.RoomId);
+    if (correct &amp;&amp; !alreadySolved)                                          <span class="c">// at most one solve per user and room</span>
+    {
+        _solveRepository.Add(new Solve { UserId = userId, RoomId = lab.RoomId });
+        await _solveRepository.SaveChangesAsync();
+    }
+
+    return new SubmitFlagResponse { Correct = correct };
+}</pre>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th><span lang="en">Situation</span><span lang="ro">Situatie</span></th><th><span lang="en">Answer</span><span lang="ro">Raspuns</span></th></tr></thead>
+    <tbody>
+      <tr><td><span lang="en">correct flag</span><span lang="ro">flag corect</span></td><td><span lang="en">200 <code>{ "correct": true }</code>, solve saved once</span><span lang="ro">200 <code>{ "correct": true }</code>, solve salvat o data</span></td></tr>
+      <tr><td><span lang="en">same flag again</span><span lang="ro">acelasi flag din nou</span></td><td><span lang="en">200 <code>{ "correct": true }</code>, no second row</span><span lang="ro">200 <code>{ "correct": true }</code>, fara al doilea rand</span></td></tr>
+      <tr><td><span lang="en">wrong flag, or a flag from another lab</span><span lang="ro">flag gresit sau flag de la alt lab</span></td><td><span lang="en">200 <code>{ "correct": false }</code>: the request was valid, the answer is just "no"</span><span lang="ro">200 <code>{ "correct": false }</code>: cererea a fost valida, raspunsul e doar "nu"</span></td></tr>
+      <tr><td><span lang="en">missing flag or longer than 100 characters</span><span lang="ro">flag lipsa sau mai lung de 100 de caractere</span></td><td><span lang="en">400 (<code>[Required]</code>, <code>[MaxLength(100)]</code> on <code>SubmitFlagRequest</code>)</span><span lang="ro">400 (<code>[Required]</code>, <code>[MaxLength(100)]</code> pe <code>SubmitFlagRequest</code>)</span></td></tr>
+      <tr><td><span lang="en">lab missing or someone else's</span><span lang="ro">lab inexistent sau al altcuiva</span></td><td>404</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid">
+    <div class="card"><h4><span lang="en">Why constant time</span><span lang="ro">De ce timp constant</span></h4>
+      <p lang="en"><code>==</code> on strings stops at the first different character, so in theory response times leak how much of the value matched. <code>FixedTimeEquals</code> always compares every byte. The risk here is small (the attacker controls the flag, not its hash), but it is the standard way to compare secrets.</p>
+      <p lang="ro"><code>==</code> pe stringuri se opreste la primul caracter diferit, deci in teorie timpul de raspuns arata cat din valoare s-a potrivit. <code>FixedTimeEquals</code> compara mereu toti bytes. Riscul aici e mic (atacatorul controleaza flag-ul, nu hash-ul lui), dar e modul standard de a compara secrete.</p></div>
+    <div class="card"><h4><span lang="en">Stopped labs still count</span><span lang="ro">Lab-urile oprite conteaza</span></h4>
+      <p lang="en">The hash stays on the lab after it stops, so a flag found before the lab expired can still be submitted. This is intentional: finding the flag is what solves the room.</p>
+      <p lang="ro">Hash-ul ramane pe lab si dupa oprire, deci un flag gasit inainte ca lab-ul sa expire poate fi trimis si dupa. E intentionat: gasirea flag-ului e cea care rezolva camera.</p></div>
+    <div class="card"><h4><span lang="en">Two checks for "only once"</span><span lang="ro">Doua verificari pentru "o singura data"</span></h4>
+      <p lang="en"><code>ExistsAsync</code> handles the normal case with a clean answer. The unique index on (<code>UserId</code>, <code>RoomId</code>) catches the rare case of two submissions at the same moment.</p>
+      <p lang="ro"><code>ExistsAsync</code> trateaza cazul obisnuit si da un raspuns curat. Indexul unic pe (<code>UserId</code>, <code>RoomId</code>) prinde cazul rar a doua trimiteri in acelasi moment.</p></div>
+  </div>
+  <div class="refs"><ul>
+    <li><a href="https://learn.microsoft.com/dotnet/api/system.security.cryptography.cryptographicoperations.fixedtimeequals">CryptographicOperations.FixedTimeEquals</a></li>
+  </ul></div>
+</section>
+
 <!-- ===================== LIMITS ===================== -->
 <section id="limits" data-nav="Limits and next steps|Limite si pasi urmatori">
   <h2><span lang="en">Limits and what comes next</span><span lang="ro">Limite si ce urmeaza</span></h2>
@@ -371,6 +422,7 @@ while (await timer.WaitForNextTickAsync(stoppingToken))            <span class="
     <li><span class="badge done">#20</span> only one active lab per room per user.</li>
     <li><span class="badge done">#21</span> a global limit for running labs on the host (<code>MaxActiveLabsServer</code>), see <a href="setup.html#capacity">how to choose it</a>.</li>
     <li><span class="badge done">#22</span> a unique flag per lab, passed to the container as <code>PWNLABS_FLAG</code>, only its hash stored (<a href="#flags">Per-lab flags</a>).</li>
+    <li><span class="badge done">#23</span> flag submission: a correct flag records a solve, once per user and room (<a href="#submit">Submitting a flag</a>).</li>
     <li><span class="badge open">#24</span> a first real vulnerable room image, for an end-to-end demo.</li>
   </ul>
   <ul lang="ro">
@@ -378,6 +430,7 @@ while (await timer.WaitForNextTickAsync(stoppingToken))            <span class="
     <li><span class="badge done">#20</span> un singur lab activ per camera per utilizator.</li>
     <li><span class="badge done">#21</span> o limita globala pentru lab-urile pornite pe gazda (<code>MaxActiveLabsServer</code>), vezi <a href="setup.html#capacity">cum o alegi</a>.</li>
     <li><span class="badge done">#22</span> un flag unic per lab, dat containerului ca <code>PWNLABS_FLAG</code>, salvat doar hash-ul (<a href="#flags">Flag-uri per lab</a>).</li>
+    <li><span class="badge done">#23</span> trimiterea flag-ului: un flag corect inregistreaza o rezolvare, o data per utilizator si camera (<a href="#submit">Trimiterea flag-ului</a>).</li>
     <li><span class="badge open">#24</span> o prima imagine de camera cu adevarat vulnerabila, pentru un demo cap-coada.</li>
   </ul>
   <div class="warn">

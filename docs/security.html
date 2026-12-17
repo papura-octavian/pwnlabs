@@ -31,13 +31,13 @@
       <ul lang="en">
         <li>the host machine (Docker, the API, the database)</li>
         <li>user accounts and sessions</li>
-        <li>each user's lab and, later, their flags</li>
+        <li>each user's lab, its flag and the rooms they solved</li>
         <li>availability of the platform for everyone</li>
       </ul>
       <ul lang="ro">
         <li>masina gazda (Docker, API-ul, baza de date)</li>
         <li>conturile si sesiunile utilizatorilor</li>
-        <li>lab-ul fiecarui utilizator si, mai tarziu, flag-urile lui</li>
+        <li>lab-ul fiecarui utilizator, flag-ul lui si camerele rezolvate</li>
         <li>disponibilitatea platformei pentru toti</li>
       </ul>
     </div>
@@ -91,7 +91,8 @@
     <thead><tr><th><span lang="en">Threat</span><span lang="ro">Amenintare</span></th><th><span lang="en">Defense</span><span lang="ro">Aparare</span></th><th>Status</th></tr></thead>
     <tbody>
       <tr><td><span lang="en">IDOR: acting on someone else's lab</span><span lang="ro">IDOR: actiuni pe lab-ul altcuiva</span></td><td><span lang="en">user id from the token's <code>sub</code>; foreign lab = 404; tested in Postman folder 7</span><span lang="ro">id-ul utilizatorului din <code>sub</code>; lab strain = 404; testat in folderul Postman 7</span></td><td><span class="badge done">done</span></td></tr>
-      <tr><td><span lang="en">sharing or copying a flag</span><span lang="ro">un flag dat mai departe sau copiat</span></td><td><span lang="en">a random flag per lab, only its SHA-256 hash stored; checking a submitted flag against the submitter's own lab comes with #23</span><span lang="ro">un flag aleator per lab, salvat doar hash-ul SHA-256; verificarea flag-ului trimis fata de lab-ul celui care il trimite vine cu #23</span></td><td><span class="badge open">#23</span></td></tr>
+      <tr><td><span lang="en">sharing or copying a flag</span><span lang="ro">un flag dat mai departe sau copiat</span></td><td><span lang="en">a random flag per lab, only its SHA-256 hash stored; a submitted flag is compared, in constant time, only with the submitter's own lab, so a copied flag is rejected; tested in Postman folder 8</span><span lang="ro">un flag aleator per lab, salvat doar hash-ul SHA-256; un flag trimis e comparat, in timp constant, doar cu lab-ul celui care il trimite, deci un flag copiat e respins; testat in folderul Postman 8</span></td><td><span class="badge done">done</span></td></tr>
+      <tr><td><span lang="en">guessing flags by brute force</span><span lang="ro">ghicirea flag-urilor prin incercari</span></td><td><span lang="en">128 random bits per flag make guessing hopeless; a rate limit on submissions would still be good practice</span><span lang="ro">128 de biti aleatori per flag fac ghicirea imposibila practic; o limita de cereri la trimitere ar fi totusi o practica buna</span></td><td><span class="badge idea">idea</span></td></tr>
       <tr><td><span lang="en">stealing the session through XSS</span><span lang="ro">furtul sesiunii prin XSS</span></td><td><span lang="en">refresh token in an <code>HttpOnly</code> cookie; access token only in memory, lives 15 min; Angular escapes <code>{{ }}</code> output</span><span lang="ro">refresh token in cookie <code>HttpOnly</code>; access token doar in memorie, 15 minute; Angular escapeaza ce afiseaza <code>{{ }}</code></span></td><td><span class="badge done">done</span></td></tr>
       <tr><td>CSRF</td><td><span lang="en">API calls need a header the attacker cannot set; the cookie is <code>SameSite=Strict</code> and limited to <code>/api/v1/auth</code></span><span lang="ro">cererile API cer un header pe care atacatorul nu il poate seta; cookie-ul e <code>SameSite=Strict</code> si limitat la <code>/api/v1/auth</code></span></td><td><span class="badge done">done</span></td></tr>
       <tr><td><span lang="en">stolen refresh token</span><span lang="ro">refresh token furat</span></td><td><span lang="en">rotation + reuse detection revokes every session; stored only as SHA-256</span><span lang="ro">rotirea + detectarea refolosirii revoca toate sesiunile; salvat doar ca SHA-256</span></td><td><span class="badge done">done</span></td></tr>

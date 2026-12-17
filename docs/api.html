@@ -38,6 +38,7 @@
       <tr><td><a href="#labs"><code>POST /api/v1/labs</code></a></td><td>JWT</td><td>201</td><td><code>LabsController</code></td></tr>
       <tr><td><a href="#labs"><code>GET /api/v1/labs</code></a></td><td>JWT</td><td>200</td><td><code>LabsController</code></td></tr>
       <tr><td><a href="#labs"><code>DELETE /api/v1/labs/{labId}</code></a></td><td>JWT</td><td>204</td><td><code>LabsController</code></td></tr>
+      <tr><td><a href="#labs"><code>POST /api/v1/labs/{labId}/flag</code></a></td><td>JWT</td><td>200</td><td><code>LabsController</code></td></tr>
     </tbody>
   </table></div>
   <p lang="en"><b>JWT</b> means the header <code>Authorization: Bearer &lt;accessToken&gt;</code>. <b>cookie</b> means the <code>refreshToken</code> cookie, which the browser sends by itself only to paths under <code>/api/v1/auth</code>.</p>
@@ -161,6 +162,11 @@ Set-Cookie: refreshToken=9F2C...; expires=...; path=/api/v1/auth; secure; samesi
   <h3><span lang="en">Stop a lab</span><span lang="ro">Oprire lab</span></h3>
   <p lang="en"><code>DELETE /api/v1/labs/{labId}</code> returns 204. A lab that does not exist <b>or belongs to someone else</b> returns 404 (same answer, on purpose). Stopping an already stopped lab returns 204 and does nothing (idempotent).</p>
   <p lang="ro"><code>DELETE /api/v1/labs/{labId}</code> intoarce 204. Un lab care nu exista <b>sau apartine altcuiva</b> intoarce 404 (acelasi raspuns, intentionat). Oprirea unui lab deja oprit intoarce 204 si nu face nimic (idempotent).</p>
+  <h3><span lang="en">Submit a flag</span><span lang="ro">Trimitere flag</span></h3>
+<pre data-label="POST /api/v1/labs/{labId}/flag (SubmitFlagRequest)">{ "flag": "pwnlabs{71bb711b7e5b9176b065cd3055198368}" }</pre>
+<pre data-label="200 OK (SubmitFlagResponse)">{ "correct": true }</pre>
+  <p lang="en">A wrong flag also returns 200, with <code>"correct": false</code>. A correct flag records a solve for the lab's room, once per user. <b>Errors:</b> 400 missing flag or longer than 100 characters; 401 no token; 404 lab missing, someone else's, or an id that is not a GUID. Details in <a href="labs.html#submit">Labs</a>.</p>
+  <p lang="ro">Un flag gresit intoarce tot 200, cu <code>"correct": false</code>. Un flag corect inregistreaza o rezolvare pentru camera lab-ului, o data per utilizator. <b>Erori:</b> 400 flag lipsa sau mai lung de 100 de caractere; 401 fara token; 404 lab inexistent, al altcuiva, sau un id care nu e GUID. Detalii in <a href="labs.html#submit">Lab-uri</a>.</p>
 </section>
 
 <section id="try" data-nav="Try it|Incearca">

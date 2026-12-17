@@ -62,7 +62,7 @@
     <div class="card"><h4>0.5 CPU · 128 MB · 100 PIDs</h4><p lang="en">limits per lab, from config</p><p lang="ro">limite per lab, din configurare</p></div>
     <div class="card"><h4>1</h4><p lang="en">active lab per user (config)</p><p lang="ro">lab activ per utilizator (configurare)</p></div>
     <div class="card"><h4>4 · 4 · 11</h4><p lang="en">projects · tables · endpoints</p><p lang="ro">proiecte · tabele · endpoint-uri</p></div>
-    <div class="card"><h4>30 + 18 + 70</h4><p lang="en">backend unit · client · Postman checks</p><p lang="ro">unitare backend · client · verificari Postman</p></div>
+    <div class="card"><h4>37 + 18 + 80</h4><p lang="en">backend unit · client · Postman checks</p><p lang="ro">unitare backend · client · verificari Postman</p></div>
   </div>
 </section>
 
@@ -148,12 +148,12 @@ docker stats --no-stream</pre>
     <p lang="ro">Schimbi <code>Labs:MaxActiveLabsPerUser</code> la 3 in configurare. Fara modificari de cod: fiecare limita e citita prin <code>LabOptions</code>.</p></div></details>
 
   <details><summary><span lang="en">What would change for a real deployment?</span><span lang="ro">Ce s-ar schimba pentru o instalare reala?</span></summary><div>
-    <p lang="en">A reverse proxy in front of the labs (today the URL is <code>127.0.0.1</code>), HSTS, rate limiting on login, a global lab limit, restricted outbound traffic from labs, a Docker socket proxy for the API, and CI running all tests on every PR. <a href="security.html">More</a></p>
-    <p lang="ro">Un reverse proxy in fata lab-urilor (azi URL-ul e <code>127.0.0.1</code>), HSTS, rate limiting la login, o limita globala de lab-uri, trafic de iesire restrictionat din lab-uri, un proxy pentru socket-ul Docker folosit de API si CI care ruleaza toate testele la fiecare PR. <a href="security.html">Detalii</a></p></div></details>
+    <p lang="en">A reverse proxy in front of the labs (today the URL is <code>127.0.0.1</code>), HSTS, rate limiting on login and flag submission, restricted outbound traffic from labs, a Docker socket proxy for the API, and CI running all tests on every PR. <a href="security.html">More</a></p>
+    <p lang="ro">Un reverse proxy in fata lab-urilor (azi URL-ul e <code>127.0.0.1</code>), HSTS, rate limiting la login si la trimiterea flag-urilor, trafic de iesire restrictionat din lab-uri, un proxy pentru socket-ul Docker folosit de API si CI care ruleaza toate testele la fiecare PR. <a href="security.html">Detalii</a></p></div></details>
 
   <details><summary><span lang="en">How do dynamic flags stop cheating?</span><span lang="ro">Cum opresc flag-urile dinamice copiatul?</span></summary><div>
-    <p lang="en">The first half is done (#22): the API generates a unique flag per lab, passes it to the container as <code>PWNLABS_FLAG</code> and stores only its SHA-256 hash. With #23, a submitted flag will be accepted only if it matches the submitter's own lab, so a flag copied from someone else is useless, and it even shows who shared it.</p>
-    <p lang="ro">Prima jumatate e facuta (#22): API-ul genereaza un flag unic per lab, il da containerului ca <code>PWNLABS_FLAG</code> si salveaza doar hash-ul SHA-256. Cu #23, un flag trimis va fi acceptat doar daca se potriveste cu lab-ul celui care il trimite, deci un flag copiat de la altcineva nu ajuta, ba chiar arata cine l-a dat mai departe.</p></div></details>
+    <p lang="en">The API generates a unique flag per lab (#22), passes it to the container as <code>PWNLABS_FLAG</code> and stores only its SHA-256 hash. A submitted flag (#23) is accepted only if it matches the submitter's own lab, so a flag copied from someone else is rejected. Logging rejected flags that belong to another lab could later show who shared it.</p>
+    <p lang="ro">API-ul genereaza un flag unic per lab (#22), il da containerului ca <code>PWNLABS_FLAG</code> si salveaza doar hash-ul SHA-256. Un flag trimis (#23) e acceptat doar daca se potriveste cu lab-ul celui care il trimite, deci un flag copiat de la altcineva e respins. Logarea flag-urilor respinse care apartin altui lab ar putea arata mai tarziu cine l-a dat mai departe.</p></div></details>
 </section>
 
 <nav class="pager" id="pager" aria-label="Previous and next page"></nav>

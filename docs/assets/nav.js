@@ -5,7 +5,7 @@ window.PWNLABS_DOCS = {
   repo: 'https://github.com/papura-octavian/pwnlabs',
   branch: 'main',
   // The commit the docs were last checked against. Update it when you refresh the docs.
-  snapshot: { commit: 'f8e1da1', date: { en: 'December 2026', ro: 'decembrie 2026' } },
+  snapshot: { commit: 'b5ce9c7', date: { en: 'December 2026', ro: 'decembrie 2026' } },
 
   groups: [
     { en: 'Start', ro: 'Start', pages: [
