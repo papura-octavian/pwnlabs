@@ -205,7 +205,9 @@ public class LabService : ILabService
             Convert.FromHexString(lab.FlagHash),
             Convert.FromHexString(hashedFlag));
         
-        if (correct)
+        var alreadySolved = await _solveRepository.ExistsAsync(userId, lab.RoomId);
+
+        if (correct && !alreadySolved)
         {
             _solveRepository.Add(new Solve
             {

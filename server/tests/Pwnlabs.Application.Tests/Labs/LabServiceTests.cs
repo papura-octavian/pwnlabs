@@ -696,4 +696,22 @@ public class LabServiceTests
         Assert.False(result.Correct);
         _solveRepository.DidNotReceive().Add(Arg.Any<Solve>());
     }
+
+    [Fact]
+    public async Task SubmitFlagAsync_AlreadySolved_ReturnsCorrectAndDoesNotSaveSecondSolve()
+    {
+        // Arrange
+        var lab = CreateLab(ownerId: _userId);
+        lab.FlagHash = "AABB";
+        _labRepository.GetByIdAsync(lab.Id).Returns(lab);
+        _flagGenerator.Hash("pwnlabs{right}").Returns("AABB");
+        _solveRepository.ExistsAsync(_userId, lab.RoomId).Returns(true);
+
+        // Act
+        var result = await _sut.SubmitFlagAsync(_userId, lab.Id, "pwnlabs{right}");
+
+        // Assert
+        Assert.True(result.Correct);
+        _solveRepository.DidNotReceive().Add(Arg.Any<Solve>());
+    }
 }
