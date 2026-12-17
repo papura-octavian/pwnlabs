@@ -15,6 +15,7 @@ public class LabServiceTests
     private readonly ILabOrchestrator _orchestrator = Substitute.For<ILabOrchestrator>();
     private readonly IRoomRepository _roomRepository = Substitute.For<IRoomRepository>();
     private readonly IFlagGenerator _flagGenerator = Substitute.For<IFlagGenerator>();
+    private readonly ISolverepository _solveRepository = Substitute.For<ISolverepository>();
     private readonly LabService _sut;
 
     private readonly Guid _userId = Guid.NewGuid();
@@ -31,7 +32,7 @@ public class LabServiceTests
 
         _labRepository.GetActiveByUserAsync(Arg.Any<Guid>()).Returns(new List<LabInstance>());
 
-        _sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator);
+        _sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository);
     }
 
     // ---------- StartAsync ----------
@@ -159,7 +160,7 @@ public class LabServiceTests
             LifetimeMinutes = 60,
             MaxActiveLabsPerUser = 3,
         });
-        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator);
+        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository);
 
         _labRepository.CountActiveByUserAsync(_userId).Returns(3);   // user is AT the limit
 
@@ -181,7 +182,7 @@ public class LabServiceTests
             LifetimeMinutes = 60,
             MaxActiveLabsPerUser = 1,
         });
-        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator);
+        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository);
 
         _labRepository.CountActiveByUserAsync(_userId).Returns(1);   // user is AT the limit
 
@@ -204,7 +205,7 @@ public class LabServiceTests
             MaxActiveLabsPerUser = 3,
             MaxActiveLabsServer = 10
         });
-        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator);
+        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository);
 
         var room = CreateRoom();
         var existingLab = CreateLab(_userId);
@@ -242,7 +243,7 @@ public class LabServiceTests
             MaxActiveLabsPerUser = 3,
             MaxActiveLabsServer = 10
         });
-        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator);
+        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository);
 
         var room = CreateRoom();
         var existingLab = CreateLab(_userId);
@@ -661,4 +662,22 @@ public class LabServiceTests
         Assert.False(result.Correct);
     }
     
+    [Fact]
+    public async Task SubmitFlagAsync_CorrectFlag_SavesSolve()
+    {
+        // Arrange
+        var lab = CreateLab(ownerId: _userId);
+        lab.FlagHash = "AABB";
+        _labRepository.GetByIdAsync(lab.Id).Returns(lab);
+        _flagGenerator.Hash("pwnlabs{right}").Returns("AABB");
+
+        // Act
+        await _sut.SubmitFlagAsync(_userId, lab.Id, "pwnlabs{right}");
+
+        // Assert
+        _solveRepository.Received(1).Add(Arg.Is<Solve>(s =>
+            s.UserId == _userId && s.RoomId == lab.RoomId));
+        await _solveRepository.Received(1).SaveChangesAsync();
+    }
+
 }

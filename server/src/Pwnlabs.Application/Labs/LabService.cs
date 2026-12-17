@@ -15,19 +15,22 @@ public class LabService : ILabService
     private readonly IRoomRepository _roomRepository;
     private readonly LabOptions _options;
     private readonly IFlagGenerator _flagGenerator;
+    private readonly ISolverepository _solverepository;
 
     public LabService(
         ILabRepository labRepository,
         ILabOrchestrator orchestrator,
         IRoomRepository roomRepository,
         IOptions<LabOptions> options,
-        IFlagGenerator flagGenerator)
+        IFlagGenerator flagGenerator,
+        ISolverepository solverepository)
     {
         _labRepository = labRepository;
         _orchestrator = orchestrator;
         _roomRepository = roomRepository;
         _options = options.Value;
         _flagGenerator = flagGenerator;
+        _solverepository = solverepository;
     }
 
     public async Task<LabResponse> StartAsync(Guid userId, string roomSlug)
@@ -201,6 +204,16 @@ public class LabService : ILabService
         var correct = CryptographicOperations.FixedTimeEquals(
             Convert.FromHexString(lab.FlagHash),
             Convert.FromHexString(hashedFlag));
+        
+        if (correct is true)
+        {
+            _solverepository.Add(new Solve
+            {
+                UserId = userId,
+                RoomId = lab.RoomId,
+            });
+            await _solverepository.SaveChangesAsync();
+        }
 
         return new SubmitFlagResponse { Correct = correct};
     }
