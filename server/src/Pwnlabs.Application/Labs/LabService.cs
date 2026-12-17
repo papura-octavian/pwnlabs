@@ -4,6 +4,7 @@ using Pwnlabs.Application.Labs.Dtos;
 using Pwnlabs.Domain.Entities;
 using Pwnlabs.Application.Common.Exceptions;
 using Pwnlabs.Domain.Enums;
+using System.Security.Cryptography;
 
 namespace Pwnlabs.Application.Labs;
 
@@ -14,19 +15,22 @@ public class LabService : ILabService
     private readonly IRoomRepository _roomRepository;
     private readonly LabOptions _options;
     private readonly IFlagGenerator _flagGenerator;
+    private readonly ISolveRepository _solveRepository;
 
     public LabService(
         ILabRepository labRepository,
         ILabOrchestrator orchestrator,
         IRoomRepository roomRepository,
         IOptions<LabOptions> options,
-        IFlagGenerator flagGenerator)
+        IFlagGenerator flagGenerator,
+        ISolveRepository solveRepository)
     {
         _labRepository = labRepository;
         _orchestrator = orchestrator;
         _roomRepository = roomRepository;
         _options = options.Value;
         _flagGenerator = flagGenerator;
+        _solveRepository = solveRepository;
     }
 
     public async Task<LabResponse> StartAsync(Guid userId, string roomSlug)
@@ -113,20 +117,6 @@ public class LabService : ILabService
         await _labRepository.SaveChangesAsync();
     }
 
-    private static LabResponse ToResponse(LabInstance lab)
-    {
-        return new LabResponse
-        {
-            Id = lab.Id,
-            Url = $"http://127.0.0.1:{lab.HostPort}",
-            Status = lab.Status.ToString(),
-            RoomSlug = lab.Room?.Slug ?? string.Empty,
-            RoomTitle = lab.Room?.Title ?? string.Empty,
-            CreatedAt = lab.CreatedAt,
-            ExpiresAt = lab.ExpiresAt
-        };
-    }
-
     public async Task<int> ExpireLabsAsync()
     {
         var expired = await _labRepository.GetExpiredRunningAsync(DateTime.UtcNow);
@@ -194,5 +184,53 @@ public class LabService : ILabService
 
         await _orchestrator.RemoveOrphanNetworksAsync();
 
+    }
+
+    public async Task<SubmitFlagResponse> SubmitFlagAsync(Guid userId, Guid labId, string flag)
+    {
+        var lab = await _labRepository.GetByIdAsync(labId);
+
+        if (lab is null)
+        {
+            throw new NotFoundException("Lab not found");
+        }
+
+        if (lab.UserId != userId)
+        {
+            throw new NotFoundException("Lab not found");
+        }
+
+        var hashedFlag = _flagGenerator.Hash(flag);
+        var correct = CryptographicOperations.FixedTimeEquals(
+            Convert.FromHexString(lab.FlagHash),
+            Convert.FromHexString(hashedFlag));
+        
+        var alreadySolved = await _solveRepository.ExistsAsync(userId, lab.RoomId);
+
+        if (correct && !alreadySolved)
+        {
+            _solveRepository.Add(new Solve
+            {
+                UserId = userId,
+                RoomId = lab.RoomId,
+            });
+            await _solveRepository.SaveChangesAsync();
+        }
+
+        return new SubmitFlagResponse { Correct = correct};
+    }
+
+    private static LabResponse ToResponse(LabInstance lab)
+    {
+        return new LabResponse
+        {
+            Id = lab.Id,
+            Url = $"http://127.0.0.1:{lab.HostPort}",
+            Status = lab.Status.ToString(),
+            RoomSlug = lab.Room?.Slug ?? string.Empty,
+            RoomTitle = lab.Room?.Title ?? string.Empty,
+            CreatedAt = lab.CreatedAt,
+            ExpiresAt = lab.ExpiresAt
+        };
     }
 }

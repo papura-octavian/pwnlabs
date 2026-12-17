@@ -43,4 +43,11 @@ public class LabsController : ControllerBase
 
         return NoContent();
     }
+
+    [HttpPost("{labId:guid}/flag")]
+    public async Task<ActionResult<SubmitFlagResponse>> SubmitFlag(Guid labId, SubmitFlagRequest request)
+    {
+        var response = await _labService.SubmitFlagAsync(CurrentUserId, labId, request.Flag);
+        return Ok(response);
+    }
 }

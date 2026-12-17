@@ -9,6 +9,7 @@ public class PwnlabsDbContext : DbContext
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<LabInstance> LabInstances => Set<LabInstance>();
     public DbSet<Room> Rooms => Set<Room>();
+    public DbSet<Solve> Solves => Set<Solve>();
     public PwnlabsDbContext(DbContextOptions<PwnlabsDbContext> options) : base(options) {}
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

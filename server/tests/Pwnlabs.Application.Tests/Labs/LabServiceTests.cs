@@ -15,6 +15,7 @@ public class LabServiceTests
     private readonly ILabOrchestrator _orchestrator = Substitute.For<ILabOrchestrator>();
     private readonly IRoomRepository _roomRepository = Substitute.For<IRoomRepository>();
     private readonly IFlagGenerator _flagGenerator = Substitute.For<IFlagGenerator>();
+    private readonly ISolveRepository _solveRepository = Substitute.For<ISolveRepository>();
     private readonly LabService _sut;
 
     private readonly Guid _userId = Guid.NewGuid();
@@ -31,7 +32,7 @@ public class LabServiceTests
 
         _labRepository.GetActiveByUserAsync(Arg.Any<Guid>()).Returns(new List<LabInstance>());
 
-        _sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator);
+        _sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository);
     }
 
     // ---------- StartAsync ----------
@@ -159,7 +160,7 @@ public class LabServiceTests
             LifetimeMinutes = 60,
             MaxActiveLabsPerUser = 3,
         });
-        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator);
+        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository);
 
         _labRepository.CountActiveByUserAsync(_userId).Returns(3);   // user is AT the limit
 
@@ -181,7 +182,7 @@ public class LabServiceTests
             LifetimeMinutes = 60,
             MaxActiveLabsPerUser = 1,
         });
-        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator);
+        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository);
 
         _labRepository.CountActiveByUserAsync(_userId).Returns(1);   // user is AT the limit
 
@@ -204,7 +205,7 @@ public class LabServiceTests
             MaxActiveLabsPerUser = 3,
             MaxActiveLabsServer = 10
         });
-        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator);
+        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository);
 
         var room = CreateRoom();
         var existingLab = CreateLab(_userId);
@@ -242,7 +243,7 @@ public class LabServiceTests
             MaxActiveLabsPerUser = 3,
             MaxActiveLabsServer = 10
         });
-        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator);
+        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository);
 
         var room = CreateRoom();
         var existingLab = CreateLab(_userId);
@@ -601,5 +602,116 @@ public class LabServiceTests
             ContainerPort = 80,
             IsPublished = true
         };
+    }
+
+    // ---------- SubmitFlagAsync ----------
+
+    [Fact]
+    public async Task SubmitFlagAsync_LabNotFound_ThrowsNotFoundException()
+    {
+        // Arrange
+        var labId = Guid.NewGuid();
+        _labRepository.GetByIdAsync(labId).Returns((LabInstance?)null);
+
+        // Act + Assert
+        await Assert.ThrowsAsync<NotFoundException>(
+            () => _sut.SubmitFlagAsync(_userId, labId, "pwnlabs{test}"));
+    }
+
+    [Fact]
+    public async Task SubmitFlagAsync_LabOfAnotherUser_ThrowsNotFoundException()
+    {
+        // Arrange
+        var lab = CreateLab(ownerId: Guid.NewGuid());
+        _labRepository.GetByIdAsync(lab.Id).Returns(lab);
+
+        // Act + Assert
+        await Assert.ThrowsAsync<NotFoundException>(
+            () => _sut.SubmitFlagAsync(_userId, lab.Id, "pwnlabs{test}"));
+    }
+
+    [Fact]
+    public async Task SubmitFlagAsync_CorrectFlag_ReturnsCorrect()
+    {
+        // Arrange
+        var lab = CreateLab(ownerId: _userId);
+        lab.FlagHash = "AABB";
+        _labRepository.GetByIdAsync(lab.Id).Returns(lab);
+        _flagGenerator.Hash("pwnlabs{right}").Returns("AABB");
+
+        // Act
+        var result = await _sut.SubmitFlagAsync(_userId, lab.Id, "pwnlabs{right}");
+
+        // Assert
+        Assert.True(result.Correct);
+    }
+
+    [Fact]
+    public async Task SubmitFlagAsync_WrongFlag_ReturnsIncorrect()
+    {
+        // Arrange
+        var lab = CreateLab(ownerId: _userId);
+        lab.FlagHash = "AABB";
+        _labRepository.GetByIdAsync(lab.Id).Returns(lab);
+        _flagGenerator.Hash("pwnlabs{wrong}").Returns("CCDD");
+
+        // Act
+        var result = await _sut.SubmitFlagAsync(_userId, lab.Id, "pwnlabs{wrong}");
+
+        // Assert
+        Assert.False(result.Correct);
+    }
+    
+    [Fact]
+    public async Task SubmitFlagAsync_CorrectFlag_SavesSolve()
+    {
+        // Arrange
+        var lab = CreateLab(ownerId: _userId);
+        lab.FlagHash = "AABB";
+        _labRepository.GetByIdAsync(lab.Id).Returns(lab);
+        _flagGenerator.Hash("pwnlabs{right}").Returns("AABB");
+
+        // Act
+        await _sut.SubmitFlagAsync(_userId, lab.Id, "pwnlabs{right}");
+
+        // Assert
+        _solveRepository.Received(1).Add(Arg.Is<Solve>(s =>
+            s.UserId == _userId && s.RoomId == lab.RoomId));
+        await _solveRepository.Received(1).SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task SubmitFlagAsync_WrongFlag_ReturnsIncorrectAndSavesNothing()
+    {
+        // Arrange
+        var lab = CreateLab(ownerId: _userId);
+        lab.FlagHash = "AABB";
+        _labRepository.GetByIdAsync(lab.Id).Returns(lab);
+        _flagGenerator.Hash("pwnlabs{wrong}").Returns("CCDD");
+
+        // Act
+        var result = await _sut.SubmitFlagAsync(_userId, lab.Id, "pwnlabs{wrong}");
+
+        // Assert
+        Assert.False(result.Correct);
+        _solveRepository.DidNotReceive().Add(Arg.Any<Solve>());
+    }
+
+    [Fact]
+    public async Task SubmitFlagAsync_AlreadySolved_ReturnsCorrectAndDoesNotSaveSecondSolve()
+    {
+        // Arrange
+        var lab = CreateLab(ownerId: _userId);
+        lab.FlagHash = "AABB";
+        _labRepository.GetByIdAsync(lab.Id).Returns(lab);
+        _flagGenerator.Hash("pwnlabs{right}").Returns("AABB");
+        _solveRepository.ExistsAsync(_userId, lab.RoomId).Returns(true);
+
+        // Act
+        var result = await _sut.SubmitFlagAsync(_userId, lab.Id, "pwnlabs{right}");
+
+        // Assert
+        Assert.True(result.Correct);
+        _solveRepository.DidNotReceive().Add(Arg.Any<Solve>());
     }
 }

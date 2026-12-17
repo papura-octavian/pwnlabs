@@ -1183,7 +1183,11 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status 409', () => pm.response.to.have.status(409));",
-                  "pm.test('detail mentions \"same lab\"', () => {pm.expect(pm.response.json().detail).to.include('same lab');});"
+                  "// With MaxActiveLabsPerUser = 1 the per-user limit is checked first, so either reason is valid.",
+                  "pm.test('detail explains the conflict', () => {",
+                  "    const detail = pm.response.json().detail;",
+                  "    pm.expect(detail).to.satisfy(d => d.includes('same lab') || d.includes('active lab'));",
+                  "});"
                 ]
               }
             }
@@ -1493,10 +1497,406 @@
       ]
     },
     {
-      "name": "8. Cleanup",
+      "name": "8. Flag submission",
       "item": [
         {
-          "name": "8.1 Alice stops her lab -> 204",
+          "name": "8.1 Missing flag -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('missing flag is rejected (400)', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{aliceToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/labs/{{aliceLabId}}/flag",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "labs",
+                "{{aliceLabId}}",
+                "flag"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "8.2 Flag too long -> 400",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('longFlag', 'a'.repeat(101));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('flag longer than 100 characters is rejected (400)', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{aliceToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flag\": \"{{longFlag}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/labs/{{aliceLabId}}/flag",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "labs",
+                "{{aliceLabId}}",
+                "flag"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "8.3 Wrong flag -> 200, correct false",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('wrong flag is not accepted', () => pm.expect(pm.response.json().correct).to.be.false);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{aliceToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flag\": \"pwnlabs{00000000000000000000000000000000}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/labs/{{aliceLabId}}/flag",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "labs",
+                "{{aliceLabId}}",
+                "flag"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "8.4 evilTwin submits to alice's lab (IDOR) -> 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('lab of another user looks like it does not exist (404)', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{evilToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flag\": \"pwnlabs{00000000000000000000000000000000}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/labs/{{aliceLabId}}/flag",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "labs",
+                "{{aliceLabId}}",
+                "flag"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "8.5 Lab id is not a GUID -> 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('route constraint rejects a non-GUID id (404)', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{aliceToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flag\": \"pwnlabs{00000000000000000000000000000000}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/labs/not-a-guid/flag",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "labs",
+                "not-a-guid",
+                "flag"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "8.6 Correct flag -> 200, correct true (needs aliceFlag)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// The correct flag only exists inside the container (the API never returns it).",
+                  "// Read it with: docker exec pwnlabs-<aliceLabId> printenv PWNLABS_FLAG, then set the aliceFlag collection variable.",
+                  "if (!pm.collectionVariables.get('aliceFlag')) {",
+                  "    console.log('aliceFlag is empty: skipping the correct flag request');",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('correct flag is accepted', () => pm.expect(pm.response.json().correct).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{aliceToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flag\": \"{{aliceFlag}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/labs/{{aliceLabId}}/flag",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "labs",
+                "{{aliceLabId}}",
+                "flag"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "8.7 Same flag again -> still correct (needs aliceFlag)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// The correct flag only exists inside the container (the API never returns it).",
+                  "// Read it with: docker exec pwnlabs-<aliceLabId> printenv PWNLABS_FLAG, then set the aliceFlag collection variable.",
+                  "if (!pm.collectionVariables.get('aliceFlag')) {",
+                  "    console.log('aliceFlag is empty: skipping the correct flag request');",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('resubmitting a solved room is still correct', () => pm.expect(pm.response.json().correct).to.be.true);",
+                  "// Only one row must exist in \"Solves\" for alice and this room: check it in psql."
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{aliceToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flag\": \"{{aliceFlag}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/labs/{{aliceLabId}}/flag",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "labs",
+                "{{aliceLabId}}",
+                "flag"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "9. Cleanup",
+      "item": [
+        {
+          "name": "9.1 Alice stops her lab -> 204",
           "event": [
             {
               "listen": "test",
@@ -1532,7 +1932,7 @@
           "response": []
         },
         {
-          "name": "8.2 evilTwin stops his lab -> 204",
+          "name": "9.2 evilTwin stops his lab -> 204",
           "event": [
             {
               "listen": "test",
@@ -1568,7 +1968,7 @@
           "response": []
         },
         {
-          "name": "8.3 Stop already stopped lab -> 204",
+          "name": "9.3 Stop already stopped lab -> 204",
           "event": [
             {
               "listen": "test",
@@ -1604,7 +2004,7 @@
           "response": []
         },
         {
-          "name": "8.4 Alice has no active labs",
+          "name": "9.4 Alice has no active labs",
           "event": [
             {
               "listen": "test",
@@ -1693,6 +2093,10 @@
     },
     {
       "key": "aliceLabUrl",
+      "value": ""
+    },
+    {
+      "key": "aliceFlag",
       "value": ""
     },
     {
