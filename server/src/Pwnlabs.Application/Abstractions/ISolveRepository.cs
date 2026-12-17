@@ -2,7 +2,7 @@ using Pwnlabs.Domain.Entities;
 
 namespace Pwnlabs.Application.Abstractions;
 
-public interface ISolverepository
+public interface ISolveRepository
 {
     Task<bool> ExistsAsync(Guid userId, Guid roomId);
     void Add(Solve solve);

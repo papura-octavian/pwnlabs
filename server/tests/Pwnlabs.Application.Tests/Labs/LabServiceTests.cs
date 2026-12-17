@@ -15,7 +15,7 @@ public class LabServiceTests
     private readonly ILabOrchestrator _orchestrator = Substitute.For<ILabOrchestrator>();
     private readonly IRoomRepository _roomRepository = Substitute.For<IRoomRepository>();
     private readonly IFlagGenerator _flagGenerator = Substitute.For<IFlagGenerator>();
-    private readonly ISolverepository _solveRepository = Substitute.For<ISolverepository>();
+    private readonly ISolveRepository _solveRepository = Substitute.For<ISolveRepository>();
     private readonly LabService _sut;
 
     private readonly Guid _userId = Guid.NewGuid();

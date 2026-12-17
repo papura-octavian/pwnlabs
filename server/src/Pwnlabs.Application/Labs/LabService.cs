@@ -15,7 +15,7 @@ public class LabService : ILabService
     private readonly IRoomRepository _roomRepository;
     private readonly LabOptions _options;
     private readonly IFlagGenerator _flagGenerator;
-    private readonly ISolverepository _solverepository;
+    private readonly ISolveRepository _solverepository;
 
     public LabService(
         ILabRepository labRepository,
@@ -23,7 +23,7 @@ public class LabService : ILabService
         IRoomRepository roomRepository,
         IOptions<LabOptions> options,
         IFlagGenerator flagGenerator,
-        ISolverepository solverepository)
+        ISolveRepository solverepository)
     {
         _labRepository = labRepository;
         _orchestrator = orchestrator;
@@ -205,7 +205,7 @@ public class LabService : ILabService
             Convert.FromHexString(lab.FlagHash),
             Convert.FromHexString(hashedFlag));
         
-        if (correct is true)
+        if (correct)
         {
             _solverepository.Add(new Solve
             {
