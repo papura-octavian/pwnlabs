@@ -65,4 +65,30 @@ describe('RoomDetail', () => {
     expect(element.textContent).toContain('Start lab');
     http.verify();
   });
+
+  it('shows the starting account only when the room has one', async () => {
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [RoomDetail],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ slug: 'shop' }) } } },
+      ],
+    }).compileComponents();
+
+    const http = TestBed.inject(HttpTestingController);
+    const f = TestBed.createComponent(RoomDetail);
+    http.expectOne('/api/v1/rooms/shop').flush({
+      slug: 'shop', title: 'Shop', description: 'A shop', category: 'Web', difficulty: 'Medium', points: 40,
+      startingAccount: { username: 'player', password: 'secret123' },
+    });
+    await f.whenStable();
+
+    const account = (f.nativeElement as HTMLElement).querySelector('.account');
+    expect(account?.textContent).toContain('player');
+    expect(account?.textContent).toContain('secret123');
+    http.verify();
+  });
 });

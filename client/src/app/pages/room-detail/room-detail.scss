@@ -59,6 +59,41 @@
   max-width: 68ch;
 }
 
+.brief {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.account {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 68ch;
+  padding: 20px;
+
+  dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 36px;
+    margin: 6px 0 0;
+  }
+
+  dt {
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  dd {
+    margin: 2px 0 0;
+  }
+
+  code {
+    font-size: 15px;
+    user-select: all;
+  }
+}
+
 .start {
   display: flex;
   flex-direction: column;

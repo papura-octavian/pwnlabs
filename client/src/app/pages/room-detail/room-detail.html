@@ -21,10 +21,23 @@
   </header>
 
   <div class="columns">
-    <section class="about" aria-labelledby="about-title">
-      <h2 id="about-title">About this room</h2>
-      <p>{{ r.description }}</p>
-    </section>
+    <div class="brief">
+      <section class="about" aria-labelledby="about-title">
+        <h2 id="about-title">About this room</h2>
+        <p>{{ r.description }}</p>
+      </section>
+
+      @if (r.startingAccount; as account) {
+        <section class="panel account" aria-labelledby="account-title">
+          <h2 id="account-title">Your account</h2>
+          <p class="muted">Sign in to the lab's app with these details.</p>
+          <dl>
+            <div><dt>Username</dt><dd><code>{{ account.username }}</code></dd></div>
+            <div><dt>Password</dt><dd><code>{{ account.password }}</code></dd></div>
+          </dl>
+        </section>
+      }
+    </div>
 
     <div class="lab-column">
       @if (activeLab(); as lab) {
