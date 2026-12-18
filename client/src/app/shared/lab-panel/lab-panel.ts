@@ -1,13 +1,15 @@
-import { Component, inject, input, output, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { LabsApi } from '../../core/api/labs-api';
 import { Lab } from '../../core/api/lab.model';
+import { DatePipe } from '@angular/common';
+import { Icon } from '../icon/icon';
+import { formatTimeLeft } from './time-left';
 
 // Everything a user does with one running lab: open it, submit its flag, stop it.
 // Used on the room page and on the my labs page.
 @Component({
-  imports: [DatePipe],
+  imports: [Icon, DatePipe],
   selector: 'app-lab-panel',
   styleUrl: './lab-panel.scss',
   templateUrl: './lab-panel.html',
@@ -20,12 +22,36 @@ export class LabPanel {
   readonly stopped = output<string>();
   // The server no longer knows this lab (404), for example because it expired.
   readonly gone = output<string>();
+  // A correct flag was submitted: the room is solved.
+  readonly solved = output<string>();
 
   protected readonly submitting = signal(false);
   protected readonly stopping = signal(false);
+  protected readonly copied = signal(false);
   // Result of the last submission: true = correct, false = wrong, null = nothing sent yet.
   protected readonly flagResult = signal<boolean | null>(null);
   protected readonly errorMessage = signal<string | null>(null);
+
+  // Ticks once a second so the time left counts down.
+  private readonly now = signal(Date.now());
+  private readonly remainingMs = computed(() => Date.parse(this.lab().expiresAt) - this.now());
+  protected readonly timeLeft = computed(() => formatTimeLeft(this.remainingMs()));
+  protected readonly percentLeft = computed(() => {
+    const total = Date.parse(this.lab().expiresAt) - Date.parse(this.lab().createdAt);
+    return total > 0 ? Math.min(100, Math.max(0, (this.remainingMs() / total) * 100)) : 0;
+  });
+
+  constructor() {
+    const timer = setInterval(() => this.now.set(Date.now()), 1000);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+  }
+
+  protected copyAddress(): void {
+    navigator.clipboard?.writeText(this.lab().url).then(() => {
+      this.copied.set(true);
+      setTimeout(() => this.copied.set(false), 1500);
+    });
+  }
 
   protected submitFlag(event: Event, input: HTMLInputElement): void {
     // Without FormsModule a <form> submit would reload the page, so stop it here.
@@ -45,6 +71,7 @@ export class LabPanel {
         this.flagResult.set(response.correct);
         if (response.correct) {
           input.value = '';
+          this.solved.emit(this.lab().roomSlug);
         }
       },
       error: (err: HttpErrorResponse) => {

@@ -1,26 +1,54 @@
-<p class="lab-link">
-    Your lab: <a [href]="lab().url" target="_blank" rel="noopener">{{ lab().url }}</a>
-</p>
-<p class="muted">Expires at {{ lab().expiresAt | date: 'shortTime' }}</p>
+<div class="status">
+  <span class="dot" aria-hidden="true"></span>
+  <strong>Lab running</strong>
+</div>
 
-<form class="flag-form" (submit)="submitFlag($event, flagInput)">
-    <input #flagInput type="text" name="flag" placeholder="pwnlabs{...}" maxlength="100"
-        autocomplete="off" aria-label="Flag" />
-    <button type="submit" [disabled]="submitting()">
-        {{ submitting() ? 'Checking...' : 'Submit flag' }}
-    </button>
+<div class="block">
+  <span class="label">Address</span>
+  <div class="lab-link">
+    <div class="address">
+      <code>{{ lab().url }}</code>
+      <button type="button" class="icon-btn" (click)="copyAddress()"
+        [attr.aria-label]="copied() ? 'Address copied' : 'Copy address'" [title]="copied() ? 'Copied' : 'Copy address'">
+        <app-icon [name]="copied() ? 'check' : 'copy'" [size]="16" />
+      </button>
+    </div>
+    <a class="btn btn-secondary" [href]="lab().url" target="_blank" rel="noopener">
+      Open <app-icon name="external" [size]="15" />
+    </a>
+  </div>
+</div>
+
+<hr />
+
+<form class="flag-form block" (submit)="submitFlag($event, flagInput)">
+  <label class="label" [for]="'flag-' + lab().id">Flag</label>
+  <input #flagInput class="field mono" type="text" name="flag" [id]="'flag-' + lab().id" placeholder="pwnlabs{...}"
+    maxlength="100" autocomplete="off" spellcheck="false" />
+  <button type="submit" class="btn btn-primary" [disabled]="submitting()">
+    {{ submitting() ? 'Checking...' : 'Submit flag' }}
+  </button>
+
+  @if (flagResult() === true) {
+    <p class="success result"><app-icon name="circle-check" [size]="16" /> Correct. Room solved.</p>
+  } @else if (flagResult() === false) {
+    <p class="error result"><app-icon name="alert" [size]="16" /> Wrong flag. Try again.</p>
+  }
+  @if (errorMessage(); as message) {
+    <p class="error result">{{ message }}</p>
+  }
+
+  <p class="hint">Each lab has its own flag. A flag from another lab is not accepted.</p>
 </form>
 
-@if (flagResult() === true) {
-    <p class="success">Correct! Room solved.</p>
-} @else if (flagResult() === false) {
-    <p class="error">Wrong flag. Try again.</p>
-}
+<hr />
 
-@if (errorMessage(); as message) {
-    <p class="error">{{ message }}</p>
-}
-
-<button type="button" class="stop" (click)="stop()" [disabled]="stopping()">
-    {{ stopping() ? 'Stopping...' : 'Stop lab' }}
-</button>
+<div class="footer">
+  <div class="time-left" [title]="'Expires at ' + (lab().expiresAt | date: 'shortTime')">
+    <span class="track" aria-hidden="true"><span class="bar" [style.width.%]="percentLeft()"></span></span>
+    <span class="mono">{{ timeLeft() }}</span>
+  </div>
+  <button type="button" class="stop" (click)="stop()" [disabled]="stopping()">
+    <app-icon name="stop" [size]="15" /> {{ stopping() ? 'Stopping...' : 'Stop lab' }}
+  </button>
+</div>

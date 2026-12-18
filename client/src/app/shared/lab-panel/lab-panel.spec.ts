@@ -8,14 +8,16 @@ describe('LabPanel', () => {
   let fixture: ComponentFixture<LabPanel>;
   let http: HttpTestingController;
 
+  // Started 20 minutes ago, 40 minutes left.
+  const now = Date.now();
   const lab: Lab = {
     id: 'lab-1',
     url: 'http://127.0.0.1:25321',
     status: 'Running',
     roomSlug: 'sally-shop',
     roomTitle: "Sally's Shop",
-    createdAt: '2026-12-18T10:00:00Z',
-    expiresAt: '2026-12-18T11:00:00Z',
+    createdAt: new Date(now - 20 * 60_000).toISOString(),
+    expiresAt: new Date(now + 40 * 60_000).toISOString(),
   };
 
   beforeEach(async () => {
@@ -42,7 +44,18 @@ describe('LabPanel', () => {
     expect(fixture.nativeElement.querySelector('.lab-link a').getAttribute('href')).toBe(lab.url);
   });
 
+  it('shows the time left as text and as a bar', () => {
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.querySelector('.time-left')?.textContent).toMatch(/(39:5\d|40:00) left/);
+
+    const width = parseFloat(element.querySelector<HTMLElement>('.time-left .bar')!.style.width);
+    expect(width).toBeGreaterThan(66);
+    expect(width).toBeLessThanOrEqual(67);
+  });
+
   it('submits a flag and shows a correct answer', async () => {
+    let solvedSlug: string | undefined;
+    fixture.componentInstance.solved.subscribe((slug) => (solvedSlug = slug));
     submit('pwnlabs{abc}');
 
     const req = http.expectOne('/api/v1/labs/lab-1/flag');
@@ -50,7 +63,8 @@ describe('LabPanel', () => {
     req.flush({ correct: true });
     await fixture.whenStable();
 
-    expect(fixture.nativeElement.querySelector('.success')?.textContent).toContain('Correct!');
+    expect(fixture.nativeElement.querySelector('.success')?.textContent).toContain('Correct');
+    expect(solvedSlug).toBe('sally-shop');
   });
 
   it('shows a wrong answer', async () => {
