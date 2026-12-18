@@ -24,7 +24,8 @@ Then open `http://localhost:8000`.
 | `assets/site.js` | Page shell: sidebar, section menu, language and theme switches, code block headers, source links |
 | `assets/diagrams.js` | Sequence diagrams drawn from JSON, and the database diagram |
 | `assets/early.js` | Applies the saved language and theme before the page is drawn |
-| `assets/style.css` | Layout, colours, light and dark theme, callouts |
+| `assets/style.css` | Layout, colours, light and dark theme, callouts (same colours and fonts as the client) |
+| `assets/favicon.svg` | The pwnlabs icon, a copy of `client/public/favicon.svg` |
 
 ## Add a page
 
