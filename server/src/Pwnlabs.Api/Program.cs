@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Pwnlabs.Infrastructure.Security;
 using Pwnlabs.Api.BackgroundJobs;
+using Pwnlabs.Api.Startup;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -18,6 +19,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
 
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.ResolveRoomCatalogPath(builder.Environment.ContentRootPath);
 
 var jwtOptions = builder.Configuration.GetSection("Jwt").Get<JwtOptions>()
     ?? throw new InvalidOperationException("Jwt section is not configured.");
@@ -58,6 +60,8 @@ builder.Services.AddProblemDetails();
 builder.Services.AddHostedService<LabExpirationWorker>();
 
 var app = builder.Build();
+
+await app.SyncRoomCatalogAsync();
 
 app.UseExceptionHandler();
 
