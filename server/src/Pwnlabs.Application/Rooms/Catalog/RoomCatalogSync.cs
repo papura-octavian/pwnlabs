@@ -108,6 +108,13 @@ public class RoomCatalogSync : IRoomCatalogSync
             throw new InvalidOperationException(
                 $"Room manifest '{name}' cannot have negative points.");
         }
+
+        if (manifest.StartingAccount is { } account
+            && (string.IsNullOrWhiteSpace(account.Username) || string.IsNullOrWhiteSpace(account.Password)))
+        {
+            throw new InvalidOperationException(
+                $"Room manifest '{name}' has a starting account without a username or password.");
+        }
     }
 
     private static Room CreateRoom(RoomManifest manifest)
@@ -122,7 +129,9 @@ public class RoomCatalogSync : IRoomCatalogSync
             Points = manifest.Points,
             Image = manifest.Image,
             ContainerPort = manifest.ContainerPort,
-            IsPublished = manifest.IsPublished
+            IsPublished = manifest.IsPublished,
+            StartingUsername = manifest.StartingAccount?.Username,
+            StartingPassword = manifest.StartingAccount?.Password
         };
     }
 
@@ -136,7 +145,9 @@ public class RoomCatalogSync : IRoomCatalogSync
             || room.Points != manifest.Points
             || room.Image != manifest.Image
             || room.ContainerPort != manifest.ContainerPort
-            || room.IsPublished != manifest.IsPublished;
+            || room.IsPublished != manifest.IsPublished
+            || room.StartingUsername != manifest.StartingAccount?.Username
+            || room.StartingPassword != manifest.StartingAccount?.Password;
 
         if (!changed)
         {
@@ -151,6 +162,8 @@ public class RoomCatalogSync : IRoomCatalogSync
         room.Image = manifest.Image;
         room.ContainerPort = manifest.ContainerPort;
         room.IsPublished = manifest.IsPublished;
+        room.StartingUsername = manifest.StartingAccount?.Username;
+        room.StartingPassword = manifest.StartingAccount?.Password;
 
         return true;
     }

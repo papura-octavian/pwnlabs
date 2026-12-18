@@ -7,5 +7,9 @@
   "points": 40,
   "image": "pwnlabs/sally-shop-advanced:latest",
   "containerPort": 8350,
-  "isPublished": true
+  "isPublished": true,
+  "startingAccount": {
+    "username": "evilTwin",
+    "password": "kali1234"
+  }
 }

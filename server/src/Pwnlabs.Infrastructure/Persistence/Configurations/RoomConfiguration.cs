@@ -35,6 +35,13 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
             .IsRequired()
             .HasMaxLength(256);
 
+        // Starting account Configuration (optional, shown in the room brief)
+        builder.Property(r => r.StartingUsername)
+            .HasMaxLength(64);
+
+        builder.Property(r => r.StartingPassword)
+            .HasMaxLength(128);
+
         // Category Configuration
         builder.Property(r => r.Category)
             .HasConversion<string>()

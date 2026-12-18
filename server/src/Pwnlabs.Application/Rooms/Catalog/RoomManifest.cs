@@ -15,5 +15,9 @@ public record RoomManifest(
     int Points,
     string Image,
     int ContainerPort,
-    bool IsPublished
+    bool IsPublished,
+    RoomAccount? StartingAccount = null
 );
+
+/// <summary>An account the player is given inside the room, shown in the room brief.</summary>
+public record RoomAccount(string Username, string Password);

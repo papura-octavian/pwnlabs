@@ -47,7 +47,10 @@ public class RoomService : IRoomService
             Description = room.Description,
             Category = room.Category.ToString(),
             Difficulty = room.Difficulty.ToString(),
-            Points = room.Points
+            Points = room.Points,
+            StartingAccount = room.StartingUsername is not null && room.StartingPassword is not null
+                ? new RoomAccountResponse(room.StartingUsername, room.StartingPassword)
+                : null
         };
     }
 }

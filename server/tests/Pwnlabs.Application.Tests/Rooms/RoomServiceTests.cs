@@ -1,3 +1,4 @@
+using Pwnlabs.Application.Rooms.Dtos;
 using Pwnlabs.Application.Abstractions;
 using Pwnlabs.Domain.Entities;
 using NSubstitute;
@@ -101,5 +102,29 @@ public class RoomServiceTests
 
         // Act + Assert
         await Assert.ThrowsAsync<NotFoundException>(() => _sut.GetBySlugAsync("does-not-exist"));
+    }
+
+    [Fact]
+    public async Task GetBySlugAsync_RoomWithStartingAccount_ReturnsTheAccount()
+    {
+        // Arrange
+        var room = new Room
+        {
+            Slug = "shop",
+            Title = "Shop",
+            Description = "A shop",
+            Image = "pwnlabs/shop:latest",
+            ContainerPort = 8080,
+            IsPublished = true,
+            StartingUsername = "player",
+            StartingPassword = "secret123"
+        };
+        _roomRepository.GetPublishedBySlugAsync("shop").Returns(room);
+
+        // Act
+        var result = await _sut.GetBySlugAsync("shop");
+
+        // Assert
+        Assert.Equal(new RoomAccountResponse("player", "secret123"), result.StartingAccount);
     }
 }

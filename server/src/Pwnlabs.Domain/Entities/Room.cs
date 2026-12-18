@@ -14,5 +14,9 @@ public class Room
     public required string Image { get; set; }
     public int ContainerPort { get; set; }
     public bool IsPublished { get; set; }
+
+    // The account the player is given inside the room (part of the brief), if the room has one.
+    public string? StartingUsername { get; set; }
+    public string? StartingPassword { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

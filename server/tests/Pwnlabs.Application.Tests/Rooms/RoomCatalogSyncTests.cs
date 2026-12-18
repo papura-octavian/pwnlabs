@@ -213,4 +213,35 @@ public class RoomCatalogSyncTests
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => _sut.SyncAsync(CancellationToken.None));
     }
+
+    // ---------- Starting account ----------
+
+    [Fact]
+    public async Task SyncAsync_StoresStartingAccount_FromManifest()
+    {
+        // Arrange
+        var existing = RoomFrom(Manifest("test-room"));
+        GivenManifests(Manifest("test-room") with { StartingAccount = new RoomAccount("player", "secret123") });
+        GivenRoomsInDatabase(existing);
+
+        // Act
+        var result = await _sut.SyncAsync(CancellationToken.None);
+
+        // Assert
+        Assert.Equal("player", existing.StartingUsername);
+        Assert.Equal("secret123", existing.StartingPassword);
+        Assert.Equal(new RoomCatalogSyncResult(0, 1, 0), result);
+    }
+
+    [Fact]
+    public async Task SyncAsync_Throws_WhenStartingAccountHasNoPassword()
+    {
+        // Arrange
+        GivenManifests(Manifest("test-room") with { StartingAccount = new RoomAccount("player", "") });
+        GivenRoomsInDatabase();
+
+        // Act + Assert
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _sut.SyncAsync(CancellationToken.None));
+    }
 }
