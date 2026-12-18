@@ -8,9 +8,15 @@ This image is a lab target, not production code. Every weakness is intentional.
 
 ## The story
 
-You are the member `evilTwin` (password `kali1234`). Premium is a flag on your
-account in the database, and only the shop's server can change it. You reach the
-server through the staff tooling, which is admin-only.
+You are the member `evilTwin` (password `kali1234`). The shop works like a real
+one: browse the shelf, add candles and soaps to the cart and check out with the
+$40 of store credit on your account. Premium is a flag on your account in the
+database, and only the shop's server can change it. You reach the server through
+the staff tooling, which is admin-only.
+
+The admin account is premium too (the leaked seed says so), but the monthly drop
+token goes to member accounts only, so signing in as admin is not enough on its
+own: the shell and database steps are still needed.
 
 ## The chain
 
@@ -33,6 +39,9 @@ server through the staff tooling, which is admin-only.
   concatenates user input into a shell command (command injection).
 - The login (`login()`) is **not** injectable: it uses a parameterised query and
   bcrypt. Breaking in is meant to happen through recon, not SQLi.
+- Everything else is closed on purpose so the chain cannot be skipped: templates
+  (`templates.py`) are autoescaped, redirects only follow local paths, and the
+  session secret is random per container unless `SECRET_KEY` is set.
 
 ## Intended solution
 

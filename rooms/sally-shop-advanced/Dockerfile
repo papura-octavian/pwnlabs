@@ -13,7 +13,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY app.py config.py ./
+COPY app.py config.py templates.py ./
 
 # The deliberately "leaked" git repository, served as static files at /.git.
 COPY dotgit /app/webroot/.git
