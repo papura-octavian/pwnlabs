@@ -37,7 +37,8 @@ app.secret_key = config.SECRET_KEY
 SEED = [
     # username, password, role, is_premium
     ("evilTwin", "kali1234", "user", 0),   # your account; creds are in the brief
-    ("admin", "sunshine", "admin", 0),     # password is a rockyou word (crackable)
+    # Matches db/seed.sql in the leaked .git history: the admin account is premium.
+    ("admin", "sunshine", "admin", 1),     # password is a rockyou word (crackable)
 ]
 
 
@@ -332,6 +333,20 @@ def premium():
             <h1>Members only</h1>
             <p class="muted">Your account is on the Free plan. Upgrade to see this
                month's drop.</p>
+          </div>
+        """
+        )
+    # The monthly drop is a member reward. Staff accounts are premium (so they can
+    # preview the area) but never receive the token: cracking the admin password
+    # alone must not skip the shell and database steps of the chain.
+    if user["role"] != "user":
+        return page(
+            """
+          <div class="card">
+            <p class="tag">Premium</p>
+            <h1>Staff preview</h1>
+            <p class="muted">Staff accounts don't receive member drops. Drop tokens
+               are issued to member accounts only.</p>
           </div>
         """
         )
