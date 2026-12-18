@@ -13,7 +13,10 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY app.py .
+COPY app.py config.py ./
+
+# The deliberately "leaked" git repository, served as static files at /.git.
+COPY dotgit /app/webroot/.git
 
 # Run as a non-root user; the platform also strips all Linux capabilities and
 # forbids gaining new ones, so the app must bind a port above 1024.
