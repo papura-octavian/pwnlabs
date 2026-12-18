@@ -18,6 +18,9 @@ export class MyLabs {
   protected readonly labs = signal<Lab[]>([]);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly stoppingLabId = signal<string | null>(null);
+  protected readonly submittingLabId = signal<string | null>(null);
+  // Result of the last flag submission, per lab id: true = correct, false = wrong.
+  protected readonly flagResults = signal<Record<string, boolean>>({});
 
   constructor() {
     this.loadLabs();
@@ -43,6 +46,43 @@ export class MyLabs {
         }
       },
     });
+  }
+
+  protected submitFlag(event: Event, lab: Lab, input: HTMLInputElement): void {
+    // Without FormsModule a <form> submit would reload the page, so stop it here.
+    event.preventDefault();
+
+    const flag = input.value.trim();
+    if (!flag) {
+      return;
+    }
+
+    this.submittingLabId.set(lab.id);
+    this.errorMessage.set(null);
+
+    this.labsApi.submitFlag(lab.id, flag).subscribe({
+      next: (response) => {
+        this.submittingLabId.set(null);
+        this.flagResults.update((results) => ({ ...results, [lab.id]: response.correct }));
+        if (response.correct) {
+          input.value = '';
+        }
+      },
+      error: (err: HttpErrorResponse) => {
+        this.submittingLabId.set(null);
+
+        if (err.status === 404) {
+          this.removeLab(lab.id);
+          this.errorMessage.set('This lab no longer exists.');
+        } else {
+          this.errorMessage.set('Could not submit the flag. Please try again.');
+        }
+      },
+    });
+  }
+
+  protected resultFor(labId: string): boolean | undefined {
+    return this.flagResults()[labId];
   }
 
   private removeLab(labId: string): void {

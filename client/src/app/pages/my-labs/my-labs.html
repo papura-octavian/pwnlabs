@@ -17,6 +17,20 @@
 
             <p>Expires at {{ lab.expiresAt | date: 'shortTime' }}</p>
 
+            <form class="flag-form" (submit)="submitFlag($event, lab, flagInput)">
+                <input #flagInput type="text" name="flag" placeholder="pwnlabs{...}" maxlength="100"
+                    autocomplete="off" aria-label="Flag" />
+                <button type="submit" [disabled]="submittingLabId() === lab.id">
+                    {{ submittingLabId() === lab.id ? 'Checking...' : 'Submit flag' }}
+                </button>
+            </form>
+
+            @if (resultFor(lab.id) === true) {
+                <p class="success">Correct! Room solved.</p>
+            } @else if (resultFor(lab.id) === false) {
+                <p class="error">Wrong flag. Try again.</p>
+            }
+
             <button type="button" (click)="stop(lab)" [disabled]="stoppingLabId() === lab.id">
                 {{ stoppingLabId() === lab.id ? 'Stopping...' : 'Stop Lab' }}
             </button>

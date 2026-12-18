@@ -15,3 +15,30 @@ button {
   color: #ff8a80;
   font-size: 0.9em;
 }
+
+.flag-form {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.flag-form input {
+  flex: 1;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-family: ui-monospace, monospace;
+}
+
+.flag-form button {
+  margin-top: 0;
+}
+
+.success {
+  margin: 8px 0 0;
+  color: #8bd49a;
+  font-size: 0.9em;
+}
