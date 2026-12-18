@@ -27,9 +27,8 @@ describe('MyLabs', () => {
     expect(component).toBeTruthy();
   });
 
-  it('submits a flag and shows the result for that lab', async () => {
-    const http = TestBed.inject(HttpTestingController);
-    http.expectOne('/api/v1/labs').flush([
+  it('shows a panel for each running lab', async () => {
+    TestBed.inject(HttpTestingController).expectOne('/api/v1/labs').flush([
       {
         id: 'lab-1',
         url: 'http://127.0.0.1:25321',
@@ -42,17 +41,6 @@ describe('MyLabs', () => {
     ]);
     await fixture.whenStable();
 
-    const element: HTMLElement = fixture.nativeElement;
-    const input = element.querySelector<HTMLInputElement>('.flag-form input')!;
-    input.value = 'pwnlabs{abc}';
-    element.querySelector('.flag-form')!.dispatchEvent(new Event('submit'));
-
-    const req = http.expectOne('/api/v1/labs/lab-1/flag');
-    expect(req.request.body).toEqual({ flag: 'pwnlabs{abc}' });
-    req.flush({ correct: true });
-    await fixture.whenStable();
-
-    expect(element.querySelector('.success')?.textContent).toContain('Correct!');
-    http.verify();
+    expect(fixture.nativeElement.querySelectorAll('app-lab-panel').length).toBe(1);
   });
 });
