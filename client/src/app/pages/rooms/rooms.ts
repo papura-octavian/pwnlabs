@@ -4,9 +4,10 @@ import { RoomsApi } from '../../core/api/rooms-api';
 import { UsersApi } from '../../core/api/users-api';
 import { AuthStore } from '../../core/auth/auth-store';
 import { RouterLink } from '@angular/router';
+import { Icon } from '../../shared/icon/icon';
 
 @Component({
-  imports: [RouterLink],
+  imports: [RouterLink, Icon],
   selector: 'app-rooms',
   styleUrl: './rooms.scss',
   templateUrl: './rooms.html',
