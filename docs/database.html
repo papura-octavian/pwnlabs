@@ -7,7 +7,8 @@
 <script src="assets/early.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
@@ -29,8 +30,8 @@
   <p lang="ro">Pe scurt: <b>un utilizator</b> are mai multe sesiuni de login (<code>RefreshTokens</code>) si mai multe lab-uri (<code>LabInstances</code>). <b>O camera</b> poate fi pornita de multe ori, de multi utilizatori, deci are si ea mai multe lab-uri. Un lab apartine exact unui utilizator si exact unei camere. Un <b>solve</b> inregistreaza ca un utilizator a rezolvat o camera; indica spre camera, nu spre lab, deci ramane si dupa ce lab-ul dispare.</p>
   <figure>
     <div class="fig"><svg class="wide" id="erd" viewBox="0 0 1000 460" role="img" aria-label="Database schema: Users 1 to N RefreshTokens, Users 1 to N LabInstances, Rooms 1 to N LabInstances, Users 1 to N Solves, Rooms 1 to N Solves"></svg></div>
-    <figcaption lang="en">Orange: foreign keys and the relations they create. Next to each relation: what happens on delete. The diagram is drawn from <code>SCHEMA</code> in <code>docs/assets/diagrams.js</code>.</figcaption>
-    <figcaption lang="ro">Portocaliu: cheile straine si relatiile pe care le creeaza. Langa fiecare relatie: ce se intampla la stergere. Diagrama e desenata din <code>SCHEMA</code> din <code>docs/assets/diagrams.js</code>.</figcaption>
+    <figcaption lang="en">Blue: foreign keys and the relations they create. Next to each relation: what happens on delete. The diagram is drawn from <code>SCHEMA</code> in <code>docs/assets/diagrams.js</code>.</figcaption>
+    <figcaption lang="ro">Albastru: cheile straine si relatiile pe care le creeaza. Langa fiecare relatie: ce se intampla la stergere. Diagrama e desenata din <code>SCHEMA</code> din <code>docs/assets/diagrams.js</code>.</figcaption>
   </figure>
 
   <h3><span lang="en">What one row means</span><span lang="ro">Ce inseamna un rand</span></h3>
