@@ -139,7 +139,7 @@
   <p lang="en">This is the best path for learning the project: follow one click through every layer. Each step links to the page that explains it in detail.</p>
   <p lang="ro">Acesta e cel mai bun drum ca sa inveti proiectul: urmaresti un click prin toate straturile. Fiecare pas are link catre pagina care il explica in detaliu.</p>
   <ol class="steps" lang="en">
-    <li><code>RoomDetail.startLab()</code> calls <code>LabsApi.start(slug)</code>, which sends <code>POST /api/v1/labs</code> with <code>{ "roomSlug": "nginx-welcome" }</code>. <a href="frontend.html">Frontend</a></li>
+    <li><code>RoomDetail.startLab()</code> calls <code>LabsApi.start(slug)</code>, which sends <code>POST /api/v1/labs</code> with <code>{ "roomSlug": "sally-shop" }</code>. <a href="frontend.html">Frontend</a></li>
     <li><code>authInterceptor</code> adds <code>Authorization: Bearer &lt;access token&gt;</code>, taken from <code>AuthStore</code> (memory only). <a href="auth.html#client">Authentication</a></li>
     <li>The dev server (<code>ng serve</code>) proxies everything under <code>/api</code> to <code>https://localhost:7173</code>, so the browser sees a single origin. <a href="setup.html">Run it locally</a></li>
     <li>The ASP.NET Core pipeline validates the JWT (<code>UseAuthentication</code>), checks <code>[Authorize]</code> and validates <code>StartLabRequest</code> (<code>[ApiController]</code>). <a href="architecture.html#pipeline">Architecture</a></li>
@@ -151,7 +151,7 @@
     <li>Every 30 seconds <code>LabExpirationWorker</code> stops labs whose time is up. <a href="labs.html#expiry">Expiry</a></li>
   </ol>
   <ol class="steps" lang="ro">
-    <li><code>RoomDetail.startLab()</code> apeleaza <code>LabsApi.start(slug)</code>, care trimite <code>POST /api/v1/labs</code> cu <code>{ "roomSlug": "nginx-welcome" }</code>. <a href="frontend.html">Frontend</a></li>
+    <li><code>RoomDetail.startLab()</code> apeleaza <code>LabsApi.start(slug)</code>, care trimite <code>POST /api/v1/labs</code> cu <code>{ "roomSlug": "sally-shop" }</code>. <a href="frontend.html">Frontend</a></li>
     <li><code>authInterceptor</code> adauga <code>Authorization: Bearer &lt;access token&gt;</code>, luat din <code>AuthStore</code> (doar in memorie). <a href="auth.html#client">Autentificare</a></li>
     <li>Serverul de dezvoltare (<code>ng serve</code>) trimite mai departe (proxy) tot ce e sub <code>/api</code> la <code>https://localhost:7173</code>, deci browserul vede o singura origine. <a href="setup.html">Rulare locala</a></li>
     <li>Pipeline-ul ASP.NET Core valideaza JWT-ul (<code>UseAuthentication</code>), verifica <code>[Authorize]</code> si valideaza <code>StartLabRequest</code> (<code>[ApiController]</code>). <a href="architecture.html#pipeline">Arhitectura</a></li>
@@ -173,9 +173,12 @@
 │   └── src/app/
 │       ├── app.config.ts           <span class="c">providers: router, HttpClient + interceptor, restore session</span>
 │       ├── app.routes.ts           <span class="c">URL -> page component</span>
-│       ├── core/api/               <span class="c">AuthApi, RoomsApi, LabsApi + TypeScript models</span>
+│       ├── core/api/               <span class="c">AuthApi, RoomsApi, LabsApi, UsersApi + TypeScript models</span>
 │       ├── core/auth/              <span class="c">AuthStore, authInterceptor, authGuard</span>
+│       ├── shared/lab-panel/       <span class="c">LabPanel: one running lab (address, flag, stop)</span>
 │       └── pages/                  <span class="c">rooms, room-detail, login, register, my-labs</span>
+├── rooms/
+│   └── sally-shop/                 <span class="c">first vulnerable room: Flask app + Dockerfile</span>
 ├── server/
 │   ├── Pwnlabs.slnx                <span class="c">the solution (new XML format)</span>
 │   ├── src/

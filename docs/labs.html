@@ -164,13 +164,13 @@ docker create --name pwnlabs-&lt;labId&gt; \
   --read-only --tmpfs /tmp:size=16m \
   --network pwnlabs-lab-&lt;labId&gt; \
   -e PWNLABS_FLAG=pwnlabs{&lt;32 hex chars&gt;} \
-  -p 127.0.0.1::8080 \
-  nginxinc/nginx-unprivileged:alpine
+  -p 127.0.0.1::8349 \
+  pwnlabs/sally-shop:latest
 
 docker start pwnlabs-&lt;labId&gt;
-docker port pwnlabs-&lt;labId&gt; 8080          <span class="c"># -&gt; 127.0.0.1:25321</span></pre>
-  <p class="soft" lang="en"><code>-p 127.0.0.1::8080</code> (empty host port) asks Docker for a free random port, bound only to the loopback interface. In code: <code>HostPort = ""</code>, <code>HostIP = "127.0.0.1"</code>.</p>
-  <p class="soft" lang="ro"><code>-p 127.0.0.1::8080</code> (port de gazda gol) ii cere lui Docker un port liber aleator, legat doar de interfata loopback. In cod: <code>HostPort = ""</code>, <code>HostIP = "127.0.0.1"</code>.</p>
+docker port pwnlabs-&lt;labId&gt; 8349          <span class="c"># -&gt; 127.0.0.1:25321</span></pre>
+  <p class="soft" lang="en"><code>-p 127.0.0.1::8349</code> (empty host port) asks Docker for a free random port, bound only to the loopback interface. In code: <code>HostPort = ""</code>, <code>HostIP = "127.0.0.1"</code>.</p>
+  <p class="soft" lang="ro"><code>-p 127.0.0.1::8349</code> (port de gazda gol) ii cere lui Docker un port liber aleator, legat doar de interfata loopback. In cod: <code>HostPort = ""</code>, <code>HostIP = "127.0.0.1"</code>.</p>
 
   <div class="warn">
     <p lang="en">If something fails between "create network" and "INSERT", the partly created objects stay behind until the next API start, when <a href="#reconcile">reconciliation</a> removes them. There is no rollback inside <code>StartAsync</code> yet.</p>
@@ -401,6 +401,40 @@ while (await timer.WaitForNextTickAsync(stoppingToken))            <span class="
 </section>
 
 <!-- ===================== LIMITS ===================== -->
+<section id="room" data-nav="The first room|Prima camera">
+  <h2><span lang="en">The first room: Sally's Shop</span><span lang="ro">Prima camera: Sally's Shop</span></h2>
+  <p lang="en">A small Flask shop with a staff login, in <a data-src="rooms/sally-shop/app.py"></a>. It is vulnerable on purpose: the login query is built by pasting the username and password into the SQL text, so the input can change what the query means (SQL injection). A successful login shows the lab's flag.</p>
+  <p lang="ro">Un mic magazin Flask cu login pentru personal, in <a data-src="rooms/sally-shop/app.py"></a>. E vulnerabil intentionat: query-ul de login e construit lipind username-ul si parola in textul SQL, deci input-ul poate schimba sensul query-ului (SQL injection). Un login reusit arata flag-ul lab-ului.</p>
+<pre data-file="rooms/sally-shop/app.py">FLAG = os.environ.get("PWNLABS_FLAG", "pwnlabs{local_test_flag}")   <span class="c"># set by the platform per lab</span>
+DB_PATH = "/tmp/sally.db"                                            <span class="c"># the only writable place</span>
+
+query = (
+    "SELECT username FROM users "
+    "WHERE username = '%s' AND password = '%s'" % (username, password)   <span class="c"># vulnerable on purpose</span>
+)</pre>
+  <p lang="en">The fix a student should be able to name is a parameterized query: <code>conn.execute("... WHERE username = ? AND password = ?", (username, password))</code>. The values then travel separately from the SQL text and can never change its structure.</p>
+  <p lang="ro">Rezolvarea pe care un student ar trebui sa o poata numi e un query parametrizat: <code>conn.execute("... WHERE username = ? AND password = ?", (username, password))</code>. Valorile circula atunci separat de textul SQL si nu ii pot schimba structura.</p>
+  <h3><span lang="en">Why it runs under the lab hardening</span><span lang="ro">De ce merge cu hardening-ul lab-urilor</span></h3>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th><span lang="en">Lab rule</span><span lang="ro">Regula lab-ului</span></th><th><span lang="en">What the image does</span><span lang="ro">Ce face imaginea</span></th></tr></thead>
+    <tbody>
+      <tr><td><span lang="en">read-only root filesystem</span><span lang="ro">sistem de fisiere read-only</span></td><td><span lang="en">the SQLite database is created in <code>/tmp</code> (tmpfs) at start; <code>PYTHONDONTWRITEBYTECODE=1</code> stops Python from writing <code>.pyc</code> files</span><span lang="ro">baza SQLite e creata in <code>/tmp</code> (tmpfs) la pornire; <code>PYTHONDONTWRITEBYTECODE=1</code> opreste Python sa scrie fisiere <code>.pyc</code></span></td></tr>
+      <tr><td><span lang="en">all capabilities dropped</span><span lang="ro">toate capabilitatile eliminate</span></td><td><span lang="en">runs as the non-root user <code>sally</code> and listens on 8349, above 1024, so it needs no capability to bind</span><span lang="ro">ruleaza ca utilizatorul fara privilegii <code>sally</code> si asculta pe 8349, peste 1024, deci nu are nevoie de nicio capabilitate ca sa se lege la port</span></td></tr>
+      <tr><td><span lang="en">one flag per lab</span><span lang="ro">un flag per lab</span></td><td><span lang="en">reads <code>PWNLABS_FLAG</code>; the default <code>pwnlabs{local_test_flag}</code> is only for running the image by hand</span><span lang="ro">citeste <code>PWNLABS_FLAG</code>; valoarea implicita <code>pwnlabs{local_test_flag}</code> e doar pentru rularea imaginii de mana</span></td></tr>
+    </tbody>
+  </table></div>
+  <p lang="en">The orchestrator does not pull images, so the image is built locally once:</p>
+  <p lang="ro">Orchestratorul nu descarca imagini, deci imaginea se construieste local o data:</p>
+<pre data-label="PowerShell, from the repository root">docker build -t pwnlabs/sally-shop:latest rooms/sally-shop</pre>
+  <p lang="en">The old test room, <code>nginx-welcome</code>, has no flag to find, so it is unpublished (see <a href="database.html">Database</a>, migration <code>UnpublishNginxTestRoom</code>).</p>
+  <p lang="ro">Vechea camera de test, <code>nginx-welcome</code>, nu are niciun flag de gasit, asa ca e nepublicata (vezi <a href="database.html">Baza de date</a>, migrarea <code>UnpublishNginxTestRoom</code>).</p>
+  <div class="refs"><ul>
+    <li><a href="https://owasp.org/www-community/attacks/SQL_Injection">OWASP: SQL Injection</a></li>
+    <li><a href="https://portswigger.net/web-security/sql-injection">PortSwigger Web Security Academy: SQL injection</a></li>
+    <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Query_Parameterization_Cheat_Sheet.html">OWASP: Query Parameterization Cheat Sheet</a></li>
+  </ul></div>
+</section>
+
 <section id="limits" data-nav="Limits and next steps|Limite si pasi urmatori">
   <h2><span lang="en">Limits and what comes next</span><span lang="ro">Limite si ce urmeaza</span></h2>
   <p lang="en">All limits are in <code>LabOptions</code>, bound from the <code>Labs</code> section of <code>appsettings.json</code> (see <a href="setup.html#config">Configuration</a>). Every refusal is a <b>409 Conflict</b> with a message in <code>detail</code>, so the client shows it without knowing which rule fired.</p>
@@ -423,7 +457,7 @@ while (await timer.WaitForNextTickAsync(stoppingToken))            <span class="
     <li><span class="badge done">#21</span> a global limit for running labs on the host (<code>MaxActiveLabsServer</code>), see <a href="setup.html#capacity">how to choose it</a>.</li>
     <li><span class="badge done">#22</span> a unique flag per lab, passed to the container as <code>PWNLABS_FLAG</code>, only its hash stored (<a href="#flags">Per-lab flags</a>).</li>
     <li><span class="badge done">#23</span> flag submission: a correct flag records a solve, once per user and room (<a href="#submit">Submitting a flag</a>).</li>
-    <li><span class="badge open">#24</span> a first real vulnerable room image, for an end-to-end demo.</li>
+    <li><span class="badge done">#24</span> a first real vulnerable room image, Sally's Shop (<a href="#room">The first room</a>).</li>
   </ul>
   <ul lang="ro">
     <li><span class="badge done">#19</span> mesajul 409 pentru limita per utilizator foloseste <code>MaxActiveLabsPerUser</code> din configurare.</li>
@@ -431,7 +465,7 @@ while (await timer.WaitForNextTickAsync(stoppingToken))            <span class="
     <li><span class="badge done">#21</span> o limita globala pentru lab-urile pornite pe gazda (<code>MaxActiveLabsServer</code>), vezi <a href="setup.html#capacity">cum o alegi</a>.</li>
     <li><span class="badge done">#22</span> un flag unic per lab, dat containerului ca <code>PWNLABS_FLAG</code>, salvat doar hash-ul (<a href="#flags">Flag-uri per lab</a>).</li>
     <li><span class="badge done">#23</span> trimiterea flag-ului: un flag corect inregistreaza o rezolvare, o data per utilizator si camera (<a href="#submit">Trimiterea flag-ului</a>).</li>
-    <li><span class="badge open">#24</span> o prima imagine de camera cu adevarat vulnerabila, pentru un demo cap-coada.</li>
+    <li><span class="badge done">#24</span> o prima imagine de camera cu adevarat vulnerabila, Sally's Shop (<a href="#room">Prima camera</a>).</li>
   </ul>
   <div class="warn">
     <p lang="en">All three rules are "check, then start": two requests at the same moment can both pass the check before either lab is saved, so a user can end up one lab over the limit, with two labs for one room, or the host one lab over <code>MaxActiveLabsServer</code>. The global check uses <code>&gt;=</code>, so once the host is over the limit it stays closed until labs stop. The same-room case could be closed by a partial unique index on (<code>UserId</code>, <code>RoomId</code>) where <code>Status = Running</code>; the counts need a lock or a serializable transaction.</p>

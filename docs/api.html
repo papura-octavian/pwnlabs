@@ -33,6 +33,7 @@
       <tr><td><a href="#refresh"><code>POST /api/v1/auth/refresh</code></a></td><td>cookie</td><td>200 + cookie</td><td><code>AuthController</code></td></tr>
       <tr><td><a href="#logout"><code>POST /api/v1/auth/logout</code></a></td><td>cookie</td><td>204</td><td><code>AuthController</code></td></tr>
       <tr><td><a href="#me"><code>GET /api/v1/users/me</code></a></td><td>JWT</td><td>200</td><td><code>UsersController</code></td></tr>
+      <tr><td><a href="#solves"><code>GET /api/v1/users/me/solves</code></a></td><td>JWT</td><td>200</td><td><code>UsersController</code></td></tr>
       <tr><td><a href="#rooms"><code>GET /api/v1/rooms</code></a></td><td>public</td><td>200</td><td><code>RoomsController</code></td></tr>
       <tr><td><a href="#rooms"><code>GET /api/v1/rooms/{slug}</code></a></td><td>public</td><td>200</td><td><code>RoomsController</code></td></tr>
       <tr><td><a href="#labs"><code>POST /api/v1/labs</code></a></td><td>JWT</td><td>201</td><td><code>LabsController</code></td></tr>
@@ -129,13 +130,30 @@ Set-Cookie: refreshToken=9F2C...; expires=...; path=/api/v1/auth; secure; samesi
   <p lang="ro"><b>Erori:</b> 401 fara token valid.</p>
 </section>
 
+<section id="solves" data-nav="My solved rooms|Camerele mele rezolvate">
+  <h2><code>GET /api/v1/users/me/solves</code></h2>
+  <p lang="en">The slugs of the rooms the caller has solved, read from the <code>Solves</code> table. The client uses it to put a "Solved" badge on the rooms page. A user who solved nothing gets an empty array.</p>
+  <p lang="ro">Slug-urile camerelor rezolvate de apelant, citite din tabelul <code>Solves</code>. Clientul il foloseste ca sa puna badge-ul "Solved" pe pagina camerelor. Un utilizator care n-a rezolvat nimic primeste un array gol.</p>
+<pre data-label="200 OK (string[])">[ "sally-shop" ]</pre>
+  <p lang="en">The user id comes from the token's <code>sub</code> claim, never from the URL, so there is no way to ask for another user's solves. <b>Errors:</b> 401 without a valid token.</p>
+  <p lang="ro">Id-ul utilizatorului vine din claim-ul <code>sub</code> al token-ului, niciodata din URL, deci nu exista o cale de a cere rezolvarile altui utilizator. <b>Erori:</b> 401 fara token valid.</p>
+<pre data-file="server/src/Pwnlabs.Api/Controllers/UsersController.cs">[HttpGet("me/solves")]
+public async Task&lt;ActionResult&lt;List&lt;string&gt;&gt;&gt; GetMySolves()
+{
+    var userId = Guid.Parse(User.FindFirstValue("sub")!);
+    var solves = await _labService.GetMySolvedRoomsAsync(userId);
+    return Ok(solves);
+}</pre>
+</section>
+
 <section id="rooms" data-nav="Rooms|Camere">
   <h2><code>GET /api/v1/rooms</code>, <code>GET /api/v1/rooms/{slug}</code></h2>
   <p lang="en">Public. Only rooms with <code>IsPublished = true</code>. The list is ordered by category, then difficulty (enum order).</p>
   <p lang="ro">Publice. Doar camerele cu <code>IsPublished = true</code>. Lista e ordonata dupa categorie, apoi dupa dificultate (ordinea din enum).</p>
 <pre data-label="200 OK (RoomResponse[])">[
-  { "slug": "nginx-welcome", "title": "Welcome to nginx", "description": "A test room that runs a plain nginx server.",
-    "category": "Web", "difficulty": "Easy", "points": 10 }
+  { "slug": "sally-shop", "title": "Sally's Shop",
+    "description": "A small online shop with a staff login. The login form trusts what you type a little too much.",
+    "category": "Web", "difficulty": "Easy", "points": 20 }
 ]</pre>
   <p lang="en">The response leaves out <code>Id</code>, <code>Image</code>, <code>ContainerPort</code> and <code>IsPublished</code>: the DTO exposes only what the client needs. <b>Errors:</b> 404 <code>Room not found.</code> for an unknown or unpublished slug.</p>
   <p lang="ro">Raspunsul nu contine <code>Id</code>, <code>Image</code>, <code>ContainerPort</code> si <code>IsPublished</code>: DTO-ul expune doar ce ii trebuie clientului. <b>Erori:</b> 404 <code>Room not found.</code> pentru un slug necunoscut sau nepublicat.</p>
@@ -144,13 +162,13 @@ Set-Cookie: refreshToken=9F2C...; expires=...; path=/api/v1/auth; secure; samesi
 <section id="labs" data-nav="Labs|Lab-uri">
   <h2><code>POST</code>, <code>GET</code>, <code>DELETE /api/v1/labs</code></h2>
   <h3><span lang="en">Start a lab</span><span lang="ro">Pornire lab</span></h3>
-<pre data-label="POST /api/v1/labs (StartLabRequest)">{ "roomSlug": "nginx-welcome" }</pre>
+<pre data-label="POST /api/v1/labs (StartLabRequest)">{ "roomSlug": "sally-shop" }</pre>
 <pre data-label="201 Created (LabResponse)">{
   "id": "0193f5d0-...",
   "url": "http://127.0.0.1:25321",
   "status": "Running",
-  "roomSlug": "nginx-welcome",
-  "roomTitle": "Welcome to nginx",
+  "roomSlug": "sally-shop",
+  "roomTitle": "Sally's Shop",
   "createdAt": "2026-12-10T18:31:00Z",
   "expiresAt": "2026-12-10T19:31:00Z"
 }</pre>

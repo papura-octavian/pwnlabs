@@ -61,32 +61,34 @@
     <div class="card"><h4>60 min, 30 s</h4><p lang="en">lab lifetime, expiry check interval</p><p lang="ro">durata unui lab, intervalul de verificare a expirarii</p></div>
     <div class="card"><h4>0.5 CPU · 128 MB · 100 PIDs</h4><p lang="en">limits per lab, from config</p><p lang="ro">limite per lab, din configurare</p></div>
     <div class="card"><h4>1</h4><p lang="en">active lab per user (config)</p><p lang="ro">lab activ per utilizator (configurare)</p></div>
-    <div class="card"><h4>4 · 4 · 11</h4><p lang="en">projects · tables · endpoints</p><p lang="ro">proiecte · tabele · endpoint-uri</p></div>
-    <div class="card"><h4>37 + 18 + 80</h4><p lang="en">backend unit · client · Postman checks</p><p lang="ro">unitare backend · client · verificari Postman</p></div>
+    <div class="card"><h4>4 · 5 · 12</h4><p lang="en">projects · tables · endpoints</p><p lang="ro">proiecte · tabele · endpoint-uri</p></div>
+    <div class="card"><h4>38 + 28 + 80</h4><p lang="en">backend unit · client · Postman checks</p><p lang="ro">unitare backend · client · verificari Postman</p></div>
   </div>
 </section>
 
 <!-- ===================== DEMO ===================== -->
 <section id="demo" data-nav="Demo script|Scenariu de demo">
   <h2><span lang="en">Demo script</span><span lang="ro">Scenariu de demo</span></h2>
-  <p lang="en">Before: Docker Desktop running, <code>docker compose up -d</code>, API and client started, image pulled, two accounts created, no labs running. Keep a terminal next to the browser.</p>
-  <p lang="ro">Inainte: Docker Desktop pornit, <code>docker compose up -d</code>, API-ul si clientul pornite, imaginea descarcata, doua conturi create, niciun lab pornit. Tine un terminal langa browser.</p>
+  <p lang="en">Before: Docker Desktop running, <code>docker compose up -d</code>, API and client started, room image built, two accounts created, no labs running. Keep a terminal next to the browser.</p>
+  <p lang="ro">Inainte: Docker Desktop pornit, <code>docker compose up -d</code>, API-ul si clientul pornite, imaginea camerei construita, doua conturi create, niciun lab pornit. Tine un terminal langa browser.</p>
   <ol class="steps" lang="en">
-    <li>Log in, open the catalog, open <code>nginx-welcome</code>, press <b>Start lab</b>. Open the link: the lab's own page.</li>
-    <li>Terminal: show the container and its limits.</li>
+    <li>Log in, open the catalog, open <code>Sally's Shop</code>, press <b>Start lab</b>. The room page now shows the lab panel; open the link: the shop.</li>
+    <li>Terminal: show the container and its limits, and that the flag is in its environment (<code>docker exec pwnlabs-&lt;labId&gt; printenv PWNLABS_FLAG</code>).</li>
+    <li>In the shop, log in with <code>' OR '1'='1' -- </code> as the username: the page shows the flag. Submit a wrong flag, then the right one on the room page: "Correct". Back on Rooms, the room has the "Solved" badge.</li>
     <li>Press Start again on another account in a private window: a second, separate container and network. Show <code>docker network ls</code>.</li>
     <li>Try to start a second lab with the same account: 409, the limit from config.</li>
     <li>In Postman, as the second user, <code>DELETE</code> the first user's lab id: 404, and the lab keeps running (IDOR).</li>
-    <li>Stop a lab from My labs; show it disappeared from <code>docker ps</code>.</li>
+    <li>Stop the lab from the room page; show it disappeared from <code>docker ps</code>.</li>
     <li>Optional: <code>docker rm -f</code> a lab by hand, restart the API, show the row became <code>Failed</code> (reconciliation).</li>
   </ol>
   <ol class="steps" lang="ro">
-    <li>Te loghezi, deschizi catalogul, deschizi <code>nginx-welcome</code>, apesi <b>Start lab</b>. Deschizi link-ul: pagina lab-ului.</li>
-    <li>Terminal: arati containerul si limitele lui.</li>
+    <li>Te loghezi, deschizi catalogul, deschizi <code>Sally's Shop</code>, apesi <b>Start lab</b>. Pagina camerei arata acum panoul lab-ului; deschizi link-ul: magazinul.</li>
+    <li>Terminal: arati containerul si limitele lui, si ca flag-ul e in mediul lui (<code>docker exec pwnlabs-&lt;labId&gt; printenv PWNLABS_FLAG</code>).</li>
+    <li>In magazin te loghezi cu <code>' OR '1'='1' -- </code> ca username: pagina arata flag-ul. Trimiti un flag gresit, apoi pe cel corect din pagina camerei: "Correct". Inapoi pe Rooms, camera are badge-ul "Solved".</li>
     <li>Apesi Start si din alt cont, intr-o fereastra privata: un al doilea container si o a doua retea, separate. Arati <code>docker network ls</code>.</li>
     <li>Incerci un al doilea lab cu acelasi cont: 409, limita din configurare.</li>
     <li>In Postman, ca al doilea utilizator, dai <code>DELETE</code> pe id-ul lab-ului primului utilizator: 404, iar lab-ul continua sa ruleze (IDOR).</li>
-    <li>Opresti un lab din My labs; arati ca a disparut din <code>docker ps</code>.</li>
+    <li>Opresti lab-ul din pagina camerei; arati ca a disparut din <code>docker ps</code>.</li>
     <li>Optional: <code>docker rm -f</code> pe un lab de mana, repornesti API-ul, arati ca randul a devenit <code>Failed</code> (reconciliere).</li>
   </ol>
 <pre data-label="PowerShell, for step 2">docker ps --filter "label=pwnlabs.managed=true" --format "table {{.Names}}\t{{.Ports}}\t{{.Status}}"

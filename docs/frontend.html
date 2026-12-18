@@ -18,8 +18,8 @@
 <header class="hero">
   <div class="kicker">Frontend</div>
   <h1><span lang="en">The Angular client, from the ground up</span><span lang="ro">Clientul Angular, de la zero</span></h1>
-  <p class="lead" lang="en">A minimal Angular 22 app: five pages, three API services and the auth pieces. This page explains the Angular ideas the code uses, each with the real code next to it.</p>
-  <p class="lead" lang="ro">O aplicatie Angular 22 minimala: cinci pagini, trei servicii pentru API si piesele de autentificare. Pagina explica ideile Angular folosite in cod, fiecare cu codul real alaturi.</p>
+  <p class="lead" lang="en">A minimal Angular 22 app: five pages, four API services, one shared component and the auth pieces. This page explains the Angular ideas the code uses, each with the real code next to it.</p>
+  <p class="lead" lang="ro">O aplicatie Angular 22 minimala: cinci pagini, patru servicii pentru API, o componenta comuna si piesele de autentificare. Pagina explica ideile Angular folosite in cod, fiecare cu codul real alaturi.</p>
 </header>
 
 <!-- ===================== MAP ===================== -->
@@ -28,11 +28,11 @@
   <div class="tbl"><table class="stack">
     <thead><tr><th>URL</th><th><span lang="en">Component</span><span lang="ro">Componenta</span></th><th><span lang="en">Does</span><span lang="ro">Face</span></th><th>API</th></tr></thead>
     <tbody>
-      <tr><td><code>/rooms</code></td><td><code>Rooms</code></td><td><span lang="en">lists the catalog</span><span lang="ro">afiseaza catalogul</span></td><td><code>GET /rooms</code></td></tr>
-      <tr><td><code>/rooms/:slug</code></td><td><code>RoomDetail</code></td><td><span lang="en">room details, "Start lab", link to a running lab</span><span lang="ro">detaliile camerei, "Start lab", link la lab-ul pornit</span></td><td><code>GET /rooms/{slug}</code>, <code>GET /labs</code>, <code>POST /labs</code></td></tr>
+      <tr><td><code>/rooms</code></td><td><code>Rooms</code></td><td><span lang="en">lists the catalog; when logged in, marks solved rooms with a "Solved" badge</span><span lang="ro">afiseaza catalogul; cand esti logat, marcheaza camerele rezolvate cu badge-ul "Solved"</span></td><td><code>GET /rooms</code>, <code>GET /users/me/solves</code></td></tr>
+      <tr><td><code>/rooms/:slug</code></td><td><code>RoomDetail</code></td><td><span lang="en">room details, "Start lab", then a <a href="#lab-panel"><code>LabPanel</code></a> for the running lab (address, flag, stop)</span><span lang="ro">detaliile camerei, "Start lab", apoi un <a href="#lab-panel"><code>LabPanel</code></a> pentru lab-ul pornit (adresa, flag, oprire)</span></td><td><code>GET /rooms/{slug}</code>, <code>GET /labs</code>, <code>POST /labs</code>, <code>POST /labs/{id}/flag</code>, <code>DELETE /labs/{id}</code></td></tr>
       <tr><td><code>/register</code></td><td><code>Register</code></td><td><span lang="en">form, then go to login</span><span lang="ro">formular, apoi mergi la login</span></td><td><code>POST /auth/register</code></td></tr>
       <tr><td><code>/login</code></td><td><code>Login</code></td><td><span lang="en">form, stores the token, goes to rooms</span><span lang="ro">formular, salveaza token-ul, merge la camere</span></td><td><code>POST /auth/login</code></td></tr>
-      <tr><td><code>/labs</code> 🔒</td><td><code>MyLabs</code></td><td><span lang="en">running labs, expiry time, stop</span><span lang="ro">lab-urile pornite, ora expirarii, oprire</span></td><td><code>GET /labs</code>, <code>DELETE /labs/{id}</code></td></tr>
+      <tr><td><code>/labs</code> 🔒</td><td><code>MyLabs</code></td><td><span lang="en">all running labs, one <code>LabPanel</code> each</span><span lang="ro">toate lab-urile pornite, cate un <code>LabPanel</code> pentru fiecare</span></td><td><code>GET /labs</code>, <code>POST /labs/{id}/flag</code>, <code>DELETE /labs/{id}</code></td></tr>
     </tbody>
   </table></div>
 <pre data-file="client/src/app/app.routes.ts">export const routes: Routes = [
@@ -156,11 +156,90 @@ protected startLab(): void {
   </ul></div>
 </section>
 
+<!-- ===================== LAB PANEL ===================== -->
+<section id="lab-panel" data-nav="Shared component: LabPanel|Componenta comuna: LabPanel">
+  <h2><span lang="en">A shared component: <code>LabPanel</code></span><span lang="ro">O componenta comuna: <code>LabPanel</code></span></h2>
+  <p lang="en">Everything a user does with one running lab (open it, submit its flag, stop it) is needed on two pages: the room page and My labs. Instead of writing it twice, it lives in one component in <code>shared/lab-panel</code>, and both pages place it in their template like an HTML tag.</p>
+  <p lang="ro">Tot ce face un utilizator cu un lab pornit (il deschide, trimite flag-ul, il opreste) e necesar pe doua pagini: pagina camerei si My labs. In loc sa fie scris de doua ori, sta intr-o singura componenta in <code>shared/lab-panel</code>, iar ambele pagini o pun in template ca pe un tag HTML.</p>
+<pre data-file="client/src/app/shared/lab-panel/lab-panel.ts">export class LabPanel {
+  private readonly labsApi = inject(LabsApi);
+
+  readonly lab = input.required&lt;Lab&gt;();   <span class="c">// data that comes IN from the parent</span>
+  readonly stopped = output&lt;string&gt;();    <span class="c">// event that goes OUT to the parent: the user stopped the lab</span>
+  readonly gone = output&lt;string&gt;();       <span class="c">// event: the server answered 404, the lab no longer exists</span>
+
+  protected readonly submitting = signal(false);
+  protected readonly flagResult = signal&lt;boolean | null&gt;(null);   <span class="c">// null = nothing sent yet</span>
+  ...
+}</pre>
+<pre data-file="client/src/app/pages/room-detail/room-detail.html">@if (activeLab(); as lab) {
+  &lt;app-lab-panel [lab]="lab" (stopped)="onLabEnded($event)" (gone)="onLabEnded($event, true)" /&gt;
+} @else if (authStore.isLoggedIn()) {
+  &lt;button type="button" (click)="startLab()" [disabled]="starting()"&gt;
+    {{ starting() ? 'Starting...' : 'Start lab' }}
+  &lt;/button&gt;
+} @else {
+  &lt;p&gt;&lt;a routerLink="/login"&gt;Log in&lt;/a&gt; to start this lab.&lt;/p&gt;
+}</pre>
+  <ul lang="en">
+    <li><code>input.required&lt;Lab&gt;()</code> declares an input. The parent fills it with <code>[lab]="lab"</code>; inside the panel it is read like a signal, <code>this.lab()</code>.</li>
+    <li><code>output&lt;string&gt;()</code> declares an event. The panel calls <code>this.stopped.emit(id)</code>; the parent listens with <code>(stopped)="..."</code>, and <code>$event</code> is the emitted value.</li>
+    <li>The panel does not know which page it is on. It only reports what happened; each page decides what that means. The room page clears its lab and shows <b>Start lab</b> again; My labs removes the lab from its list.</li>
+  </ul>
+  <ul lang="ro">
+    <li><code>input.required&lt;Lab&gt;()</code> declara un input. Parintele il completeaza cu <code>[lab]="lab"</code>; in panou se citeste ca un signal, <code>this.lab()</code>.</li>
+    <li><code>output&lt;string&gt;()</code> declara un eveniment. Panoul apeleaza <code>this.stopped.emit(id)</code>; parintele asculta cu <code>(stopped)="..."</code>, iar <code>$event</code> e valoarea emisa.</li>
+    <li>Panoul nu stie pe ce pagina se afla. Doar anunta ce s-a intamplat; fiecare pagina decide ce inseamna asta. Pagina camerei isi sterge lab-ul si arata din nou <b>Start lab</b>; My labs scoate lab-ul din lista.</li>
+  </ul>
+  <h3><span lang="en">The flag form without Reactive Forms</span><span lang="ro">Formularul de flag fara Reactive Forms</span></h3>
+<pre data-file="client/src/app/shared/lab-panel/lab-panel.html">&lt;form class="flag-form" (submit)="submitFlag($event, flagInput)"&gt;
+  &lt;input #flagInput type="text" name="flag" placeholder="pwnlabs{...}" maxlength="100" autocomplete="off" /&gt;
+  &lt;button type="submit" [disabled]="submitting()"&gt;Submit flag&lt;/button&gt;
+&lt;/form&gt;</pre>
+<pre data-file="client/src/app/shared/lab-panel/lab-panel.ts">protected submitFlag(event: Event, input: HTMLInputElement): void {
+  event.preventDefault();               <span class="c">// a plain &lt;form&gt; submit would reload the page</span>
+  const flag = input.value.trim();
+  if (!flag) { return; }
+  this.labsApi.submitFlag(this.lab().id, flag).subscribe({
+    next: (response) =&gt; this.flagResult.set(response.correct),   <span class="c">// true or false, both are 200</span>
+    error: (err: HttpErrorResponse) =&gt; { /* 404 -&gt; gone.emit(id), else an error message */ },
+  });
+}</pre>
+  <ul lang="en">
+    <li><code>#flagInput</code> is a <b>template reference variable</b>: a name for that DOM element, usable anywhere in the same template. Here it passes the <code>&lt;input&gt;</code> itself to the method, which reads <code>.value</code>.</li>
+    <li>One field with no validation rules does not need a <code>FormGroup</code>; Login and Register keep Reactive Forms because they have several fields and rules.</li>
+    <li>Using <code>(submit)</code> on the form, not <code>(click)</code> on the button, means pressing Enter in the field submits too.</li>
+    <li><code>maxlength="100"</code> mirrors the server limit (400 above 100 characters); the server still checks it.</li>
+  </ul>
+  <ul lang="ro">
+    <li><code>#flagInput</code> e o <b>variabila de referinta in template</b>: un nume pentru acel element DOM, folosibil oriunde in acelasi template. Aici trimite metodei chiar <code>&lt;input&gt;</code>-ul, care ii citeste <code>.value</code>.</li>
+    <li>Un singur camp fara reguli de validare nu are nevoie de un <code>FormGroup</code>; Login si Register raman pe Reactive Forms pentru ca au mai multe campuri si reguli.</li>
+    <li>Folosind <code>(submit)</code> pe formular, nu <code>(click)</code> pe buton, si apasarea Enter in camp trimite flag-ul.</li>
+    <li><code>maxlength="100"</code> oglindeste limita serverului (400 peste 100 de caractere); serverul tot o verifica.</li>
+  </ul>
+  <h3><span lang="en">The "Solved" badge</span><span lang="ro">Badge-ul "Solved"</span></h3>
+<pre data-file="client/src/app/pages/rooms/rooms.ts">protected readonly solvedSlugs = signal&lt;Set&lt;string&gt;&gt;(new Set());
+
+constructor() {
+  if (this.authStore.isLoggedIn()) {   <span class="c">// the catalog is public, solves belong to a user</span>
+    this.usersApi.getMySolves().subscribe((slugs) =&gt; this.solvedSlugs.set(new Set(slugs)));
+  }
+}</pre>
+  <p lang="en">The template shows the badge with <code>@if (solvedSlugs().has(room.slug))</code>. A <code>Set</code> answers "is this slug in it?" directly, instead of searching an array for every room. Checking <code>isLoggedIn()</code> once in the constructor is enough because the session is restored before the first page is created (<a href="#startup">How the app starts</a>).</p>
+  <p lang="ro">Template-ul arata badge-ul cu <code>@if (solvedSlugs().has(room.slug))</code>. Un <code>Set</code> raspunde direct la "e slug-ul asta in el?", in loc sa caute intr-un array pentru fiecare camera. E suficient sa verifici <code>isLoggedIn()</code> o data in constructor, pentru ca sesiunea e restaurata inainte sa fie creata prima pagina (<a href="#startup">Cum porneste aplicatia</a>).</p>
+  <div class="refs"><ul>
+    <li><a href="https://angular.dev/guide/components/inputs">Angular: accepting data with input properties</a></li>
+    <li><a href="https://angular.dev/guide/components/outputs">Angular: custom events with outputs</a></li>
+    <li><a href="https://angular.dev/guide/templates/variables#template-reference-variables">Angular: template reference variables</a></li>
+    <li><a href="https://developer.mozilla.org/en-US/docs/Web/API/HTMLFormElement/submit_event">MDN: HTMLFormElement submit event</a></li>
+  </ul></div>
+</section>
+
 <!-- ===================== HTTP ===================== -->
 <section id="http" data-nav="Services and HTTP|Servicii si HTTP">
   <h2><span lang="en">Services, HttpClient and Observables</span><span lang="ro">Servicii, HttpClient si Observables</span></h2>
-  <p lang="en">Each API area has one service in <code>core/api</code> (<code>AuthApi</code>, <code>RoomsApi</code>, <code>LabsApi</code>) and one model file with TypeScript interfaces that mirror the backend DTOs. Components never build URLs themselves.</p>
-  <p lang="ro">Fiecare zona din API are un serviciu in <code>core/api</code> (<code>AuthApi</code>, <code>RoomsApi</code>, <code>LabsApi</code>) si un fisier de modele cu interfete TypeScript care oglindesc DTO-urile din backend. Componentele nu construiesc niciodata URL-uri singure.</p>
+  <p lang="en">Each API area has one service in <code>core/api</code> (<code>AuthApi</code>, <code>RoomsApi</code>, <code>LabsApi</code>, <code>UsersApi</code>) and one model file with TypeScript interfaces that mirror the backend DTOs. Components never build URLs themselves.</p>
+  <p lang="ro">Fiecare zona din API are un serviciu in <code>core/api</code> (<code>AuthApi</code>, <code>RoomsApi</code>, <code>LabsApi</code>, <code>UsersApi</code>) si un fisier de modele cu interfete TypeScript care oglindesc DTO-urile din backend. Componentele nu construiesc niciodata URL-uri singure.</p>
 <pre data-file="client/src/app/core/api/labs-api.ts">@Injectable({ providedIn: 'root' })          <span class="c">// one instance for the whole app (singleton)</span>
 export class LabsApi {
   private readonly http = inject(HttpClient);
@@ -170,6 +249,9 @@ export class LabsApi {
   }
   getMine(): Observable&lt;Lab[]&gt; { return this.http.get&lt;Lab[]&gt;('/api/v1/labs'); }
   stop(labId: string): Observable&lt;void&gt; { return this.http.delete&lt;void&gt;(`/api/v1/labs/${labId}`); }
+  submitFlag(labId: string, flag: string): Observable&lt;SubmitFlagResponse&gt; {
+    return this.http.post&lt;SubmitFlagResponse&gt;(`/api/v1/labs/${labId}/flag`, { flag });
+  }
 }</pre>
   <ul lang="en">
     <li>An <b>Observable</b> is a recipe for values arriving later. It is <b>lazy</b>: nothing is sent until someone calls <code>.subscribe()</code> (or <code>toSignal</code> subscribes for you).</li>
@@ -242,13 +324,17 @@ protected submit(): void {
   <ul lang="en">
     <li><code>RoomDetail</code> reads the slug from <code>snapshot</code> once; navigating from one room directly to another would keep the old slug (not possible from the current UI).</li>
     <li>The rooms list shows "No rooms available" both while loading and on an error; there is no separate loading or error state.</li>
-    <li>No flag submission and no "solved" state yet (<span class="badge open">#25</span>).</li>
+    <li>The room page does not show whether the room is already solved; only the rooms list has the "Solved" badge.</li>
+    <li>The flag result ("Correct" / "Wrong flag") lives in the panel and is gone after a page reload.</li>
+    <li>The panel shows the expiry time, not a live countdown.</li>
     <li>Styling is minimal on purpose: the web parts are kept simple.</li>
   </ul>
   <ul lang="ro">
     <li><code>RoomDetail</code> citeste slug-ul din <code>snapshot</code> o singura data; navigarea dintr-o camera direct in alta ar pastra slug-ul vechi (nu e posibil din interfata actuala).</li>
     <li>Lista de camere arata "No rooms available" si in timpul incarcarii, si la eroare; nu exista stare separata de incarcare sau eroare.</li>
-    <li>Nu exista inca trimitere de flag si stare "rezolvat" (<span class="badge open">#25</span>).</li>
+    <li>Pagina camerei nu arata daca e deja rezolvata; doar lista de camere are badge-ul "Solved".</li>
+    <li>Rezultatul flag-ului ("Correct" / "Wrong flag") sta in panou si dispare la reincarcarea paginii.</li>
+    <li>Panoul arata ora expirarii, nu o numaratoare inversa live.</li>
     <li>Stilul e minimal intentionat: partile web sunt tinute simple.</li>
   </ul>
 </section>
