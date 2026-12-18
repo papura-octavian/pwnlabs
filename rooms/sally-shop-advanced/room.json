@@ -1,0 +1,11 @@
+{
+  "slug": "sally-shop-advanced",
+  "title": "Sally's Shop Advanced",
+  "description": "A members-only shop. Chain a leaked .git repository, a cracked admin password and an admin-only diagnostic tool to turn your own account premium.",
+  "category": "Web",
+  "difficulty": "Medium",
+  "points": 40,
+  "image": "pwnlabs/sally-shop-advanced:latest",
+  "containerPort": 8350,
+  "isPublished": true
+}

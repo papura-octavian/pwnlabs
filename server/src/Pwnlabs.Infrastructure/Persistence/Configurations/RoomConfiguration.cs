@@ -63,21 +63,7 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
             CreatedAt = new DateTime(2026, 11, 18, 0, 0, 0, DateTimeKind.Utc)
         });
 
-        // ==== First vulnerable room: SQL injection at login ====
-        // Image built from rooms/sally-shop (docker build -t pwnlabs/sally-shop:latest rooms/sally-shop).
-        builder.HasData(new Room
-        {
-            Id = Guid.Parse("01a1f000-0000-7000-8000-000000000002"),
-            Slug = "sally-shop",
-            Title = "Sally's Shop",
-            Description = "A small online shop with a staff login. The login form trusts what you type a little too much.",
-            Category = RoomCategory.Web,
-            Difficulty = RoomDifficulty.Easy,
-            Points = 20,
-            Image = "pwnlabs/sally-shop:latest",
-            ContainerPort = 8349,
-            IsPublished = true,
-            CreatedAt = new DateTime(2026, 12, 17, 0, 0, 0, DateTimeKind.Utc)
-        });
+        // Real rooms are not seeded here. Each one is described by rooms/<slug>/room.json
+        // and RoomCatalogSync adds or updates it when the API starts.
     }
 }

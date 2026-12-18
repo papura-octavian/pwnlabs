@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Pwnlabs.Application.Auth;
 using Pwnlabs.Application.Labs;
 using Pwnlabs.Application.Rooms;
+using Pwnlabs.Application.Rooms.Catalog;
 
 namespace Pwnlabs.Application;
 
@@ -12,6 +13,7 @@ public static class DependencyInjection
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<ILabService, LabService>();
         services.AddScoped<IRoomService, RoomService>();
+        services.AddScoped<IRoomCatalogSync, RoomCatalogSync>();
         
         return services;
     }

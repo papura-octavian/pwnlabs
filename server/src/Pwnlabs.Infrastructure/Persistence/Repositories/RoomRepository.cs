@@ -27,5 +27,20 @@ public class RoomRepository : IRoomRepository
         return await _db.Rooms
             .FirstOrDefaultAsync(r => r.Slug == slug && r.IsPublished);
     }
+
+    public async Task<List<Room>> GetAllAsync()
+    {
+        return await _db.Rooms.ToListAsync();
+    }
+
+    public void Add(Room room)
+    {
+        _db.Rooms.Add(room);
+    }
+
+    public async Task SaveChangesAsync()
+    {
+        await _db.SaveChangesAsync();
+    }
 }
 
