@@ -20,6 +20,17 @@ describe('UsersApi', () => {
 
   afterEach(() => http.verify());
 
+  it('getMe sends GET /api/v1/users/me', () => {
+    let username: string | undefined;
+    service.getMe().subscribe((user) => (username = user.username));
+
+    const req = http.expectOne('/api/v1/users/me');
+    expect(req.request.method).toBe('GET');
+    req.flush({ id: '1', username: 'alice', email: 'alice@example.com', role: 'Player' });
+
+    expect(username).toBe('alice');
+  });
+
   it('getMySolves sends GET /api/v1/users/me/solves', () => {
     let result: string[] | undefined;
     service.getMySolves().subscribe((slugs) => (result = slugs));

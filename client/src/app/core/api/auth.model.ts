@@ -12,6 +12,14 @@ export interface UserResponse {
   createdAt: string;
 }
 
+// GET /api/v1/users/me: read from the access token's claims.
+export interface CurrentUser {
+  id: string;
+  username: string;
+  email: string;
+  role: string;
+}
+
 export interface LoginRequest {
   email: string;
   password: string;
