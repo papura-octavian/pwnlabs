@@ -7,3 +7,7 @@ export interface Lab {
   createdAt: string;
   expiresAt: string;
 }
+
+export interface SubmitFlagResponse {
+  correct: boolean;
+}

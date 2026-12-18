@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { Lab } from './lab.model';
+import { Lab, SubmitFlagResponse } from './lab.model';
 
 @Injectable({ providedIn: 'root' })
 export class LabsApi {
@@ -17,5 +17,9 @@ export class LabsApi {
 
   stop(labId: string): Observable<void> {
     return this.http.delete<void>(`/api/v1/labs/${labId}`);
+  }
+
+  submitFlag(labId: string, flag: string): Observable<SubmitFlagResponse> {
+    return this.http.post<SubmitFlagResponse>(`/api/v1/labs/${labId}/flag`, { flag });
   }
 }
