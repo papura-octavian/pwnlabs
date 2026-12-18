@@ -220,6 +220,10 @@ public class LabService : ILabService
         return new SubmitFlagResponse { Correct = correct};
     }
 
+    public async Task<List<string>> GetMySolvedRoomsAsync(Guid userId)
+    {
+        return await _solveRepository.GetSolvedRoomSlugsAsync(userId);
+    }
     private static LabResponse ToResponse(LabInstance lab)
     {
         return new LabResponse

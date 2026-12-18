@@ -10,4 +10,5 @@ public interface ILabService
     Task<int> ExpireLabsAsync();
     Task ReconcileAsync();
     Task<SubmitFlagResponse> SubmitFlagAsync(Guid userId, Guid labId, string flag);
+    Task<List<string>> GetMySolvedRoomsAsync(Guid userId);
 }
