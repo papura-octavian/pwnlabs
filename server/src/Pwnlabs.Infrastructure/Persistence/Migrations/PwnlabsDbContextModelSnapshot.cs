@@ -176,7 +176,7 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                             Description = "A test room that runs a plain nginx server.",
                             Difficulty = "Easy",
                             Image = "nginxinc/nginx-unprivileged:alpine",
-                            IsPublished = true,
+                            IsPublished = false,
                             Points = 10,
                             Slug = "nginx-welcome",
                             Title = "Welcome to nginx"

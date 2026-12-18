@@ -46,6 +46,8 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
             .HasMaxLength(16);
 
         // ==== Temporary Testing ====
+        // Unpublished: it has no flag to find. It stays in the table because old labs point to it
+        // (the relation is Restrict), but it no longer shows in the catalogue and cannot be started.
         builder.HasData(new Room
         {
             Id = Guid.Parse("01a1f000-0000-7000-8000-000000000001"),
@@ -57,7 +59,7 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
             Points = 10,
             Image = "nginxinc/nginx-unprivileged:alpine",
             ContainerPort = 8080,
-            IsPublished = true,
+            IsPublished = false,
             CreatedAt = new DateTime(2026, 11, 18, 0, 0, 0, DateTimeKind.Utc)
         });
 
