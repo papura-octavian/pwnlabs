@@ -4,10 +4,7 @@
     <p>{{ r.description }}</p>
 
     @if (activeLab(); as lab) {
-      <p>
-        Your lab is running:
-        <a [href]="lab.url" target="_blank" rel="noopener">{{ lab.url }}</a>
-      </p>
+      <app-lab-panel [lab]="lab" (stopped)="onLabEnded($event)" (gone)="onLabEnded($event, true)" />
     } @else if (authStore.isLoggedIn()) {
       <button type="button" (click)="startLab()" [disabled]="starting()">
         {{ starting() ? 'Starting...' : 'Start lab' }}

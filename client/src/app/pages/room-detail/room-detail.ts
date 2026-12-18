@@ -6,9 +6,10 @@ import { LabsApi } from '../../core/api/labs-api';
 import { AuthStore } from '../../core/auth/auth-store';
 import { Lab } from '../../core/api/lab.model';
 import { HttpErrorResponse } from '@angular/common/http';
+import { LabPanel } from '../../shared/lab-panel/lab-panel';
 
 @Component({
-  imports: [RouterLink],
+  imports: [RouterLink, LabPanel],
   selector: 'app-room-detail',
   styleUrl: './room-detail.scss',
   templateUrl: './room-detail.html',
@@ -53,6 +54,13 @@ export class RoomDetail {
         }
       },
     });
+  }
+
+  // The lab was stopped here, or the server no longer knows it: show the start button again.
+  protected onLabEnded(labId: string, gone = false): void {
+    this.startedLab.set(null);
+    this.myLabs.update((list) => list.filter((lab) => lab.id !== labId));
+    this.startError.set(gone ? 'This lab no longer exists.' : null);
   }
 
   private loadMyLabs(): void {
