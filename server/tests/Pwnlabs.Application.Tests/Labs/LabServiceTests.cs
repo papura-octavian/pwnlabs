@@ -714,4 +714,20 @@ public class LabServiceTests
         Assert.True(result.Correct);
         _solveRepository.DidNotReceive().Add(Arg.Any<Solve>());
     }
+
+    // ---------- GetMySolvedRoomsAsync ----------
+
+    [Fact]
+    public async Task GetMySolvedRoomsAsync_ReturnsSlugsFromRepository()
+    {
+        // Arrange
+        _solveRepository.GetSolvedRoomSlugsAsync(_userId)
+            .Returns(new List<string> { "sally-shop" });
+
+        // Act
+        var result = await _sut.GetMySolvedRoomsAsync(_userId);
+
+        // Assert
+        Assert.Equal(new List<string> { "sally-shop" }, result);
+    }
 }

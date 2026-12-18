@@ -7,6 +7,10 @@
                 <strong>{{ room.title }}</strong>
             </a>
 
+            @if (solvedSlugs().has(room.slug)) {
+                <span class="solved">Solved</span>
+            }
+
             ({{ room.category }}, {{ room.difficulty }}, {{ room.points }} pts)
 
             <p>{{ room.description }}</p>

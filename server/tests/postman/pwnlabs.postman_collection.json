@@ -1077,15 +1077,15 @@
                   "pm.collectionVariables.set('aliceLabId', body.id);",
                   "pm.collectionVariables.set('aliceLabUrl', body.url);",
                   "",
-                  "// The container needs a moment to start nginx: retry up to 10 times, 500 ms apart.",
+                  "// The container needs a moment to start the app: retry up to 10 times, 500 ms apart.",
                   "function checkLabUrl(url, attempt) {",
                   "    pm.sendRequest(url, (err, res) => {",
                   "        if (!err && res.code === 200) {",
-                  "            pm.test('lab url serves the nginx page', () => pm.expect(res.text()).to.include('nginx'));",
+                  "            pm.test('lab url serves the room page', () => pm.expect(res.text()).to.include(\"Sally's Shop\"));",
                   "        } else if (attempt < 10) {",
                   "            setTimeout(() => checkLabUrl(url, attempt + 1), 500);",
                   "        } else {",
-                  "            pm.test('lab url serves the nginx page', () => {",
+                  "            pm.test('lab url serves the room page', () => {",
                   "                throw new Error(err ? err.message : 'status ' + res.code);",
                   "            });",
                   "        }",
@@ -1228,7 +1228,7 @@
           "response": []
         }
       ],
-      "description": "Requires Docker running and the room image pulled (`docker pull nginxinc/nginx-unprivileged:alpine`). 6.0 stops any lab alice still has, because the active-lab limit is checked before the room lookup."
+      "description": "Requires Docker running and the room image built (`docker build -t pwnlabs/sally-shop:latest rooms/sally-shop`). 6.0 stops any lab alice still has, because the active-lab limit is checked before the room lookup."
     },
     {
       "name": "7. Labs - two users and isolation",
@@ -2065,7 +2065,7 @@
     },
     {
       "key": "roomSlug",
-      "value": "nginx-welcome"
+      "value": "sally-shop"
     },
     {
       "key": "invalidToken",

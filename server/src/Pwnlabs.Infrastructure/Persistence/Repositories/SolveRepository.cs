@@ -27,4 +27,11 @@ public class SolveRepository : ISolveRepository
     {
         await _db.SaveChangesAsync();
     }
+
+    public async Task<List<string>> GetSolvedRoomSlugsAsync(Guid userId)
+    {
+        return await _db.Solves.Where(s => s.UserId == userId)
+            .Select(s => s.Room!.Slug)
+            .ToListAsync();
+    }
 }

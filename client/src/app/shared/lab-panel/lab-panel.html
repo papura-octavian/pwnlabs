@@ -1,0 +1,26 @@
+<p class="lab-link">
+    Your lab: <a [href]="lab().url" target="_blank" rel="noopener">{{ lab().url }}</a>
+</p>
+<p class="muted">Expires at {{ lab().expiresAt | date: 'shortTime' }}</p>
+
+<form class="flag-form" (submit)="submitFlag($event, flagInput)">
+    <input #flagInput type="text" name="flag" placeholder="pwnlabs{...}" maxlength="100"
+        autocomplete="off" aria-label="Flag" />
+    <button type="submit" [disabled]="submitting()">
+        {{ submitting() ? 'Checking...' : 'Submit flag' }}
+    </button>
+</form>
+
+@if (flagResult() === true) {
+    <p class="success">Correct! Room solved.</p>
+} @else if (flagResult() === false) {
+    <p class="error">Wrong flag. Try again.</p>
+}
+
+@if (errorMessage(); as message) {
+    <p class="error">{{ message }}</p>
+}
+
+<button type="button" class="stop" (click)="stop()" [disabled]="stopping()">
+    {{ stopping() ? 'Stopping...' : 'Stop lab' }}
+</button>

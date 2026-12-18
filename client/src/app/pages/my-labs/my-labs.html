@@ -11,16 +11,7 @@
                 <strong>{{ lab.roomTitle }}</strong>
             </a>
 
-            <p> 
-                Lab : <a [href]="lab.url" target="_blank" rel="noopener">{{ lab.url }}</a>
-            </p>
-
-            <p>Expires at {{ lab.expiresAt | date: 'shortTime' }}</p>
-
-            <button type="button" (click)="stop(lab)" [disabled]="stoppingLabId() === lab.id">
-                {{ stoppingLabId() === lab.id ? 'Stopping...' : 'Stop Lab' }}
-            </button>
-
+            <app-lab-panel [lab]="lab" (stopped)="removeLab($event)" (gone)="onGone($event)" />
         </li>
     } @empty {
         <li>
