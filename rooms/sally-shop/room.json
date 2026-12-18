@@ -1,0 +1,11 @@
+{
+  "slug": "sally-shop",
+  "title": "Sally's Shop",
+  "description": "A small online shop with a staff login. The login form trusts what you type a little too much.",
+  "category": "Web",
+  "difficulty": "Easy",
+  "points": 20,
+  "image": "pwnlabs/sally-shop:latest",
+  "containerPort": 8349,
+  "isPublished": true
+}
