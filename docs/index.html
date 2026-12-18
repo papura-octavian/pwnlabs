@@ -8,7 +8,8 @@
 <script src="assets/early.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
@@ -23,10 +24,10 @@
   <p class="lead" lang="ro">pwnlabs e o platforma de antrenament practic in securitate cibernetica. Un utilizator isi face cont, alege o camera din catalog si primeste un container Docker doar al lui, izolat in reteaua lui, care se opreste singur dupa 60 de minute. Partea de Docker e miezul licentei; partile web sunt tinute simple.</p>
   <ul class="facts">
     <li><b>4</b><span lang="en">projects (backend)</span><span lang="ro">proiecte (backend)</span></li>
-    <li><b>4</b><span lang="en">tables</span><span lang="ro">tabele</span></li>
-    <li><b>11</b><span lang="en">endpoints</span><span lang="ro">endpoint-uri</span></li>
+    <li><b>5</b><span lang="en">tables</span><span lang="ro">tabele</span></li>
+    <li><b>12</b><span lang="en">endpoints</span><span lang="ro">endpoint-uri</span></li>
     <li><b>5</b><span lang="en">client pages</span><span lang="ro">pagini client</span></li>
-    <li><b>37 + 18</b><span lang="en">unit tests (server + client)</span><span lang="ro">teste unitare (server + client)</span></li>
+    <li><b>38 + 38</b><span lang="en">unit tests (server + client)</span><span lang="ro">teste unitare (server + client)</span></li>
     <li><b>80</b><span lang="en">API checks (Postman)</span><span lang="ro">verificari API (Postman)</span></li>
   </ul>
 </header>
@@ -113,8 +114,8 @@
         </g>
       </svg>
     </div>
-    <figcaption lang="en">Grey: the app's own traffic. Orange: the user's browser opens the lab directly, on a random port that Docker published on <code>127.0.0.1</code>. The API never sits between the user and the lab.</figcaption>
-    <figcaption lang="ro">Gri: traficul aplicatiei. Portocaliu: browserul utilizatorului deschide lab-ul direct, pe un port aleator publicat de Docker pe <code>127.0.0.1</code>. API-ul nu sta intre utilizator si lab.</figcaption>
+    <figcaption lang="en">Grey: the app's own traffic. Blue: the user's browser opens the lab directly, on a random port that Docker published on <code>127.0.0.1</code>. The API never sits between the user and the lab.</figcaption>
+    <figcaption lang="ro">Gri: traficul aplicatiei. Albastru: browserul utilizatorului deschide lab-ul direct, pe un port aleator publicat de Docker pe <code>127.0.0.1</code>. API-ul nu sta intre utilizator si lab.</figcaption>
   </figure>
 
   <div class="grid">
@@ -125,8 +126,8 @@
       <p lang="en">Clean Architecture in 4 projects, controllers, dependency injection.</p>
       <p lang="ro">Clean Architecture in 4 proiecte, controllere, dependency injection.</p></a>
     <a class="card" href="database.html"><h4>PostgreSQL + EF Core</h4>
-      <p lang="en">4 tables, migrations, enums stored as text.</p>
-      <p lang="ro">4 tabele, migrari, enum-uri salvate ca text.</p></a>
+      <p lang="en">5 tables, migrations, enums stored as text.</p>
+      <p lang="ro">5 tabele, migrari, enum-uri salvate ca text.</p></a>
     <a class="card" href="labs.html"><h4>Docker</h4>
       <p lang="en">One container and one network per lab, limits, expiry, reconciliation.</p>
       <p lang="ro">Un container si o retea per lab, limite, expirare, reconciliere.</p></a>
@@ -170,12 +171,17 @@
 <pre data-label="pwnlabs/">pwnlabs/
 ├── client/                         <span class="c">Angular 22 app</span>
 │   ├── proxy.conf.json             <span class="c">/api and /health -> https://localhost:7173</span>
+│   ├── public/                     <span class="c">favicon.svg + favicon.ico</span>
+│   ├── src/styles.scss             <span class="c">dark and light theme colors, fonts, shared classes</span>
 │   └── src/app/
 │       ├── app.config.ts           <span class="c">providers: router, HttpClient + interceptor, restore session</span>
 │       ├── app.routes.ts           <span class="c">URL -> page component</span>
+│       ├── app.ts / app.html       <span class="c">the shell: collapsible sidebar + router outlet</span>
 │       ├── core/api/               <span class="c">AuthApi, RoomsApi, LabsApi, UsersApi + TypeScript models</span>
 │       ├── core/auth/              <span class="c">AuthStore, authInterceptor, authGuard</span>
-│       ├── shared/lab-panel/       <span class="c">LabPanel: one running lab (address, flag, stop)</span>
+│       ├── core/theme/             <span class="c">ThemeStore: dark or light, remembered</span>
+│       ├── shared/icon/            <span class="c">Icon: inline SVG line icons</span>
+│       ├── shared/lab-panel/       <span class="c">LabPanel: one running lab (address, flag, time left, stop)</span>
 │       └── pages/                  <span class="c">rooms, room-detail, login, register, my-labs</span>
 ├── rooms/
 │   └── sally-shop/                 <span class="c">first vulnerable room: Flask app + Dockerfile</span>
@@ -238,12 +244,12 @@
       <h3><span lang="en">Conventions on these pages</span><span lang="ro">Conventii pe aceste pagini</span></h3>
       <ul lang="en">
         <li>Code blocks show the file path on top; click it to open the file on GitHub.</li>
-        <li>Green boxes: what to remember. Orange boxes: known gaps.</li>
+        <li>Green boxes: what to remember. Yellow boxes: known gaps.</li>
         <li>"Read more" lists point to official documentation.</li>
       </ul>
       <ul lang="ro">
         <li>Blocurile de cod au calea fisierului deasupra; click pe ea deschide fisierul pe GitHub.</li>
-        <li>Casetele verzi: ce sa retii. Cele portocalii: lipsuri cunoscute.</li>
+        <li>Casetele verzi: ce sa retii. Cele galbene: lipsuri cunoscute.</li>
         <li>Listele "Citeste mai mult" duc la documentatia oficiala.</li>
       </ul>
     </div>

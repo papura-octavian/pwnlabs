@@ -1,21 +1,33 @@
-<h1>Rooms</h1>
+<header class="page-header">
+  <h1>Rooms</h1>
+  <p class="muted">Open a room, start your lab and find the flag.</p>
+</header>
 
-<ul>
-    @for (room of rooms(); track room.slug) {
-        <li>
-            <a [routerLink]="['/rooms', room.slug]">
-                <strong>{{ room.title }}</strong>
-            </a>
+<div class="room-table" role="table" aria-label="Rooms">
+  <div class="row head" role="row">
+    <span role="columnheader">Room</span>
+    <span role="columnheader">Category</span>
+    <span role="columnheader">Difficulty</span>
+    <span role="columnheader">Points</span>
+    <span role="columnheader"><span class="sr-only">Status</span></span>
+  </div>
 
-            @if (solvedSlugs().has(room.slug)) {
-                <span class="solved">Solved</span>
-            }
-
-            ({{ room.category }}, {{ room.difficulty }}, {{ room.points }} pts)
-
-            <p>{{ room.description }}</p>
-        </li>
-    } @empty {
-        <li>No rooms available</li>
-    }
-</ul>
+  @for (room of rooms(); track room.slug) {
+    <a class="row room" role="row" [routerLink]="['/rooms', room.slug]">
+      <span class="main" role="cell">
+        <span class="title">{{ room.title }}</span>
+        <span class="desc">{{ room.description }}</span>
+      </span>
+      <span role="cell">{{ room.category }}</span>
+      <span role="cell">{{ room.difficulty }}</span>
+      <span role="cell">{{ room.points }}</span>
+      <span role="cell">
+        @if (solvedSlugs().has(room.slug)) {
+          <span class="solved"><app-icon name="circle-check" [size]="15" /> Solved</span>
+        }
+      </span>
+    </a>
+  } @empty {
+    <p class="empty muted">No rooms available.</p>
+  }
+</div>

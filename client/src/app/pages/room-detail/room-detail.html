@@ -1,21 +1,53 @@
-@if (room(); as r){
+@if (room(); as r) {
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a routerLink="/rooms">Rooms</a>
+    <app-icon name="chevron-right" [size]="14" />
+    <span aria-current="page">{{ r.title }}</span>
+  </nav>
+
+  <header class="room-header">
     <h1>{{ r.title }}</h1>
-    <p>{{ r.category }} · {{ r.difficulty }} · {{ r.points }} pts</p>
-    <p>{{ r.description }}</p>
+    <dl class="facts">
+      <div><dt>Category</dt><dd>{{ r.category }}</dd></div>
+      <div><dt>Difficulty</dt><dd>{{ r.difficulty }}</dd></div>
+      <div><dt>Points</dt><dd>{{ r.points }}</dd></div>
+      @if (authStore.isLoggedIn()) {
+        <div>
+          <dt>Status</dt>
+          <dd [class.solved]="solved()">{{ solved() ? 'Solved' : 'Not solved yet' }}</dd>
+        </div>
+      }
+    </dl>
+  </header>
 
-    @if (activeLab(); as lab) {
-      <app-lab-panel [lab]="lab" (stopped)="onLabEnded($event)" (gone)="onLabEnded($event, true)" />
-    } @else if (authStore.isLoggedIn()) {
-      <button type="button" (click)="startLab()" [disabled]="starting()">
-        {{ starting() ? 'Starting...' : 'Start lab' }}
-      </button>
-    } @else {
-      <p><a routerLink="/login">Log in</a> to start this lab.</p>
-    }
+  <div class="columns">
+    <section class="about" aria-labelledby="about-title">
+      <h2 id="about-title">About this room</h2>
+      <p>{{ r.description }}</p>
+    </section>
 
-    @if (startError(); as message) {
-      <p class="error">{{ message }}</p>
-    }
-}@else {
-    <p>Loading...</p>
+    <div class="lab-column">
+      @if (activeLab(); as lab) {
+        <app-lab-panel [lab]="lab" (stopped)="onLabEnded($event)" (gone)="onLabEnded($event, true)"
+          (solved)="solved.set(true)" />
+      } @else {
+        <section class="panel start" aria-labelledby="lab-title">
+          <h2 id="lab-title">Your lab</h2>
+          <p class="muted">Start a private copy of this room. It gets its own address and its own flag.</p>
+          @if (authStore.isLoggedIn()) {
+            <button type="button" class="btn btn-primary" (click)="startLab()" [disabled]="starting()">
+              {{ starting() ? 'Starting...' : 'Start lab' }}
+            </button>
+          } @else {
+            <p><a routerLink="/login">Log in</a> to start this lab.</p>
+          }
+          @if (startError(); as message) {
+            <p class="error">{{ message }}</p>
+          }
+        </section>
+      }
+    </div>
+  </div>
+} @else {
+  <p class="muted">Loading...</p>
 }

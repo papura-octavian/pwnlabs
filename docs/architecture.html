@@ -7,7 +7,8 @@
 <script src="assets/early.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
@@ -68,7 +69,7 @@
 
           <rect x="870" y="40" width="120" height="70" rx="8" class="box"/>
           <text x="930" y="70" text-anchor="middle" font-weight="600">PostgreSQL</text>
-          <text x="930" y="90" text-anchor="middle" class="s" font-size="12">4 tables</text>
+          <text x="930" y="90" text-anchor="middle" class="s" font-size="12">5 tables</text>
           <rect x="870" y="150" width="120" height="70" rx="8" class="box"/>
           <text x="930" y="180" text-anchor="middle" font-weight="600">Docker</text>
           <text x="930" y="200" text-anchor="middle" class="s" font-size="12">labs + networks</text>
@@ -92,8 +93,8 @@
         </g>
       </svg>
     </div>
-    <figcaption lang="en">Grey arrows: the path of a request at runtime. Orange dashed arrow: the code dependency. Infrastructure implements interfaces that Application defines, so the logic knows nothing about EF Core or Docker. This is the <b>dependency inversion principle</b>.</figcaption>
-    <figcaption lang="ro">Sagetile gri: drumul unei cereri la rulare. Sageata portocalie punctata: dependenta din cod. Infrastructure implementeaza interfete definite in Application, deci logica nu stie nimic de EF Core sau Docker. Acesta e <b>principiul inversarii dependentelor</b>.</figcaption>
+    <figcaption lang="en">Grey arrows: the path of a request at runtime. Blue dashed arrow: the code dependency. Infrastructure implements interfaces that Application defines, so the logic knows nothing about EF Core or Docker. This is the <b>dependency inversion principle</b>.</figcaption>
+    <figcaption lang="ro">Sagetile gri: drumul unei cereri la rulare. Sageata albastra punctata: dependenta din cod. Infrastructure implementeaza interfete definite in Application, deci logica nu stie nimic de EF Core sau Docker. Acesta e <b>principiul inversarii dependentelor</b>.</figcaption>
   </figure>
 
   <div class="grid">

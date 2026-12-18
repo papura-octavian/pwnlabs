@@ -50,10 +50,12 @@ describe('RoomDetail', () => {
       id: 'lab-1', url: 'http://127.0.0.1:25321', status: 'Running', roomSlug: 'sally-shop',
       roomTitle: "Sally's Shop", createdAt: '2026-12-18T10:00:00Z', expiresAt: '2026-12-18T11:00:00Z',
     }]);
+    http.expectOne('/api/v1/users/me/solves').flush([]);
     await f.whenStable();
 
     const element: HTMLElement = f.nativeElement;
     expect(element.querySelector('app-lab-panel')).not.toBeNull();
+    expect(element.querySelector('.facts')?.textContent).toContain('Not solved yet');
 
     element.querySelector<HTMLButtonElement>('app-lab-panel .stop')!.click();
     http.expectOne('/api/v1/labs/lab-1').flush(null);

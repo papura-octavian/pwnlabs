@@ -1,33 +1,36 @@
+:host {
+  display: flex;
+  justify-content: center;
+  padding-top: 48px;
+}
+
+.auth-card {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 400px;
+  padding: 28px;
+}
+
+h1 {
+  font-size: 24px;
+}
+
 form {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  max-width: 360px;
+  gap: 6px;
 }
 
-input {
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
+.label:not(:first-child) {
+  margin-top: 10px;
 }
 
-button {
-  margin-top: 12px;
-  padding: 10px;
-  border: 0;
-  border-radius: 6px;
-  background: var(--accent);
-  color: #141517;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
+.btn {
+  margin-top: 18px;
 }
 
-.error {
-  margin: 0;
-  color: #ff8a80;
-  font-size: 0.9em;
+.switch {
+  font-size: 14px;
 }

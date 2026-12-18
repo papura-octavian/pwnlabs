@@ -32,7 +32,7 @@
     side.innerHTML = `
       <div class="side-in">
         <div class="side-top">
-          <a class="brand" href="index.html">pwnlabs <span class="soft">docs</span></a>
+          <a class="brand" href="index.html"><img src="assets/favicon.svg" alt="">pwnlabs <span class="soft">docs</span></a>
           <button type="button" class="menu-btn" aria-expanded="false" aria-controls="side-body">${both({ en: 'Menu', ro: 'Meniu' })}</button>
         </div>
         <div class="side-body" id="side-body">

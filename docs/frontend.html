@@ -7,7 +7,8 @@
 <script src="assets/early.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
@@ -18,8 +19,8 @@
 <header class="hero">
   <div class="kicker">Frontend</div>
   <h1><span lang="en">The Angular client, from the ground up</span><span lang="ro">Clientul Angular, de la zero</span></h1>
-  <p class="lead" lang="en">A minimal Angular 22 app: five pages, four API services, one shared component and the auth pieces. This page explains the Angular ideas the code uses, each with the real code next to it.</p>
-  <p class="lead" lang="ro">O aplicatie Angular 22 minimala: cinci pagini, patru servicii pentru API, o componenta comuna si piesele de autentificare. Pagina explica ideile Angular folosite in cod, fiecare cu codul real alaturi.</p>
+  <p class="lead" lang="en">An Angular 22 app: five pages, four API services, two shared components, a theme store and the auth pieces, in a dark and a light theme. This page explains the Angular ideas the code uses, each with the real code next to it.</p>
+  <p class="lead" lang="ro">O aplicatie Angular 22: cinci pagini, patru servicii pentru API, doua componente comune, un store pentru tema si piesele de autentificare, intr-o tema intunecata si una luminoasa. Pagina explica ideile Angular folosite in cod, fiecare cu codul real alaturi.</p>
 </header>
 
 <!-- ===================== MAP ===================== -->
@@ -28,11 +29,11 @@
   <div class="tbl"><table class="stack">
     <thead><tr><th>URL</th><th><span lang="en">Component</span><span lang="ro">Componenta</span></th><th><span lang="en">Does</span><span lang="ro">Face</span></th><th>API</th></tr></thead>
     <tbody>
-      <tr><td><code>/rooms</code></td><td><code>Rooms</code></td><td><span lang="en">lists the catalog; when logged in, marks solved rooms with a "Solved" badge</span><span lang="ro">afiseaza catalogul; cand esti logat, marcheaza camerele rezolvate cu badge-ul "Solved"</span></td><td><code>GET /rooms</code>, <code>GET /users/me/solves</code></td></tr>
-      <tr><td><code>/rooms/:slug</code></td><td><code>RoomDetail</code></td><td><span lang="en">room details, "Start lab", then a <a href="#lab-panel"><code>LabPanel</code></a> for the running lab (address, flag, stop)</span><span lang="ro">detaliile camerei, "Start lab", apoi un <a href="#lab-panel"><code>LabPanel</code></a> pentru lab-ul pornit (adresa, flag, oprire)</span></td><td><code>GET /rooms/{slug}</code>, <code>GET /labs</code>, <code>POST /labs</code>, <code>POST /labs/{id}/flag</code>, <code>DELETE /labs/{id}</code></td></tr>
-      <tr><td><code>/register</code></td><td><code>Register</code></td><td><span lang="en">form, then go to login</span><span lang="ro">formular, apoi mergi la login</span></td><td><code>POST /auth/register</code></td></tr>
+      <tr><td><code>/rooms</code></td><td><code>Rooms</code></td><td><span lang="en">the catalog as a table (category, difficulty, points); when logged in, marks solved rooms as "Solved"</span><span lang="ro">catalogul ca tabel (categorie, dificultate, puncte); cand esti logat, marcheaza camerele rezolvate cu "Solved"</span></td><td><code>GET /rooms</code>, <code>GET /users/me/solves</code></td></tr>
+      <tr><td><code>/rooms/:slug</code></td><td><code>RoomDetail</code></td><td><span lang="en">two columns: the room and its solved status on the left, "Start lab" or a <a href="#lab-panel"><code>LabPanel</code></a> for the running lab on the right</span><span lang="ro">doua coloane: camera si statusul rezolvarii in stanga, "Start lab" sau un <a href="#lab-panel"><code>LabPanel</code></a> pentru lab-ul pornit in dreapta</span></td><td><code>GET /rooms/{slug}</code>, <code>GET /users/me/solves</code>, <code>GET /labs</code>, <code>POST /labs</code>, <code>POST /labs/{id}/flag</code>, <code>DELETE /labs/{id}</code></td></tr>
+      <tr><td><code>/register</code></td><td><code>Register</code></td><td><span lang="en">form in a centered card, then go to login</span><span lang="ro">formular intr-un card centrat, apoi mergi la login</span></td><td><code>POST /auth/register</code></td></tr>
       <tr><td><code>/login</code></td><td><code>Login</code></td><td><span lang="en">form, stores the token, goes to rooms</span><span lang="ro">formular, salveaza token-ul, merge la camere</span></td><td><code>POST /auth/login</code></td></tr>
-      <tr><td><code>/labs</code> 🔒</td><td><code>MyLabs</code></td><td><span lang="en">all running labs, one <code>LabPanel</code> each</span><span lang="ro">toate lab-urile pornite, cate un <code>LabPanel</code> pentru fiecare</span></td><td><code>GET /labs</code>, <code>POST /labs/{id}/flag</code>, <code>DELETE /labs/{id}</code></td></tr>
+      <tr><td><code>/labs</code> 🔒</td><td><code>MyLabs</code></td><td><span lang="en">all running labs as a grid, one <code>LabPanel</code> each</span><span lang="ro">toate lab-urile pornite, intr-o grila, cate un <code>LabPanel</code> pentru fiecare</span></td><td><code>GET /labs</code>, <code>POST /labs/{id}/flag</code>, <code>DELETE /labs/{id}</code></td></tr>
     </tbody>
   </table></div>
 <pre data-file="client/src/app/app.routes.ts">export const routes: Routes = [
@@ -43,8 +44,8 @@
   { path: 'login', component: Login },
   { path: 'labs', component: MyLabs, canActivate: [authGuard] },   <span class="c">// guarded</span>
 ];</pre>
-  <p lang="en"><code>App</code> (the root component) holds the top navigation and a <code>&lt;router-outlet /&gt;</code>: the router puts the component of the current URL there. Links use <code>routerLink</code> instead of <code>href</code>, so the page is not reloaded (single-page application).</p>
-  <p lang="ro"><code>App</code> (componenta radacina) contine navigarea de sus si un <code>&lt;router-outlet /&gt;</code>: router-ul pune acolo componenta URL-ului curent. Link-urile folosesc <code>routerLink</code> in loc de <code>href</code>, deci pagina nu se reincarca (aplicatie single-page).</p>
+  <p lang="en"><code>App</code> (the root component) holds the <a href="#shell">sidebar</a> and a <code>&lt;router-outlet /&gt;</code>: the router puts the component of the current URL there. Links use <code>routerLink</code> instead of <code>href</code>, so the page is not reloaded (single-page application).</p>
+  <p lang="ro"><code>App</code> (componenta radacina) contine <a href="#shell">sidebar-ul</a> si un <code>&lt;router-outlet /&gt;</code>: router-ul pune acolo componenta URL-ului curent. Link-urile folosesc <code>routerLink</code> in loc de <code>href</code>, deci pagina nu se reincarca (aplicatie single-page).</p>
   <div class="refs"><ul>
     <li><a href="https://angular.dev/guide/routing">Angular: routing</a></li>
   </ul></div>
@@ -75,13 +76,118 @@
   <p lang="ro"><code>main.ts</code> e punctul de intrare: <code>bootstrapApplication(App, appConfig)</code> porneste componenta radacina. <code>appConfig.providers</code> inregistreaza o data, la pornire, ce ii trebuie aplicatiei (router, <code>HttpClient</code> cu interceptorul); apoi DI-ul Angular le injecteaza acolo unde sunt cerute.</p>
 </section>
 
+<!-- ===================== SHELL ===================== -->
+<section id="shell" data-nav="Sidebar, theme and icons|Sidebar, tema si iconite">
+  <h2><span lang="en">The shell: sidebar, theme and icons</span><span lang="ro">Scheletul: sidebar, tema si iconite</span></h2>
+  <p lang="en">Every page sits inside the same frame from <code>App</code>: a sidebar on the left (pages, theme switch, the logged-in user) and the page on the right. The look was designed in Figma first: IBM Plex Sans and Mono, slate surfaces, one blue accent, in a dark and a light version.</p>
+  <p lang="ro">Fiecare pagina sta in acelasi cadru din <code>App</code>: un sidebar in stanga (pagini, comutatorul de tema, utilizatorul logat) si pagina in dreapta. Aspectul a fost desenat intai in Figma: IBM Plex Sans si Mono, suprafete gri-albastrui, un singur accent albastru, intr-o varianta intunecata si una luminoasa.</p>
+
+  <h3><span lang="en">A sidebar that folds into icons</span><span lang="ro">Un sidebar care se strange in iconite</span></h3>
+<pre data-file="client/src/app/app.ts">protected readonly collapsed = signal(this.initialCollapsed());
+
+protected toggleSidebar(): void {
+  this.collapsed.update((value) =&gt; !value);
+  localStorage.setItem(SIDEBAR_STORAGE_KEY, this.collapsed() ? 'collapsed' : 'expanded');
+}
+
+<span class="c">// A saved choice wins; on a narrow screen the sidebar starts collapsed.</span>
+private initialCollapsed(): boolean {
+  const saved = localStorage.getItem(SIDEBAR_STORAGE_KEY);
+  return saved ? saved === 'collapsed' : window.innerWidth &lt; 720;
+}</pre>
+  <ul lang="en">
+    <li><code>[class.collapsed]="collapsed()"</code> on the outer element adds or removes one CSS class; the grid column goes from 240 px to 64 px and the labels are hidden.</li>
+    <li>The labels are hidden visually but stay in the page, so a screen reader still reads "Rooms" or "My labs". The toggle button has <code>aria-expanded</code>, and the theme switch has <code>role="switch"</code> with <code>aria-checked</code>.</li>
+    <li><code>routerLinkActive="active"</code> adds the class <code>active</code> to the link of the current page, which draws its blue background.</li>
+  </ul>
+  <ul lang="ro">
+    <li><code>[class.collapsed]="collapsed()"</code> pe elementul exterior adauga sau scoate o clasa CSS; coloana din grid trece de la 240 px la 64 px, iar etichetele sunt ascunse.</li>
+    <li>Etichetele sunt ascunse vizual, dar raman in pagina, deci un cititor de ecran citeste in continuare "Rooms" sau "My labs". Butonul are <code>aria-expanded</code>, iar comutatorul de tema are <code>role="switch"</code> cu <code>aria-checked</code>.</li>
+    <li><code>routerLinkActive="active"</code> adauga clasa <code>active</code> pe link-ul paginii curente, care ii deseneaza fundalul albastru.</li>
+  </ul>
+
+  <h3><span lang="en">The user's name: from a signal to a request</span><span lang="ro">Numele utilizatorului: de la un signal la o cerere</span></h3>
+<pre data-file="client/src/app/app.ts">protected readonly currentUser = toSignal(
+  toObservable(this.authStore.isLoggedIn).pipe(
+    switchMap((loggedIn) =&gt; (loggedIn ? this.usersApi.getMe() : of(null))),
+  ),
+  { initialValue: null },
+);</pre>
+  <ul lang="en">
+    <li><code>toObservable</code> turns the <code>isLoggedIn</code> signal into an Observable that emits every time it changes.</li>
+    <li><code>switchMap</code> maps each value to a new Observable: logged in means <code>GET /users/me</code>, logged out means <code>of(null)</code>, an Observable that emits <code>null</code> at once. If the value changes while a request is still running, <code>switchMap</code> drops the old one.</li>
+    <li><code>toSignal</code> turns the result back into a signal for the template. So the name appears after login and disappears after logout, with no code in the login page.</li>
+  </ul>
+  <ul lang="ro">
+    <li><code>toObservable</code> transforma signal-ul <code>isLoggedIn</code> intr-un Observable care emite de fiecare data cand se schimba.</li>
+    <li><code>switchMap</code> transforma fiecare valoare intr-un Observable nou: logat inseamna <code>GET /users/me</code>, delogat inseamna <code>of(null)</code>, un Observable care emite imediat <code>null</code>. Daca valoarea se schimba cat timp o cerere inca ruleaza, <code>switchMap</code> o abandoneaza pe cea veche.</li>
+    <li><code>toSignal</code> o transforma inapoi in signal pentru template. Asa numele apare dupa login si dispare dupa logout, fara cod in pagina de login.</li>
+  </ul>
+
+  <h3><span lang="en">Dark and light theme</span><span lang="ro">Tema intunecata si cea luminoasa</span></h3>
+<pre data-file="client/src/styles.scss">:root,
+[data-theme='dark'] {
+  --bg: #13171e;
+  --surface: #191f28;
+  --text: #dde4ee;
+  --accent: #5b8def;
+  ...
+}
+
+[data-theme='light'] {
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --text: #17202b;
+  --accent: #2b5fcf;
+  ...
+}</pre>
+  <ul lang="en">
+    <li>Every color in the app is a <b>CSS custom property</b> (<code>var(--accent)</code>), never a fixed value. Changing the theme means changing one attribute, <code>data-theme</code> on <code>&lt;html&gt;</code>; the browser recalculates every color.</li>
+    <li><code>ThemeStore</code> (<a data-src="client/src/app/core/theme/theme-store.ts">theme-store.ts</a>) keeps the choice in a signal, writes the attribute and saves it in <code>localStorage</code>. With nothing saved, it follows the operating system (<code>prefers-color-scheme</code>).</li>
+    <li>A small inline script in <a data-src="client/src/index.html">index.html</a> sets the attribute before Angular starts. Without it, a light-theme user would see the dark page for a moment on every load.</li>
+  </ul>
+  <ul lang="ro">
+    <li>Fiecare culoare din aplicatie e o <b>proprietate CSS custom</b> (<code>var(--accent)</code>), niciodata o valoare fixa. Schimbarea temei inseamna schimbarea unui singur atribut, <code>data-theme</code> pe <code>&lt;html&gt;</code>; browserul recalculeaza toate culorile.</li>
+    <li><code>ThemeStore</code> (<a data-src="client/src/app/core/theme/theme-store.ts">theme-store.ts</a>) tine alegerea intr-un signal, scrie atributul si o salveaza in <code>localStorage</code>. Daca nu e nimic salvat, urmeaza sistemul de operare (<code>prefers-color-scheme</code>).</li>
+    <li>Un mic script inline in <a data-src="client/src/index.html">index.html</a> pune atributul inainte sa porneasca Angular. Fara el, un utilizator cu tema luminoasa ar vedea pagina intunecata pentru o clipa la fiecare incarcare.</li>
+  </ul>
+
+  <h3><span lang="en">Icons and favicon</span><span lang="ro">Iconite si favicon</span></h3>
+<pre data-file="client/src/app/shared/icon/icon.html">&lt;svg viewBox="0 0 24 24" [attr.width]="size()" [attr.height]="size()" stroke="currentColor" ...&gt;
+  @switch (name()) {
+    @case ('copy') {
+      &lt;svg:rect width="14" height="14" x="8" y="8" rx="2" /&gt;
+      &lt;svg:path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /&gt;
+    }
+    ...
+  }
+&lt;/svg&gt;</pre>
+  <ul lang="en">
+    <li><code>&lt;app-icon name="copy" /&gt;</code> draws a line icon. The paths come from <a href="https://lucide.dev">Lucide</a> (ISC license), copied by hand, so there is no icon library to install.</li>
+    <li>The <code>svg:</code> prefix tells Angular that an element inside <code>@switch</code> belongs to SVG, not HTML. <code>stroke="currentColor"</code> makes the icon take the text color of its parent, so it follows the theme.</li>
+    <li>The favicon (a <code>p</code> with a terminal cursor) is <a data-src="client/public/favicon.svg">favicon.svg</a>, with <code>favicon.ico</code> as a fallback for older browsers. The letter is a path, not text, because a favicon cannot load web fonts.</li>
+  </ul>
+  <ul lang="ro">
+    <li><code>&lt;app-icon name="copy" /&gt;</code> deseneaza o iconita din linii. Path-urile vin din <a href="https://lucide.dev">Lucide</a> (licenta ISC), copiate de mana, deci nu e nicio biblioteca de iconite de instalat.</li>
+    <li>Prefixul <code>svg:</code> ii spune lui Angular ca un element din <code>@switch</code> apartine de SVG, nu de HTML. <code>stroke="currentColor"</code> face iconita sa ia culoarea textului din parinte, deci urmeaza tema.</li>
+    <li>Favicon-ul (un <code>p</code> cu un cursor de terminal) e <a data-src="client/public/favicon.svg">favicon.svg</a>, cu <code>favicon.ico</code> ca rezerva pentru browsere mai vechi. Litera e un path, nu text, pentru ca un favicon nu poate incarca fonturi web.</li>
+  </ul>
+  <div class="refs"><ul>
+    <li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Using_CSS_custom_properties">MDN: using CSS custom properties</a></li>
+    <li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-color-scheme">MDN: prefers-color-scheme</a></li>
+    <li><a href="https://angular.dev/ecosystem/rxjs-interop">Angular: RxJS interop (toSignal, toObservable)</a></li>
+    <li><a href="https://rxjs.dev/api/operators/switchMap">RxJS: switchMap</a></li>
+    <li><a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Roles/switch_role">MDN: ARIA switch role</a></li>
+  </ul></div>
+</section>
+
 <!-- ===================== COMPONENTS ===================== -->
 <section id="components" data-nav="Components and templates|Componente si template-uri">
   <h2><span lang="en">Components and templates</span><span lang="ro">Componente si template-uri</span></h2>
   <p lang="en">A component is a TypeScript class with the <code>@Component</code> decorator, plus an HTML template and a style file. All components are <b>standalone</b>: each one lists in <code>imports</code> what its template uses (<code>RouterLink</code>, <code>ReactiveFormsModule</code>, <code>DatePipe</code>).</p>
   <p lang="ro">O componenta e o clasa TypeScript cu decoratorul <code>@Component</code>, plus un template HTML si un fisier de stil. Toate componentele sunt <b>standalone</b>: fiecare listeaza in <code>imports</code> ce foloseste template-ul ei (<code>RouterLink</code>, <code>ReactiveFormsModule</code>, <code>DatePipe</code>).</p>
 <pre data-file="client/src/app/pages/rooms/rooms.ts">@Component({
-  imports: [RouterLink],               <span class="c">// what the template may use</span>
+  imports: [RouterLink, Icon],         <span class="c">// what the template may use</span>
   selector: 'app-rooms',               <span class="c">// the HTML tag name of this component</span>
   styleUrl: './rooms.scss',
   templateUrl: './rooms.html',
@@ -90,14 +196,17 @@ export class Rooms {
   private readonly roomsApi = inject(RoomsApi);                                 <span class="c">// dependency injection</span>
   protected readonly rooms = toSignal(this.roomsApi.getAll(), { initialValue: [] });  <span class="c">// Observable -&gt; signal</span>
 }</pre>
-<pre data-file="client/src/app/pages/rooms/rooms.html">@for (room of rooms(); track room.slug) {           <span class="c">&lt;!-- loop; track = identity for efficient updates --&gt;</span>
-  &lt;li&gt;
-    &lt;a [routerLink]="['/rooms', room.slug]"&gt;           <span class="c">&lt;!-- [x]="expr": property binding --&gt;</span>
-      &lt;strong&gt;{{ room.title }}&lt;/strong&gt;               <span class="c">&lt;!-- {{ }}: text interpolation, HTML-escaped --&gt;</span>
-    &lt;/a&gt;
-  &lt;/li&gt;
+<pre data-file="client/src/app/pages/rooms/rooms.html">@for (room of rooms(); track room.slug) {                     <span class="c">&lt;!-- loop; track = identity for efficient updates --&gt;</span>
+  &lt;a class="row room" role="row" [routerLink]="['/rooms', room.slug]"&gt;   <span class="c">&lt;!-- [x]="expr": property binding --&gt;</span>
+    &lt;span class="main" role="cell"&gt;
+      &lt;span class="title"&gt;{{ room.title }}&lt;/span&gt;              <span class="c">&lt;!-- {{ }}: text interpolation, HTML-escaped --&gt;</span>
+      &lt;span class="desc"&gt;{{ room.description }}&lt;/span&gt;
+    &lt;/span&gt;
+    &lt;span role="cell"&gt;{{ room.category }}&lt;/span&gt;
+    ...
+  &lt;/a&gt;
 } @empty {
-  &lt;li&gt;No rooms available&lt;/li&gt;
+  &lt;p class="empty muted"&gt;No rooms available.&lt;/p&gt;
 }</pre>
   <div class="tbl"><table class="stack">
     <thead><tr><th><span lang="en">Syntax</span><span lang="ro">Sintaxa</span></th><th><span lang="en">Meaning</span><span lang="ro">Inseamna</span></th><th><span lang="en">Example</span><span lang="ro">Exemplu</span></th></tr></thead>
@@ -107,7 +216,7 @@ export class Rooms {
       <tr><td><code>(event)="stmt"</code></td><td><span lang="en">react to an event</span><span lang="ro">reactioneaza la un eveniment</span></td><td><code>(click)="startLab()"</code></td></tr>
       <tr><td><code>@if / @else</code></td><td><span lang="en">conditional block</span><span lang="ro">bloc conditionat</span></td><td><code>@if (authStore.isLoggedIn())</code></td></tr>
       <tr><td><code>@for ... track</code></td><td><span lang="en">loop</span><span lang="ro">bucla</span></td><td><code>@for (lab of labs(); track lab.id)</code></td></tr>
-      <tr><td><code>| pipe</code></td><td><span lang="en">format a value</span><span lang="ro">formateaza o valoare</span></td><td><code>{{ lab.expiresAt | date: 'shortTime' }}</code></td></tr>
+      <tr><td><code>| pipe</code></td><td><span lang="en">format a value</span><span lang="ro">formateaza o valoare</span></td><td><code>{{ lab().expiresAt | date: 'shortTime' }}</code></td></tr>
     </tbody>
   </table></div>
   <p lang="en"><code>protected</code> members are visible to the template; <code>private</code> ones only to the class. That is why <code>rooms</code> is protected and <code>roomsApi</code> private.</p>
@@ -126,6 +235,7 @@ export class Rooms {
 <pre data-file="client/src/app/pages/room-detail/room-detail.ts">private readonly slug = inject(ActivatedRoute).snapshot.paramMap.get('slug')!;   <span class="c">// :slug from the URL</span>
 private readonly myLabs = signal&lt;Lab[]&gt;([]);
 protected readonly room = toSignal(this.roomsApi.getBySlug(this.slug));
+protected readonly solved = signal(false);                                    <span class="c">// "Solved" / "Not solved yet"</span>
 protected readonly starting = signal(false);
 protected readonly startError = signal&lt;string | null&gt;(null);
 protected readonly startedLab = signal&lt;Lab | null&gt;(null);
@@ -167,41 +277,56 @@ protected startLab(): void {
   readonly lab = input.required&lt;Lab&gt;();   <span class="c">// data that comes IN from the parent</span>
   readonly stopped = output&lt;string&gt;();    <span class="c">// event that goes OUT to the parent: the user stopped the lab</span>
   readonly gone = output&lt;string&gt;();       <span class="c">// event: the server answered 404, the lab no longer exists</span>
+  readonly solved = output&lt;string&gt;();     <span class="c">// event: a correct flag, the room is solved</span>
 
   protected readonly submitting = signal(false);
+  protected readonly copied = signal(false);                       <span class="c">// the copy button shows a check for 1.5 s</span>
   protected readonly flagResult = signal&lt;boolean | null&gt;(null);   <span class="c">// null = nothing sent yet</span>
   ...
 }</pre>
 <pre data-file="client/src/app/pages/room-detail/room-detail.html">@if (activeLab(); as lab) {
-  &lt;app-lab-panel [lab]="lab" (stopped)="onLabEnded($event)" (gone)="onLabEnded($event, true)" /&gt;
-} @else if (authStore.isLoggedIn()) {
-  &lt;button type="button" (click)="startLab()" [disabled]="starting()"&gt;
-    {{ starting() ? 'Starting...' : 'Start lab' }}
-  &lt;/button&gt;
+  &lt;app-lab-panel [lab]="lab" (stopped)="onLabEnded($event)" (gone)="onLabEnded($event, true)"
+    (solved)="solved.set(true)" /&gt;
 } @else {
-  &lt;p&gt;&lt;a routerLink="/login"&gt;Log in&lt;/a&gt; to start this lab.&lt;/p&gt;
+  &lt;section class="panel start"&gt;
+    @if (authStore.isLoggedIn()) {
+      &lt;button type="button" class="btn btn-primary" (click)="startLab()" [disabled]="starting()"&gt;
+        {{ starting() ? 'Starting...' : 'Start lab' }}
+      &lt;/button&gt;
+    } @else {
+      &lt;p&gt;&lt;a routerLink="/login"&gt;Log in&lt;/a&gt; to start this lab.&lt;/p&gt;
+    }
+  &lt;/section&gt;
 }</pre>
   <ul lang="en">
     <li><code>input.required&lt;Lab&gt;()</code> declares an input. The parent fills it with <code>[lab]="lab"</code>; inside the panel it is read like a signal, <code>this.lab()</code>.</li>
     <li><code>output&lt;string&gt;()</code> declares an event. The panel calls <code>this.stopped.emit(id)</code>; the parent listens with <code>(stopped)="..."</code>, and <code>$event</code> is the emitted value.</li>
     <li>The panel does not know which page it is on. It only reports what happened; each page decides what that means. The room page clears its lab and shows <b>Start lab</b> again; My labs removes the lab from its list.</li>
+    <li>On a correct flag the panel emits <code>solved</code>; the room page sets its own <code>solved</code> signal, so the status at the top turns to "Solved" without a reload.</li>
   </ul>
   <ul lang="ro">
     <li><code>input.required&lt;Lab&gt;()</code> declara un input. Parintele il completeaza cu <code>[lab]="lab"</code>; in panou se citeste ca un signal, <code>this.lab()</code>.</li>
     <li><code>output&lt;string&gt;()</code> declara un eveniment. Panoul apeleaza <code>this.stopped.emit(id)</code>; parintele asculta cu <code>(stopped)="..."</code>, iar <code>$event</code> e valoarea emisa.</li>
     <li>Panoul nu stie pe ce pagina se afla. Doar anunta ce s-a intamplat; fiecare pagina decide ce inseamna asta. Pagina camerei isi sterge lab-ul si arata din nou <b>Start lab</b>; My labs scoate lab-ul din lista.</li>
+    <li>La un flag corect panoul emite <code>solved</code>; pagina camerei isi seteaza signal-ul <code>solved</code>, deci statusul de sus devine "Solved" fara reincarcare.</li>
   </ul>
   <h3><span lang="en">The flag form without Reactive Forms</span><span lang="ro">Formularul de flag fara Reactive Forms</span></h3>
-<pre data-file="client/src/app/shared/lab-panel/lab-panel.html">&lt;form class="flag-form" (submit)="submitFlag($event, flagInput)"&gt;
-  &lt;input #flagInput type="text" name="flag" placeholder="pwnlabs{...}" maxlength="100" autocomplete="off" /&gt;
-  &lt;button type="submit" [disabled]="submitting()"&gt;Submit flag&lt;/button&gt;
+<pre data-file="client/src/app/shared/lab-panel/lab-panel.html">&lt;form class="flag-form block" (submit)="submitFlag($event, flagInput)"&gt;
+  &lt;label class="label" [for]="'flag-' + lab().id"&gt;Flag&lt;/label&gt;
+  &lt;input #flagInput class="field mono" type="text" name="flag" [id]="'flag-' + lab().id"
+    placeholder="pwnlabs{...}" maxlength="100" autocomplete="off" spellcheck="false" /&gt;
+  &lt;button type="submit" class="btn btn-primary" [disabled]="submitting()"&gt;Submit flag&lt;/button&gt;
+  ...
 &lt;/form&gt;</pre>
 <pre data-file="client/src/app/shared/lab-panel/lab-panel.ts">protected submitFlag(event: Event, input: HTMLInputElement): void {
   event.preventDefault();               <span class="c">// a plain &lt;form&gt; submit would reload the page</span>
   const flag = input.value.trim();
   if (!flag) { return; }
   this.labsApi.submitFlag(this.lab().id, flag).subscribe({
-    next: (response) =&gt; this.flagResult.set(response.correct),   <span class="c">// true or false, both are 200</span>
+    next: (response) =&gt; {                                         <span class="c">// true or false, both are 200</span>
+      this.flagResult.set(response.correct);
+      if (response.correct) { this.solved.emit(this.lab().roomSlug); }
+    },
     error: (err: HttpErrorResponse) =&gt; { /* 404 -&gt; gone.emit(id), else an error message */ },
   });
 }</pre>
@@ -217,7 +342,47 @@ protected startLab(): void {
     <li>Folosind <code>(submit)</code> pe formular, nu <code>(click)</code> pe buton, si apasarea Enter in camp trimite flag-ul.</li>
     <li><code>maxlength="100"</code> oglindeste limita serverului (400 peste 100 de caractere); serverul tot o verifica.</li>
   </ul>
-  <h3><span lang="en">The "Solved" badge</span><span lang="ro">Badge-ul "Solved"</span></h3>
+  <h3><span lang="en">The time left: a signal that ticks</span><span lang="ro">Timpul ramas: un signal care ticaie</span></h3>
+  <p lang="en">The panel ends with a bar and a countdown such as <code>41:12 left</code>. The server sends <code>createdAt</code> and <code>expiresAt</code>; the client only needs the current time, refreshed once a second.</p>
+  <p lang="ro">Panoul se termina cu o bara si o numaratoare inversa, de exemplu <code>41:12 left</code>. Serverul trimite <code>createdAt</code> si <code>expiresAt</code>; clientului ii trebuie doar ora curenta, reimprospatata o data pe secunda.</p>
+<pre data-file="client/src/app/shared/lab-panel/lab-panel.ts">private readonly now = signal(Date.now());
+private readonly remainingMs = computed(() =&gt; Date.parse(this.lab().expiresAt) - this.now());
+protected readonly timeLeft = computed(() =&gt; formatTimeLeft(this.remainingMs()));   <span class="c">// "41:12 left"</span>
+protected readonly percentLeft = computed(() =&gt; {                                   <span class="c">// width of the bar</span>
+  const total = Date.parse(this.lab().expiresAt) - Date.parse(this.lab().createdAt);
+  return total &gt; 0 ? Math.min(100, Math.max(0, (this.remainingMs() / total) * 100)) : 0;
+});
+
+constructor() {
+  const timer = setInterval(() =&gt; this.now.set(Date.now()), 1000);
+  inject(DestroyRef).onDestroy(() =&gt; clearInterval(timer));   <span class="c">// stop ticking when the panel is removed</span>
+}</pre>
+<pre data-file="client/src/app/shared/lab-panel/lab-panel.html">&lt;span class="track"&gt;&lt;span class="bar" [style.width.%]="percentLeft()"&gt;&lt;/span&gt;&lt;/span&gt;
+&lt;span class="mono"&gt;{{ timeLeft() }}&lt;/span&gt;</pre>
+  <ul lang="en">
+    <li>Only <code>now</code> changes; <code>remainingMs</code>, <code>timeLeft</code> and <code>percentLeft</code> are <code>computed</code>, so they follow it by themselves.</li>
+    <li><code>[style.width.%]</code> is a style binding with a unit: the value <code>66.6</code> becomes <code>width: 66.6%</code>.</li>
+    <li><code>DestroyRef</code> runs the callback when Angular destroys the component (the user stops the lab or leaves the page). Without <code>clearInterval</code> the timer would keep running in the background.</li>
+    <li>The text comes from <code>formatTimeLeft</code> in <a data-src="client/src/app/shared/lab-panel/time-left.ts">time-left.ts</a>, a plain function with no Angular in it: <code>41:12 left</code>, <code>1:05:00 left</code> from one hour up, <code>Expired</code> at zero. Being a plain function, it is tested on its own.</li>
+    <li>The countdown uses the browser's clock. The server still decides when the lab really expires; the bar is only a display.</li>
+  </ul>
+  <ul lang="ro">
+    <li>Se schimba doar <code>now</code>; <code>remainingMs</code>, <code>timeLeft</code> si <code>percentLeft</code> sunt <code>computed</code>, deci il urmeaza singure.</li>
+    <li><code>[style.width.%]</code> e un binding de stil cu unitate: valoarea <code>66.6</code> devine <code>width: 66.6%</code>.</li>
+    <li><code>DestroyRef</code> ruleaza callback-ul cand Angular distruge componenta (utilizatorul opreste lab-ul sau pleaca de pe pagina). Fara <code>clearInterval</code>, timer-ul ar continua sa ruleze in fundal.</li>
+    <li>Textul vine din <code>formatTimeLeft</code> din <a data-src="client/src/app/shared/lab-panel/time-left.ts">time-left.ts</a>, o functie simpla, fara Angular: <code>41:12 left</code>, <code>1:05:00 left</code> de la o ora in sus, <code>Expired</code> la zero. Fiind o functie simpla, e testata separat.</li>
+    <li>Numaratoarea foloseste ceasul browserului. Serverul decide in continuare cand expira lab-ul; bara e doar o afisare.</li>
+  </ul>
+  <h3><span lang="en">Copying the address</span><span lang="ro">Copierea adresei</span></h3>
+<pre data-file="client/src/app/shared/lab-panel/lab-panel.ts">protected copyAddress(): void {
+  navigator.clipboard?.writeText(this.lab().url).then(() =&gt; {
+    this.copied.set(true);                              <span class="c">// the icon becomes a check</span>
+    setTimeout(() =&gt; this.copied.set(false), 1500);
+  });
+}</pre>
+  <p lang="en"><code>navigator.clipboard</code> is the browser's Clipboard API. It works only on secure pages (HTTPS or <code>localhost</code>), which is one more reason the dev server runs on HTTPS. The <code>?.</code> skips the call where the API is missing.</p>
+  <p lang="ro"><code>navigator.clipboard</code> e API-ul de clipboard al browserului. Merge doar pe pagini sigure (HTTPS sau <code>localhost</code>), inca un motiv pentru care serverul de dezvoltare ruleaza pe HTTPS. <code>?.</code> sare peste apel acolo unde API-ul lipseste.</p>
+  <h3><span lang="en">The "Solved" status</span><span lang="ro">Statusul "Solved"</span></h3>
 <pre data-file="client/src/app/pages/rooms/rooms.ts">protected readonly solvedSlugs = signal&lt;Set&lt;string&gt;&gt;(new Set());
 
 constructor() {
@@ -225,13 +390,15 @@ constructor() {
     this.usersApi.getMySolves().subscribe((slugs) =&gt; this.solvedSlugs.set(new Set(slugs)));
   }
 }</pre>
-  <p lang="en">The template shows the badge with <code>@if (solvedSlugs().has(room.slug))</code>. A <code>Set</code> answers "is this slug in it?" directly, instead of searching an array for every room. Checking <code>isLoggedIn()</code> once in the constructor is enough because the session is restored before the first page is created (<a href="#startup">How the app starts</a>).</p>
-  <p lang="ro">Template-ul arata badge-ul cu <code>@if (solvedSlugs().has(room.slug))</code>. Un <code>Set</code> raspunde direct la "e slug-ul asta in el?", in loc sa caute intr-un array pentru fiecare camera. E suficient sa verifici <code>isLoggedIn()</code> o data in constructor, pentru ca sesiunea e restaurata inainte sa fie creata prima pagina (<a href="#startup">Cum porneste aplicatia</a>).</p>
+  <p lang="en">The rooms list shows "Solved" with <code>@if (solvedSlugs().has(room.slug))</code>; the room page asks the same endpoint and checks only its own slug. A <code>Set</code> answers "is this slug in it?" directly, instead of searching an array for every room. Checking <code>isLoggedIn()</code> once in the constructor is enough because the session is restored before the first page is created (<a href="#startup">How the app starts</a>).</p>
+  <p lang="ro">Lista de camere arata "Solved" cu <code>@if (solvedSlugs().has(room.slug))</code>; pagina camerei cere acelasi endpoint si verifica doar slug-ul ei. Un <code>Set</code> raspunde direct la "e slug-ul asta in el?", in loc sa caute intr-un array pentru fiecare camera. E suficient sa verifici <code>isLoggedIn()</code> o data in constructor, pentru ca sesiunea e restaurata inainte sa fie creata prima pagina (<a href="#startup">Cum porneste aplicatia</a>).</p>
   <div class="refs"><ul>
     <li><a href="https://angular.dev/guide/components/inputs">Angular: accepting data with input properties</a></li>
     <li><a href="https://angular.dev/guide/components/outputs">Angular: custom events with outputs</a></li>
     <li><a href="https://angular.dev/guide/templates/variables#template-reference-variables">Angular: template reference variables</a></li>
     <li><a href="https://developer.mozilla.org/en-US/docs/Web/API/HTMLFormElement/submit_event">MDN: HTMLFormElement submit event</a></li>
+    <li><a href="https://angular.dev/api/core/DestroyRef">Angular: DestroyRef</a></li>
+    <li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Clipboard/writeText">MDN: Clipboard.writeText()</a></li>
   </ul></div>
 </section>
 
@@ -324,18 +491,18 @@ protected submit(): void {
   <ul lang="en">
     <li><code>RoomDetail</code> reads the slug from <code>snapshot</code> once; navigating from one room directly to another would keep the old slug (not possible from the current UI).</li>
     <li>The rooms list shows "No rooms available" both while loading and on an error; there is no separate loading or error state.</li>
-    <li>The room page does not show whether the room is already solved; only the rooms list has the "Solved" badge.</li>
-    <li>The flag result ("Correct" / "Wrong flag") lives in the panel and is gone after a page reload.</li>
-    <li>The panel shows the expiry time, not a live countdown.</li>
-    <li>Styling is minimal on purpose: the web parts are kept simple.</li>
+    <li>The flag message ("Correct" / "Wrong flag") lives in the panel and is gone after a page reload. The "Solved" status stays, because it comes from the server.</li>
+    <li>The countdown uses the browser's clock; if the computer's clock is wrong, the bar is wrong too (the server still stops the lab on time).</li>
+    <li>The theme and the collapsed sidebar are saved per browser (<code>localStorage</code>), not per account.</li>
+    <li>Icons are SVG paths copied by hand; a new icon means a new <code>@case</code> in <code>icon.html</code>.</li>
   </ul>
   <ul lang="ro">
     <li><code>RoomDetail</code> citeste slug-ul din <code>snapshot</code> o singura data; navigarea dintr-o camera direct in alta ar pastra slug-ul vechi (nu e posibil din interfata actuala).</li>
     <li>Lista de camere arata "No rooms available" si in timpul incarcarii, si la eroare; nu exista stare separata de incarcare sau eroare.</li>
-    <li>Pagina camerei nu arata daca e deja rezolvata; doar lista de camere are badge-ul "Solved".</li>
-    <li>Rezultatul flag-ului ("Correct" / "Wrong flag") sta in panou si dispare la reincarcarea paginii.</li>
-    <li>Panoul arata ora expirarii, nu o numaratoare inversa live.</li>
-    <li>Stilul e minimal intentionat: partile web sunt tinute simple.</li>
+    <li>Mesajul flag-ului ("Correct" / "Wrong flag") sta in panou si dispare la reincarcarea paginii. Statusul "Solved" ramane, pentru ca vine de la server.</li>
+    <li>Numaratoarea foloseste ceasul browserului; daca ceasul calculatorului e gresit, si bara e gresita (serverul tot opreste lab-ul la timp).</li>
+    <li>Tema si sidebar-ul strans sunt salvate per browser (<code>localStorage</code>), nu per cont.</li>
+    <li>Iconitele sunt path-uri SVG copiate de mana; o iconita noua inseamna un <code>@case</code> nou in <code>icon.html</code>.</li>
   </ul>
 </section>
 

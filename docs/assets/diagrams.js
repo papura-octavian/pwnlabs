@@ -7,7 +7,7 @@
 //            { "f": 0, "t": 1, "en": "POST /login", "ro": "POST /login" },       // request (solid arrow)
 //            { "f": 1, "t": 1, "en": "check password" },                         // f == t: self call
 //            { "f": 1, "t": 0, "en": "200 OK", "reply": true },                  // reply (dashed arrow)
-//            { "f": 1, "t": 0, "en": "401", "hl": true },                        // highlighted (orange)
+//            { "f": 1, "t": 0, "en": "401", "hl": true },                        // highlighted (accent colour)
 //            { "note": [0, 1], "en": "a note across actors 0..1" } ] }
 //      </script></div>
 //    Steps are numbered automatically, so the text can say "step 3".
