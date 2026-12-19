@@ -11,4 +11,5 @@ public interface ILabService
     Task ReconcileAsync();
     Task<SubmitFlagResponse> SubmitFlagAsync(Guid userId, Guid labId, string flag);
     Task<List<string>> GetMySolvedRoomsAsync(Guid userId);
+    Task<RoomProgressResponse> GetMyRoomProgressAsync(Guid userId, string roomSlug);
 }

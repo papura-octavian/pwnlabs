@@ -796,6 +796,52 @@ public class LabServiceTests
         _solveRepository.DidNotReceive().Add(Arg.Any<Solve>());
     }
 
+    // ---------- GetMyRoomProgressAsync ----------
+
+    [Fact]
+    public async Task GetMyRoomProgressAsync_UnknownRoom_ThrowsNotFound()
+    {
+        // Arrange
+        _roomRepository.GetPublishedBySlugAsync("nope").Returns((Room?)null);
+
+        // Act + Assert
+        await Assert.ThrowsAsync<NotFoundException>(() => _sut.GetMyRoomProgressAsync(_userId, "nope"));
+    }
+
+    [Fact]
+    public async Task GetMyRoomProgressAsync_ReturnsFoundKeysInRoomOrder()
+    {
+        // Arrange
+        var room = CreateRoomWithFlags("history", "server", "premium");
+        _roomRepository.GetPublishedBySlugAsync(room.Slug).Returns(room);
+        _solveRepository.GetCapturedFlagIdsAsync(_userId, room.Id)
+            .Returns(new List<Guid> { room.Flags[1].Id, room.Flags[0].Id });
+
+        // Act
+        var result = await _sut.GetMyRoomProgressAsync(_userId, room.Slug);
+
+        // Assert
+        Assert.Equal(["history", "server"], result.FoundFlags);
+        Assert.Equal(3, result.TotalFlags);
+        Assert.False(result.Completed);
+    }
+
+    [Fact]
+    public async Task GetMyRoomProgressAsync_SolvedRoom_IsCompleted()
+    {
+        // Arrange
+        var room = CreateRoomWithFlags("main");
+        _roomRepository.GetPublishedBySlugAsync(room.Slug).Returns(room);
+        _solveRepository.GetCapturedFlagIdsAsync(_userId, room.Id).Returns(new List<Guid> { room.Flags[0].Id });
+        _solveRepository.ExistsAsync(_userId, room.Id).Returns(true);
+
+        // Act
+        var result = await _sut.GetMyRoomProgressAsync(_userId, room.Slug);
+
+        // Assert
+        Assert.True(result.Completed);
+    }
+
     private static Room CreateRoomWithFlags(params string[] keys)
     {
         var room = CreateRoom("multi-flag-room");

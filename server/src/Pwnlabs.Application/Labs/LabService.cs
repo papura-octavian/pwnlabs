@@ -279,6 +279,25 @@ public class LabService : ILabService
         };
     }
 
+    public async Task<RoomProgressResponse> GetMyRoomProgressAsync(Guid userId, string roomSlug)
+    {
+        var room = await _roomRepository.GetPublishedBySlugAsync(roomSlug)
+            ?? throw new NotFoundException("Room not found.");
+
+        var captured = (await _solveRepository.GetCapturedFlagIdsAsync(userId, room.Id)).ToHashSet();
+
+        return new RoomProgressResponse
+        {
+            FoundFlags = room.Flags
+                .OrderBy(f => f.Order)
+                .Where(f => captured.Contains(f.Id))
+                .Select(f => f.Key)
+                .ToList(),
+            TotalFlags = room.Flags.Count,
+            Completed = await _solveRepository.ExistsAsync(userId, room.Id)
+        };
+    }
+
     // How many of this lab's flags the user has found (captures of removed flags do not count).
     private static int CountFound(LabInstance lab, HashSet<Guid> captured)
     {
