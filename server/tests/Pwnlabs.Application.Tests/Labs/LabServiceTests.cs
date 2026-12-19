@@ -43,7 +43,7 @@ public class LabServiceTests
         // Arrange
         _labRepository.CountActiveByUserAsync(_userId).Returns(0);
         _roomRepository.GetPublishedBySlugAsync("nginx-welcome").Returns(CreateRoom());
-        _orchestrator.StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<string>())
+        _orchestrator.StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<IReadOnlyDictionary<string, string>>())
             .Returns(new StartedLab
             {
                 ContainerId = "container-123",
@@ -56,7 +56,7 @@ public class LabServiceTests
         var after = DateTime.UtcNow;
 
         // Assert
-        await _orchestrator.Received(1).StartLabAsync("nginx:alpine", Arg.Any<int>(), Arg.Any<Guid>(), _userId, Arg.Any<string>());
+        await _orchestrator.Received(1).StartLabAsync("nginx:alpine", Arg.Any<int>(), Arg.Any<Guid>(), _userId, Arg.Any<IReadOnlyDictionary<string, string>>());
 
         _labRepository.Received(1).Add(Arg.Is<LabInstance>(l =>
             l.UserId == _userId &&
@@ -82,7 +82,7 @@ public class LabServiceTests
         _roomRepository.GetPublishedBySlugAsync("custom-room").Returns(room);
 
         _orchestrator
-            .StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<string>())
+            .StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<IReadOnlyDictionary<string, string>>())
             .Returns(new StartedLab { ContainerId = "container-123", HostPort = 49152 });
 
         // Act
@@ -90,7 +90,7 @@ public class LabServiceTests
 
         // Assert
         await _orchestrator.Received(1)
-            .StartLabAsync("pwnlabs/test-room:1", 8080, Arg.Any<Guid>(), userId, Arg.Any<string>());
+            .StartLabAsync("pwnlabs/test-room:1", 8080, Arg.Any<Guid>(), userId, Arg.Any<IReadOnlyDictionary<string, string>>());
 
         _labRepository.Received(1).Add(Arg.Is<LabInstance>(l =>
             l.RoomId == room.Id &&
@@ -103,7 +103,7 @@ public class LabServiceTests
         // Arrange
         _labRepository.CountActiveByUserAsync(_userId).Returns(0);
         _roomRepository.GetPublishedBySlugAsync("nginx-welcome").Returns(CreateRoom());
-        _orchestrator.StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<string>())
+        _orchestrator.StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<IReadOnlyDictionary<string, string>>())
             .Returns(new StartedLab
             {
                 ContainerId = "container-123",
@@ -130,7 +130,7 @@ public class LabServiceTests
             () => _sut.StartAsync(userId, "does-not-exist"));
 
         await _orchestrator.DidNotReceive()
-            .StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<string>());
+            .StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<IReadOnlyDictionary<string, string>>());
         _labRepository.DidNotReceive().Add(Arg.Any<LabInstance>());
     }
 
@@ -147,7 +147,7 @@ public class LabServiceTests
             Arg.Any<int>(), 
             Arg.Any<Guid>(), 
             Arg.Any<Guid>(),
-            Arg.Any<string>()
+            Arg.Any<IReadOnlyDictionary<string, string>>()
         );
     }
 
@@ -214,7 +214,7 @@ public class LabServiceTests
         _labRepository.CountActiveByUserAsync(_userId).Returns(1);
         _labRepository.GetActiveByUserAsync(_userId).Returns(new List<LabInstance> { existingLab });
         _roomRepository.GetPublishedBySlugAsync("nginx-welcome").Returns(room);
-        _orchestrator.StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<string>())
+        _orchestrator.StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<IReadOnlyDictionary<string, string>>())
             .Returns(new StartedLab { ContainerId = "container-456", HostPort = 55013 });
 
         // Act
@@ -229,7 +229,7 @@ public class LabServiceTests
             Arg.Any<int>(),
             Arg.Any<Guid>(),
             Arg.Any<Guid>(),
-            Arg.Any<string>()
+            Arg.Any<IReadOnlyDictionary<string, string>>()
         );
     }
 
@@ -251,7 +251,7 @@ public class LabServiceTests
         _labRepository.CountActiveByUserAsync(_userId).Returns(1);
         _labRepository.GetActiveByUserAsync(_userId).Returns(new List<LabInstance> { existingLab });
         _roomRepository.GetPublishedBySlugAsync("nginx-welcome").Returns(room);
-        _orchestrator.StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<string>())
+        _orchestrator.StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<IReadOnlyDictionary<string, string>>())
             .Returns(new StartedLab { ContainerId = "container-456", HostPort = 55013 });
 
         // Act
@@ -263,7 +263,7 @@ public class LabServiceTests
             Arg.Any<int>(),
             Arg.Any<Guid>(),
             Arg.Any<Guid>(),
-            Arg.Any<string>()
+            Arg.Any<IReadOnlyDictionary<string, string>>()
         );
     }
 
@@ -276,7 +276,7 @@ public class LabServiceTests
         _labRepository.CountActiveByUserAsync(_userId).Returns(0);   // user is under his own limit
         _labRepository.CountAllRunningAsync().Returns(10);           // host is AT MaxActiveLabsTotal
         _roomRepository.GetPublishedBySlugAsync("nginx-welcome").Returns(room);
-        _orchestrator.StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<string>())
+        _orchestrator.StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<IReadOnlyDictionary<string, string>>())
             .Returns(new StartedLab { ContainerId = "container-789", HostPort = 55014 });
 
         // Act
@@ -291,7 +291,7 @@ public class LabServiceTests
             Arg.Any<int>(),
             Arg.Any<Guid>(),
             Arg.Any<Guid>(),
-            Arg.Any<string>()
+            Arg.Any<IReadOnlyDictionary<string, string>>()
         );
     }
 
@@ -304,7 +304,7 @@ public class LabServiceTests
         _labRepository.CountActiveByUserAsync(_userId).Returns(0);   // user is under his own limit
         _labRepository.CountAllRunningAsync().Returns(11);           // host is ABOVE MaxActiveLabsServer (10)
         _roomRepository.GetPublishedBySlugAsync("nginx-welcome").Returns(room);
-        _orchestrator.StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<string>())
+        _orchestrator.StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<IReadOnlyDictionary<string, string>>())
             .Returns(new StartedLab { ContainerId = "container-790", HostPort = 55015 });
 
         // Act
@@ -319,49 +319,72 @@ public class LabServiceTests
             Arg.Any<int>(),
             Arg.Any<Guid>(),
             Arg.Any<Guid>(),
-            Arg.Any<string>()
+            Arg.Any<IReadOnlyDictionary<string, string>>()
         );
     }
 
     [Fact]
-    public async Task StartAsync_GeneratesFlag_PassesItToOrchestrator()
+    public async Task StartAsync_GeneratesOneFlagPerRoomFlag_AndPassesThemByKey()
     {
         // Arrange
-        _flagGenerator.Generate().Returns("pwnlabs{test-flag}");
-        _roomRepository.GetPublishedBySlugAsync("nginx-welcome").Returns(CreateRoom());
-        _orchestrator.StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<string>())
+        var room = CreateRoomWithFlags("history", "server", "premium");
+        _roomRepository.GetPublishedBySlugAsync(room.Slug).Returns(room);
+        _flagGenerator.Generate().Returns("pwnlabs{one}", "pwnlabs{two}", "pwnlabs{three}");
+        _orchestrator.StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<IReadOnlyDictionary<string, string>>())
             .Returns(new StartedLab { ContainerId = "container-123", HostPort = 55012 });
 
         // Act
-        await _sut.StartAsync(_userId, "nginx-welcome");
+        await _sut.StartAsync(_userId, room.Slug);
 
         // Assert
-        _flagGenerator.Received(1).Generate();
+        _flagGenerator.Received(3).Generate();
         await _orchestrator.Received(1).StartLabAsync(
             Arg.Any<string>(),
             Arg.Any<int>(),
             Arg.Any<Guid>(),
             Arg.Any<Guid>(),
-            "pwnlabs{test-flag}"
-        );
+            Arg.Is<IReadOnlyDictionary<string, string>>(flags =>
+                flags.Count == 3
+                && flags["history"] == "pwnlabs{one}"
+                && flags["server"] == "pwnlabs{two}"
+                && flags["premium"] == "pwnlabs{three}"));
     }
 
     [Fact]
-    public async Task StartAsync_GeneratesFlag_SavesItsHashOnTheLab()
+    public async Task StartAsync_SavesOnlyTheHashOfEachFlag_OnTheLab()
     {
         // Arrange
-        _flagGenerator.Generate().Returns("pwnlabs{test-flag}");
-        _flagGenerator.Hash("pwnlabs{test-flag}").Returns("hash-of-test-flag");
-        _roomRepository.GetPublishedBySlugAsync("nginx-welcome").Returns(CreateRoom());
-        _orchestrator.StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<string>())
+        var room = CreateRoomWithFlags("history", "server");
+        _roomRepository.GetPublishedBySlugAsync(room.Slug).Returns(room);
+        _flagGenerator.Generate().Returns("pwnlabs{one}", "pwnlabs{two}");
+        _flagGenerator.Hash("pwnlabs{one}").Returns("hash-one");
+        _flagGenerator.Hash("pwnlabs{two}").Returns("hash-two");
+        _orchestrator.StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<IReadOnlyDictionary<string, string>>())
             .Returns(new StartedLab { ContainerId = "container-123", HostPort = 55012 });
 
         // Act
-        await _sut.StartAsync(_userId, "nginx-welcome");
+        await _sut.StartAsync(_userId, room.Slug);
 
         // Assert
         _labRepository.Received(1).Add(Arg.Is<LabInstance>(l =>
-            l.FlagHash == "hash-of-test-flag"));
+            l.Flags.Count == 2
+            && l.Flags.All(f => f.LabInstanceId == l.Id)
+            && l.Flags.Single(f => f.RoomFlagId == room.Flags[0].Id).FlagHash == "hash-one"
+            && l.Flags.Single(f => f.RoomFlagId == room.Flags[1].Id).FlagHash == "hash-two"));
+    }
+
+    [Fact]
+    public async Task StartAsync_RoomWithoutFlags_ThrowsAndDoesNotStartContainer()
+    {
+        // Arrange
+        var room = CreateRoom();
+        room.Flags = [];
+        _roomRepository.GetPublishedBySlugAsync(room.Slug).Returns(room);
+
+        // Act + Assert
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _sut.StartAsync(_userId, room.Slug));
+        await _orchestrator.DidNotReceive().StartLabAsync(
+            Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<IReadOnlyDictionary<string, string>>());
     }
 
     // ---------- GetMyLabsAsync ----------
@@ -590,7 +613,7 @@ public class LabServiceTests
 
     private static Room CreateRoom(string slug = "nginx-welcome")
     {
-        return new Room
+        var room = new Room
         {
             Slug = slug,
             Title = "Nginx Welcome",
@@ -602,6 +625,9 @@ public class LabServiceTests
             ContainerPort = 80,
             IsPublished = true
         };
+
+        room.Flags = [new RoomFlag { RoomId = room.Id, Key = "main", Title = "Main flag", Hint = "Look around.", Order = 0 }];
+        return room;
     }
 
     // ---------- SubmitFlagAsync ----------
@@ -631,88 +657,181 @@ public class LabServiceTests
     }
 
     [Fact]
-    public async Task SubmitFlagAsync_CorrectFlag_ReturnsCorrect()
+    public async Task SubmitFlagAsync_MatchesOneOfTheLabFlags_ReturnsItsKeyTitleAndProgress()
     {
         // Arrange
-        var lab = CreateLab(ownerId: _userId);
-        lab.FlagHash = "AABB";
+        var lab = CreateLabWithFlags(_userId, ("history", "AA"), ("server", "BB"));
         _labRepository.GetByIdAsync(lab.Id).Returns(lab);
-        _flagGenerator.Hash("pwnlabs{right}").Returns("AABB");
+        _flagGenerator.Hash("pwnlabs{server}").Returns("BB");
+        GivenCaptured(lab);
 
         // Act
-        var result = await _sut.SubmitFlagAsync(_userId, lab.Id, "pwnlabs{right}");
+        var result = await _sut.SubmitFlagAsync(_userId, lab.Id, "pwnlabs{server}");
 
         // Assert
         Assert.True(result.Correct);
+        Assert.Equal("server", result.FlagKey);
+        Assert.Equal("Flag server", result.FlagTitle);
+        Assert.False(result.AlreadyFound);
+        Assert.Equal(1, result.FoundCount);
+        Assert.Equal(2, result.TotalCount);
+        Assert.False(result.RoomCompleted);
     }
 
     [Fact]
-    public async Task SubmitFlagAsync_WrongFlag_ReturnsIncorrect()
+    public async Task SubmitFlagAsync_NewFlag_SavesCaptureForTheUser()
     {
         // Arrange
-        var lab = CreateLab(ownerId: _userId);
-        lab.FlagHash = "AABB";
+        var lab = CreateLabWithFlags(_userId, ("history", "AA"), ("server", "BB"));
         _labRepository.GetByIdAsync(lab.Id).Returns(lab);
-        _flagGenerator.Hash("pwnlabs{wrong}").Returns("CCDD");
+        _flagGenerator.Hash("pwnlabs{history}").Returns("AA");
+        GivenCaptured(lab);
+
+        // Act
+        await _sut.SubmitFlagAsync(_userId, lab.Id, "pwnlabs{history}");
+
+        // Assert
+        _solveRepository.Received(1).AddCapture(Arg.Is<FlagCapture>(c =>
+            c.UserId == _userId && c.RoomFlagId == lab.Flags[0].RoomFlagId));
+        _solveRepository.DidNotReceive().Add(Arg.Any<Solve>());
+        await _solveRepository.Received(1).SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task SubmitFlagAsync_WrongFlag_ReturnsIncorrectWithProgressAndSavesNothing()
+    {
+        // Arrange
+        var lab = CreateLabWithFlags(_userId, ("history", "AA"), ("server", "BB"));
+        _labRepository.GetByIdAsync(lab.Id).Returns(lab);
+        _flagGenerator.Hash("pwnlabs{wrong}").Returns("CC");
+        GivenCaptured(lab, "history");
 
         // Act
         var result = await _sut.SubmitFlagAsync(_userId, lab.Id, "pwnlabs{wrong}");
 
         // Assert
         Assert.False(result.Correct);
+        Assert.Null(result.FlagKey);
+        Assert.Equal(1, result.FoundCount);
+        Assert.Equal(2, result.TotalCount);
+        _solveRepository.DidNotReceive().AddCapture(Arg.Any<FlagCapture>());
+        _solveRepository.DidNotReceive().Add(Arg.Any<Solve>());
+        await _solveRepository.DidNotReceive().SaveChangesAsync();
     }
-    
+
     [Fact]
-    public async Task SubmitFlagAsync_CorrectFlag_SavesSolve()
+    public async Task SubmitFlagAsync_FlagFoundBefore_ReturnsAlreadyFoundAndSavesNothing()
     {
         // Arrange
-        var lab = CreateLab(ownerId: _userId);
-        lab.FlagHash = "AABB";
+        var lab = CreateLabWithFlags(_userId, ("history", "AA"), ("server", "BB"));
         _labRepository.GetByIdAsync(lab.Id).Returns(lab);
-        _flagGenerator.Hash("pwnlabs{right}").Returns("AABB");
+        _flagGenerator.Hash("pwnlabs{history}").Returns("AA");
+        GivenCaptured(lab, "history");
 
         // Act
-        await _sut.SubmitFlagAsync(_userId, lab.Id, "pwnlabs{right}");
+        var result = await _sut.SubmitFlagAsync(_userId, lab.Id, "pwnlabs{history}");
 
         // Assert
+        Assert.True(result.Correct);
+        Assert.True(result.AlreadyFound);
+        Assert.Equal(1, result.FoundCount);
+        _solveRepository.DidNotReceive().AddCapture(Arg.Any<FlagCapture>());
+        await _solveRepository.DidNotReceive().SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task SubmitFlagAsync_LastMissingFlag_SavesSolveAndReportsCompleted()
+    {
+        // Arrange
+        var lab = CreateLabWithFlags(_userId, ("history", "AA"), ("server", "BB"));
+        _labRepository.GetByIdAsync(lab.Id).Returns(lab);
+        _flagGenerator.Hash("pwnlabs{server}").Returns("BB");
+        GivenCaptured(lab, "history");
+
+        // Act
+        var result = await _sut.SubmitFlagAsync(_userId, lab.Id, "pwnlabs{server}");
+
+        // Assert
+        Assert.Equal(2, result.FoundCount);
+        Assert.True(result.RoomCompleted);
         _solveRepository.Received(1).Add(Arg.Is<Solve>(s =>
             s.UserId == _userId && s.RoomId == lab.RoomId));
         await _solveRepository.Received(1).SaveChangesAsync();
     }
 
     [Fact]
-    public async Task SubmitFlagAsync_WrongFlag_ReturnsIncorrectAndSavesNothing()
+    public async Task SubmitFlagAsync_SingleFlagRoom_CorrectFlag_CompletesRoom()
     {
         // Arrange
-        var lab = CreateLab(ownerId: _userId);
-        lab.FlagHash = "AABB";
-        _labRepository.GetByIdAsync(lab.Id).Returns(lab);
-        _flagGenerator.Hash("pwnlabs{wrong}").Returns("CCDD");
-
-        // Act
-        var result = await _sut.SubmitFlagAsync(_userId, lab.Id, "pwnlabs{wrong}");
-
-        // Assert
-        Assert.False(result.Correct);
-        _solveRepository.DidNotReceive().Add(Arg.Any<Solve>());
-    }
-
-    [Fact]
-    public async Task SubmitFlagAsync_AlreadySolved_ReturnsCorrectAndDoesNotSaveSecondSolve()
-    {
-        // Arrange
-        var lab = CreateLab(ownerId: _userId);
-        lab.FlagHash = "AABB";
+        var lab = CreateLabWithFlags(_userId, ("main", "AABB"));
         _labRepository.GetByIdAsync(lab.Id).Returns(lab);
         _flagGenerator.Hash("pwnlabs{right}").Returns("AABB");
-        _solveRepository.ExistsAsync(_userId, lab.RoomId).Returns(true);
+        GivenCaptured(lab);
 
         // Act
         var result = await _sut.SubmitFlagAsync(_userId, lab.Id, "pwnlabs{right}");
 
         // Assert
         Assert.True(result.Correct);
+        Assert.True(result.RoomCompleted);
+        _solveRepository.Received(1).Add(Arg.Any<Solve>());
+    }
+
+    [Fact]
+    public async Task SubmitFlagAsync_LastFlagButRoomAlreadySolved_DoesNotSaveSecondSolve()
+    {
+        // Arrange
+        var lab = CreateLabWithFlags(_userId, ("main", "AABB"));
+        _labRepository.GetByIdAsync(lab.Id).Returns(lab);
+        _flagGenerator.Hash("pwnlabs{right}").Returns("AABB");
+        GivenCaptured(lab);
+        _solveRepository.ExistsAsync(_userId, lab.RoomId).Returns(true);
+
+        // Act
+        var result = await _sut.SubmitFlagAsync(_userId, lab.Id, "pwnlabs{right}");
+
+        // Assert
+        Assert.True(result.RoomCompleted);
+        _solveRepository.Received(1).AddCapture(Arg.Any<FlagCapture>());
         _solveRepository.DidNotReceive().Add(Arg.Any<Solve>());
+    }
+
+    private static Room CreateRoomWithFlags(params string[] keys)
+    {
+        var room = CreateRoom("multi-flag-room");
+        room.Flags = keys.Select((key, i) => new RoomFlag
+        {
+            RoomId = room.Id,
+            Key = key,
+            Title = $"Flag {key}",
+            Hint = "Hint.",
+            Order = i
+        }).ToList();
+        return room;
+    }
+
+    // A lab of a room whose flags have these keys; each lab flag has the given hash.
+    private static LabInstance CreateLabWithFlags(Guid ownerId, params (string Key, string Hash)[] flags)
+    {
+        var room = CreateRoomWithFlags(flags.Select(f => f.Key).ToArray());
+        var lab = CreateLab(ownerId);
+        lab.RoomId = room.Id;
+        lab.Room = room;
+        lab.Flags = room.Flags.Select((roomFlag, i) => new LabFlag
+        {
+            LabInstanceId = lab.Id,
+            RoomFlagId = roomFlag.Id,
+            RoomFlag = roomFlag,
+            FlagHash = flags[i].Hash
+        }).ToList();
+        return lab;
+    }
+
+    // The user has already found these flags of the lab's room.
+    private void GivenCaptured(LabInstance lab, params string[] keys)
+    {
+        var ids = lab.Flags.Where(f => keys.Contains(f.RoomFlag!.Key)).Select(f => f.RoomFlagId).ToList();
+        _solveRepository.GetCapturedFlagIdsAsync(_userId, lab.RoomId).Returns(ids);
     }
 
     // ---------- GetMySolvedRoomsAsync ----------

@@ -14,7 +14,9 @@ public class LabInstance
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public required DateTime ExpiresAt { get; set; }
     public DateTime? StoppedAt { get; set; }
-    public string FlagHash { get; set; } = string.Empty;
+
+    // One generated value per room flag (only the hashes are stored).
+    public List<LabFlag> Flags { get; set; } = [];
 
     // Room relation
     public required Guid RoomId { get; set; }

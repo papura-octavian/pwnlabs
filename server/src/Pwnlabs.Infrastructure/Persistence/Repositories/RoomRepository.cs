@@ -16,6 +16,7 @@ public class RoomRepository : IRoomRepository
     public async Task<List<Room>> GetPublishedAsync()
     {
         var rooms = await _db.Rooms
+            .Include(r => r.Flags)
             .Where(r => r.IsPublished)
             .ToListAsync();
 
@@ -25,12 +26,15 @@ public class RoomRepository : IRoomRepository
     public async Task<Room?> GetPublishedBySlugAsync(string slug)
     {
         return await _db.Rooms
+            .Include(r => r.Flags)
             .FirstOrDefaultAsync(r => r.Slug == slug && r.IsPublished);
     }
 
     public async Task<List<Room>> GetAllAsync()
     {
-        return await _db.Rooms.ToListAsync();
+        return await _db.Rooms
+            .Include(r => r.Flags)
+            .ToListAsync();
     }
 
     public void Add(Room room)

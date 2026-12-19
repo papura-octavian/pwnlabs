@@ -34,4 +34,17 @@ public class SolveRepository : ISolveRepository
             .Select(s => s.Room!.Slug)
             .ToListAsync();
     }
+
+    public async Task<List<Guid>> GetCapturedFlagIdsAsync(Guid userId, Guid roomId)
+    {
+        return await _db.FlagCaptures
+            .Where(c => c.UserId == userId && c.RoomFlag!.RoomId == roomId)
+            .Select(c => c.RoomFlagId)
+            .ToListAsync();
+    }
+
+    public void AddCapture(FlagCapture capture)
+    {
+        _db.FlagCaptures.Add(capture);
+    }
 }

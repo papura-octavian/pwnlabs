@@ -8,4 +8,8 @@ public interface ISolveRepository
     void Add(Solve solve);
     Task SaveChangesAsync();
     Task<List<string>> GetSolvedRoomSlugsAsync(Guid userId);
+
+    /// <summary>Ids of the flags of this room that the user has already found.</summary>
+    Task<List<Guid>> GetCapturedFlagIdsAsync(Guid userId, Guid roomId);
+    void AddCapture(FlagCapture capture);
 }
