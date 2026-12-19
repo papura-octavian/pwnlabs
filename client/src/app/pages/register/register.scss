@@ -31,6 +31,22 @@ form {
   margin-top: 18px;
 }
 
+// The eye button sits inside the right end of the password input.
+.password-field {
+  position: relative;
+
+  .field {
+    padding-right: 42px;
+  }
+}
+
+.reveal {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+}
+
 .switch {
   font-size: 14px;
 }
