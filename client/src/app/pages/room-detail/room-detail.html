@@ -12,28 +12,111 @@
       <div><dt>Difficulty</dt><dd>{{ r.difficulty }}</dd></div>
       <div><dt>Points</dt><dd>{{ r.points }}</dd></div>
       @if (authStore.isLoggedIn()) {
-        <div>
-          <dt>Status</dt>
-          <dd [class.solved]="solved()">{{ solved() ? 'Solved' : 'Not solved yet' }}</dd>
-        </div>
+        @if (hasSeveralFlags()) {
+          <div>
+            <dt>Progress</dt>
+            <dd class="progress" [class.done]="completed()">
+              <span class="segments" aria-hidden="true">
+                @for (flag of flags(); track flag.key) {
+                  <i [class.on]="$index < foundCount()"></i>
+                }
+              </span>
+              <span class="progress-text">
+                {{ completed() ? 'Completed' : foundCount() + '/' + flags().length + ' flags' }}
+              </span>
+            </dd>
+          </div>
+        } @else {
+          <div>
+            <dt>Status</dt>
+            <dd [class.solved]="completed()">{{ completed() ? 'Solved' : 'Not solved yet' }}</dd>
+          </div>
+        }
       }
     </dl>
   </header>
 
   <div class="columns">
-    <section class="about" aria-labelledby="about-title">
-      <h2 id="about-title">About this room</h2>
-      <p>{{ r.description }}</p>
-    </section>
+    <div class="brief">
+      <section class="about" aria-labelledby="about-title">
+        <h2 id="about-title">About this room</h2>
+        @for (paragraph of paragraphs(); track $index) {
+          <p>{{ paragraph }}</p>
+        }
+      </section>
 
-    <div class="lab-column">
+      @if (hasSeveralFlags()) {
+        <section class="flags" aria-labelledby="flags-title">
+          <div class="flags-head">
+            <h2 id="flags-title">Flags</h2>
+            @if (authStore.isLoggedIn()) {
+              <span class="muted">{{ foundCount() }} of {{ flags().length }} found</span>
+            }
+          </div>
+          <ol class="flag-list">
+            @for (flag of flags(); track flag.key) {
+              <li class="flag" [class.found]="foundKeys().has(flag.key)">
+                <span class="badge" aria-hidden="true">
+                  @if (foundKeys().has(flag.key)) {
+                    <app-icon name="check" [size]="15" />
+                  } @else {
+                    {{ $index + 1 }}
+                  }
+                </span>
+                <div>
+                  <h3>{{ flag.title }}</h3>
+                  <p>{{ flag.hint }}</p>
+                </div>
+                @if (authStore.isLoggedIn()) {
+                  <span class="state">{{ foundKeys().has(flag.key) ? 'Found' : 'Not found' }}</span>
+                }
+              </li>
+            }
+          </ol>
+        </section>
+      }
+    </div>
+
+    <div class="side">
+      @if (r.startingAccount; as account) {
+        <section class="panel account" aria-labelledby="account-title">
+          <div class="account-head">
+            <app-icon name="user" [size]="16" />
+            <h2 id="account-title">Your account</h2>
+          </div>
+          <p class="muted">Sign in to the lab's app with these details.</p>
+          <dl class="credentials">
+            <div>
+              <dt>Username</dt>
+              <dd class="copy-field">
+                <code>{{ account.username }}</code>
+                <button type="button" class="icon-btn" (click)="copy('username', account.username)"
+                  [attr.aria-label]="copiedField() === 'username' ? 'Username copied' : 'Copy username'">
+                  <app-icon [name]="copiedField() === 'username' ? 'check' : 'copy'" [size]="16" />
+                </button>
+              </dd>
+            </div>
+            <div>
+              <dt>Password</dt>
+              <dd class="copy-field">
+                <code>{{ account.password }}</code>
+                <button type="button" class="icon-btn" (click)="copy('password', account.password)"
+                  [attr.aria-label]="copiedField() === 'password' ? 'Password copied' : 'Copy password'">
+                  <app-icon [name]="copiedField() === 'password' ? 'check' : 'copy'" [size]="16" />
+                </button>
+              </dd>
+            </div>
+          </dl>
+        </section>
+      }
+
       @if (activeLab(); as lab) {
         <app-lab-panel [lab]="lab" (stopped)="onLabEnded($event)" (gone)="onLabEnded($event, true)"
-          (solved)="solved.set(true)" />
+          (flagFound)="onFlagFound($event)" />
       } @else {
         <section class="panel start" aria-labelledby="lab-title">
           <h2 id="lab-title">Your lab</h2>
-          <p class="muted">Start a private copy of this room. It gets its own address and its own flag.</p>
+          <p class="muted">Start a private copy of this room. It gets its own address and its own flags.</p>
           @if (authStore.isLoggedIn()) {
             <button type="button" class="btn btn-primary" (click)="startLab()" [disabled]="starting()">
               {{ starting() ? 'Starting...' : 'Start lab' }}

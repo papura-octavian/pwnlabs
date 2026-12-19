@@ -1768,7 +1768,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "// The correct flag only exists inside the container (the API never returns it).",
-                  "// Read it with: docker exec pwnlabs-<aliceLabId> printenv PWNLABS_FLAG, then set the aliceFlag collection variable.",
+                  "// Read it with: docker exec pwnlabs-<aliceLabId> printenv PWNLABS_FLAG_MAIN, then set the aliceFlag collection variable.",
                   "if (!pm.collectionVariables.get('aliceFlag')) {",
                   "    console.log('aliceFlag is empty: skipping the correct flag request');",
                   "    pm.execution.skipRequest();",
@@ -1833,7 +1833,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "// The correct flag only exists inside the container (the API never returns it).",
-                  "// Read it with: docker exec pwnlabs-<aliceLabId> printenv PWNLABS_FLAG, then set the aliceFlag collection variable.",
+                  "// Read it with: docker exec pwnlabs-<aliceLabId> printenv PWNLABS_FLAG_MAIN, then set the aliceFlag collection variable.",
                   "if (!pm.collectionVariables.get('aliceFlag')) {",
                   "    console.log('aliceFlag is empty: skipping the correct flag request');",
                   "    pm.execution.skipRequest();",

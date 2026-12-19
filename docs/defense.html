@@ -74,7 +74,7 @@
   <p lang="ro">Inainte: Docker Desktop pornit, <code>docker compose up -d</code>, API-ul si clientul pornite, imaginea camerei construita, doua conturi create, niciun lab pornit. Tine un terminal langa browser.</p>
   <ol class="steps" lang="en">
     <li>Log in, open the catalog, open <code>Sally's Shop</code>, press <b>Start lab</b>. The room page now shows the lab panel; open the link: the shop.</li>
-    <li>Terminal: show the container and its limits, and that the flag is in its environment (<code>docker exec pwnlabs-&lt;labId&gt; printenv PWNLABS_FLAG</code>).</li>
+    <li>Terminal: show the container and its limits, and that the flag is in its environment (<code>docker exec pwnlabs-&lt;labId&gt; printenv PWNLABS_FLAG_MAIN</code>).</li>
     <li>In the shop, log in with <code>' OR '1'='1' -- </code> as the username: the page shows the flag. Submit a wrong flag, then the right one on the room page: "Correct". Back on Rooms, the room has the "Solved" badge.</li>
     <li>Press Start again on another account in a private window: a second, separate container and network. Show <code>docker network ls</code>.</li>
     <li>Try to start a second lab with the same account: 409, the limit from config.</li>
@@ -84,7 +84,7 @@
   </ol>
   <ol class="steps" lang="ro">
     <li>Te loghezi, deschizi catalogul, deschizi <code>Sally's Shop</code>, apesi <b>Start lab</b>. Pagina camerei arata acum panoul lab-ului; deschizi link-ul: magazinul.</li>
-    <li>Terminal: arati containerul si limitele lui, si ca flag-ul e in mediul lui (<code>docker exec pwnlabs-&lt;labId&gt; printenv PWNLABS_FLAG</code>).</li>
+    <li>Terminal: arati containerul si limitele lui, si ca flag-ul e in mediul lui (<code>docker exec pwnlabs-&lt;labId&gt; printenv PWNLABS_FLAG_MAIN</code>).</li>
     <li>In magazin te loghezi cu <code>' OR '1'='1' -- </code> ca username: pagina arata flag-ul. Trimiti un flag gresit, apoi pe cel corect din pagina camerei: "Correct". Inapoi pe Rooms, camera are badge-ul "Solved".</li>
     <li>Apesi Start si din alt cont, intr-o fereastra privata: un al doilea container si o a doua retea, separate. Arati <code>docker network ls</code>.</li>
     <li>Incerci un al doilea lab cu acelasi cont: 409, limita din configurare.</li>
@@ -151,12 +151,12 @@ docker stats --no-stream</pre>
     <p lang="ro">Schimbi <code>Labs:MaxActiveLabsPerUser</code> la 3 in configurare. Fara modificari de cod: fiecare limita e citita prin <code>LabOptions</code>.</p></div></details>
 
   <details><summary><span lang="en">What would change for a real deployment?</span><span lang="ro">Ce s-ar schimba pentru o instalare reala?</span></summary><div>
-    <p lang="en">A reverse proxy in front of the labs (today the URL is <code>127.0.0.1</code>), HSTS, rate limiting on login and flag submission, restricted outbound traffic from labs, a Docker socket proxy for the API, and CI running all tests on every PR. <a href="security.html">More</a></p>
-    <p lang="ro">Un reverse proxy in fata lab-urilor (azi URL-ul e <code>127.0.0.1</code>), HSTS, rate limiting la login si la trimiterea flag-urilor, trafic de iesire restrictionat din lab-uri, un proxy pentru socket-ul Docker folosit de API si CI care ruleaza toate testele la fiecare PR. <a href="security.html">Detalii</a></p></div></details>
+    <p lang="en">A reverse proxy in front of the labs (today the URL is <code>127.0.0.1</code>, or the host-only address for a VM), HSTS, rate limiting on login and flag submission, restricted outbound traffic from labs, a Docker socket proxy for the API, and CI running all tests on every PR. <a href="security.html">More</a></p>
+    <p lang="ro">Un reverse proxy in fata lab-urilor (azi URL-ul e <code>127.0.0.1</code>, sau adresa host-only pentru un VM), HSTS, rate limiting la login si la trimiterea flag-urilor, trafic de iesire restrictionat din lab-uri, un proxy pentru socket-ul Docker folosit de API si CI care ruleaza toate testele la fiecare PR. <a href="security.html">Detalii</a></p></div></details>
 
   <details><summary><span lang="en">How do dynamic flags stop cheating?</span><span lang="ro">Cum opresc flag-urile dinamice copiatul?</span></summary><div>
-    <p lang="en">The API generates a unique flag per lab (#22), passes it to the container as <code>PWNLABS_FLAG</code> and stores only its SHA-256 hash. A submitted flag (#23) is accepted only if it matches the submitter's own lab, so a flag copied from someone else is rejected. Logging rejected flags that belong to another lab could later show who shared it.</p>
-    <p lang="ro">API-ul genereaza un flag unic per lab (#22), il da containerului ca <code>PWNLABS_FLAG</code> si salveaza doar hash-ul SHA-256. Un flag trimis (#23) e acceptat doar daca se potriveste cu lab-ul celui care il trimite, deci un flag copiat de la altcineva e respins. Logarea flag-urilor respinse care apartin altui lab ar putea arata mai tarziu cine l-a dat mai departe.</p></div></details>
+    <p lang="en">A room declares its flags in <code>room.json</code>. For every lab the API generates a new value for each of them (#22), passes them to the container as <code>PWNLABS_FLAG_&lt;KEY&gt;</code> and stores only their SHA-256 hashes. A submitted flag (#23) is accepted only if it matches a flag of the submitter's own lab, so a flag copied from someone else is rejected. Found flags are kept per user, and the room is solved when all of them are found. Logging rejected flags that belong to another lab could later show who shared it.</p>
+    <p lang="ro">O camera isi declara flag-urile in <code>room.json</code>. Pentru fiecare lab, API-ul genereaza o valoare noua pentru fiecare dintre ele (#22), le da containerului ca <code>PWNLABS_FLAG_&lt;KEY&gt;</code> si salveaza doar hash-urile SHA-256. Un flag trimis (#23) e acceptat doar daca se potriveste cu un flag din lab-ul celui care il trimite, deci un flag copiat de la altcineva e respins. Flag-urile gasite raman per utilizator, iar camera e rezolvata cand sunt gasite toate. Logarea flag-urilor respinse care apartin altui lab ar putea arata mai tarziu cine l-a dat mai departe.</p></div></details>
 </section>
 
 <nav class="pager" id="pager" aria-label="Previous and next page"></nav>

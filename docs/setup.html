@@ -111,7 +111,7 @@ npm start</pre>
       <tr><td><code>4200</code></td><td><span lang="en">Angular dev server (HTTPS)</span><span lang="ro">serverul de dezvoltare Angular (HTTPS)</span></td><td><code>angular.json</code></td></tr>
       <tr><td><code>7173</code> / <code>5131</code></td><td><span lang="en">API over HTTPS / HTTP (HTTP redirects to HTTPS)</span><span lang="ro">API pe HTTPS / HTTP (HTTP redirectioneaza spre HTTPS)</span></td><td><code>launchSettings.json</code></td></tr>
       <tr><td><code>5433</code></td><td><span lang="en">PostgreSQL, only on 127.0.0.1 (5432 inside the container)</span><span lang="ro">PostgreSQL, doar pe 127.0.0.1 (5432 in container)</span></td><td><code>docker-compose.yml</code></td></tr>
-      <tr><td><span lang="en">random</span><span lang="ro">aleator</span></td><td><span lang="en">one per running lab, on 127.0.0.1</span><span lang="ro">unul per lab pornit, pe 127.0.0.1</span></td><td><span lang="en">chosen by Docker</span><span lang="ro">ales de Docker</span></td></tr>
+      <tr><td><span lang="en">random</span><span lang="ro">aleator</span></td><td><span lang="en">one per running lab, on 127.0.0.1 (with <code>https-vm</code>: 20000-20999 on 192.168.56.1)</span><span lang="ro">unul per lab pornit, pe 127.0.0.1 (cu <code>https-vm</code>: 20000-20999 pe 192.168.56.1)</span></td><td><span lang="en">chosen by Docker</span><span lang="ro">ales de Docker</span></td></tr>
     </tbody>
   </table></div>
 </section>
@@ -130,7 +130,10 @@ npm start</pre>
   "CpuLimit": 0.5,
   "LifetimeMinutes": 60,
   "MaxActiveLabsPerUser": 1,
-  "MaxActiveLabsServer": 10
+  "MaxActiveLabsServer": 10,
+  "BindAddress": "127.0.0.1",
+  "PublicHost": "127.0.0.1",
+  "HostPortRange": ""
 }</pre>
   <p lang="en">Each section is bound to a class through the <b>Options pattern</b>: <code>services.Configure&lt;LabOptions&gt;(configuration.GetSection("Labs"))</code> in <code>Infrastructure/DependencyInjection.cs</code>, then any class asks for <code>IOptions&lt;LabOptions&gt;</code> in its constructor. Property names must match the JSON keys.</p>
   <p lang="ro">Fiecare sectiune e legata de o clasa prin <b>Options pattern</b>: <code>services.Configure&lt;LabOptions&gt;(configuration.GetSection("Labs"))</code> in <code>Infrastructure/DependencyInjection.cs</code>, apoi orice clasa cere <code>IOptions&lt;LabOptions&gt;</code> in constructor. Numele proprietatilor trebuie sa fie identice cu cheile din JSON.</p>
@@ -164,6 +167,35 @@ npm start</pre>
   <div class="refs"><ul>
     <li><a href="https://learn.microsoft.com/aspnet/core/fundamentals/configuration/">Configuration in ASP.NET Core</a></li>
     <li><a href="https://learn.microsoft.com/aspnet/core/fundamentals/configuration/options">Options pattern in ASP.NET Core</a></li>
+  </ul></div>
+</section>
+
+<section id="vm" data-nav="Using a VM|Folosirea unui VM">
+  <h2><span lang="en">Using the platform and labs from a VM</span><span lang="ro">Platforma si lab-urile dintr-un VM</span></h2>
+  <p lang="en">Attacking a lab from Kali is closer to the real exercise than attacking it from the Windows host. By default nothing is reachable from a VM: the dev server listens on <code>localhost</code> and every lab port is published on <code>127.0.0.1</code>. Three settings in <code>Labs</code> and one client script change that, only for the VirtualBox <b>host-only</b> network (<code>192.168.56.0/24</code>), never for the local network.</p>
+  <p lang="ro">Atacarea unui lab din Kali e mai aproape de exercitiul real decat atacarea lui de pe gazda Windows. Implicit nimic nu e accesibil dintr-un VM: serverul de dezvoltare asculta pe <code>localhost</code>, iar porturile lab-urilor sunt publicate pe <code>127.0.0.1</code>. Trei setari din <code>Labs</code> si un script al clientului schimba asta, doar pentru reteaua <b>host-only</b> din VirtualBox (<code>192.168.56.0/24</code>), niciodata pentru reteaua locala.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th><span lang="en">Setting</span><span lang="ro">Setare</span></th><th><code>https</code></th><th><code>https-vm</code></th><th><span lang="en">What it does</span><span lang="ro">Ce face</span></th></tr></thead>
+    <tbody>
+      <tr><td><code>Labs:BindAddress</code></td><td><code>127.0.0.1</code></td><td><code>192.168.56.1</code></td><td><span lang="en">host address Docker publishes each lab's port on</span><span lang="ro">adresa gazdei pe care Docker publica portul fiecarui lab</span></td></tr>
+      <tr><td><code>Labs:PublicHost</code></td><td><code>127.0.0.1</code></td><td><code>192.168.56.1</code></td><td><span lang="en">address shown in the lab's URL</span><span lang="ro">adresa afisata in URL-ul lab-ului</span></td></tr>
+      <tr><td><code>Labs:HostPortRange</code></td><td><span lang="en">empty: any free port</span><span lang="ro">gol: orice port liber</span></td><td><code>20000-20999</code></td><td><span lang="en">host ports a lab can get, so one firewall rule covers them all</span><span lang="ro">porturile de gazda pe care le poate primi un lab, ca o singura regula de firewall sa le acopere pe toate</span></td></tr>
+    </tbody>
+  </table></div>
+  <p lang="en">The <code>https-vm</code> profile in <code>Properties/launchSettings.json</code> sets them as environment variables (<code>Labs__BindAddress</code>...), and <code>npm run start:vm</code> runs <code>ng serve --host 192.168.56.1</code>. Once, as Administrator, allow the dev server and the lab ports, from the host-only network only:</p>
+  <p lang="ro">Profilul <code>https-vm</code> din <code>Properties/launchSettings.json</code> le seteaza ca variabile de mediu (<code>Labs__BindAddress</code>...), iar <code>npm run start:vm</code> ruleaza <code>ng serve --host 192.168.56.1</code>. O singura data, ca Administrator, permiti serverul de dezvoltare si porturile lab-urilor, doar din reteaua host-only:</p>
+<pre data-label="PowerShell (Administrator)">New-NetFirewallRule -DisplayName "pwnlabs from VM" -Direction Inbound -Protocol TCP -LocalPort 4200,20000-20999 -RemoteAddress 192.168.56.0/24 -Action Allow</pre>
+<pre data-label="PowerShell, two terminals">dotnet run --project server/src/Pwnlabs.Api --launch-profile https-vm
+cd client; npm run start:vm</pre>
+  <p lang="en">In the VM, open <code>https://192.168.56.1:4200</code> and accept the certificate warning (the dev certificate is issued for <code>localhost</code>). A lab's "Open" button then points to <code>http://192.168.56.1:&lt;port&gt;</code>.</p>
+  <p lang="ro">In VM deschizi <code>https://192.168.56.1:4200</code> si accepti avertismentul de certificat (certificatul de dezvoltare e emis pentru <code>localhost</code>). Butonul "Open" al unui lab trimite atunci la <code>http://192.168.56.1:&lt;port&gt;</code>.</p>
+  <div class="warn">
+    <p lang="en">The host-only adapter must be up while <code>https-vm</code> runs: Docker cannot publish a port on an address the host does not have, so starting a lab fails. While <code>start:vm</code> runs, the site is not on <code>localhost:4200</code> on the host either; use <code>https://192.168.56.1:4200</code> there too. Remove the rule with <code>Remove-NetFirewallRule -DisplayName "pwnlabs from VM"</code>.</p>
+    <p lang="ro">Adaptorul host-only trebuie sa fie pornit cat ruleaza <code>https-vm</code>: Docker nu poate publica un port pe o adresa pe care gazda nu o are, deci pornirea unui lab esueaza. Cat ruleaza <code>start:vm</code>, site-ul nu mai e nici pe <code>localhost:4200</code> pe gazda; foloseste si acolo <code>https://192.168.56.1:4200</code>. Stergi regula cu <code>Remove-NetFirewallRule -DisplayName "pwnlabs from VM"</code>.</p>
+  </div>
+  <div class="refs"><ul>
+    <li><a href="https://learn.microsoft.com/powershell/module/netsecurity/new-netfirewallrule">New-NetFirewallRule</a></li>
+    <li><a href="https://docs.docker.com/engine/network/port-publishing/">Docker: port publishing</a></li>
   </ul></div>
 </section>
 

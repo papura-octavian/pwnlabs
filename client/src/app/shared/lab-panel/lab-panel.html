@@ -30,7 +30,7 @@
   </button>
 
   @if (flagResult() === true) {
-    <p class="success result"><app-icon name="circle-check" [size]="16" /> Correct. Room solved.</p>
+    <p class="success result"><app-icon name="circle-check" [size]="16" /> {{ successMessage() }}</p>
   } @else if (flagResult() === false) {
     <p class="error result"><app-icon name="alert" [size]="16" /> Wrong flag. Try again.</p>
   }
@@ -38,7 +38,7 @@
     <p class="error result">{{ message }}</p>
   }
 
-  <p class="hint">Each lab has its own flag. A flag from another lab is not accepted.</p>
+  <p class="hint">Each lab has its own flags. A flag from another lab is not accepted.</p>
 </form>
 
 <hr />

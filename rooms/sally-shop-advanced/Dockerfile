@@ -1,6 +1,6 @@
 # Sally's Shop Advanced: a deliberately vulnerable training room 
-# (exposed .git -> admin login -> command injection -> 
-# -> reverse shell -> database).
+# with three flags: exposed .git history -> admin login -> command injection
+# (flag.txt) -> reverse shell -> database -> premium.
 FROM python:3.12-alpine
 
 # Do not write .pyc files (the root filesystem is read-only at runtime) and
@@ -13,10 +13,13 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY app.py config.py ./
+COPY app.py config.py leaked_git.py templates.py ./
 
-# The deliberately "leaked" git repository, served as static files at /.git.
-COPY dotgit /app/webroot/.git
+# Flag "server": the app writes it to /tmp/flag.txt at startup (the root filesystem is
+# read-only, /tmp is the writable tmpfs). The link makes it show up next to the code, so
+# `ls` in the app's folder (where the diagnostics command runs) finds flag.txt.
+# The "leaked" .git repository is also written to /tmp at startup (see leaked_git.py).
+RUN ln -s /tmp/flag.txt /app/flag.txt
 
 # Run as a non-root user; the platform also strips all Linux capabilities and
 # forbids gaining new ones, so the app must bind a port above 1024.

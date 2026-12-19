@@ -1,7 +1,7 @@
 import { Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { LabsApi } from '../../core/api/labs-api';
-import { Lab } from '../../core/api/lab.model';
+import { Lab, SubmitFlagResponse } from '../../core/api/lab.model';
 import { DatePipe } from '@angular/common';
 import { Icon } from '../icon/icon';
 import { formatTimeLeft } from './time-left';
@@ -22,8 +22,8 @@ export class LabPanel {
   readonly stopped = output<string>();
   // The server no longer knows this lab (404), for example because it expired.
   readonly gone = output<string>();
-  // A correct flag was submitted: the room is solved.
-  readonly solved = output<string>();
+  // A correct flag was submitted. The response says which flag and the progress in the room.
+  readonly flagFound = output<SubmitFlagResponse>();
 
   protected readonly submitting = signal(false);
   protected readonly stopping = signal(false);
@@ -31,6 +31,30 @@ export class LabPanel {
   // Result of the last submission: true = correct, false = wrong, null = nothing sent yet.
   protected readonly flagResult = signal<boolean | null>(null);
   protected readonly errorMessage = signal<string | null>(null);
+  // The last correct submission, used to say which flag it was.
+  private readonly lastCorrect = signal<SubmitFlagResponse | null>(null);
+
+  protected readonly successMessage = computed(() => {
+    const result = this.lastCorrect();
+    if (!result) {
+      return '';
+    }
+
+    const total = result.totalCount ?? 1;
+    const found = result.foundCount ?? 1;
+
+    // A room with one flag keeps the short message.
+    if (total <= 1) {
+      return result.alreadyFound ? 'Correct. You already solved this room.' : 'Correct. Room solved.';
+    }
+    if (result.alreadyFound) {
+      return `You already found this one: ${result.flagTitle}. ${found} of ${total} flags found.`;
+    }
+    if (result.roomCompleted && found === total) {
+      return `Correct: ${result.flagTitle}. All ${total} flags found, room completed.`;
+    }
+    return `Correct: ${result.flagTitle}. ${found} of ${total} flags found.`;
+  });
 
   // Ticks once a second so the time left counts down.
   private readonly now = signal(Date.now());
@@ -71,7 +95,8 @@ export class LabPanel {
         this.flagResult.set(response.correct);
         if (response.correct) {
           input.value = '';
-          this.solved.emit(this.lab().roomSlug);
+          this.lastCorrect.set(response);
+          this.flagFound.emit(response);
         }
       },
       error: (err: HttpErrorResponse) => {

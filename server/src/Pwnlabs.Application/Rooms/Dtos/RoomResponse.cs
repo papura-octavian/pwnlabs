@@ -8,4 +8,14 @@ public record RoomResponse
     public string Category { get; init; } = string.Empty;
     public string Difficulty { get; init; } = string.Empty;
     public int Points { get; init; }
+
+    /// <summary>The account the player is given in the room, or null if the room has none.</summary>
+    public RoomAccountResponse? StartingAccount { get; init; }
+
+    /// <summary>The flags hidden in the room, in order (title and hint only, never a value).</summary>
+    public List<RoomFlagResponse> Flags { get; init; } = [];
 }
+
+public record RoomAccountResponse(string Username, string Password);
+
+public record RoomFlagResponse(string Key, string Title, string Hint);

@@ -1,3 +1,4 @@
+using Pwnlabs.Application.Rooms.Dtos;
 using Pwnlabs.Application.Abstractions;
 using Pwnlabs.Domain.Entities;
 using NSubstitute;
@@ -101,5 +102,58 @@ public class RoomServiceTests
 
         // Act + Assert
         await Assert.ThrowsAsync<NotFoundException>(() => _sut.GetBySlugAsync("does-not-exist"));
+    }
+
+    [Fact]
+    public async Task GetBySlugAsync_RoomWithStartingAccount_ReturnsTheAccount()
+    {
+        // Arrange
+        var room = new Room
+        {
+            Slug = "shop",
+            Title = "Shop",
+            Description = "A shop",
+            Image = "pwnlabs/shop:latest",
+            ContainerPort = 8080,
+            IsPublished = true,
+            StartingUsername = "player",
+            StartingPassword = "secret123"
+        };
+        _roomRepository.GetPublishedBySlugAsync("shop").Returns(room);
+
+        // Act
+        var result = await _sut.GetBySlugAsync("shop");
+
+        // Assert
+        Assert.Equal(new RoomAccountResponse("player", "secret123"), result.StartingAccount);
+    }
+
+    [Fact]
+    public async Task GetBySlugAsync_ReturnsFlagTitlesAndHints_InOrder()
+    {
+        // Arrange
+        var room = new Room
+        {
+            Slug = "shop",
+            Title = "Shop",
+            Description = "A shop",
+            Image = "pwnlabs/shop:latest",
+            ContainerPort = 8080,
+            IsPublished = true
+        };
+        room.Flags =
+        [
+            new RoomFlag { RoomId = room.Id, Key = "server", Title = "Behind the counter", Hint = "Plain text.", Order = 1 },
+            new RoomFlag { RoomId = room.Id, Key = "history", Title = "Old history", Hint = "The past.", Order = 0 }
+        ];
+        _roomRepository.GetPublishedBySlugAsync("shop").Returns(room);
+
+        // Act
+        var result = await _sut.GetBySlugAsync("shop");
+
+        // Assert
+        Assert.Equal(
+            [new RoomFlagResponse("history", "Old history", "The past."), new RoomFlagResponse("server", "Behind the counter", "Plain text.")],
+            result.Flags);
     }
 }

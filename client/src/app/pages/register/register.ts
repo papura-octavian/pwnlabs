@@ -1,11 +1,20 @@
 import { Component, inject, signal } from '@angular/core';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthApi } from '../../core/api/auth-api';
 import { Router, RouterLink } from '@angular/router';
+import { Icon } from '../../shared/icon/icon';
+
+// Form-level check: the two password fields must hold the same text.
+// It runs on the whole group because it needs both values at once.
+function passwordsMatch(group: AbstractControl): ValidationErrors | null {
+  const password = group.get('password')?.value;
+  const confirmPassword = group.get('confirmPassword')?.value;
+  return password === confirmPassword ? null : { passwordMismatch: true };
+}
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, Icon],
   selector: 'app-register',
   styleUrl: './register.scss',
   templateUrl: './register.html',
@@ -17,6 +26,9 @@ export class Register {
 
   protected readonly submitting = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
+  // Whether each password field shows its text (the eye buttons).
+  protected readonly showPassword = signal(false);
+  protected readonly showConfirmPassword = signal(false);
 
   protected readonly form = this.fb.group({
     username: ['', [
@@ -35,7 +47,20 @@ export class Register {
       Validators.maxLength(128),
       Validators.minLength(8),
     ]],
-  });
+    confirmPassword: ['', Validators.required],
+  }, { validators: passwordsMatch });
+
+  // Show "Passwords don't match." only once the user has left the second field.
+  protected get confirmError(): string | null {
+    const confirm = this.form.controls.confirmPassword;
+    if (!confirm.touched) {
+      return null;
+    }
+    if (confirm.hasError('required')) {
+      return 'Type your password again.';
+    }
+    return this.form.hasError('passwordMismatch') ? "Passwords don't match." : null;
+  }
 
   protected submit(): void {
     if (this.form.invalid) {
@@ -46,7 +71,10 @@ export class Register {
     this.submitting.set(true);
     this.errorMessage.set(null);
 
-    this.authApi.register(this.form.getRawValue()).subscribe({
+    // The second password only exists in the form: the server gets username, email and password.
+    const { confirmPassword: _, ...request } = this.form.getRawValue();
+
+    this.authApi.register(request).subscribe({
       next: () => {
         this.submitting.set(false);
         this.router.navigate(['/login']);

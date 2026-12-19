@@ -22,6 +22,58 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Pwnlabs.Domain.Entities.FlagCapture", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CapturedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("RoomFlagId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoomFlagId");
+
+                    b.HasIndex("UserId", "RoomFlagId")
+                        .IsUnique();
+
+                    b.ToTable("FlagCaptures");
+                });
+
+            modelBuilder.Entity("Pwnlabs.Domain.Entities.LabFlag", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("FlagHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("LabInstanceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RoomFlagId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoomFlagId");
+
+                    b.HasIndex("LabInstanceId", "RoomFlagId")
+                        .IsUnique();
+
+                    b.ToTable("LabFlags");
+                });
+
             modelBuilder.Entity("Pwnlabs.Domain.Entities.LabInstance", b =>
                 {
                     b.Property<Guid>("Id")
@@ -38,11 +90,6 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime>("ExpiresAt")
                         .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("FlagHash")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)");
 
                     b.Property<int>("HostPort")
                         .HasColumnType("integer");
@@ -154,6 +201,14 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
+                    b.Property<string>("StartingPassword")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("StartingUsername")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(128)
@@ -181,6 +236,40 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                             Slug = "nginx-welcome",
                             Title = "Welcome to nginx"
                         });
+                });
+
+            modelBuilder.Entity("Pwnlabs.Domain.Entities.RoomFlag", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Hint")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("RoomId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoomId", "Key")
+                        .IsUnique();
+
+                    b.ToTable("RoomFlags");
                 });
 
             modelBuilder.Entity("Pwnlabs.Domain.Entities.Solve", b =>
@@ -258,6 +347,44 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("Pwnlabs.Domain.Entities.FlagCapture", b =>
+                {
+                    b.HasOne("Pwnlabs.Domain.Entities.RoomFlag", "RoomFlag")
+                        .WithMany()
+                        .HasForeignKey("RoomFlagId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Pwnlabs.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("RoomFlag");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Pwnlabs.Domain.Entities.LabFlag", b =>
+                {
+                    b.HasOne("Pwnlabs.Domain.Entities.LabInstance", "LabInstance")
+                        .WithMany("Flags")
+                        .HasForeignKey("LabInstanceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Pwnlabs.Domain.Entities.RoomFlag", "RoomFlag")
+                        .WithMany()
+                        .HasForeignKey("RoomFlagId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("LabInstance");
+
+                    b.Navigation("RoomFlag");
+                });
+
             modelBuilder.Entity("Pwnlabs.Domain.Entities.LabInstance", b =>
                 {
                     b.HasOne("Pwnlabs.Domain.Entities.Room", "Room")
@@ -288,6 +415,17 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Pwnlabs.Domain.Entities.RoomFlag", b =>
+                {
+                    b.HasOne("Pwnlabs.Domain.Entities.Room", "Room")
+                        .WithMany("Flags")
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Room");
+                });
+
             modelBuilder.Entity("Pwnlabs.Domain.Entities.Solve", b =>
                 {
                     b.HasOne("Pwnlabs.Domain.Entities.Room", "Room")
@@ -305,6 +443,16 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                     b.Navigation("Room");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Pwnlabs.Domain.Entities.LabInstance", b =>
+                {
+                    b.Navigation("Flags");
+                });
+
+            modelBuilder.Entity("Pwnlabs.Domain.Entities.Room", b =>
+                {
+                    b.Navigation("Flags");
                 });
 #pragma warning restore 612, 618
         }

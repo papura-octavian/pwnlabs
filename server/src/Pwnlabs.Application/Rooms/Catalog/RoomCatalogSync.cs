@@ -1,10 +1,16 @@
+using System.Text.RegularExpressions;
 using Pwnlabs.Application.Abstractions;
 using Pwnlabs.Domain.Entities;
 
 namespace Pwnlabs.Application.Rooms.Catalog;
 
-public class RoomCatalogSync : IRoomCatalogSync
+public partial class RoomCatalogSync : IRoomCatalogSync
 {
+    // A flag key becomes part of an environment variable name (PWNLABS_FLAG_<KEY>),
+    // so it is kept to lower-case letters, digits and underscores.
+    [GeneratedRegex("^[a-z][a-z0-9_]{0,31}$")]
+    private static partial Regex FlagKeyPattern();
+
     private readonly IRoomManifestSource _manifestSource;
     private readonly IRoomRepository _roomRepository;
 
@@ -108,11 +114,50 @@ public class RoomCatalogSync : IRoomCatalogSync
             throw new InvalidOperationException(
                 $"Room manifest '{name}' cannot have negative points.");
         }
+
+        if (manifest.StartingAccount is { } account
+            && (string.IsNullOrWhiteSpace(account.Username) || string.IsNullOrWhiteSpace(account.Password)))
+        {
+            throw new InvalidOperationException(
+                $"Room manifest '{name}' has a starting account without a username or password.");
+        }
+
+        if (manifest.Flags.Count == 0)
+        {
+            throw new InvalidOperationException(
+                $"Room manifest '{name}' must declare at least one flag.");
+        }
+
+        foreach (var flag in manifest.Flags)
+        {
+            if (!FlagKeyPattern().IsMatch(flag.Key))
+            {
+                throw new InvalidOperationException(
+                    $"Room manifest '{name}' has an invalid flag key '{flag.Key}'. " +
+                    "Use 1-32 lower-case letters, digits or underscores, starting with a letter.");
+            }
+
+            if (string.IsNullOrWhiteSpace(flag.Title) || string.IsNullOrWhiteSpace(flag.Hint))
+            {
+                throw new InvalidOperationException(
+                    $"Room manifest '{name}' has flag '{flag.Key}' without a title or hint.");
+            }
+        }
+
+        var duplicateKey = manifest.Flags
+            .GroupBy(f => f.Key)
+            .FirstOrDefault(g => g.Count() > 1);
+
+        if (duplicateKey is not null)
+        {
+            throw new InvalidOperationException(
+                $"Room manifest '{name}' declares the flag '{duplicateKey.Key}' more than once.");
+        }
     }
 
     private static Room CreateRoom(RoomManifest manifest)
     {
-        return new Room
+        var room = new Room
         {
             Slug = manifest.Slug,
             Title = manifest.Title,
@@ -122,8 +167,14 @@ public class RoomCatalogSync : IRoomCatalogSync
             Points = manifest.Points,
             Image = manifest.Image,
             ContainerPort = manifest.ContainerPort,
-            IsPublished = manifest.IsPublished
+            IsPublished = manifest.IsPublished,
+            StartingUsername = manifest.StartingAccount?.Username,
+            StartingPassword = manifest.StartingAccount?.Password
         };
+
+        ApplyFlags(room, manifest.Flags);
+
+        return room;
     }
 
     /// <summary>Copies the manifest onto the room. Returns true if any value changed.</summary>
@@ -136,11 +187,16 @@ public class RoomCatalogSync : IRoomCatalogSync
             || room.Points != manifest.Points
             || room.Image != manifest.Image
             || room.ContainerPort != manifest.ContainerPort
-            || room.IsPublished != manifest.IsPublished;
+            || room.IsPublished != manifest.IsPublished
+            || room.StartingUsername != manifest.StartingAccount?.Username
+            || room.StartingPassword != manifest.StartingAccount?.Password;
+
+        // Flags are matched by key, so a renamed title keeps the same row (and the progress on it).
+        var flagsChanged = ApplyFlags(room, manifest.Flags);
 
         if (!changed)
         {
-            return false;
+            return flagsChanged;
         }
 
         room.Title = manifest.Title;
@@ -151,7 +207,56 @@ public class RoomCatalogSync : IRoomCatalogSync
         room.Image = manifest.Image;
         room.ContainerPort = manifest.ContainerPort;
         room.IsPublished = manifest.IsPublished;
+        room.StartingUsername = manifest.StartingAccount?.Username;
+        room.StartingPassword = manifest.StartingAccount?.Password;
 
         return true;
+    }
+
+    /// <summary>
+    /// Makes the room's flags match the manifest: adds new keys, updates title, hint and order,
+    /// and removes keys the manifest no longer has. Returns true if anything changed.
+    /// </summary>
+    private static bool ApplyFlags(Room room, IReadOnlyList<RoomFlagManifest> manifestFlags)
+    {
+        var changed = false;
+        var keys = manifestFlags.Select(f => f.Key).ToHashSet();
+
+        // Removing a flag from the collection deletes its row (and the captures of it).
+        var removed = room.Flags.RemoveAll(f => !keys.Contains(f.Key));
+        changed |= removed > 0;
+
+        for (var order = 0; order < manifestFlags.Count; order++)
+        {
+            var wanted = manifestFlags[order];
+            var flag = room.Flags.FirstOrDefault(f => f.Key == wanted.Key);
+
+            if (flag is null)
+            {
+                room.Flags.Add(new RoomFlag
+                {
+                    RoomId = room.Id,
+                    Key = wanted.Key,
+                    Title = wanted.Title,
+                    Hint = wanted.Hint,
+                    Order = order
+                });
+                changed = true;
+                continue;
+            }
+
+            if (flag.Title != wanted.Title || flag.Hint != wanted.Hint || flag.Order != order)
+            {
+                flag.Title = wanted.Title;
+                flag.Hint = wanted.Hint;
+                flag.Order = order;
+                changed = true;
+            }
+        }
+
+        // Keep the in-memory list in manifest order too.
+        room.Flags.Sort((a, b) => a.Order.CompareTo(b.Order));
+
+        return changed;
     }
 }

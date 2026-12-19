@@ -65,11 +65,19 @@ public class LabService : ILabService
             throw new ConflictException("You cannot start two instances of the same lab.");
         }
 
-        var labId = Guid.CreateVersion7();
-        var flag = _flagGenerator.Generate();
-        var flagHash = _flagGenerator.Hash(flag);
+        if (room.Flags.Count == 0)
+        {
+            // The catalogue sync refuses a manifest without flags, so this is a broken room row.
+            throw new InvalidOperationException($"Room '{room.Slug}' has no flags.");
+        }
 
-        var started = await _orchestrator.StartLabAsync(room.Image, room.ContainerPort, labId, userId, flag);
+        var labId = Guid.CreateVersion7();
+
+        // One fresh value per room flag. The container gets the values; the database only the hashes.
+        var roomFlags = room.Flags.OrderBy(f => f.Order).ToList();
+        var flagValues = roomFlags.ToDictionary(f => f.Key, _ => _flagGenerator.Generate());
+
+        var started = await _orchestrator.StartLabAsync(room.Image, room.ContainerPort, labId, userId, flagValues);
 
         var lab = new LabInstance
         {
@@ -79,9 +87,14 @@ public class LabService : ILabService
             Image = room.Image,
             HostPort = started.HostPort,
             ExpiresAt = DateTime.UtcNow.AddMinutes(_options.LifetimeMinutes),
-            FlagHash = flagHash,
             RoomId = room.Id,
-            Room = room
+            Room = room,
+            Flags = roomFlags.Select(f => new LabFlag
+            {
+                LabInstanceId = labId,
+                RoomFlagId = f.Id,
+                FlagHash = _flagGenerator.Hash(flagValues[f.Key])
+            }).ToList()
         };
 
         _labRepository.Add(lab);
@@ -94,7 +107,7 @@ public class LabService : ILabService
     {
         var labs = await _labRepository.GetActiveByUserAsync(userId);
 
-        return labs.Select(l => ToResponse(l)).ToList();
+        return labs.Select(ToResponse).ToList();
     }
 
     public async Task StopAsync(Guid userId, Guid labId)
@@ -190,46 +203,117 @@ public class LabService : ILabService
     {
         var lab = await _labRepository.GetByIdAsync(labId);
 
-        if (lab is null)
+        if (lab is null || lab.UserId != userId)
         {
             throw new NotFoundException("Lab not found");
         }
 
-        if (lab.UserId != userId)
+        // Compare the submitted hash with every flag of the lab. Each comparison takes the
+        // same time whatever the hashes are, so timing does not tell which flag is close.
+        var submittedHash = Convert.FromHexString(_flagGenerator.Hash(flag));
+        LabFlag? matched = null;
+
+        foreach (var labFlag in lab.Flags)
         {
-            throw new NotFoundException("Lab not found");
+            if (CryptographicOperations.FixedTimeEquals(Convert.FromHexString(labFlag.FlagHash), submittedHash))
+            {
+                matched = labFlag;
+            }
         }
 
-        var hashedFlag = _flagGenerator.Hash(flag);
-        var correct = CryptographicOperations.FixedTimeEquals(
-            Convert.FromHexString(lab.FlagHash),
-            Convert.FromHexString(hashedFlag));
-        
+        // Progress belongs to the user and the room, not to this lab: it survives a stopped lab.
+        var captured = (await _solveRepository.GetCapturedFlagIdsAsync(userId, lab.RoomId)).ToHashSet();
+        var total = lab.Flags.Count;
+
+        if (matched is null)
+        {
+            return new SubmitFlagResponse
+            {
+                Correct = false,
+                FoundCount = CountFound(lab, captured),
+                TotalCount = total,
+                RoomCompleted = await _solveRepository.ExistsAsync(userId, lab.RoomId)
+            };
+        }
+
+        var alreadyFound = captured.Contains(matched.RoomFlagId);
         var alreadySolved = await _solveRepository.ExistsAsync(userId, lab.RoomId);
 
-        if (correct && !alreadySolved)
+        if (!alreadyFound)
+        {
+            _solveRepository.AddCapture(new FlagCapture
+            {
+                UserId = userId,
+                RoomFlagId = matched.RoomFlagId
+            });
+            captured.Add(matched.RoomFlagId);
+        }
+
+        var found = CountFound(lab, captured);
+        var completed = found == total;
+
+        // The room counts as solved only once every flag has been found.
+        if (completed && !alreadySolved)
         {
             _solveRepository.Add(new Solve
             {
                 UserId = userId,
                 RoomId = lab.RoomId,
             });
+        }
+
+        if (!alreadyFound || (completed && !alreadySolved))
+        {
             await _solveRepository.SaveChangesAsync();
         }
 
-        return new SubmitFlagResponse { Correct = correct};
+        return new SubmitFlagResponse
+        {
+            Correct = true,
+            FlagKey = matched.RoomFlag?.Key,
+            FlagTitle = matched.RoomFlag?.Title,
+            AlreadyFound = alreadyFound,
+            FoundCount = found,
+            TotalCount = total,
+            RoomCompleted = completed || alreadySolved
+        };
+    }
+
+    public async Task<RoomProgressResponse> GetMyRoomProgressAsync(Guid userId, string roomSlug)
+    {
+        var room = await _roomRepository.GetPublishedBySlugAsync(roomSlug)
+            ?? throw new NotFoundException("Room not found.");
+
+        var captured = (await _solveRepository.GetCapturedFlagIdsAsync(userId, room.Id)).ToHashSet();
+
+        return new RoomProgressResponse
+        {
+            FoundFlags = room.Flags
+                .OrderBy(f => f.Order)
+                .Where(f => captured.Contains(f.Id))
+                .Select(f => f.Key)
+                .ToList(),
+            TotalFlags = room.Flags.Count,
+            Completed = await _solveRepository.ExistsAsync(userId, room.Id)
+        };
+    }
+
+    // How many of this lab's flags the user has found (captures of removed flags do not count).
+    private static int CountFound(LabInstance lab, HashSet<Guid> captured)
+    {
+        return lab.Flags.Count(f => captured.Contains(f.RoomFlagId));
     }
 
     public async Task<List<string>> GetMySolvedRoomsAsync(Guid userId)
     {
         return await _solveRepository.GetSolvedRoomSlugsAsync(userId);
     }
-    private static LabResponse ToResponse(LabInstance lab)
+    private LabResponse ToResponse(LabInstance lab)
     {
         return new LabResponse
         {
             Id = lab.Id,
-            Url = $"http://127.0.0.1:{lab.HostPort}",
+            Url = $"http://{_options.PublicHost}:{lab.HostPort}",
             Status = lab.Status.ToString(),
             RoomSlug = lab.Room?.Slug ?? string.Empty,
             RoomTitle = lab.Room?.Title ?? string.Empty,

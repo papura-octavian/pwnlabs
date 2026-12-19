@@ -1,3 +1,4 @@
+import { RoomProgress } from './room.model';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -40,5 +41,16 @@ describe('UsersApi', () => {
     req.flush(['sally-shop']);
 
     expect(result).toEqual(['sally-shop']);
+  });
+
+  it('getMyRoomProgress sends GET /api/v1/users/me/rooms/{slug}/progress', () => {
+    let result: RoomProgress | undefined;
+    service.getMyRoomProgress('sally-shop-advanced').subscribe((progress) => (result = progress));
+
+    const req = http.expectOne('/api/v1/users/me/rooms/sally-shop-advanced/progress');
+    expect(req.request.method).toBe('GET');
+    req.flush({ foundFlags: ['history'], totalFlags: 3, completed: false });
+
+    expect(result).toEqual({ foundFlags: ['history'], totalFlags: 3, completed: false });
   });
 });

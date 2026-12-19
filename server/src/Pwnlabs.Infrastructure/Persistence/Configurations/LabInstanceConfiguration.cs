@@ -29,11 +29,6 @@ public class LabInstanceConfiguration : IEntityTypeConfiguration<LabInstance>
             .HasConversion<string>()
             .HasMaxLength(16);
 
-        // FlagHash (SHA-256 of the lab flag, 64 hex characters)
-        builder.Property(l => l.FlagHash)
-            .IsRequired()
-            .HasMaxLength(64);
-
         // User relation
         builder.HasOne(l => l.User)
             .WithMany()

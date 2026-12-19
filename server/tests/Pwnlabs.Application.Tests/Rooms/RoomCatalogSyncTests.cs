@@ -26,21 +26,43 @@ public class RoomCatalogSyncTests
         Points: 20,
         Image: $"pwnlabs/{slug}:latest",
         ContainerPort: 8080,
-        IsPublished: true
+        IsPublished: true,
+        Flags: [new RoomFlagManifest("main", "Main flag", "Look around.")]
     );
 
-    private static Room RoomFrom(RoomManifest m) => new()
+    private static Room RoomFrom(RoomManifest m)
     {
-        Slug = m.Slug,
-        Title = m.Title,
-        Description = m.Description,
-        Category = m.Category,
-        Difficulty = m.Difficulty,
-        Points = m.Points,
-        Image = m.Image,
-        ContainerPort = m.ContainerPort,
-        IsPublished = m.IsPublished
-    };
+        var room = new Room
+        {
+            Slug = m.Slug,
+            Title = m.Title,
+            Description = m.Description,
+            Category = m.Category,
+            Difficulty = m.Difficulty,
+            Points = m.Points,
+            Image = m.Image,
+            ContainerPort = m.ContainerPort,
+            IsPublished = m.IsPublished
+        };
+
+        room.Flags = m.Flags.Select((f, i) => new RoomFlag
+        {
+            RoomId = room.Id,
+            Key = f.Key,
+            Title = f.Title,
+            Hint = f.Hint,
+            Order = i
+        }).ToList();
+
+        return room;
+    }
+
+    private static readonly IReadOnlyList<RoomFlagManifest> ThreeFlags =
+    [
+        new("history", "Old history", "Check the past."),
+        new("server", "Behind the counter", "Plain text."),
+        new("premium", "Members only", "Become one.")
+    ];
 
     private void GivenManifests(params RoomManifest[] manifests)
     {
@@ -207,6 +229,175 @@ public class RoomCatalogSyncTests
     {
         // Arrange
         GivenManifests(Manifest("test-room") with { Image = " " });
+        GivenRoomsInDatabase();
+
+        // Act + Assert
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _sut.SyncAsync(CancellationToken.None));
+    }
+
+    // ---------- Starting account ----------
+
+    [Fact]
+    public async Task SyncAsync_StoresStartingAccount_FromManifest()
+    {
+        // Arrange
+        var existing = RoomFrom(Manifest("test-room"));
+        GivenManifests(Manifest("test-room") with { StartingAccount = new RoomAccount("player", "secret123") });
+        GivenRoomsInDatabase(existing);
+
+        // Act
+        var result = await _sut.SyncAsync(CancellationToken.None);
+
+        // Assert
+        Assert.Equal("player", existing.StartingUsername);
+        Assert.Equal("secret123", existing.StartingPassword);
+        Assert.Equal(new RoomCatalogSyncResult(0, 1, 0), result);
+    }
+
+    [Fact]
+    public async Task SyncAsync_Throws_WhenStartingAccountHasNoPassword()
+    {
+        // Arrange
+        GivenManifests(Manifest("test-room") with { StartingAccount = new RoomAccount("player", "") });
+        GivenRoomsInDatabase();
+
+        // Act + Assert
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _sut.SyncAsync(CancellationToken.None));
+    }
+
+    // ---------- Flags ----------
+
+    [Fact]
+    public async Task SyncAsync_AddsRoomWithItsFlags_InManifestOrder()
+    {
+        // Arrange
+        GivenManifests(Manifest("test-room") with { Flags = ThreeFlags });
+        GivenRoomsInDatabase();
+
+        // Act
+        await _sut.SyncAsync(CancellationToken.None);
+
+        // Assert
+        _roomRepository.Received(1).Add(Arg.Is<Room>(r =>
+            r.Flags.Count == 3
+            && r.Flags[0].Key == "history" && r.Flags[0].Order == 0
+            && r.Flags[1].Key == "server" && r.Flags[1].Order == 1
+            && r.Flags[2].Key == "premium" && r.Flags[2].Title == "Members only" && r.Flags[2].Order == 2
+            && r.Flags.All(f => f.RoomId == r.Id)));
+    }
+
+    [Fact]
+    public async Task SyncAsync_AddsFlag_WhenManifestHasANewOne()
+    {
+        // Arrange
+        var existing = RoomFrom(Manifest("test-room"));
+        GivenManifests(Manifest("test-room") with
+        {
+            Flags = [new("main", "Main flag", "Look around."), new("extra", "Extra", "More.")]
+        });
+        GivenRoomsInDatabase(existing);
+
+        // Act
+        var result = await _sut.SyncAsync(CancellationToken.None);
+
+        // Assert
+        Assert.Equal(["main", "extra"], existing.Flags.Select(f => f.Key));
+        Assert.Equal(1, existing.Flags.Single(f => f.Key == "extra").Order);
+        Assert.Equal(new RoomCatalogSyncResult(0, 1, 0), result);
+    }
+
+    [Fact]
+    public async Task SyncAsync_UpdatesFlagTitleAndHint_AndKeepsItsId()
+    {
+        // Arrange
+        var existing = RoomFrom(Manifest("test-room"));
+        var flagId = existing.Flags[0].Id;
+        GivenManifests(Manifest("test-room") with { Flags = [new("main", "Renamed", "New hint.")] });
+        GivenRoomsInDatabase(existing);
+
+        // Act
+        var result = await _sut.SyncAsync(CancellationToken.None);
+
+        // Assert
+        var flag = Assert.Single(existing.Flags);
+        Assert.Equal(flagId, flag.Id);
+        Assert.Equal("Renamed", flag.Title);
+        Assert.Equal("New hint.", flag.Hint);
+        Assert.Equal(new RoomCatalogSyncResult(0, 1, 0), result);
+    }
+
+    [Fact]
+    public async Task SyncAsync_RemovesFlag_WhenManifestNoLongerHasIt()
+    {
+        // Arrange
+        var existing = RoomFrom(Manifest("test-room") with { Flags = ThreeFlags });
+        GivenManifests(Manifest("test-room") with { Flags = [ThreeFlags[0], ThreeFlags[2]] });
+        GivenRoomsInDatabase(existing);
+
+        // Act
+        var result = await _sut.SyncAsync(CancellationToken.None);
+
+        // Assert
+        Assert.Equal(["history", "premium"], existing.Flags.Select(f => f.Key));
+        Assert.Equal(1, existing.Flags.Single(f => f.Key == "premium").Order);
+        Assert.Equal(new RoomCatalogSyncResult(0, 1, 0), result);
+    }
+
+    [Fact]
+    public async Task SyncAsync_Throws_WhenRoomHasNoFlags()
+    {
+        // Arrange
+        GivenManifests(Manifest("test-room") with { Flags = [] });
+        GivenRoomsInDatabase();
+
+        // Act + Assert
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _sut.SyncAsync(CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task SyncAsync_Throws_WhenTwoFlagsShareAKey()
+    {
+        // Arrange
+        GivenManifests(Manifest("test-room") with
+        {
+            Flags = [new("main", "One", "Hint."), new("main", "Two", "Hint.")]
+        });
+        GivenRoomsInDatabase();
+
+        // Act
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _sut.SyncAsync(CancellationToken.None));
+
+        // Assert
+        Assert.Contains("main", ex.Message);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("Main")]
+    [InlineData("has space")]
+    [InlineData("1st")]
+    [InlineData("with-dash")]
+    [InlineData("a_key_that_is_much_longer_than_32_chars")]
+    public async Task SyncAsync_Throws_WhenFlagKeyIsInvalid(string key)
+    {
+        // Arrange
+        GivenManifests(Manifest("test-room") with { Flags = [new(key, "Title", "Hint.")] });
+        GivenRoomsInDatabase();
+
+        // Act + Assert
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _sut.SyncAsync(CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task SyncAsync_Throws_WhenFlagHasNoTitle()
+    {
+        // Arrange
+        GivenManifests(Manifest("test-room") with { Flags = [new("main", " ", "Hint.")] });
         GivenRoomsInDatabase();
 
         // Act + Assert

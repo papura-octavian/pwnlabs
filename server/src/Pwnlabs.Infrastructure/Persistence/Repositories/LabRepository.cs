@@ -21,7 +21,10 @@ public class LabRepository : ILabRepository
 
     public async Task<LabInstance?> GetByIdAsync(Guid id)
     {
-        return await _db.LabInstances.FirstOrDefaultAsync(l => l.Id == id);
+        return await _db.LabInstances
+            .Include(l => l.Flags)
+                .ThenInclude(f => f.RoomFlag)
+            .FirstOrDefaultAsync(l => l.Id == id);
     }
 
     public async Task<List<LabInstance>> GetActiveByUserAsync(Guid userId)

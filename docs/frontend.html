@@ -30,8 +30,8 @@
     <thead><tr><th>URL</th><th><span lang="en">Component</span><span lang="ro">Componenta</span></th><th><span lang="en">Does</span><span lang="ro">Face</span></th><th>API</th></tr></thead>
     <tbody>
       <tr><td><code>/rooms</code></td><td><code>Rooms</code></td><td><span lang="en">the catalog as a table (category, difficulty, points); when logged in, marks solved rooms as "Solved"</span><span lang="ro">catalogul ca tabel (categorie, dificultate, puncte); cand esti logat, marcheaza camerele rezolvate cu "Solved"</span></td><td><code>GET /rooms</code>, <code>GET /users/me/solves</code></td></tr>
-      <tr><td><code>/rooms/:slug</code></td><td><code>RoomDetail</code></td><td><span lang="en">two columns: the room and its solved status on the left, "Start lab" or a <a href="#lab-panel"><code>LabPanel</code></a> for the running lab on the right</span><span lang="ro">doua coloane: camera si statusul rezolvarii in stanga, "Start lab" sau un <a href="#lab-panel"><code>LabPanel</code></a> pentru lab-ul pornit in dreapta</span></td><td><code>GET /rooms/{slug}</code>, <code>GET /users/me/solves</code>, <code>GET /labs</code>, <code>POST /labs</code>, <code>POST /labs/{id}/flag</code>, <code>DELETE /labs/{id}</code></td></tr>
-      <tr><td><code>/register</code></td><td><code>Register</code></td><td><span lang="en">form in a centered card, then go to login</span><span lang="ro">formular intr-un card centrat, apoi mergi la login</span></td><td><code>POST /auth/register</code></td></tr>
+      <tr><td><code>/rooms/:slug</code></td><td><code>RoomDetail</code></td><td><span lang="en">two columns: the room, its flags (title, hint, found or not) and the progress on the left; the starting account with copy buttons and "Start lab" or a <a href="#lab-panel"><code>LabPanel</code></a> for the running lab on the right</span><span lang="ro">doua coloane: camera, flag-urile ei (titlu, indiciu, gasit sau nu) si progresul in stanga; contul de start cu butoane de copiere si "Start lab" sau un <a href="#lab-panel"><code>LabPanel</code></a> pentru lab-ul pornit in dreapta</span></td><td><code>GET /rooms/{slug}</code>, <code>GET /users/me/rooms/{slug}/progress</code>, <code>GET /labs</code>, <code>POST /labs</code>, <code>POST /labs/{id}/flag</code>, <code>DELETE /labs/{id}</code></td></tr>
+      <tr><td><code>/register</code></td><td><code>Register</code></td><td><span lang="en">form in a centered card (password typed twice, eye buttons to show it), then go to login</span><span lang="ro">formular intr-un card centrat (parola scrisa de doua ori, butoane ochi ca sa o vezi), apoi mergi la login</span></td><td><code>POST /auth/register</code></td></tr>
       <tr><td><code>/login</code></td><td><code>Login</code></td><td><span lang="en">form, stores the token, goes to rooms</span><span lang="ro">formular, salveaza token-ul, merge la camere</span></td><td><code>POST /auth/login</code></td></tr>
       <tr><td><code>/labs</code> 🔒</td><td><code>MyLabs</code></td><td><span lang="en">all running labs as a grid, one <code>LabPanel</code> each</span><span lang="ro">toate lab-urile pornite, intr-o grila, cate un <code>LabPanel</code> pentru fiecare</span></td><td><code>GET /labs</code>, <code>POST /labs/{id}/flag</code>, <code>DELETE /labs/{id}</code></td></tr>
     </tbody>
@@ -235,13 +235,18 @@ export class Rooms {
 <pre data-file="client/src/app/pages/room-detail/room-detail.ts">private readonly slug = inject(ActivatedRoute).snapshot.paramMap.get('slug')!;   <span class="c">// :slug from the URL</span>
 private readonly myLabs = signal&lt;Lab[]&gt;([]);
 protected readonly room = toSignal(this.roomsApi.getBySlug(this.slug));
-protected readonly solved = signal(false);                                    <span class="c">// "Solved" / "Not solved yet"</span>
+protected readonly progress = signal&lt;RoomProgress | null&gt;(null);              <span class="c">// found flags, from the server</span>
 protected readonly starting = signal(false);
 protected readonly startError = signal&lt;string | null&gt;(null);
 protected readonly startedLab = signal&lt;Lab | null&gt;(null);
 protected readonly activeLab = computed(() =&gt;                                  <span class="c">// the lab to show, if any</span>
   this.startedLab() ?? this.myLabs().find((lab) =&gt; lab.roomSlug === this.slug)
 );
+protected readonly flags = computed(() =&gt; this.room()?.flags ?? []);
+protected readonly hasSeveralFlags = computed(() =&gt; this.flags().length &gt; 1);   <span class="c">// one flag: simple Solved status</span>
+protected readonly foundKeys = computed(() =&gt; new Set(this.progress()?.foundFlags ?? []));
+protected readonly foundCount = computed(() =&gt; this.flags().filter((f) =&gt; this.foundKeys().has(f.key)).length);
+protected readonly completed = computed(() =&gt; this.progress()?.completed ?? false);
 
 protected startLab(): void {
   this.starting.set(true);
@@ -277,7 +282,7 @@ protected startLab(): void {
   readonly lab = input.required&lt;Lab&gt;();   <span class="c">// data that comes IN from the parent</span>
   readonly stopped = output&lt;string&gt;();    <span class="c">// event that goes OUT to the parent: the user stopped the lab</span>
   readonly gone = output&lt;string&gt;();       <span class="c">// event: the server answered 404, the lab no longer exists</span>
-  readonly solved = output&lt;string&gt;();     <span class="c">// event: a correct flag, the room is solved</span>
+  readonly flagFound = output&lt;SubmitFlagResponse&gt;();   <span class="c">// event: a correct flag, with which one and the progress</span>
 
   protected readonly submitting = signal(false);
   protected readonly copied = signal(false);                       <span class="c">// the copy button shows a check for 1.5 s</span>
@@ -286,7 +291,7 @@ protected startLab(): void {
 }</pre>
 <pre data-file="client/src/app/pages/room-detail/room-detail.html">@if (activeLab(); as lab) {
   &lt;app-lab-panel [lab]="lab" (stopped)="onLabEnded($event)" (gone)="onLabEnded($event, true)"
-    (solved)="solved.set(true)" /&gt;
+    (flagFound)="onFlagFound($event)" /&gt;
 } @else {
   &lt;section class="panel start"&gt;
     @if (authStore.isLoggedIn()) {
@@ -302,13 +307,13 @@ protected startLab(): void {
     <li><code>input.required&lt;Lab&gt;()</code> declares an input. The parent fills it with <code>[lab]="lab"</code>; inside the panel it is read like a signal, <code>this.lab()</code>.</li>
     <li><code>output&lt;string&gt;()</code> declares an event. The panel calls <code>this.stopped.emit(id)</code>; the parent listens with <code>(stopped)="..."</code>, and <code>$event</code> is the emitted value.</li>
     <li>The panel does not know which page it is on. It only reports what happened; each page decides what that means. The room page clears its lab and shows <b>Start lab</b> again; My labs removes the lab from its list.</li>
-    <li>On a correct flag the panel emits <code>solved</code>; the room page sets its own <code>solved</code> signal, so the status at the top turns to "Solved" without a reload.</li>
+    <li>On a correct flag the panel emits <code>flagFound</code> with the server's answer. The room page adds <code>flagKey</code> to its <code>progress</code> signal and takes <code>roomCompleted</code> from it, so the flag list and the progress bar change without a reload and without asking the server again. The panel itself says which flag it was ("Correct: Old history. 2 of 3 flags found.") or that it was already found; a room with one flag keeps "Correct. Room solved."</li>
   </ul>
   <ul lang="ro">
     <li><code>input.required&lt;Lab&gt;()</code> declara un input. Parintele il completeaza cu <code>[lab]="lab"</code>; in panou se citeste ca un signal, <code>this.lab()</code>.</li>
     <li><code>output&lt;string&gt;()</code> declara un eveniment. Panoul apeleaza <code>this.stopped.emit(id)</code>; parintele asculta cu <code>(stopped)="..."</code>, iar <code>$event</code> e valoarea emisa.</li>
     <li>Panoul nu stie pe ce pagina se afla. Doar anunta ce s-a intamplat; fiecare pagina decide ce inseamna asta. Pagina camerei isi sterge lab-ul si arata din nou <b>Start lab</b>; My labs scoate lab-ul din lista.</li>
-    <li>La un flag corect panoul emite <code>solved</code>; pagina camerei isi seteaza signal-ul <code>solved</code>, deci statusul de sus devine "Solved" fara reincarcare.</li>
+    <li>La un flag corect panoul emite <code>flagFound</code> cu raspunsul serverului. Pagina camerei adauga <code>flagKey</code> in signal-ul <code>progress</code> si ia <code>roomCompleted</code> din el, deci lista de flag-uri si bara de progres se schimba fara reincarcare si fara o noua cerere la server. Panoul spune chiar el ce flag a fost ("Correct: Old history. 2 of 3 flags found.") sau ca era deja gasit; o camera cu un singur flag pastreaza "Correct. Room solved."</li>
   </ul>
   <h3><span lang="en">The flag form without Reactive Forms</span><span lang="ro">Formularul de flag fara Reactive Forms</span></h3>
 <pre data-file="client/src/app/shared/lab-panel/lab-panel.html">&lt;form class="flag-form block" (submit)="submitFlag($event, flagInput)"&gt;
@@ -325,7 +330,7 @@ protected startLab(): void {
   this.labsApi.submitFlag(this.lab().id, flag).subscribe({
     next: (response) =&gt; {                                         <span class="c">// true or false, both are 200</span>
       this.flagResult.set(response.correct);
-      if (response.correct) { this.solved.emit(this.lab().roomSlug); }
+      if (response.correct) { this.lastCorrect.set(response); this.flagFound.emit(response); }
     },
     error: (err: HttpErrorResponse) =&gt; { /* 404 -&gt; gone.emit(id), else an error message */ },
   });
@@ -390,8 +395,8 @@ constructor() {
     this.usersApi.getMySolves().subscribe((slugs) =&gt; this.solvedSlugs.set(new Set(slugs)));
   }
 }</pre>
-  <p lang="en">The rooms list shows "Solved" with <code>@if (solvedSlugs().has(room.slug))</code>; the room page asks the same endpoint and checks only its own slug. A <code>Set</code> answers "is this slug in it?" directly, instead of searching an array for every room. Checking <code>isLoggedIn()</code> once in the constructor is enough because the session is restored before the first page is created (<a href="#startup">How the app starts</a>).</p>
-  <p lang="ro">Lista de camere arata "Solved" cu <code>@if (solvedSlugs().has(room.slug))</code>; pagina camerei cere acelasi endpoint si verifica doar slug-ul ei. Un <code>Set</code> raspunde direct la "e slug-ul asta in el?", in loc sa caute intr-un array pentru fiecare camera. E suficient sa verifici <code>isLoggedIn()</code> o data in constructor, pentru ca sesiunea e restaurata inainte sa fie creata prima pagina (<a href="#startup">Cum porneste aplicatia</a>).</p>
+  <p lang="en">The rooms list shows "Solved" with <code>@if (solvedSlugs().has(room.slug))</code>; the room page asks for its own progress instead (<code>GET /users/me/rooms/{slug}/progress</code>), because it needs to know which flags were found, not only whether the room is solved. A <code>Set</code> answers "is this slug in it?" directly, instead of searching an array for every room. Checking <code>isLoggedIn()</code> once in the constructor is enough because the session is restored before the first page is created (<a href="#startup">How the app starts</a>).</p>
+  <p lang="ro">Lista de camere arata "Solved" cu <code>@if (solvedSlugs().has(room.slug))</code>; pagina camerei cere in schimb propriul progres (<code>GET /users/me/rooms/{slug}/progress</code>), pentru ca are nevoie sa stie ce flag-uri au fost gasite, nu doar daca e rezolvata. Un <code>Set</code> raspunde direct la "e slug-ul asta in el?", in loc sa caute intr-un array pentru fiecare camera. E suficient sa verifici <code>isLoggedIn()</code> o data in constructor, pentru ca sesiunea e restaurata inainte sa fie creata prima pagina (<a href="#startup">Cum porneste aplicatia</a>).</p>
   <div class="refs"><ul>
     <li><a href="https://angular.dev/guide/components/inputs">Angular: accepting data with input properties</a></li>
     <li><a href="https://angular.dev/guide/components/outputs">Angular: custom events with outputs</a></li>
@@ -463,8 +468,29 @@ protected submit(): void {
     &lt;p class="error"&gt;Enter a valid email address.&lt;/p&gt;
   }
   ...</pre>
+  <h3><span lang="en">A rule on two fields: confirm password</span><span lang="ro">O regula pe doua campuri: confirmarea parolei</span></h3>
+  <p lang="en">"Both passwords must be the same" is not about one field, so it cannot be a validator on <code>password</code> or <code>confirmPassword</code>. It is a <b>group validator</b>: a function that receives the whole <code>FormGroup</code>, reads both values and returns an error object or <code>null</code>. The error then sits on the group (<code>form.hasError('passwordMismatch')</code>), and the form stays invalid until it is gone.</p>
+  <p lang="ro">"Cele doua parole trebuie sa fie la fel" nu tine de un singur camp, deci nu poate fi validator pe <code>password</code> sau pe <code>confirmPassword</code>. E un <b>validator de grup</b>: o functie care primeste tot <code>FormGroup</code>-ul, citeste ambele valori si intoarce un obiect de eroare sau <code>null</code>. Eroarea sta atunci pe grup (<code>form.hasError('passwordMismatch')</code>), iar formularul ramane invalid pana dispare.</p>
+<pre data-file="client/src/app/pages/register/register.ts">function passwordsMatch(group: AbstractControl): ValidationErrors | null {
+  const password = group.get('password')?.value;
+  const confirmPassword = group.get('confirmPassword')?.value;
+  return password === confirmPassword ? null : { passwordMismatch: true };
+}
+
+protected readonly form = this.fb.group({
+  ...
+  confirmPassword: ['', Validators.required],
+}, { validators: passwordsMatch });               <span class="c">// second argument: options for the whole group</span>
+
+<span class="c">// the server only knows username, email and password</span>
+const { confirmPassword: _, ...request } = this.form.getRawValue();
+this.authApi.register(request).subscribe(...);</pre>
+  <p lang="en">The last two lines use <b>object destructuring with rest</b>: <code>confirmPassword</code> is taken out (into <code>_</code>, a name that says "not used") and <code>request</code> gets every other property. Each password field also has an eye button: a <code>showPassword</code> signal switches the input between <code>type="password"</code> and <code>type="text"</code>, and <code>aria-label</code> / <code>aria-pressed</code> tell a screen reader what the button does.</p>
+  <p lang="ro">Ultimele doua linii folosesc <b>destructurare de obiect cu rest</b>: <code>confirmPassword</code> e scos (in <code>_</code>, un nume care spune "nefolosit"), iar <code>request</code> primeste toate celelalte proprietati. Fiecare camp de parola are si un buton ochi: un signal <code>showPassword</code> schimba input-ul intre <code>type="password"</code> si <code>type="text"</code>, iar <code>aria-label</code> / <code>aria-pressed</code> ii spun unui screen reader ce face butonul.</p>
   <div class="refs"><ul>
     <li><a href="https://angular.dev/guide/forms/reactive-forms">Angular: reactive forms</a></li>
+    <li><a href="https://angular.dev/guide/forms/form-validation#cross-field-validation">Angular: cross-field validation</a></li>
+    <li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Destructuring">MDN: destructuring</a></li>
     <li><a href="https://angular.dev/guide/forms/form-validation">Angular: validating form input</a></li>
   </ul></div>
 </section>
@@ -491,7 +517,7 @@ protected submit(): void {
   <ul lang="en">
     <li><code>RoomDetail</code> reads the slug from <code>snapshot</code> once; navigating from one room directly to another would keep the old slug (not possible from the current UI).</li>
     <li>The rooms list shows "No rooms available" both while loading and on an error; there is no separate loading or error state.</li>
-    <li>The flag message ("Correct" / "Wrong flag") lives in the panel and is gone after a page reload. The "Solved" status stays, because it comes from the server.</li>
+    <li>The flag message ("Correct" / "Wrong flag") lives in the panel and is gone after a page reload. The progress and the "Solved" status stay, because they come from the server.</li>
     <li>The countdown uses the browser's clock; if the computer's clock is wrong, the bar is wrong too (the server still stops the lab on time).</li>
     <li>The theme and the collapsed sidebar are saved per browser (<code>localStorage</code>), not per account.</li>
     <li>Icons are SVG paths copied by hand; a new icon means a new <code>@case</code> in <code>icon.html</code>.</li>
@@ -499,7 +525,7 @@ protected submit(): void {
   <ul lang="ro">
     <li><code>RoomDetail</code> citeste slug-ul din <code>snapshot</code> o singura data; navigarea dintr-o camera direct in alta ar pastra slug-ul vechi (nu e posibil din interfata actuala).</li>
     <li>Lista de camere arata "No rooms available" si in timpul incarcarii, si la eroare; nu exista stare separata de incarcare sau eroare.</li>
-    <li>Mesajul flag-ului ("Correct" / "Wrong flag") sta in panou si dispare la reincarcarea paginii. Statusul "Solved" ramane, pentru ca vine de la server.</li>
+    <li>Mesajul flag-ului ("Correct" / "Wrong flag") sta in panou si dispare la reincarcarea paginii. Progresul si statusul "Solved" raman, pentru ca vin de la server.</li>
     <li>Numaratoarea foloseste ceasul browserului; daca ceasul calculatorului e gresit, si bara e gresita (serverul tot opreste lab-ul la timp).</li>
     <li>Tema si sidebar-ul strans sunt salvate per browser (<code>localStorage</code>), nu per cont.</li>
     <li>Iconitele sunt path-uri SVG copiate de mana; o iconita noua inseamna un <code>@case</code> nou in <code>icon.html</code>.</li>

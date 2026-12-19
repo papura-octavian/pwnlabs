@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Pwnlabs.Application.Labs;
+using Pwnlabs.Application.Labs.Dtos;
 
 namespace Pwnlabs.Api.Controllers;
 
@@ -35,5 +36,14 @@ public class UsersController : ControllerBase
         var userId = Guid.Parse(User.FindFirstValue("sub")!);
         var solves = await _labService.GetMySolvedRoomsAsync(userId);
         return Ok(solves);
+    }
+
+    // The caller's progress in one room: which flags they found, kept across labs.
+    [HttpGet("me/rooms/{slug}/progress")]
+    public async Task<ActionResult<RoomProgressResponse>> GetMyRoomProgress(string slug)
+    {
+        var userId = Guid.Parse(User.FindFirstValue("sub")!);
+        var progress = await _labService.GetMyRoomProgressAsync(userId, slug);
+        return Ok(progress);
     }
 }

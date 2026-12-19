@@ -3,9 +3,10 @@ import sqlite3
 
 from flask import Flask, request, render_template_string
 
-# The flag is injected by the platform as an environment variable, one value per lab.
+# The flag is injected by the platform as PWNLABS_FLAG_MAIN (the room declares one flag,
+# key "main", in room.json), one value per lab.
 # Outside the platform it falls back to a placeholder so the room still runs locally.
-FLAG = os.environ.get("PWNLABS_FLAG", "pwnlabs{local_test_flag}")
+FLAG = os.environ.get("PWNLABS_FLAG_MAIN", "pwnlabs{local_test_flag}")
 
 # The container's root filesystem is read-only, so the database lives in /tmp,
 # which the platform mounts as a small writable tmpfs.

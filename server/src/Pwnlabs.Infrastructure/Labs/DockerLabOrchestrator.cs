@@ -18,7 +18,8 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
         _docker = new DockerClientConfiguration().CreateClient();
     }
 
-    public async Task<StartedLab> StartLabAsync(string image, int containerPort, Guid labId, Guid userId, string flag)
+    public async Task<StartedLab> StartLabAsync(string image, int containerPort, Guid labId, Guid userId,
+        IReadOnlyDictionary<string, string> flags)
     {
         var portKey = $"{containerPort}/tcp";
         var memoryBytes = _options.MemoryLimitMb * 1024L * 1024L;
@@ -39,9 +40,10 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
         {
             Image = image,
             Name = $"pwnlabs-{labId}",
-            Env = new List<string>{
-                $"PWNLABS_FLAG={flag}",
-            },
+            // One variable per room flag: key "history" -> PWNLABS_FLAG_HISTORY.
+            Env = flags
+                .Select(f => $"PWNLABS_FLAG_{f.Key.ToUpperInvariant()}={f.Value}")
+                .ToList(),
             Labels = new Dictionary<string, string>
             {
                 ["pwnlabs.managed"] = "true",
@@ -56,7 +58,9 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
             {
                 PortBindings = new Dictionary<string, IList<PortBinding>>
                 {
-                    [portKey] = [new PortBinding { HostIP = "127.0.0.1", HostPort = "" }]
+                    // Both come from config (Labs:BindAddress, Labs:HostPortRange).
+                    // An empty HostPort lets Docker pick any free port; "20000-20999" makes it pick one in that range.
+                    [portKey] = [new PortBinding { HostIP = _options.BindAddress, HostPort = _options.HostPortRange }]
                 },
                 Memory = memoryBytes,
                 CapDrop = ["ALL"],

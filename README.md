@@ -104,6 +104,46 @@ ng serve
 
 Open `http://localhost:4200`. Requests to `/api` are proxied to the backend.
 
+### 8. Use the platform and labs from a VM (optional)
+
+To open the site and the labs from a VM on the VirtualBox host-only network (for example Kali with Firefox), run everything on the host-only address `192.168.56.1` instead of `localhost`. Check in the VM that it has a `192.168.56.x` address (`ip a`); if not, add a "Host-only Adapter" to the VM in VirtualBox.
+
+Once, in PowerShell as Administrator, allow the dev server and the lab ports from the VM network only:
+
+```powershell
+New-NetFirewallRule -DisplayName "pwnlabs from VM" -Direction Inbound -Protocol TCP -LocalPort 4200,20000-20999 -RemoteAddress 192.168.56.0/24 -Action Allow
+```
+
+Each time, run the API with the `https-vm` profile:
+
+```powershell
+dotnet run --project server/src/Pwnlabs.Api --launch-profile https-vm
+```
+
+And the client, in a second terminal:
+
+```powershell
+cd client; npm run start:vm
+```
+
+In the VM, open `https://192.168.56.1:4200` and accept the certificate warning (the dev certificate is issued for `localhost`). A lab's "Open" button then points to `http://192.168.56.1:<port>`. The site is no longer served on `localhost:4200` on the host while `start:vm` runs: use `https://192.168.56.1:4200` there too.
+
+The `https-vm` profile only sets three lab settings (`Properties/launchSettings.json`):
+
+| Setting | `https` (default) | `https-vm` | What it does |
+|---|---|---|---|
+| `Labs:BindAddress` | `127.0.0.1` | `192.168.56.1` | host address Docker publishes each lab's port on |
+| `Labs:PublicHost` | `127.0.0.1` | `192.168.56.1` | address shown in the lab's URL |
+| `Labs:HostPortRange` | any free port | `20000-20999` | host ports a lab can get, so one firewall rule covers them all |
+
+The host-only adapter must be up while you use `https-vm`, otherwise starting a lab fails. Without a VM, use the normal `https` profile.
+
+To remove the firewall rule later:
+
+```powershell
+Remove-NetFirewallRule -DisplayName "pwnlabs from VM"
+```
+
 ## Database migrations
 
 Add a migration after changing entities or their configuration:

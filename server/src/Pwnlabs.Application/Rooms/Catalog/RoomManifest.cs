@@ -15,5 +15,16 @@ public record RoomManifest(
     int Points,
     string Image,
     int ContainerPort,
-    bool IsPublished
+    bool IsPublished,
+    IReadOnlyList<RoomFlagManifest> Flags,
+    RoomAccount? StartingAccount = null
 );
+
+/// <summary>
+/// One flag of the room. <see cref="Key"/> names it (the container gets it as
+/// PWNLABS_FLAG_&lt;KEY&gt;); title and hint are shown on the room page.
+/// </summary>
+public record RoomFlagManifest(string Key, string Title, string Hint);
+
+/// <summary>An account the player is given inside the room, shown in the room brief.</summary>
+public record RoomAccount(string Username, string Password);

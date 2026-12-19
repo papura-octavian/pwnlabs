@@ -1,43 +1,59 @@
 import os
 import sqlite3
 import subprocess
+from datetime import datetime, timezone
 
 import bcrypt
 from flask import (
     Flask,
-    request,
-    session,
-    redirect,
-    url_for,
-    render_template_string,
-    send_from_directory,
     abort,
+    flash,
+    redirect,
+    render_template,
+    request,
+    send_from_directory,
+    session,
+    url_for,
 )
+from jinja2 import DictLoader
 
 import config
+import leaked_git
+from templates import TEMPLATES
 
-# The real flag is injected by the platform as an environment variable, one
-# value per lab. We read it once into memory and remove it from the environment
-# so that a reverse shell cannot simply run `env` to read it: the flag is only
-# revealed by the premium page, after the account has been flipped to premium in
-# the database. Outside the platform it falls back to a placeholder.
-FLAG = os.environ.pop("PWNLABS_FLAG", "pwnlabs{local_test_flag}")
+# The room has three flags (see room.json). The platform injects each one as an
+# environment variable, PWNLABS_FLAG_<KEY>, with new values for every lab. We read
+# them once and remove them from the environment, so a reverse shell cannot simply
+# run `env` to read them. Outside the platform they fall back to placeholders.
+FLAGS = {
+    key: os.environ.pop("PWNLABS_FLAG_" + key.upper(), "pwnlabs{local_%s_flag}" % key)
+    for key in ("history", "server", "premium")
+}
 
 PORT = 8350
 DB_PATH = config.DB_PATH
 
-# The "leaked" git repository, copied into the image and served as static files.
-GIT_DIR = "/app/webroot/.git"
+# Flag "history": the "leaked" git repository, rebuilt at startup with the flag in a
+# commit message (see leaked_git.py) and served as static files at /.git.
+GIT_DIR = "/tmp/leaked-git"
+
+# Flag "server": a plain file on the server. The image links /app/flag.txt here, so it
+# sits next to the app's code, where the diagnostics command runs.
+SERVER_FLAG_PATH = "/tmp/flag.txt"
 
 app = Flask(__name__)
 app.secret_key = config.SECRET_KEY
+# Templates live in templates.py. Names end in .html, so Jinja autoescapes every
+# value: usernames, product names and command output are rendered as text.
+app.jinja_loader = DictLoader(TEMPLATES)
 
 
 # --------------------------------------------------------------- database ---
 SEED = [
-    # username, password, role, is_premium
-    ("evilTwin", "kali1234", "user", 0),   # your account; creds are in the brief
-    ("admin", "sunshine", "admin", 0),     # password is a rockyou word (crackable)
+    # username, password, role, is_premium, store credit in cents
+    ("evilTwin", "kali1234", "user", 0, 4000),   # your account; creds are in the brief
+    # Matches db/seed.sql in the leaked .git history: the admin account is premium.
+    ("admin", "sunshine", "admin", 1, 0),        # password is a rockyou word (crackable)
 ]
 
 
@@ -54,21 +70,42 @@ def db():
 def init_db():
     """Create a fresh shop database every time the container starts."""
     conn = db()
-    conn.execute("DROP TABLE IF EXISTS users")
-    conn.execute(
-        """CREATE TABLE users (
+    conn.executescript(
+        """
+        DROP TABLE IF EXISTS order_items;
+        DROP TABLE IF EXISTS orders;
+        DROP TABLE IF EXISTS users;
+
+        CREATE TABLE users (
             id INTEGER PRIMARY KEY,
             username TEXT UNIQUE,
             password_hash TEXT,
             role TEXT,
-            is_premium INTEGER
-        )"""
+            is_premium INTEGER,
+            credit_cents INTEGER NOT NULL DEFAULT 0
+        );
+
+        CREATE TABLE orders (
+            id INTEGER PRIMARY KEY,
+            user_id INTEGER NOT NULL REFERENCES users(id),
+            created_at TEXT NOT NULL,
+            total_cents INTEGER NOT NULL
+        );
+
+        CREATE TABLE order_items (
+            order_id INTEGER NOT NULL REFERENCES orders(id),
+            product TEXT NOT NULL,
+            name TEXT NOT NULL,
+            quantity INTEGER NOT NULL,
+            price_cents INTEGER NOT NULL
+        );
+        """
     )
-    for username, password, role, premium in SEED:
+    for username, password, role, premium, credit in SEED:
         conn.execute(
-            "INSERT INTO users (username, password_hash, role, is_premium) "
-            "VALUES (?, ?, ?, ?)",
-            (username, hash_pw(password), role, premium),
+            "INSERT INTO users (username, password_hash, role, is_premium, credit_cents) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (username, hash_pw(password), role, premium, credit),
         )
     conn.commit()
     conn.close()
@@ -84,135 +121,255 @@ def current_user():
     return row
 
 
-# -------------------------------------------------------------- the shop ----
-# Static catalogue shown on the home page (no user input, just presentation).
-PRODUCTS = [
-    ("candle", "Lavender Dreams", "Hand-poured soy candle, 40h burn.", "$18", False),
-    ("soap", "Sea Salt Bar", "Cold-pressed with Atlantic sea salt.", "$9", False),
-    ("candle", "Vanilla Bean", "Warm vanilla with a cotton wick.", "$16", False),
-    ("soap", "Charcoal Detox", "Activated charcoal cleansing bar.", "$11", False),
-    ("candle", "Citrus Grove", "Bergamot and sweet orange.", "$18", False),
-    ("star", "Midnight Reserve", "Members-only seasonal drop.", "Premium", True),
-]
-
-THUMBS = {"candle": "&#128367;", "soap": "&#129532;", "star": "&#10024;"}
+def gets_member_drop(user):
+    # The monthly drop is a member reward. Staff accounts are premium (so they can
+    # preview the area) but never receive it: cracking the admin password alone
+    # must not skip the shell and database steps of the chain.
+    return user is not None and user["is_premium"] and user["role"] == "user"
 
 
-# -------------------------------------------------------------- templates ---
-BASE = """<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sally's Shop</title>
-  <style>
-    :root { --bg:#0f1218; --surface:#171c26; --line:#2b3240; --ink:#e7ecf3;
-            --muted:#9aa6b6; --accent:#5b8def; }
-    * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg);
-           color: var(--ink); }
-    header { display: flex; align-items: center; justify-content: space-between;
-             padding: 16px 28px; border-bottom: 1px solid var(--line);
-             background: var(--surface); }
-    .brand { font-weight: 700; font-size: 18px; }
-    .brand span { color: var(--accent); }
-    nav a { color: var(--ink); text-decoration: none; margin-left: 18px;
-            font-size: 14px; }
-    nav a:hover { color: var(--accent); }
-    main { max-width: 920px; margin: 0 auto; padding: 32px 24px 64px; }
-    .tag { color: var(--accent); font-weight: 600; letter-spacing: .5px;
-           text-transform: uppercase; font-size: 12px; margin: 0; }
-    h1 { margin: 6px 0 8px; font-size: 28px; }
-    .muted { color: var(--muted); }
-    .hero { margin-bottom: 28px; }
-    .products { display: grid; gap: 16px;
-                grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
-    .product { background: var(--surface); border: 1px solid var(--line);
-               border-radius: 12px; padding: 18px; }
-    .thumb { font-size: 34px; }
-    .product h3 { margin: 10px 0 4px; font-size: 16px; }
-    .product .blurb { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
-    .product .price { font-weight: 700; margin: 0; }
-    .badge { display: inline-block; margin-left: 8px; font-size: 11px;
-             color: var(--accent); border: 1px solid var(--accent);
-             border-radius: 999px; padding: 1px 8px; vertical-align: middle; }
-    .card { background: var(--surface); border: 1px solid var(--line);
-            border-radius: 12px; padding: 24px 28px; max-width: 440px; }
-    label { display: block; margin: 16px 0 4px; font-size: 14px; }
-    input, textarea { width: 100%; padding: 10px; border: 1px solid var(--line);
-            border-radius: 8px; background: var(--bg); color: var(--ink); }
-    button { margin-top: 20px; padding: 11px 18px; border: 0; border-radius: 8px;
-             background: var(--accent); color: #fff; font-size: 15px; cursor: pointer; }
-    a { color: var(--accent); }
-    .error { margin-top: 16px; color: #ff6b6b; font-size: 14px; }
-    .flag { margin-top: 16px; padding: 12px; background: #11261a;
-            border: 1px solid #1f5137; border-radius: 8px; font-family: monospace;
-            word-break: break-all; }
-    pre { background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
-          padding: 12px; overflow: auto; }
-    footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 13px;
-             text-align: center; padding: 20px; }
-  </style>
-</head>
-<body>
-  <header>
-    <div class="brand">Sally's <span>Shop</span></div>
-    <nav>{{ nav|safe }}</nav>
-  </header>
-  <main>{{ body|safe }}</main>
-  <footer>Sally's Shop &middot; handmade candles &amp; soaps since 2019</footer>
-</body>
-</html>"""
+# ------------------------------------------------------------ the catalogue ---
+# Static catalogue (no user input). `kind` picks the illustration, `colors` tint it.
+PRODUCTS = {
+    "lavender-dreams": {
+        "name": "Lavender Dreams",
+        "kind": "candle",
+        "price": 1800,
+        "notes": "Lavender, chamomile, a little cedar",
+        "blurb": "Our best seller. A soft, floral soy candle for slow evenings.",
+        "detail": "200 g of soy wax in a reusable glass tumbler, cotton wick, about 40 hours of burn time.",
+        "colors": ("#B9A7D6", "#8E79B8"),
+    },
+    "vanilla-bean": {
+        "name": "Vanilla Bean",
+        "kind": "candle",
+        "price": 1600,
+        "notes": "Madagascar vanilla, tonka, warm milk",
+        "blurb": "Sweet without being sugary. Smells like a bakery at closing time.",
+        "detail": "200 g of soy wax in a reusable glass tumbler, cotton wick, about 40 hours of burn time.",
+        "colors": ("#F1DDB0", "#D9B877"),
+    },
+    "citrus-grove": {
+        "name": "Citrus Grove",
+        "kind": "candle",
+        "price": 1800,
+        "notes": "Bergamot, sweet orange, basil leaf",
+        "blurb": "Bright and green. The one we light in the shop every morning.",
+        "detail": "200 g of soy wax in a reusable glass tumbler, cotton wick, about 40 hours of burn time.",
+        "colors": ("#F4C56A", "#E39A3B"),
+    },
+    "sea-salt-bar": {
+        "name": "Sea Salt Bar",
+        "kind": "soap",
+        "price": 900,
+        "notes": "Sea salt, seaweed, eucalyptus",
+        "blurb": "Cold-pressed with Atlantic sea salt. Gentle enough for every day.",
+        "detail": "110 g cold-process bar, cured for six weeks. Olive, coconut and shea butter.",
+        "colors": ("#BFD8D9", "#86AFB2"),
+    },
+    "charcoal-detox": {
+        "name": "Charcoal Detox",
+        "kind": "soap",
+        "price": 1100,
+        "notes": "Activated charcoal, tea tree, peppermint",
+        "blurb": "A deep-cleansing bar with a cool peppermint finish.",
+        "detail": "110 g cold-process bar, cured for six weeks. Olive, coconut and shea butter.",
+        "colors": ("#5B6166", "#3A3F43"),
+    },
+    "rose-clay": {
+        "name": "Rose Clay",
+        "kind": "soap",
+        "price": 1000,
+        "notes": "French pink clay, rose geranium",
+        "blurb": "Soft pink clay for sensitive skin, scented with geranium.",
+        "detail": "110 g cold-process bar, cured for six weeks. Olive, coconut and shea butter.",
+        "colors": ("#E8B9B0", "#CC8E85"),
+    },
+    "midnight-reserve": {
+        "name": "Midnight Reserve",
+        "kind": "reserve",
+        "price": 3200,
+        "notes": "Black amber, smoked oud, fig",
+        "blurb": "This month's members-only drop. Poured once, in a numbered batch.",
+        "detail": "300 g of coconut-soy wax in a smoked glass vessel with a wooden wick. Members only.",
+        "colors": ("#3B2E52", "#221A33"),
+        "members_only": True,
+    },
+}
+
+FEATURED = "lavender-dreams"
 
 
-def nav_links():
-    user = current_user()
-    links = ['<a href="/">Home</a>', '<a href="/premium">Premium</a>']
-    if user:
-        if user["role"] == "admin":
-            links.append('<a href="/admin">Admin</a>')
-        links.append('<a href="/account">Account</a>')
-        links.append('<a href="/logout">Log out</a>')
-    else:
-        links.append('<a href="/login">Sign in</a>')
-    return " ".join(links)
+def money(cents):
+    return "$%d.%02d" % (cents // 100, cents % 100)
 
 
-def page(body):
-    return render_template_string(BASE, nav=nav_links(), body=body)
+app.jinja_env.filters["money"] = money
+
+
+# -------------------------------------------------------------------- cart ---
+# The cart lives in the signed session cookie: {product slug: quantity}.
+def get_cart():
+    return dict(session.get("cart", {}))
+
+
+def save_cart(cart):
+    session["cart"] = cart
+
+
+def cart_lines(cart):
+    lines = []
+    for slug, qty in cart.items():
+        product = PRODUCTS.get(slug)
+        if product:
+            lines.append({"slug": slug, "product": product, "qty": qty,
+                          "total": product["price"] * qty})
+    return lines
+
+
+def local_path(target, fallback):
+    # Only follow paths on this site (not an open redirect to another one).
+    if target.startswith("/") and not target.startswith("//") and "\\" not in target:
+        return target
+    return fallback
+
+
+def can_buy(product, user):
+    return not product.get("members_only") or gets_member_drop(user)
+
+
+@app.context_processor
+def layout_values():
+    cart = get_cart()
+    return {"user": current_user(), "cart_count": sum(cart.values())}
 
 
 # ----------------------------------------------------------------- routes ---
 @app.route("/")
 def home():
-    cards = ""
-    for kind, name, blurb, price, premium in PRODUCTS:
-        badge = '<span class="badge">Members</span>' if premium else ""
-        cards += (
-            '<div class="product">'
-            '<div class="thumb">%s</div>'
-            "<h3>%s%s</h3>"
-            '<p class="blurb">%s</p>'
-            '<p class="price">%s</p>'
-            "</div>" % (THUMBS[kind], name, badge, blurb, price)
-        )
-    return page(
-        """
-      <section class="hero">
-        <p class="tag">New this month</p>
-        <h1>Handmade candles &amp; soaps</h1>
-        <p class="muted">Small-batch and hand-poured. Members unlock the monthly
-           <b>Premium</b> drop.</p>
-      </section>
-      <div class="products">%s</div>
-    """
-        % cards
+    return render_template(
+        "home.html",
+        products=PRODUCTS,
+        featured_slug=FEATURED,
+        featured=PRODUCTS[FEATURED],
     )
+
+
+@app.route("/product/<slug>")
+def product(slug):
+    item = PRODUCTS.get(slug)
+    if not item:
+        abort(404)
+    return render_template("product.html", slug=slug, product=item,
+                           can_buy=can_buy(item, current_user()))
+
+
+@app.route("/cart")
+def cart():
+    lines = cart_lines(get_cart())
+    subtotal = sum(line["total"] for line in lines)
+    return render_template("cart.html", lines=lines, subtotal=subtotal)
+
+
+@app.route("/cart/add", methods=["POST"])
+def cart_add():
+    slug = request.form.get("product", "")
+    item = PRODUCTS.get(slug)
+    if not item:
+        abort(404)
+    if not can_buy(item, current_user()):
+        flash("Midnight Reserve is for premium members only.", "error")
+        return redirect(url_for("product", slug=slug))
+    try:
+        qty = max(1, min(10, int(request.form.get("quantity", 1))))
+    except ValueError:
+        qty = 1
+    cart = get_cart()
+    cart[slug] = min(10, cart.get(slug, 0) + qty)
+    save_cart(cart)
+    flash("Added %s to your cart." % item["name"], "ok")
+    return redirect(local_path(request.form.get("next", ""), url_for("cart")))
+
+
+@app.route("/cart/update", methods=["POST"])
+def cart_update():
+    slug = request.form.get("product", "")
+    cart = get_cart()
+    try:
+        qty = int(request.form.get("quantity", 0))
+    except ValueError:
+        qty = 0
+    if slug in cart:
+        if qty <= 0:
+            cart.pop(slug)
+        else:
+            cart[slug] = min(10, qty)
+    save_cart(cart)
+    return redirect(url_for("cart"))
+
+
+@app.route("/checkout", methods=["GET", "POST"])
+def checkout():
+    user = current_user()
+    if not user:
+        flash("Sign in to check out. Your cart is saved.", "info")
+        return redirect(url_for("login", next=url_for("checkout")))
+
+    lines = cart_lines(get_cart())
+    if not lines:
+        return redirect(url_for("cart"))
+    subtotal = sum(line["total"] for line in lines)
+
+    if request.method == "POST":
+        if any(not can_buy(line["product"], user) for line in lines):
+            flash("Your cart has a members-only item. Remove it to continue.", "error")
+            return redirect(url_for("cart"))
+        if user["credit_cents"] < subtotal:
+            flash("Not enough store credit for this order.", "error")
+            return redirect(url_for("checkout"))
+
+        conn = db()
+        cur = conn.execute(
+            "INSERT INTO orders (user_id, created_at, total_cents) VALUES (?, ?, ?)",
+            (user["id"], datetime.now(timezone.utc).strftime("%d %b %Y, %H:%M"), subtotal),
+        )
+        order_id = cur.lastrowid
+        for line in lines:
+            conn.execute(
+                "INSERT INTO order_items (order_id, product, name, quantity, price_cents) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (order_id, line["slug"], line["product"]["name"], line["qty"],
+                 line["product"]["price"]),
+            )
+        conn.execute("UPDATE users SET credit_cents = credit_cents - ? WHERE id = ?",
+                     (subtotal, user["id"]))
+        conn.commit()
+        conn.close()
+        save_cart({})
+        return redirect(url_for("order", order_id=order_id))
+
+    return render_template("checkout.html", lines=lines, subtotal=subtotal)
+
+
+@app.route("/orders/<int:order_id>")
+def order(order_id):
+    user = current_user()
+    if not user:
+        return redirect(url_for("login"))
+    conn = db()
+    row = conn.execute("SELECT * FROM orders WHERE id = ? AND user_id = ?",
+                       (order_id, user["id"])).fetchone()
+    items = conn.execute("SELECT * FROM order_items WHERE order_id = ?",
+                         (order_id,)).fetchall()
+    conn.close()
+    if not row:
+        abort(404)
+    return render_template("order.html", order=row, items=items)
 
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
-    error = ""
+    error = None
     if request.method == "POST":
         username = request.form.get("username", "")
         password = request.form.get("password", "")
@@ -224,22 +381,9 @@ def login():
         conn.close()
         if row and bcrypt.checkpw(password.encode(), row["password_hash"].encode()):
             session["user"] = row["username"]
-            return redirect(url_for("account"))
-        error = '<p class="error">Invalid username or password.</p>'
-    return page(
-        """
-      <div class="card">
-        <p class="tag">Staff &amp; members</p>
-        <h1>Sign in</h1>
-        <form method="post">
-          <label>Username</label><input name="username" autofocus>
-          <label>Password</label><input name="password" type="password">
-          <button type="submit">Sign in</button>
-        </form>%s
-      </div>
-    """
-        % error
-    )
+            return redirect(local_path(request.args.get("next", ""), url_for("account")))
+        error = "That username and password don't match an account."
+    return render_template("login.html", error=error)
 
 
 @app.route("/logout")
@@ -253,18 +397,14 @@ def account():
     user = current_user()
     if not user:
         return redirect(url_for("login"))
-    plan = "Premium" if user["is_premium"] else "Free"
-    return page(
-        """
-      <div class="card">
-        <p class="tag">Account</p>
-        <h1>Hello, %s</h1>
-        <p class="muted">Role: %s &middot; Plan: <b>%s</b></p>
-        <p><a href="/premium">Go to the premium area</a></p>
-      </div>
-    """
-        % (user["username"], user["role"], plan)
-    )
+    conn = db()
+    orders = conn.execute(
+        "SELECT o.*, (SELECT SUM(quantity) FROM order_items WHERE order_id = o.id) AS items "
+        "FROM orders o WHERE user_id = ? ORDER BY id DESC",
+        (user["id"],),
+    ).fetchall()
+    conn.close()
+    return render_template("account.html", orders=orders)
 
 
 @app.route("/admin")
@@ -272,17 +412,13 @@ def admin():
     user = current_user()
     if not user or user["role"] != "admin":
         abort(403)
-    # (Multi-flag later: the "reached the admin panel" flag goes here.)
-    return page(
-        """
-      <div class="card">
-        <p class="tag">Admin panel</p>
-        <h1>Staff tools</h1>
-        <p class="muted">Internal diagnostics are restricted to administrators.</p>
-        <p><a href="/admin/diagnostics">Service diagnostics</a></p>
-      </div>
-    """
-    )
+    conn = db()
+    stats = conn.execute(
+        "SELECT COUNT(*) AS orders, COALESCE(SUM(total_cents), 0) AS revenue FROM orders"
+    ).fetchone()
+    members = conn.execute("SELECT COUNT(*) FROM users WHERE role = 'user'").fetchone()[0]
+    conn.close()
+    return render_template("admin.html", stats=stats, members=members)
 
 
 @app.route("/admin/diagnostics", methods=["GET", "POST"])
@@ -290,61 +426,35 @@ def diagnostics():
     user = current_user()
     if not user or user["role"] != "admin":
         abort(403)
-    output = ""
+    output = None
+    target = ""
     if request.method == "POST":
         target = request.form.get("target", "")
         # ---- VULNERABLE ON PURPOSE ----
         # The admin-supplied host is pasted straight into a shell command, so an
         # input like `example.com; <command>` runs an extra command on the server.
+        # The command runs in /app, the app's folder, where flag.txt is waiting.
         result = subprocess.run(
             "nslookup " + target,
             shell=True,
             capture_output=True,
             text=True,
         )
-        output = "<pre>%s</pre>" % (result.stdout + result.stderr)
-    return page(
-        """
-      <div class="card">
-        <p class="tag">Admin &middot; diagnostics</p>
-        <h1>Service connectivity check</h1>
-        <form method="post">
-          <label>Host to check</label>
-          <input name="target" placeholder="example.com" autofocus>
-          <button type="submit">Run check</button>
-        </form>%s
-      </div>
-    """
-        % output
-    )
+        output = result.stdout + result.stderr
+    return render_template("diagnostics.html", output=output, target=target)
 
 
 @app.route("/premium")
 def premium():
     user = current_user()
     if not user:
-        return redirect(url_for("login"))
-    if not user["is_premium"]:
-        return page(
-            """
-          <div class="card">
-            <p class="tag">Premium</p>
-            <h1>Members only</h1>
-            <p class="muted">Your account is on the Free plan. Upgrade to see this
-               month's drop.</p>
-          </div>
-        """
-        )
-    return page(
-        """
-      <div class="card">
-        <p class="tag">Premium</p>
-        <h1>Welcome to Premium</h1>
-        <p>This month's exclusive token:</p>
-        <div class="flag">%s</div>
-      </div>
-    """
-        % FLAG
+        return redirect(url_for("login", next=url_for("premium")))
+    return render_template(
+        "premium.html",
+        reserve=PRODUCTS["midnight-reserve"],
+        is_premium=bool(user["is_premium"]),
+        gets_drop=gets_member_drop(user),
+        flag=FLAGS["premium"],
     )
 
 
@@ -355,6 +465,25 @@ def git_leak(filename):
     return send_from_directory(GIT_DIR, filename)
 
 
+@app.errorhandler(403)
+def forbidden(_):
+    return render_template("error.html", code=403,
+                           message="This page is for shop staff."), 403
+
+
+@app.errorhandler(404)
+def not_found(_):
+    return render_template("error.html", code=404,
+                           message="We couldn't find that page."), 404
+
+
+def write_server_flag():
+    with open(SERVER_FLAG_PATH, "w") as f:
+        f.write(FLAGS["server"] + "\n")
+
+
 if __name__ == "__main__":
     init_db()
+    leaked_git.build(GIT_DIR, FLAGS["history"])
+    write_server_flag()
     app.run(host="0.0.0.0", port=PORT, threaded=True)

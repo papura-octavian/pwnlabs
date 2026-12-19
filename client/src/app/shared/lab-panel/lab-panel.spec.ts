@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { LabPanel } from './lab-panel';
-import { Lab } from '../../core/api/lab.model';
+import { Lab, SubmitFlagResponse } from '../../core/api/lab.model';
 
 describe('LabPanel', () => {
   let fixture: ComponentFixture<LabPanel>;
@@ -54,17 +54,54 @@ describe('LabPanel', () => {
   });
 
   it('submits a flag and shows a correct answer', async () => {
-    let solvedSlug: string | undefined;
-    fixture.componentInstance.solved.subscribe((slug) => (solvedSlug = slug));
+    let found: SubmitFlagResponse | undefined;
+    fixture.componentInstance.flagFound.subscribe((response) => (found = response));
     submit('pwnlabs{abc}');
 
     const req = http.expectOne('/api/v1/labs/lab-1/flag');
     expect(req.request.body).toEqual({ flag: 'pwnlabs{abc}' });
-    req.flush({ correct: true });
+    const response = { correct: true, flagKey: 'main', flagTitle: 'Main', foundCount: 1, totalCount: 1, roomCompleted: true };
+    req.flush(response);
     await fixture.whenStable();
 
-    expect(fixture.nativeElement.querySelector('.success')?.textContent).toContain('Correct');
-    expect(solvedSlug).toBe('sally-shop');
+    expect(fixture.nativeElement.querySelector('.success')?.textContent).toContain('Correct. Room solved.');
+    expect(found).toEqual(response);
+  });
+
+  it('names the flag and shows the progress in a room with several flags', async () => {
+    submit('pwnlabs{abc}');
+    http.expectOne('/api/v1/labs/lab-1/flag').flush({
+      correct: true, flagKey: 'server', flagTitle: 'Behind the counter', alreadyFound: false,
+      foundCount: 2, totalCount: 3, roomCompleted: false,
+    });
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('.success')?.textContent)
+      .toContain('Correct: Behind the counter. 2 of 3 flags found.');
+  });
+
+  it('says when the last flag completes the room', async () => {
+    submit('pwnlabs{abc}');
+    http.expectOne('/api/v1/labs/lab-1/flag').flush({
+      correct: true, flagKey: 'premium', flagTitle: 'Members only', alreadyFound: false,
+      foundCount: 3, totalCount: 3, roomCompleted: true,
+    });
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('.success')?.textContent)
+      .toContain('Correct: Members only. All 3 flags found, room completed.');
+  });
+
+  it('says when a flag was already found', async () => {
+    submit('pwnlabs{abc}');
+    http.expectOne('/api/v1/labs/lab-1/flag').flush({
+      correct: true, flagKey: 'history', flagTitle: 'Old history', alreadyFound: true,
+      foundCount: 1, totalCount: 3, roomCompleted: false,
+    });
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('.success')?.textContent)
+      .toContain('You already found this one: Old history. 1 of 3 flags found.');
   });
 
   it('shows a wrong answer', async () => {

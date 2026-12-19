@@ -10,6 +10,9 @@ public class PwnlabsDbContext : DbContext
     public DbSet<LabInstance> LabInstances => Set<LabInstance>();
     public DbSet<Room> Rooms => Set<Room>();
     public DbSet<Solve> Solves => Set<Solve>();
+    public DbSet<RoomFlag> RoomFlags => Set<RoomFlag>();
+    public DbSet<LabFlag> LabFlags => Set<LabFlag>();
+    public DbSet<FlagCapture> FlagCaptures => Set<FlagCapture>();
     public PwnlabsDbContext(DbContextOptions<PwnlabsDbContext> options) : base(options) {}
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
