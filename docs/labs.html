@@ -501,6 +501,33 @@ write_server_flag()                                   <span class="c"># /tmp/fla
   </ul></div>
 </section>
 
+<section id="room-reverse" data-nav="A reverse room|O camera de reverse">
+  <h2><span lang="en">PwnPad Pro: a key generator with a per-lab flag</span><span lang="ro">PwnPad Pro: un keygen cu flag per lab</span></h2>
+  <p lang="en">A reverse engineering room has a problem the web rooms do not: the student downloads a program, and a program is the same file for everyone. If the flag were inside it, one student could pass it to the others. In <a data-src="rooms/pwnpad/"></a> the flag is <b>not</b> in the program. The program only checks a license key; the activation portal running in the lab holds the flag.</p>
+  <p lang="ro">O camera de reverse engineering are o problema pe care camerele web nu o au: studentul descarca un program, iar un program e acelasi fisier pentru toti. Daca flag-ul ar fi in el, un student l-ar putea da celorlalti. In <a data-src="rooms/pwnpad/"></a> flag-ul <b>nu</b> e in program. Programul doar verifica o cheie de licenta; portalul de activare din lab tine flag-ul.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th><span lang="en">Part</span><span lang="ro">Parte</span></th><th><span lang="en">Same for everyone?</span><span lang="ro">La fel pentru toti?</span></th><th><span lang="en">Role</span><span lang="ro">Rol</span></th></tr></thead>
+    <tbody>
+      <tr><td><code>pwnpad</code> (<a data-src="rooms/pwnpad/pwnpad.c"></a>)</td><td><span lang="en">yes, built once in the image</span><span lang="ro">da, construit o data in imagine</span></td><td><span lang="en">checks a <code>PWN-AAAA-BBBB-CCCC</code> key for a user name</span><span lang="ro">verifica o cheie <code>PWN-AAAA-BBBB-CCCC</code> pentru un nume</span></td></tr>
+      <tr><td><span lang="en">user name</span><span lang="ro">numele</span></td><td><span lang="en">no, generated when the container starts</span><span lang="ro">nu, generat la pornirea containerului</span></td><td><span lang="en">the input the key must be built for</span><span lang="ro">intrarea pentru care trebuie construita cheia</span></td></tr>
+      <tr><td><span lang="en">flag</span><span lang="ro">flag</span></td><td><span lang="en">no, <code>PWNLABS_FLAG_MAIN</code>, one per lab</span><span lang="ro">nu, <code>PWNLABS_FLAG_MAIN</code>, unul per lab</span></td><td><span lang="en">shown by the portal (<a data-src="rooms/pwnpad/app.py"></a>) for a valid key</span><span lang="ro">afisat de portal (<a data-src="rooms/pwnpad/app.py"></a>) pentru o cheie valida</span></td></tr>
+    </tbody>
+  </table></div>
+  <p lang="en">The program never builds the expected key and never compares strings, so <code>strings</code> and <code>ltrace</code> reveal nothing. It checks three relations on 16-bit numbers (an XOR, a rotation and a checksum), and the student has to read them in a decompiler and invert each one. The portal runs the same three rules in Python, masking every value with <code>0xFFFF</code> because C's 16-bit numbers wrap around and Python's integers do not.</p>
+  <p lang="ro">Programul nu construieste niciodata cheia asteptata si nu compara string-uri, deci <code>strings</code> si <code>ltrace</code> nu arata nimic. Verifica trei relatii pe numere de 16 biti (un XOR, o rotire si un checksum), iar studentul trebuie sa le citeasca intr-un decompilator si sa inverseze fiecare relatie. Portalul ruleaza aceleasi trei reguli in Python, cu fiecare valoare mascata cu <code>0xFFFF</code>, pentru ca numerele de 16 biti din C se "invart" la depasire, iar intregii din Python nu.</p>
+<pre data-file="rooms/pwnpad/Dockerfile">FROM debian:bookworm-slim AS build                    <span class="c"># stage 1: gcc compiles the program</span>
+RUN gcc -O0 -s -Wall -Wextra -o pwnpad pwnpad.c       <span class="c"># -O0: readable; -s: no function names</span>
+
+FROM python:3.12-alpine                               <span class="c"># stage 2: only the portal + the binary</span>
+COPY --from=build /src/pwnpad ./pwnpad</pre>
+  <p lang="en">Limit: the key algorithm is the same for every lab, so a student who writes the key generator can give it to a classmate. A stronger version would generate a different program per lab (different constants or operations), built when the lab starts. The rules and the intended solution are in the room's <a data-src="rooms/pwnpad/README.md"></a>.</p>
+  <p lang="ro">Limita: algoritmul cheii e acelasi in toate lab-urile, deci un student care scrie keygen-ul il poate da unui coleg. O varianta mai puternica ar genera un program diferit per lab (alte constante sau alte operatii), construit la pornirea lab-ului. Regulile si solutia intentionata sunt in <a data-src="rooms/pwnpad/README.md"></a> al camerei.</p>
+  <div class="refs"><ul>
+    <li><a href="https://ghidra-sre.org/">Ghidra</a></li>
+    <li><a href="https://docs.docker.com/build/building/multi-stage/">Docker Docs: Multi-stage builds</a></li>
+  </ul></div>
+</section>
+
 <section id="limits" data-nav="Limits and next steps|Limite si pasi urmatori">
   <h2><span lang="en">Limits and what comes next</span><span lang="ro">Limite si ce urmeaza</span></h2>
   <p lang="en">All limits are in <code>LabOptions</code>, bound from the <code>Labs</code> section of <code>appsettings.json</code> (see <a href="setup.html#config">Configuration</a>). Every refusal is a <b>409 Conflict</b> with a message in <code>detail</code>, so the client shows it without knowing which rule fired.</p>
