@@ -18,20 +18,28 @@ from flask import (
 from jinja2 import DictLoader
 
 import config
+import leaked_git
 from templates import TEMPLATES
 
-# The real flag is injected by the platform as an environment variable, one
-# value per lab. We read it once into memory and remove it from the environment
-# so that a reverse shell cannot simply run `env` to read it: the flag is only
-# revealed by the premium page, after the account has been flipped to premium in
-# the database. Outside the platform it falls back to a placeholder.
-FLAG = os.environ.pop("PWNLABS_FLAG", "pwnlabs{local_test_flag}")
+# The room has three flags (see room.json). The platform injects each one as an
+# environment variable, PWNLABS_FLAG_<KEY>, with new values for every lab. We read
+# them once and remove them from the environment, so a reverse shell cannot simply
+# run `env` to read them. Outside the platform they fall back to placeholders.
+FLAGS = {
+    key: os.environ.pop("PWNLABS_FLAG_" + key.upper(), "pwnlabs{local_%s_flag}" % key)
+    for key in ("history", "server", "premium")
+}
 
 PORT = 8350
 DB_PATH = config.DB_PATH
 
-# The "leaked" git repository, copied into the image and served as static files.
-GIT_DIR = "/app/webroot/.git"
+# Flag "history": the "leaked" git repository, rebuilt at startup with the flag in a
+# commit message (see leaked_git.py) and served as static files at /.git.
+GIT_DIR = "/tmp/leaked-git"
+
+# Flag "server": a plain file on the server. The image links /app/flag.txt here, so it
+# sits next to the app's code, where the diagnostics command runs.
+SERVER_FLAG_PATH = "/tmp/flag.txt"
 
 app = Flask(__name__)
 app.secret_key = config.SECRET_KEY
@@ -410,7 +418,6 @@ def admin():
     ).fetchone()
     members = conn.execute("SELECT COUNT(*) FROM users WHERE role = 'user'").fetchone()[0]
     conn.close()
-    # (Multi-flag later: the "reached the admin panel" flag goes here.)
     return render_template("admin.html", stats=stats, members=members)
 
 
@@ -426,6 +433,7 @@ def diagnostics():
         # ---- VULNERABLE ON PURPOSE ----
         # The admin-supplied host is pasted straight into a shell command, so an
         # input like `example.com; <command>` runs an extra command on the server.
+        # The command runs in /app, the app's folder, where flag.txt is waiting.
         result = subprocess.run(
             "nslookup " + target,
             shell=True,
@@ -446,7 +454,7 @@ def premium():
         reserve=PRODUCTS["midnight-reserve"],
         is_premium=bool(user["is_premium"]),
         gets_drop=gets_member_drop(user),
-        flag=FLAG,
+        flag=FLAGS["premium"],
     )
 
 
@@ -469,6 +477,13 @@ def not_found(_):
                            message="We couldn't find that page."), 404
 
 
+def write_server_flag():
+    with open(SERVER_FLAG_PATH, "w") as f:
+        f.write(FLAGS["server"] + "\n")
+
+
 if __name__ == "__main__":
     init_db()
+    leaked_git.build(GIT_DIR, FLAGS["history"])
+    write_server_flag()
     app.run(host="0.0.0.0", port=PORT, threaded=True)
