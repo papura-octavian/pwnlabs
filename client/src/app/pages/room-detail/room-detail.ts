@@ -5,7 +5,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { LabsApi } from '../../core/api/labs-api';
 import { UsersApi } from '../../core/api/users-api';
 import { AuthStore } from '../../core/auth/auth-store';
-import { Lab } from '../../core/api/lab.model';
+import { Lab, SubmitFlagResponse } from '../../core/api/lab.model';
+import { RoomProgress } from '../../core/api/room.model';
 import { HttpErrorResponse } from '@angular/common/http';
 import { LabPanel } from '../../shared/lab-panel/lab-panel';
 import { Icon } from '../../shared/icon/icon';
@@ -25,7 +26,8 @@ export class RoomDetail {
 
   private readonly myLabs = signal<Lab[]>([]);
   protected readonly room = toSignal(this.roomsApi.getBySlug(this.slug));
-  protected readonly solved = signal(false);
+  // The user's progress in this room; null when logged out or not loaded yet.
+  protected readonly progress = signal<RoomProgress | null>(null);
   protected readonly starting = signal(false);
   protected readonly startError = signal<string | null>(null);
   protected readonly startedLab = signal<Lab | null>(null);
@@ -33,10 +35,25 @@ export class RoomDetail {
     this.startedLab() ?? this.myLabs().find((lab) => lab.roomSlug === this.slug)
   );
 
+  protected readonly flags = computed(() => this.room()?.flags ?? []);
+  // Rooms with one flag keep the simple "Solved / Not solved yet" status and no flag list.
+  protected readonly hasSeveralFlags = computed(() => this.flags().length > 1);
+  protected readonly foundKeys = computed(() => new Set(this.progress()?.foundFlags ?? []));
+  protected readonly foundCount = computed(() => this.flags().filter((f) => this.foundKeys().has(f.key)).length);
+  protected readonly completed = computed(() => this.progress()?.completed ?? false);
+
+  // The description may hold several paragraphs, separated by a blank line.
+  protected readonly paragraphs = computed(() =>
+    (this.room()?.description ?? '').split(/\n\s*\n/).map((p) => p.trim()).filter((p) => p.length > 0)
+  );
+
+  // Which starting account value was just copied ('username' or 'password').
+  protected readonly copiedField = signal<string | null>(null);
+
   constructor() {
     if (this.authStore.isLoggedIn()) {
       this.loadMyLabs();
-      this.usersApi.getMySolves().subscribe((slugs) => this.solved.set(slugs.includes(this.slug)));
+      this.usersApi.getMyRoomProgress(this.slug).subscribe((progress) => this.progress.set(progress));
     }
   }
 
@@ -58,6 +75,28 @@ export class RoomDetail {
           this.startError.set('Could not start the lab. Please try again.');
         }
       },
+    });
+  }
+
+  // A correct flag in the lab panel: mark it found without asking the server again.
+  protected onFlagFound(response: SubmitFlagResponse): void {
+    this.progress.update((current) => {
+      const found = new Set(current?.foundFlags ?? []);
+      if (response.flagKey) {
+        found.add(response.flagKey);
+      }
+      return {
+        foundFlags: [...found],
+        totalFlags: response.totalCount ?? current?.totalFlags ?? this.flags().length,
+        completed: response.roomCompleted ?? current?.completed ?? false,
+      };
+    });
+  }
+
+  protected copy(field: string, value: string): void {
+    navigator.clipboard?.writeText(value).then(() => {
+      this.copiedField.set(field);
+      setTimeout(() => this.copiedField.set(null), 1500);
     });
   }
 

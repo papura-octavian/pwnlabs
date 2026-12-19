@@ -3,6 +3,21 @@ export interface RoomAccount {
   password: string;
 }
 
+// One flag hidden in a room: a title and a subtle hint, never its value.
+export interface RoomFlag {
+  key: string;
+  title: string;
+  hint: string;
+}
+
+// The current user's progress in one room (kept across labs).
+export interface RoomProgress {
+  // Keys of the flags already found.
+  foundFlags: string[];
+  totalFlags: number;
+  completed: boolean;
+}
+
 export interface Room {
   slug: string;
   title: string;
@@ -12,4 +27,6 @@ export interface Room {
   points: number;
   // The account the player is given inside the room; null when the room has none.
   startingAccount?: RoomAccount | null;
+  // The flags hidden in the room, in order.
+  flags?: RoomFlag[];
 }
