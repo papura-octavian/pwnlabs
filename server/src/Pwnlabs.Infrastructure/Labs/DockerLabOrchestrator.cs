@@ -58,7 +58,9 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
             {
                 PortBindings = new Dictionary<string, IList<PortBinding>>
                 {
-                    [portKey] = [new PortBinding { HostIP = "127.0.0.1", HostPort = "" }]
+                    // Both come from config (Labs:BindAddress, Labs:HostPortRange).
+                    // An empty HostPort lets Docker pick any free port; "20000-20999" makes it pick one in that range.
+                    [portKey] = [new PortBinding { HostIP = _options.BindAddress, HostPort = _options.HostPortRange }]
                 },
                 Memory = memoryBytes,
                 CapDrop = ["ALL"],

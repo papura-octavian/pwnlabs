@@ -308,12 +308,12 @@ public class LabService : ILabService
     {
         return await _solveRepository.GetSolvedRoomSlugsAsync(userId);
     }
-    private static LabResponse ToResponse(LabInstance lab)
+    private LabResponse ToResponse(LabInstance lab)
     {
         return new LabResponse
         {
             Id = lab.Id,
-            Url = $"http://127.0.0.1:{lab.HostPort}",
+            Url = $"http://{_options.PublicHost}:{lab.HostPort}",
             Status = lab.Status.ToString(),
             RoomSlug = lab.Room?.Slug ?? string.Empty,
             RoomTitle = lab.Room?.Title ?? string.Empty,

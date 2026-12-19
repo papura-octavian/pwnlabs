@@ -70,6 +70,30 @@ public class LabServiceTests
     }
 
     [Fact]
+    public async Task StartAsync_PublicHostConfigured_UrlUsesThatHost()
+    {
+        // Arrange: a lab reached from a VM on the host-only network.
+        var options = Options.Create(new LabOptions
+        {
+            LifetimeMinutes = 60,
+            MaxActiveLabsPerUser = 1,
+            MaxActiveLabsServer = 10,
+            PublicHost = "192.168.56.1",
+        });
+        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository);
+        _labRepository.CountActiveByUserAsync(_userId).Returns(0);
+        _roomRepository.GetPublishedBySlugAsync("nginx-welcome").Returns(CreateRoom());
+        _orchestrator.StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<IReadOnlyDictionary<string, string>>())
+            .Returns(new StartedLab { ContainerId = "container-123", HostPort = 20007 });
+
+        // Act
+        var result = await sut.StartAsync(_userId, "nginx-welcome");
+
+        // Assert
+        Assert.Equal("http://192.168.56.1:20007", result.Url);
+    }
+
+    [Fact]
     public async Task StartAsync_KnownRoom_StartsContainerWithRoomImageAndPort()
     {
         // Arrange
