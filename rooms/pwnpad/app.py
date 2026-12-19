@@ -5,8 +5,9 @@ import secrets
 from flask import Flask, render_template_string, request, send_file
 
 # The flag is injected by the platform as PWNLABS_FLAG_MAIN (the room declares one flag,
-# key "main", in room.json), one value per lab. pop() also removes it from this process's
-# environment. Outside the platform it falls back to a placeholder so the room runs locally.
+# key "main", in room.json), one value per lab. pop() removes it from os.environ, so any
+# process the app starts does not inherit it. Outside the platform it falls back to a
+# placeholder so the room runs locally.
 FLAG = os.environ.pop("PWNLABS_FLAG_MAIN", "pwnlabs{local_test_flag}")
 
 # The user name the player must build a key for. It is new every time the container
