@@ -85,13 +85,21 @@
       ['ExpiresAt', 'timestamptz'], ['CreatedAt', 'timestamptz'], ['RevokedAt', 'timestamptz', 'n']] },
     LabInstances: { x: 360, y: 20, cols: [
       ['Id', 'uuid', 'pk'], ['UserId', 'uuid', 'fk'], ['RoomId', 'uuid', 'fk'], ['ContainerId', 'varchar(64)', 'u'],
-      ['Image', 'varchar(256)'], ['HostPort', 'integer'], ['Status', 'varchar(16)'], ['FlagHash', 'varchar(64)'],
+      ['Image', 'varchar(256)'], ['HostPort', 'integer'], ['Status', 'varchar(16)'],
       ['CreatedAt', 'timestamptz'], ['ExpiresAt', 'timestamptz'], ['StoppedAt', 'timestamptz', 'n']] },
     Rooms: { x: 690, y: 20, cols: [
       ['Id', 'uuid', 'pk'], ['Slug', 'varchar(64)', 'u'], ['Title', 'varchar(128)'], ['Description', 'varchar(4000)'],
       ['Category', 'varchar(16)'], ['Difficulty', 'varchar(16)'], ['Points', 'integer'], ['Image', 'varchar(256)'],
-      ['ContainerPort', 'integer'], ['IsPublished', 'boolean'], ['CreatedAt', 'timestamptz']] },
-    Solves: { x: 360, y: 320, cols: [
+      ['ContainerPort', 'integer'], ['IsPublished', 'boolean'], ['StartingUsername', 'varchar(64)', 'n'],
+      ['StartingPassword', 'varchar(128)', 'n'], ['CreatedAt', 'timestamptz']] },
+    LabFlags: { x: 360, y: 300, cols: [
+      ['Id', 'uuid', 'pk'], ['LabInstanceId', 'uuid', 'fk'], ['RoomFlagId', 'uuid', 'fk'], ['FlagHash', 'varchar(64)']] },
+    RoomFlags: { x: 690, y: 360, cols: [
+      ['Id', 'uuid', 'pk'], ['RoomId', 'uuid', 'fk'], ['Key', 'varchar(32)'], ['Title', 'varchar(128)'],
+      ['Hint', 'varchar(500)'], ['Order', 'integer']] },
+    FlagCaptures: { x: 360, y: 460, cols: [
+      ['Id', 'uuid', 'pk'], ['UserId', 'uuid', 'fk'], ['RoomFlagId', 'uuid', 'fk'], ['CapturedAt', 'timestamptz']] },
+    Solves: { x: 690, y: 560, cols: [
       ['Id', 'uuid', 'pk'], ['UserId', 'uuid', 'fk'], ['RoomId', 'uuid', 'fk'], ['SolvedAt', 'timestamptz']] }
   };
   const erd = document.getElementById('erd');
@@ -114,21 +122,39 @@
         out += t(tb.x + W - 12, y, key + c[1] + extra, 's mono', 'end', 11);
       });
     }
+    const path = d => `<path class="ln-a" d="${d}" marker-end="url(#er-ar)"/>`;
     const uId = rowY('Users', 'Id'), lU = rowY('LabInstances', 'UserId'), lR = rowY('LabInstances', 'RoomId');
     const rId = rowY('Rooms', 'Id'), tU = rowY('RefreshTokens', 'UserId');
     // Relations: each one is a path from the foreign key to the primary key it points at
-    out += `<path class="ln-a" d="M360 ${lU}H335V${uId}H312" marker-end="url(#er-ar)"/>`;
-    out += `<path class="ln-a" d="M640 ${lR}H665V${rId}H688" marker-end="url(#er-ar)"/>`;
-    out += `<path class="ln-a" d="M30 ${tU}H14V${uId}H28" marker-end="url(#er-ar)"/>`;
+    out += path(`M360 ${lU}H335V${uId}H312`);
+    out += path(`M640 ${lR}H665V${rId}H688`);
+    out += path(`M30 ${tU}H14V${uId}H28`);
     out += t(316, uId - 7, '1') + t(355, lU - 7, 'N', '', 'end') + t(335, lR + 30, 'cascade', 's', 'middle', 11);
     out += t(684, rId - 7, '1', '', 'end') + t(645, lR - 7, 'N') + t(665, lR + 30, 'restrict', 's', 'middle', 11);
     out += t(4, uId - 8, '1') + t(4, tU - 8, 'N') + t(38, 266, 'cascade', 's', 'start', 11);
-    // Solves: UserId goes up through the gap between Users and RefreshTokens, RoomId goes to the bottom of Rooms
+
+    // Flags. LabFlags.LabInstanceId goes to the bottom of LabInstances; both RoomFlagId keys
+    // share one line into RoomFlags.Id.
+    const lfL = rowY('LabFlags', 'LabInstanceId'), lfR = rowY('LabFlags', 'RoomFlagId');
+    const rfId = rowY('RoomFlags', 'Id'), rfR = rowY('RoomFlags', 'RoomId');
+    const fcU = rowY('FlagCaptures', 'UserId'), fcR = rowY('FlagCaptures', 'RoomFlagId');
+    out += path(`M640 ${lfL}H652V280H560V262`);
+    out += t(566, 276, '1') + t(645, lfL - 7, 'N') + t(606, 296, 'cascade', 's', 'middle', 11);
+    out += path(`M640 ${lfR}H665V${rfId}H688`);
+    out += path(`M640 ${fcR}H665V${rfId}H688`);
+    out += t(684, rfId - 7, '1', '', 'end') + t(645, lfR - 7, 'N') + t(645, fcR - 7, 'N') + t(640, 444, 'cascade', 's', 'end', 11);
+
+    // RoomFlags.RoomId and Solves.RoomId share a line on the right edge into Rooms.Id
     const sU = rowY('Solves', 'UserId'), sR = rowY('Solves', 'RoomId');
-    out += `<path class="ln-a" d="M360 ${sU}H340V260H170V242" marker-end="url(#er-ar)"/>`;
-    out += `<path class="ln-a" d="M640 ${sR}H830V282" marker-end="url(#er-ar)"/>`;
-    out += t(176, 256, '1') + t(355, sU - 7, 'N', '', 'end') + t(255, 254, 'cascade', 's', 'middle', 11);
-    out += t(836, 298, '1') + t(645, sR - 7, 'N') + t(735, sR - 7, 'restrict', 's', 'middle', 11);
+    out += path(`M970 ${rfR}H986V${rId}H972`);
+    out += path(`M970 ${sR}H986V${rId}H972`);
+    out += t(976, rId - 7, '1') + t(975, rfR - 7, 'N') + t(975, sR - 7, 'N');
+    out += t(930, 354, 'cascade', 's', 'middle', 11) + t(930, 554, 'restrict', 's', 'middle', 11);
+
+    // FlagCaptures.UserId and Solves.UserId run under the tables and join the left line into Users.Id
+    out += path(`M360 ${fcU}H345V700H14V${uId}H28`);
+    out += path(`M690 ${sU}H676V700H14V${uId}H28`);
+    out += t(355, fcU - 7, 'N', '', 'end') + t(685, sU - 7, 'N', '', 'end') + t(200, 694, 'cascade', 's', 'middle', 11);
     erd.innerHTML = out;
   }
 }

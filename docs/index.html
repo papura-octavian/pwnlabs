@@ -114,8 +114,8 @@
         </g>
       </svg>
     </div>
-    <figcaption lang="en">Grey: the app's own traffic. Blue: the user's browser opens the lab directly, on a random port that Docker published on <code>127.0.0.1</code>. The API never sits between the user and the lab.</figcaption>
-    <figcaption lang="ro">Gri: traficul aplicatiei. Albastru: browserul utilizatorului deschide lab-ul direct, pe un port aleator publicat de Docker pe <code>127.0.0.1</code>. API-ul nu sta intre utilizator si lab.</figcaption>
+    <figcaption lang="en">Grey: the app's own traffic. Blue: the user's browser opens the lab directly, on a random port that Docker published on <code>127.0.0.1</code> (configurable, see <a href="setup.html#vm">Using a VM</a>). The API never sits between the user and the lab.</figcaption>
+    <figcaption lang="ro">Gri: traficul aplicatiei. Albastru: browserul utilizatorului deschide lab-ul direct, pe un port aleator publicat de Docker pe <code>127.0.0.1</code> (configurabil, vezi <a href="setup.html#vm">Folosirea unui VM</a>). API-ul nu sta intre utilizator si lab.</figcaption>
   </figure>
 
   <div class="grid">
@@ -146,8 +146,8 @@
     <li>The ASP.NET Core pipeline validates the JWT (<code>UseAuthentication</code>), checks <code>[Authorize]</code> and validates <code>StartLabRequest</code> (<code>[ApiController]</code>). <a href="architecture.html#pipeline">Architecture</a></li>
     <li><code>LabsController.Start</code> reads the user id from the token's <code>sub</code> claim and calls <code>LabService.StartAsync(userId, roomSlug)</code>. <a href="api.html">API reference</a></li>
     <li><code>LabService</code> checks the limits (<code>MaxActiveLabsPerUser</code> and <code>MaxActiveLabsServer</code> from config), finds the published room, refuses a second lab for the same room, then asks <code>ILabOrchestrator</code> to start it. <a href="labs.html#start">Labs</a></li>
-    <li><code>DockerLabOrchestrator</code> creates the network <code>pwnlabs-lab-{labId}</code> and the container <code>pwnlabs-{labId}</code> with the isolation settings, starts it and reads the random host port. <a href="labs.html#isolation">Isolation</a></li>
-    <li>A <code>LabInstance</code> row is saved through EF Core (status <code>Running</code>, expires in 60 minutes). <a href="database.html">Database</a></li>
+    <li><code>DockerLabOrchestrator</code> creates the network <code>pwnlabs-lab-{labId}</code> and the container <code>pwnlabs-{labId}</code> with the isolation settings and one <code>PWNLABS_FLAG_&lt;KEY&gt;</code> per room flag, starts it and reads the random host port. <a href="labs.html#isolation">Isolation</a></li>
+    <li>A <code>LabInstance</code> row is saved through EF Core (status <code>Running</code>, expires in 60 minutes), with one <code>LabFlags</code> row per flag holding only its hash. <a href="database.html">Database</a></li>
     <li>The API answers <code>201</code> with <code>{ id, url, status, roomSlug, roomTitle, createdAt, expiresAt }</code>; the page shows the link, and the user opens <code>http://127.0.0.1:{port}</code>.</li>
     <li>Every 30 seconds <code>LabExpirationWorker</code> stops labs whose time is up. <a href="labs.html#expiry">Expiry</a></li>
   </ol>
@@ -158,8 +158,8 @@
     <li>Pipeline-ul ASP.NET Core valideaza JWT-ul (<code>UseAuthentication</code>), verifica <code>[Authorize]</code> si valideaza <code>StartLabRequest</code> (<code>[ApiController]</code>). <a href="architecture.html#pipeline">Arhitectura</a></li>
     <li><code>LabsController.Start</code> citeste id-ul utilizatorului din claim-ul <code>sub</code> al token-ului si apeleaza <code>LabService.StartAsync(userId, roomSlug)</code>. <a href="api.html">Referinta API</a></li>
     <li><code>LabService</code> verifica limitele (<code>MaxActiveLabsPerUser</code> si <code>MaxActiveLabsServer</code> din configurare), gaseste camera publicata, refuza un al doilea lab pentru aceeasi camera, apoi ii cere lui <code>ILabOrchestrator</code> sa o porneasca. <a href="labs.html#start">Lab-uri</a></li>
-    <li><code>DockerLabOrchestrator</code> creeaza reteaua <code>pwnlabs-lab-{labId}</code> si containerul <code>pwnlabs-{labId}</code> cu setarile de izolare, il porneste si citeste portul aleator de pe gazda. <a href="labs.html#isolation">Izolare</a></li>
-    <li>Se salveaza un rand <code>LabInstance</code> prin EF Core (status <code>Running</code>, expira in 60 de minute). <a href="database.html">Baza de date</a></li>
+    <li><code>DockerLabOrchestrator</code> creeaza reteaua <code>pwnlabs-lab-{labId}</code> si containerul <code>pwnlabs-{labId}</code> cu setarile de izolare si cate un <code>PWNLABS_FLAG_&lt;KEY&gt;</code> per flag al camerei, il porneste si citeste portul aleator de pe gazda. <a href="labs.html#isolation">Izolare</a></li>
+    <li>Se salveaza un rand <code>LabInstance</code> prin EF Core (status <code>Running</code>, expira in 60 de minute), cu cate un rand <code>LabFlags</code> per flag care tine doar hash-ul lui. <a href="database.html">Baza de date</a></li>
     <li>API-ul raspunde <code>201</code> cu <code>{ id, url, status, roomSlug, roomTitle, createdAt, expiresAt }</code>; pagina arata link-ul, iar utilizatorul deschide <code>http://127.0.0.1:{port}</code>.</li>
     <li>La fiecare 30 de secunde, <code>LabExpirationWorker</code> opreste lab-urile al caror timp a expirat. <a href="labs.html#expiry">Expirare</a></li>
   </ol>

@@ -35,6 +35,7 @@
       <tr><td><a href="#logout"><code>POST /api/v1/auth/logout</code></a></td><td>cookie</td><td>204</td><td><code>AuthController</code></td></tr>
       <tr><td><a href="#me"><code>GET /api/v1/users/me</code></a></td><td>JWT</td><td>200</td><td><code>UsersController</code></td></tr>
       <tr><td><a href="#solves"><code>GET /api/v1/users/me/solves</code></a></td><td>JWT</td><td>200</td><td><code>UsersController</code></td></tr>
+      <tr><td><a href="#progress"><code>GET /api/v1/users/me/rooms/{slug}/progress</code></a></td><td>JWT</td><td>200</td><td><code>UsersController</code></td></tr>
       <tr><td><a href="#rooms"><code>GET /api/v1/rooms</code></a></td><td>public</td><td>200</td><td><code>RoomsController</code></td></tr>
       <tr><td><a href="#rooms"><code>GET /api/v1/rooms/{slug}</code></a></td><td>public</td><td>200</td><td><code>RoomsController</code></td></tr>
       <tr><td><a href="#labs"><code>POST /api/v1/labs</code></a></td><td>JWT</td><td>201</td><td><code>LabsController</code></td></tr>
@@ -147,6 +148,15 @@ public async Task&lt;ActionResult&lt;List&lt;string&gt;&gt;&gt; GetMySolves()
 }</pre>
 </section>
 
+<section id="progress" data-nav="My progress in a room|Progresul meu intr-o camera">
+  <h2><code>GET /api/v1/users/me/rooms/{slug}/progress</code></h2>
+  <p lang="en">The caller's progress in one room: the keys of the flags already found, in the room's order, how many flags the room has, and whether it is completed. Progress belongs to the user and the room, so the answer is the same whether a lab is running or not. The room page uses it to mark found flags and draw its progress bar.</p>
+  <p lang="ro">Progresul apelantului intr-o camera: cheile flag-urilor gasite deja, in ordinea camerei, cate flag-uri are camera si daca e completata. Progresul tine de utilizator si de camera, deci raspunsul e acelasi indiferent daca un lab ruleaza sau nu. Pagina camerei il foloseste ca sa marcheze flag-urile gasite si sa deseneze bara de progres.</p>
+<pre data-label="200 OK (RoomProgressResponse)">{ "foundFlags": [ "history", "server" ], "totalFlags": 3, "completed": false }</pre>
+  <p lang="en">Like <code>/me/solves</code>, the user id comes from the token, never from the URL. <b>Errors:</b> 401 without a valid token; 404 <code>Room not found.</code> for an unknown or unpublished slug.</p>
+  <p lang="ro">Ca la <code>/me/solves</code>, id-ul utilizatorului vine din token, niciodata din URL. <b>Erori:</b> 401 fara token valid; 404 <code>Room not found.</code> pentru un slug necunoscut sau nepublicat.</p>
+</section>
+
 <section id="rooms" data-nav="Rooms|Camere">
   <h2><code>GET /api/v1/rooms</code>, <code>GET /api/v1/rooms/{slug}</code></h2>
   <p lang="en">Public. Only rooms with <code>IsPublished = true</code>. The list is ordered by category, then difficulty (enum order).</p>
@@ -154,8 +164,11 @@ public async Task&lt;ActionResult&lt;List&lt;string&gt;&gt;&gt; GetMySolves()
 <pre data-label="200 OK (RoomResponse[])">[
   { "slug": "sally-shop", "title": "Sally's Shop",
     "description": "A small online shop with a staff login. The login form trusts what you type a little too much.",
-    "category": "Web", "difficulty": "Easy", "points": 20 }
+    "category": "Web", "difficulty": "Easy", "points": 20, "startingAccount": null,
+    "flags": [ { "key": "main", "title": "Staff only", "hint": "The staff area keeps the flag. Get past its login." } ] }
 ]</pre>
+  <p lang="en"><code>flags</code> lists the flags hidden in the room, in order, with their title and hint only; a flag value never leaves the lab. <code>startingAccount</code> is the account the room gives the player (<code>{ "username", "password" }</code>), or <code>null</code>.</p>
+  <p lang="ro"><code>flags</code> listeaza flag-urile ascunse in camera, in ordine, doar cu titlul si indiciul; valoarea unui flag nu iese niciodata din lab. <code>startingAccount</code> e contul pe care camera il da jucatorului (<code>{ "username", "password" }</code>) sau <code>null</code>.</p>
   <p lang="en">The response leaves out <code>Id</code>, <code>Image</code>, <code>ContainerPort</code> and <code>IsPublished</code>: the DTO exposes only what the client needs. <b>Errors:</b> 404 <code>Room not found.</code> for an unknown or unpublished slug.</p>
   <p lang="ro">Raspunsul nu contine <code>Id</code>, <code>Image</code>, <code>ContainerPort</code> si <code>IsPublished</code>: DTO-ul expune doar ce ii trebuie clientului. <b>Erori:</b> 404 <code>Room not found.</code> pentru un slug necunoscut sau nepublicat.</p>
 </section>
@@ -166,7 +179,7 @@ public async Task&lt;ActionResult&lt;List&lt;string&gt;&gt;&gt; GetMySolves()
 <pre data-label="POST /api/v1/labs (StartLabRequest)">{ "roomSlug": "sally-shop" }</pre>
 <pre data-label="201 Created (LabResponse)">{
   "id": "0193f5d0-...",
-  "url": "http://127.0.0.1:25321",
+  "url": "http://127.0.0.1:25321",              <span class="c">// host from Labs:PublicHost</span>
   "status": "Running",
   "roomSlug": "sally-shop",
   "roomTitle": "Sally's Shop",
@@ -183,9 +196,14 @@ public async Task&lt;ActionResult&lt;List&lt;string&gt;&gt;&gt; GetMySolves()
   <p lang="ro"><code>DELETE /api/v1/labs/{labId}</code> intoarce 204. Un lab care nu exista <b>sau apartine altcuiva</b> intoarce 404 (acelasi raspuns, intentionat). Oprirea unui lab deja oprit intoarce 204 si nu face nimic (idempotent).</p>
   <h3><span lang="en">Submit a flag</span><span lang="ro">Trimitere flag</span></h3>
 <pre data-label="POST /api/v1/labs/{labId}/flag (SubmitFlagRequest)">{ "flag": "pwnlabs{71bb711b7e5b9176b065cd3055198368}" }</pre>
-<pre data-label="200 OK (SubmitFlagResponse)">{ "correct": true }</pre>
-  <p lang="en">A wrong flag also returns 200, with <code>"correct": false</code>. A correct flag records a solve for the lab's room, once per user. <b>Errors:</b> 400 missing flag or longer than 100 characters; 401 no token; 404 lab missing, someone else's, or an id that is not a GUID. Details in <a href="labs.html#submit">Labs</a>.</p>
-  <p lang="ro">Un flag gresit intoarce tot 200, cu <code>"correct": false</code>. Un flag corect inregistreaza o rezolvare pentru camera lab-ului, o data per utilizator. <b>Erori:</b> 400 flag lipsa sau mai lung de 100 de caractere; 401 fara token; 404 lab inexistent, al altcuiva, sau un id care nu e GUID. Detalii in <a href="labs.html#submit">Lab-uri</a>.</p>
+<pre data-label="200 OK (SubmitFlagResponse)">{
+  "correct": true,
+  "flagKey": "history", "flagTitle": "Old history",
+  "alreadyFound": false,
+  "foundCount": 2, "totalCount": 3, "roomCompleted": false
+}</pre>
+  <p lang="en">The flag is compared with every flag of the lab, so the client does not say which one it is. A wrong flag also returns 200, with <code>"correct": false</code>, <code>flagKey</code> and <code>flagTitle</code> <code>null</code>, and the current progress. A correct flag is saved once per user (<code>"alreadyFound": true</code> the next time); the room is solved, once, when every flag is found (<code>"roomCompleted": true</code>). <b>Errors:</b> 400 missing flag or longer than 100 characters; 401 no token; 404 lab missing, someone else's, or an id that is not a GUID. Details in <a href="labs.html#submit">Labs</a>.</p>
+  <p lang="ro">Flag-ul e comparat cu fiecare flag al lab-ului, deci clientul nu spune care este. Un flag gresit intoarce tot 200, cu <code>"correct": false</code>, <code>flagKey</code> si <code>flagTitle</code> <code>null</code>, si progresul curent. Un flag corect e salvat o data per utilizator (<code>"alreadyFound": true</code> data urmatoare); camera e rezolvata, o data, cand toate flag-urile sunt gasite (<code>"roomCompleted": true</code>). <b>Erori:</b> 400 flag lipsa sau mai lung de 100 de caractere; 401 fara token; 404 lab inexistent, al altcuiva, sau un id care nu e GUID. Detalii in <a href="labs.html#submit">Lab-uri</a>.</p>
 </section>
 
 <section id="try" data-nav="Try it|Incearca">
