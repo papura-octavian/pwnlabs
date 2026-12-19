@@ -28,7 +28,7 @@ The fix (not applied here, on purpose) is a parameterised query:
 
 ## Flag
 
-The flag comes from the `PWNLABS_FLAG` environment variable, injected by the platform
+The flag comes from the `PWNLABS_FLAG_MAIN` environment variable (the room declares one flag, key `main`, in `room.json`), injected by the platform
 (one value per lab). It is never stored in the database and never shown before login.
 
 ## Runtime notes
@@ -53,7 +53,7 @@ lab can start.
 ## Run it on its own (without the platform)
 
 ```powershell
-docker run --rm -e PWNLABS_FLAG="pwnlabs{demo}" -p 8349:8349 pwnlabs/sally-shop:latest
+docker run --rm -e PWNLABS_FLAG_MAIN="pwnlabs{demo}" -p 8349:8349 pwnlabs/sally-shop:latest
 ```
 
 Then open http://localhost:8349/login and sign in with the injection above.

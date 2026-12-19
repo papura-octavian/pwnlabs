@@ -7,5 +7,12 @@
   "points": 20,
   "image": "pwnlabs/sally-shop:latest",
   "containerPort": 8349,
-  "isPublished": true
+  "isPublished": true,
+  "flags": [
+    {
+      "key": "main",
+      "title": "Staff only",
+      "hint": "The staff area keeps the flag. Get past its login."
+    }
+  ]
 }
