@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Pwnlabs.Api.RateLimiting;
 using Pwnlabs.Application.Auth;
 using Pwnlabs.Application.Auth.Dtos;
 
@@ -9,14 +11,17 @@ namespace Pwnlabs.Api.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
+    private readonly LoginRateLimiter _loginLimiter;
     private const string RefreshCookieName = "refreshToken";
 
-    public AuthController(IAuthService authService)
+    public AuthController(IAuthService authService, LoginRateLimiter loginLimiter)
     {
         _authService = authService;
+        _loginLimiter = loginLimiter;
     }
 
     [HttpPost("register")]
+    [EnableRateLimiting(AttemptLimits.RegisterPolicy)]
     public async Task<ActionResult<UserResponse>> Register(RegisterRequest registerRequest)
     {
         var response = await _authService.RegisterAsync(registerRequest);
@@ -26,6 +31,11 @@ public class AuthController : ControllerBase
     [HttpPost("login")]
     public async Task<ActionResult<AuthResponse>> Login(LoginRequest loginRequest)
     {
+        if (!_loginLimiter.TryAcquire(loginRequest.Email, HttpContext.Connection.RemoteIpAddress?.ToString()))
+        {
+            return StatusCode(StatusCodes.Status429TooManyRequests, AttemptLimits.TooManyRequests);
+        }
+
         var result = await _authService.LoginAsync(loginRequest);
         SetRefreshCookie(result.RefreshToken, result.RefreshTokenExpiresAt);
         return StatusCode(StatusCodes.Status200OK, result.Response);
