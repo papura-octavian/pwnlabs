@@ -169,6 +169,12 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
 
+                    b.Property<string>("Companions")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasDefaultValueSql("'[]'::jsonb");
+
                     b.Property<int>("ContainerPort")
                         .HasColumnType("integer");
 
@@ -226,6 +232,7 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                         {
                             Id = new Guid("01a1f000-0000-7000-8000-000000000001"),
                             Category = "Web",
+                            Companions = "[]",
                             ContainerPort = 8080,
                             CreatedAt = new DateTime(2026, 11, 18, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "A test room that runs a plain nginx server.",

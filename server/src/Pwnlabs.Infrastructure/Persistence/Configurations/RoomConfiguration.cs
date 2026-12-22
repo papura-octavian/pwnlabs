@@ -1,4 +1,6 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Pwnlabs.Domain.Entities;
 using Pwnlabs.Domain.Enums;
@@ -41,6 +43,21 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
 
         builder.Property(r => r.StartingPassword)
             .HasMaxLength(128);
+
+        // Companion containers: always read and written together with the room, so a JSON column
+        // is enough (no separate table).
+        // The comparer tells EF how to notice that the list changed.
+        builder.Property(r => r.Companions)
+            .HasColumnType("jsonb")
+            .HasDefaultValueSql("'[]'::jsonb")
+            .HasConversion(
+                list => JsonSerializer.Serialize(list, JsonSerializerOptions.Default),
+                json => JsonSerializer.Deserialize<List<RoomCompanion>>(json, JsonSerializerOptions.Default)!,
+                new ValueComparer<List<RoomCompanion>>(
+                    (a, b) => JsonSerializer.Serialize(a, JsonSerializerOptions.Default)
+                        == JsonSerializer.Serialize(b, JsonSerializerOptions.Default),
+                    list => JsonSerializer.Serialize(list, JsonSerializerOptions.Default).GetHashCode(),
+                    list => list.ToList()));
 
         // Category Configuration
         builder.Property(r => r.Category)
