@@ -43,7 +43,7 @@ public class LabServiceTests
         // Arrange
         _labRepository.CountActiveByUserAsync(_userId).Returns(0);
         _roomRepository.GetPublishedBySlugAsync("nginx-welcome").Returns(CreateRoom());
-        _orchestrator.StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<IReadOnlyDictionary<string, string>>())
+        _orchestrator.StartLabAsync(Arg.Any<LabSpec>())
             .Returns(new StartedLab
             {
                 ContainerId = "container-123",
@@ -56,7 +56,7 @@ public class LabServiceTests
         var after = DateTime.UtcNow;
 
         // Assert
-        await _orchestrator.Received(1).StartLabAsync("nginx:alpine", Arg.Any<int>(), Arg.Any<Guid>(), _userId, Arg.Any<IReadOnlyDictionary<string, string>>());
+        await _orchestrator.Received(1).StartLabAsync(Arg.Is<LabSpec>(s => s.Image == "nginx:alpine" && s.UserId == _userId));
 
         _labRepository.Received(1).Add(Arg.Is<LabInstance>(l =>
             l.UserId == _userId &&
@@ -83,7 +83,7 @@ public class LabServiceTests
         var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository);
         _labRepository.CountActiveByUserAsync(_userId).Returns(0);
         _roomRepository.GetPublishedBySlugAsync("nginx-welcome").Returns(CreateRoom());
-        _orchestrator.StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<IReadOnlyDictionary<string, string>>())
+        _orchestrator.StartLabAsync(Arg.Any<LabSpec>())
             .Returns(new StartedLab { ContainerId = "container-123", HostPort = 20007 });
 
         // Act
@@ -106,7 +106,7 @@ public class LabServiceTests
         _roomRepository.GetPublishedBySlugAsync("custom-room").Returns(room);
 
         _orchestrator
-            .StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<IReadOnlyDictionary<string, string>>())
+            .StartLabAsync(Arg.Any<LabSpec>())
             .Returns(new StartedLab { ContainerId = "container-123", HostPort = 49152 });
 
         // Act
@@ -114,7 +114,8 @@ public class LabServiceTests
 
         // Assert
         await _orchestrator.Received(1)
-            .StartLabAsync("pwnlabs/test-room:1", 8080, Arg.Any<Guid>(), userId, Arg.Any<IReadOnlyDictionary<string, string>>());
+            .StartLabAsync(Arg.Is<LabSpec>(s =>
+                s.Image == "pwnlabs/test-room:1" && s.ContainerPort == 8080 && s.UserId == userId));
 
         _labRepository.Received(1).Add(Arg.Is<LabInstance>(l =>
             l.RoomId == room.Id &&
@@ -127,7 +128,7 @@ public class LabServiceTests
         // Arrange
         _labRepository.CountActiveByUserAsync(_userId).Returns(0);
         _roomRepository.GetPublishedBySlugAsync("nginx-welcome").Returns(CreateRoom());
-        _orchestrator.StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<IReadOnlyDictionary<string, string>>())
+        _orchestrator.StartLabAsync(Arg.Any<LabSpec>())
             .Returns(new StartedLab
             {
                 ContainerId = "container-123",
@@ -154,7 +155,7 @@ public class LabServiceTests
             () => _sut.StartAsync(userId, "does-not-exist"));
 
         await _orchestrator.DidNotReceive()
-            .StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<IReadOnlyDictionary<string, string>>());
+            .StartLabAsync(Arg.Any<LabSpec>());
         _labRepository.DidNotReceive().Add(Arg.Any<LabInstance>());
     }
 
@@ -166,13 +167,7 @@ public class LabServiceTests
 
         // Act + Assert
         await Assert.ThrowsAsync<ConflictException>(() => _sut.StartAsync(_userId, "nginx-welcome"));
-        await _orchestrator.DidNotReceive().StartLabAsync(
-            Arg.Any<string>(),
-            Arg.Any<int>(), 
-            Arg.Any<Guid>(), 
-            Arg.Any<Guid>(),
-            Arg.Any<IReadOnlyDictionary<string, string>>()
-        );
+        await _orchestrator.DidNotReceive().StartLabAsync(Arg.Any<LabSpec>());
     }
 
     [Fact]
@@ -238,7 +233,7 @@ public class LabServiceTests
         _labRepository.CountActiveByUserAsync(_userId).Returns(1);
         _labRepository.GetActiveByUserAsync(_userId).Returns(new List<LabInstance> { existingLab });
         _roomRepository.GetPublishedBySlugAsync("nginx-welcome").Returns(room);
-        _orchestrator.StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<IReadOnlyDictionary<string, string>>())
+        _orchestrator.StartLabAsync(Arg.Any<LabSpec>())
             .Returns(new StartedLab { ContainerId = "container-456", HostPort = 55013 });
 
         // Act
@@ -248,13 +243,7 @@ public class LabServiceTests
 
         // Assert
         Assert.Contains("same lab", ex.Message);
-        await _orchestrator.DidNotReceive().StartLabAsync(
-            Arg.Any<string>(),
-            Arg.Any<int>(),
-            Arg.Any<Guid>(),
-            Arg.Any<Guid>(),
-            Arg.Any<IReadOnlyDictionary<string, string>>()
-        );
+        await _orchestrator.DidNotReceive().StartLabAsync(Arg.Any<LabSpec>());
     }
 
     [Fact]
@@ -275,20 +264,14 @@ public class LabServiceTests
         _labRepository.CountActiveByUserAsync(_userId).Returns(1);
         _labRepository.GetActiveByUserAsync(_userId).Returns(new List<LabInstance> { existingLab });
         _roomRepository.GetPublishedBySlugAsync("nginx-welcome").Returns(room);
-        _orchestrator.StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<IReadOnlyDictionary<string, string>>())
+        _orchestrator.StartLabAsync(Arg.Any<LabSpec>())
             .Returns(new StartedLab { ContainerId = "container-456", HostPort = 55013 });
 
         // Act
         await sut.StartAsync(_userId, "nginx-welcome");
 
         // Assert
-        await _orchestrator.Received(1).StartLabAsync(
-            Arg.Any<string>(),
-            Arg.Any<int>(),
-            Arg.Any<Guid>(),
-            Arg.Any<Guid>(),
-            Arg.Any<IReadOnlyDictionary<string, string>>()
-        );
+        await _orchestrator.Received(1).StartLabAsync(Arg.Any<LabSpec>());
     }
 
     [Fact]
@@ -300,7 +283,7 @@ public class LabServiceTests
         _labRepository.CountActiveByUserAsync(_userId).Returns(0);   // user is under his own limit
         _labRepository.CountAllRunningAsync().Returns(10);           // host is AT MaxActiveLabsTotal
         _roomRepository.GetPublishedBySlugAsync("nginx-welcome").Returns(room);
-        _orchestrator.StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<IReadOnlyDictionary<string, string>>())
+        _orchestrator.StartLabAsync(Arg.Any<LabSpec>())
             .Returns(new StartedLab { ContainerId = "container-789", HostPort = 55014 });
 
         // Act
@@ -310,13 +293,7 @@ public class LabServiceTests
 
         // Assert
         Assert.Contains("full capacity", ex.Message);
-        await _orchestrator.DidNotReceive().StartLabAsync(
-            Arg.Any<string>(),
-            Arg.Any<int>(),
-            Arg.Any<Guid>(),
-            Arg.Any<Guid>(),
-            Arg.Any<IReadOnlyDictionary<string, string>>()
-        );
+        await _orchestrator.DidNotReceive().StartLabAsync(Arg.Any<LabSpec>());
     }
 
     [Fact]
@@ -328,7 +305,7 @@ public class LabServiceTests
         _labRepository.CountActiveByUserAsync(_userId).Returns(0);   // user is under his own limit
         _labRepository.CountAllRunningAsync().Returns(11);           // host is ABOVE MaxActiveLabsServer (10)
         _roomRepository.GetPublishedBySlugAsync("nginx-welcome").Returns(room);
-        _orchestrator.StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<IReadOnlyDictionary<string, string>>())
+        _orchestrator.StartLabAsync(Arg.Any<LabSpec>())
             .Returns(new StartedLab { ContainerId = "container-790", HostPort = 55015 });
 
         // Act
@@ -338,13 +315,7 @@ public class LabServiceTests
 
         // Assert
         Assert.Contains("full capacity", ex.Message);
-        await _orchestrator.DidNotReceive().StartLabAsync(
-            Arg.Any<string>(),
-            Arg.Any<int>(),
-            Arg.Any<Guid>(),
-            Arg.Any<Guid>(),
-            Arg.Any<IReadOnlyDictionary<string, string>>()
-        );
+        await _orchestrator.DidNotReceive().StartLabAsync(Arg.Any<LabSpec>());
     }
 
     [Fact]
@@ -354,7 +325,7 @@ public class LabServiceTests
         var room = CreateRoomWithFlags("history", "server", "premium");
         _roomRepository.GetPublishedBySlugAsync(room.Slug).Returns(room);
         _flagGenerator.Generate().Returns("pwnlabs{one}", "pwnlabs{two}", "pwnlabs{three}");
-        _orchestrator.StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<IReadOnlyDictionary<string, string>>())
+        _orchestrator.StartLabAsync(Arg.Any<LabSpec>())
             .Returns(new StartedLab { ContainerId = "container-123", HostPort = 55012 });
 
         // Act
@@ -363,15 +334,11 @@ public class LabServiceTests
         // Assert
         _flagGenerator.Received(3).Generate();
         await _orchestrator.Received(1).StartLabAsync(
-            Arg.Any<string>(),
-            Arg.Any<int>(),
-            Arg.Any<Guid>(),
-            Arg.Any<Guid>(),
-            Arg.Is<IReadOnlyDictionary<string, string>>(flags =>
-                flags.Count == 3
-                && flags["history"] == "pwnlabs{one}"
-                && flags["server"] == "pwnlabs{two}"
-                && flags["premium"] == "pwnlabs{three}"));
+            Arg.Is<LabSpec>(spec =>
+                spec.Flags.Count == 3
+                && spec.Flags["history"] == "pwnlabs{one}"
+                && spec.Flags["server"] == "pwnlabs{two}"
+                && spec.Flags["premium"] == "pwnlabs{three}"));
     }
 
     [Fact]
@@ -383,7 +350,7 @@ public class LabServiceTests
         _flagGenerator.Generate().Returns("pwnlabs{one}", "pwnlabs{two}");
         _flagGenerator.Hash("pwnlabs{one}").Returns("hash-one");
         _flagGenerator.Hash("pwnlabs{two}").Returns("hash-two");
-        _orchestrator.StartLabAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<IReadOnlyDictionary<string, string>>())
+        _orchestrator.StartLabAsync(Arg.Any<LabSpec>())
             .Returns(new StartedLab { ContainerId = "container-123", HostPort = 55012 });
 
         // Act
@@ -407,8 +374,7 @@ public class LabServiceTests
 
         // Act + Assert
         await Assert.ThrowsAsync<InvalidOperationException>(() => _sut.StartAsync(_userId, room.Slug));
-        await _orchestrator.DidNotReceive().StartLabAsync(
-            Arg.Any<string>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<IReadOnlyDictionary<string, string>>());
+        await _orchestrator.DidNotReceive().StartLabAsync(Arg.Any<LabSpec>());
     }
 
     // ---------- GetMyLabsAsync ----------

@@ -77,7 +77,8 @@ public class LabService : ILabService
         var roomFlags = room.Flags.OrderBy(f => f.Order).ToList();
         var flagValues = roomFlags.ToDictionary(f => f.Key, _ => _flagGenerator.Generate());
 
-        var started = await _orchestrator.StartLabAsync(room.Image, room.ContainerPort, labId, userId, flagValues);
+        var started = await _orchestrator.StartLabAsync(
+            new LabSpec(labId, userId, room.Image, room.ContainerPort, flagValues));
 
         var lab = new LabInstance
         {

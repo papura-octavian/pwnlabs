@@ -18,12 +18,11 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
         _docker = new DockerClientConfiguration().CreateClient();
     }
 
-    public async Task<StartedLab> StartLabAsync(string image, int containerPort, Guid labId, Guid userId,
-        IReadOnlyDictionary<string, string> flags)
+    public async Task<StartedLab> StartLabAsync(LabSpec spec)
     {
-        var portKey = $"{containerPort}/tcp";
+        var portKey = $"{spec.ContainerPort}/tcp";
         var memoryBytes = _options.MemoryLimitMb * 1024L * 1024L;
-        var networkName = NetworkName(labId);
+        var networkName = NetworkName(spec.LabId);
 
         await _docker.Networks.CreateNetworkAsync(new NetworksCreateParameters
         {
@@ -31,24 +30,24 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
             Driver = "bridge",
             Labels = new Dictionary<string, string> {
                 ["pwnlabs.managed"] = "true",
-                ["pwnlabs.lab-id"] = labId.ToString(),
+                ["pwnlabs.lab-id"] = spec.LabId.ToString(),
             }, 
         });
 
         // 1. "docker create"
         var created = await _docker.Containers.CreateContainerAsync(new CreateContainerParameters
         {
-            Image = image,
-            Name = $"pwnlabs-{labId}",
+            Image = spec.Image,
+            Name = $"pwnlabs-{spec.LabId}",
             // One variable per room flag: key "history" -> PWNLABS_FLAG_HISTORY.
-            Env = flags
+            Env = spec.Flags
                 .Select(f => $"PWNLABS_FLAG_{f.Key.ToUpperInvariant()}={f.Value}")
                 .ToList(),
             Labels = new Dictionary<string, string>
             {
                 ["pwnlabs.managed"] = "true",
-                ["pwnlabs.lab-id"] = labId.ToString(),
-                ["pwnlabs.user-id"] = userId.ToString()
+                ["pwnlabs.lab-id"] = spec.LabId.ToString(),
+                ["pwnlabs.user-id"] = spec.UserId.ToString()
             },
             ExposedPorts = new Dictionary<string, EmptyStruct>
             {
