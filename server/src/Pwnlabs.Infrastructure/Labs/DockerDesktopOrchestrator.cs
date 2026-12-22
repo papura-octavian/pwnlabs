@@ -142,17 +142,7 @@ public sealed class DockerDesktopOrchestrator(IOptions<LabOptions> labOptions, I
         }
     }
 
-    private async Task RemoveAsync(string container)
-    {
-        try
-        {
-            await _docker.Containers.RemoveContainerAsync(container, new ContainerRemoveParameters { Force = true });
-        }
-        catch (DockerContainerNotFoundException)
-        {
-            // Already gone.
-        }
-    }
+    private Task RemoveAsync(string container) => ContainerRemoval.RemoveAsync(_docker, container);
 
     private static Dictionary<string, IDictionary<string, bool>> Labelled(string label) =>
         new() { ["label"] = new Dictionary<string, bool> { [label] = true } };
