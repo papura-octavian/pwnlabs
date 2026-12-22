@@ -48,6 +48,7 @@ public class RoomService : IRoomService
             Category = room.Category.ToString(),
             Difficulty = room.Difficulty.ToString(),
             Points = room.Points,
+            Players = room.Players,
             Verification = room.OwnerId is null ? null : room.Verification.ToString(),
             StartingAccount = room.StartingUsername is not null && room.StartingPassword is not null
                 ? new RoomAccountResponse(room.StartingUsername, room.StartingPassword)

@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { RoomsApi } from '../../core/api/rooms-api';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { LabsApi } from '../../core/api/labs-api';
@@ -10,6 +10,8 @@ import { Room, RoomProgress } from '../../core/api/room.model';
 import { HttpErrorResponse } from '@angular/common/http';
 import { LabPanel } from '../../shared/lab-panel/lab-panel';
 import { Icon } from '../../shared/icon/icon';
+
+const DUEL_POLL_MS = 3000;
 
 @Component({
   imports: [RouterLink, LabPanel, Icon],
@@ -37,6 +39,10 @@ export class RoomDetail {
   // The user's progress in this room; null when logged out or not loaded yet.
   protected readonly progress = signal<RoomProgress | null>(null);
   protected readonly starting = signal(false);
+  // Looking for a classmate to play a duel with.
+  protected readonly waiting = signal(false);
+  protected readonly isDuel = computed(() => (this.room()?.players ?? 1) > 1 && this.sessionId !== null);
+  private duelTimer?: ReturnType<typeof setTimeout>;
   protected readonly startError = signal<string | null>(null);
   protected readonly startedLab = signal<Lab | null>(null);
   protected readonly activeLab = computed(() =>
@@ -59,6 +65,7 @@ export class RoomDetail {
   protected readonly copiedField = signal<string | null>(null);
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.stopLooking());
     const failed = () => this.notFound.set(true);
 
     if (this.sessionId) {
@@ -79,6 +86,34 @@ export class RoomDetail {
     if (this.authStore.isLoggedIn()) {
       this.loadMyLabs();
       this.usersApi.getMyRoomProgress(this.slug).subscribe((progress) => this.progress.set(progress));
+    }
+  }
+
+  protected lookForRival(): void {
+    this.waiting.set(true);
+    this.startError.set(null);
+
+    this.labsApi.joinDuel(this.slug, this.sessionId!).subscribe({
+      next: (lab) => {
+        if (lab) {
+          this.waiting.set(false);
+          this.startedLab.set(lab);
+        } else if (this.waiting()) {
+          this.duelTimer = setTimeout(() => this.lookForRival(), DUEL_POLL_MS);
+        }
+      },
+      error: (err: HttpErrorResponse) => {
+        this.waiting.set(false);
+        this.startError.set(err.error?.detail ?? 'Could not start the duel. Please try again.');
+      },
+    });
+  }
+
+  protected stopLooking(): void {
+    if (this.waiting()) {
+      clearTimeout(this.duelTimer);
+      this.waiting.set(false);
+      this.labsApi.leaveDuelQueue().subscribe();
     }
   }
 

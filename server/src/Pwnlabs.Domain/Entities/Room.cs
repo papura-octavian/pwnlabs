@@ -28,6 +28,9 @@ public class Room
     // True when the room talks to a language model; its main container then gets the model's address.
     public bool UsesAi { get; set; }
 
+    // 2 for a duel: two students share one lab, each through a port of their own.
+    public int Players { get; set; } = 1;
+
     // Rooms added by a teacher; all of this is empty for the rooms that come with the server.
     public Guid? OwnerId { get; set; }
 

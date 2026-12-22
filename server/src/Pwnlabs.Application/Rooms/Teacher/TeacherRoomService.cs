@@ -65,6 +65,7 @@ public class TeacherRoomService(
         try
         {
             RoomCatalogSync.Validate(package.Manifest);
+            if (package.Manifest.Players != 1) throw new ConflictException("Rooms for two players cannot be uploaded.");
             if (package.Manifest.Companions?.FirstOrDefault(c => !c.Image.StartsWith("pwnlabs/", StringComparison.Ordinal)) is { } foreign)
             {
                 throw new ConflictException($"The companion '{foreign.Name}' uses '{foreign.Image}'. Companions can only use pwnlabs/ images.");

@@ -12,6 +12,9 @@ public interface ILabRepository
     Task<List<LabInstance>> GetExpiredRunningAsync(DateTime now);
     Task<List<LabInstance>> GetAllRunningAsync();
     Task<int> CountAllRunningAsync();
+
+    /// <summary>True while the other player of a duel still uses the same containers.</summary>
+    Task<bool> AnyOtherRunningAsync(string containerId, Guid labId);
     Task<bool> AnyRunningInRoomAsync(Guid roomId);
     Task DeleteStoppedInRoomAsync(Guid roomId);
 }

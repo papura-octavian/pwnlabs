@@ -1,12 +1,21 @@
 using Pwnlabs.Application.Labs.Dtos;
+using Pwnlabs.Domain.Entities;
 
 namespace Pwnlabs.Application.Labs;
 
 public interface ILabService
 {
     Task<LabResponse> StartAsync(Guid userId, string roomSlug, Guid? sessionId = null);
+
+    /// <summary>Starts a duel with a classmate who is waiting for one. Null: nobody is, so the student waits now.</summary>
+    Task<LabResponse?> JoinDuelAsync(Guid studentId, string roomSlug, Guid sessionId);
+    void LeaveDuelQueue(Guid studentId);
     Task<List<LabResponse>> GetMyLabsAsync(Guid userId);
     Task StopAsync(Guid userId, Guid labId);
+
+    /// <summary>Stops all the labs of a session. Students are shut out at once; the containers are
+    /// removed after this returns, because Docker needs about half a second for each lab.</summary>
+    Task StopManyAsync(IReadOnlyList<LabInstance> labs);
 
     /// <summary>Stops every running lab of the user, for example before the account is deleted.</summary>
     Task StopAllAsync(Guid userId);

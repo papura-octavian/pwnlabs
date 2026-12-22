@@ -305,10 +305,7 @@ public class SessionService(
         session.ClosedAt = DateTime.UtcNow;
     }
 
-    private async Task StopLabsAsync(Session session)
-    {
-        foreach (var lab in await sessions.GetRunningLabsAsync(session.Id)) await labs.StopAsync(lab.UserId, lab.Id);
-    }
+    private async Task StopLabsAsync(Session session) => await labs.StopManyAsync(await sessions.GetRunningLabsAsync(session.Id));
 
     private async Task ChangeAsync(Guid teacherId, Guid sessionId, Func<Session, Task> change)
     {

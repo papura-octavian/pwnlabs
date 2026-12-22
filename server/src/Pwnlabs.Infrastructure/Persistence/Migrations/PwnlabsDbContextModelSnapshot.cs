@@ -160,8 +160,7 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ContainerId")
-                        .IsUnique();
+                    b.HasIndex("ContainerId");
 
                     b.HasIndex("RoomId");
 
@@ -259,6 +258,11 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("OwnerId")
                         .HasColumnType("uuid");
 
+                    b.Property<int>("Players")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
+
                     b.Property<int>("Points")
                         .HasColumnType("integer");
 
@@ -320,6 +324,7 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                             Difficulty = "Easy",
                             Image = "nginxinc/nginx-unprivileged:alpine",
                             IsPublished = false,
+                            Players = 1,
                             Points = 10,
                             Slug = "nginx-welcome",
                             Title = "Welcome to nginx",

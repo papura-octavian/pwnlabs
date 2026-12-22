@@ -113,6 +113,11 @@ public partial class RoomCatalogSync : IRoomCatalogSync
                 $"Room manifest '{name}' has an invalid container port {manifest.ContainerPort}.");
         }
 
+        if (manifest.Players is < 1 or > 2)
+        {
+            throw new InvalidOperationException($"Room manifest '{name}' can have 1 or 2 players.");
+        }
+
         if (manifest.Points < 0)
         {
             throw new InvalidOperationException(
@@ -193,7 +198,8 @@ public partial class RoomCatalogSync : IRoomCatalogSync
             StartingUsername = manifest.StartingAccount?.Username,
             StartingPassword = manifest.StartingAccount?.Password,
             Companions = ToCompanions(manifest),
-            UsesAi = manifest.UsesAi
+            UsesAi = manifest.UsesAi,
+            Players = manifest.Players
         };
 
         ApplyFlags(room, manifest.Flags);
@@ -220,6 +226,7 @@ public partial class RoomCatalogSync : IRoomCatalogSync
             || room.StartingUsername != manifest.StartingAccount?.Username
             || room.StartingPassword != manifest.StartingAccount?.Password
             || room.UsesAi != manifest.UsesAi
+            || room.Players != manifest.Players
             || !room.Companions.Select(c => (c.Name, c.Image))
                 .SequenceEqual((manifest.Companions ?? []).Select(c => (c.Name, c.Image)));
 
@@ -243,6 +250,7 @@ public partial class RoomCatalogSync : IRoomCatalogSync
         room.StartingPassword = manifest.StartingAccount?.Password;
         room.Companions = ToCompanions(manifest);
         room.UsesAi = manifest.UsesAi;
+        room.Players = manifest.Players;
 
         return true;
     }

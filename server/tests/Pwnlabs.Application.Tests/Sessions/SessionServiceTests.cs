@@ -113,7 +113,7 @@ public class SessionServiceTests
         session.Extensions.Clear();
         Assert.Equal(1, await _sut.CloseFinishedAsync());
         Assert.Equal(SessionStatus.Closed, session.Status);
-        await _labs.Received(1).StopAsync(_ana.Id, lab.Id);
+        await _labs.Received(1).StopManyAsync(Arg.Is<IReadOnlyList<LabInstance>>(l => l.Single() == lab));
     }
 
     [Fact]

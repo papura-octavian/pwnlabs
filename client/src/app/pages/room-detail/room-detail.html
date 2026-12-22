@@ -120,9 +120,18 @@
       } @else {
         <section class="panel start" aria-labelledby="lab-title">
           <h2 id="lab-title">Your lab</h2>
-          <p class="muted">Start a private copy of this room. It gets its own address and its own flags.</p>
+          @if (isDuel()) {
+            <p class="muted">This room is for two. You play against the next classmate who looks for a rival.</p>
+          } @else {
+            <p class="muted">Start a private copy of this room. It gets its own address and its own flags.</p>
+          }
           @if (!canStart()) {
             <p>Labs can be started only while the session is open.</p>
+          } @else if (waiting()) {
+            <p role="status">Waiting for a classmate. Keep this page open.</p>
+            <button type="button" class="btn btn-secondary" (click)="stopLooking()">Stop looking</button>
+          } @else if (isDuel()) {
+            <button type="button" class="btn btn-primary" (click)="lookForRival()">Look for a rival</button>
           } @else if (authStore.isLoggedIn()) {
             <button type="button" class="btn btn-primary" (click)="startLab()" [disabled]="starting()">
               {{ starting() ? 'Starting...' : 'Start lab' }}
