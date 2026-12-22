@@ -1,27 +1,63 @@
 <div class="auth-card panel">
-    <h1>Log in</h1>
+  <h1>Log in</h1>
 
-    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-        <label class="label" for="email">Email</label>
-        <input class="field" id="email" formControlName="email" autocomplete="email" type="email"/>
-        @if (form.controls.email.touched && form.controls.email.invalid) {
-             <p class="error">Enter a valid email address.</p>
-        }
+  <div class="tabs" role="group" aria-label="Account type">
+    <button type="button" [attr.aria-pressed]="role() === 'Student'" (click)="choose('Student')">Student</button>
+    <button type="button" [attr.aria-pressed]="role() === 'Teacher'" (click)="choose('Teacher')">Teacher</button>
+  </div>
 
-        <label class="label" for="password">Password</label>
-        <input class="field" id="password" formControlName="password" autocomplete="current-password" type="password"/>
-        @if (form.controls.password.touched && form.controls.password.invalid) {
-            <p class="error">Password is required.</p>
-        }
+  @if (role() === 'Student') {
+    <form [formGroup]="studentForm" (ngSubmit)="submit()" novalidate>
+      <label class="label" for="class-code">Class code</label>
+      <input class="field mono code" id="class-code" formControlName="classCode" placeholder="K7X-9QM" autocomplete="off"
+        autocapitalize="characters" spellcheck="false" />
+      @if (studentForm.controls.classCode.touched && studentForm.controls.classCode.invalid) {
+        <p class="error">Type the class code from your teacher.</p>
+      }
 
-        @if (errorMessage(); as message) {
-            <p class="error">{{ message }}</p>
-        }
+      <label class="label" for="username">Username</label>
+      <input class="field" id="username" formControlName="username" autocomplete="username" autocapitalize="none"
+        spellcheck="false" />
+      @if (studentForm.controls.username.touched && studentForm.controls.username.invalid) {
+        <p class="error">Type your username.</p>
+      }
 
-        <button type="submit" class="btn btn-primary" [disabled]="submitting()">
-            {{ submitting() ? 'Logging in...' : 'Log in' }}
-        </button>
+      <label class="label" for="student-password">Password</label>
+      <input class="field" id="student-password" formControlName="password" autocomplete="current-password" type="password" />
+      @if (studentForm.controls.password.touched && studentForm.controls.password.invalid) {
+        <p class="error">Type your password.</p>
+      }
+
+      <ng-container [ngTemplateOutlet]="end" />
     </form>
+    <p class="switch muted">Your teacher gives you the account. If you forgot the password, ask them for a new one.</p>
+  } @else {
+    <form [formGroup]="teacherForm" (ngSubmit)="submit()" novalidate>
+      <label class="label" for="email">Email</label>
+      <input class="field" id="email" formControlName="email" autocomplete="email" type="email" />
+      @if (teacherForm.controls.email.touched && teacherForm.controls.email.invalid) {
+        <p class="error">Enter a valid email address.</p>
+      }
 
-    <p class="switch muted">No account yet? <a routerLink="/register">Create one</a></p>
+      <label class="label" for="password">Password</label>
+      <input class="field" id="password" formControlName="password" autocomplete="current-password" type="password" />
+      @if (teacherForm.controls.password.touched && teacherForm.controls.password.invalid) {
+        <p class="error">Type your password.</p>
+      }
+
+      <ng-container [ngTemplateOutlet]="end" />
+    </form>
+    @if (canRegister()) {
+      <p class="switch muted">No account yet? <a routerLink="/register">Create a teacher account</a></p>
+    }
+  }
 </div>
+
+<ng-template #end>
+  @if (errorMessage(); as message) {
+    <p class="error">{{ message }}</p>
+  }
+  <button type="submit" class="btn btn-primary" [disabled]="submitting()">
+    {{ submitting() ? 'Logging in...' : 'Log in' }}
+  </button>
+</ng-template>

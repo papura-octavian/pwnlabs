@@ -1,0 +1,74 @@
+<a class="back" routerLink="/groups">Groups</a>
+
+@if (errorMessage(); as message) {
+  <p class="error">{{ message }}</p>
+}
+
+@if (group(); as group) {
+  <header class="page-header">
+    <h1>{{ group.name }}</h1>
+    <p>Class code <strong class="mono code">{{ group.classCode }}</strong></p>
+  </header>
+
+  @if (credentials().length) {
+    <section class="panel new-accounts printable">
+      <header>
+        <h2>{{ credentials().length === 1 ? 'New password' : credentials().length + ' new accounts' }}</h2>
+        <p class="muted no-print">The passwords are shown only now. Print or save them before you leave this page.</p>
+        <div class="actions no-print">
+          <button type="button" class="btn btn-primary" (click)="print()">Print</button>
+          <button type="button" class="btn btn-secondary" (click)="download(group)">Save as CSV</button>
+        </div>
+      </header>
+      <ul class="cards">
+        @for (account of credentials(); track account.id) {
+          <li>
+            <strong>{{ account.fullName }}</strong>
+            <dl>
+              <dt>Address</dt><dd>{{ signInAddress }}</dd>
+              <dt>Class code</dt><dd class="mono">{{ group.classCode }}</dd>
+              <dt>Username</dt><dd class="mono">{{ account.username }}</dd>
+              <dt>Password</dt><dd class="mono">{{ account.password }}</dd>
+            </dl>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (group.students.length) {
+    <table class="data-table">
+      <thead>
+        <tr><th>Student</th><th>Username</th><th>Last sign-in</th><th><span class="sr-only">Actions</span></th></tr>
+      </thead>
+      <tbody>
+        @for (student of group.students; track student.id) {
+          <tr>
+            <td>{{ student.fullName }}</td>
+            <td class="mono">{{ student.username }}</td>
+            <td>{{ student.lastLoginAt ? (student.lastLoginAt | date: 'd MMM, HH:mm') : 'Never' }}</td>
+            <td class="row-actions">
+              <button type="button" class="text-btn" [disabled]="busy()" (click)="resetPassword(student)">New password</button>
+              <button type="button" class="text-btn danger" [disabled]="busy()" (click)="removeStudent(student)">Delete</button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+
+  <form class="add" (submit)="addStudents($event)">
+    <label for="names"><h2>Add students</h2></label>
+    <p class="muted">Paste the class list, one name on each line. Every student gets a username and a password.</p>
+    <textarea class="field" id="names" rows="6" placeholder="Popescu Ion&#10;Ionescu Maria" [value]="names()"
+      (input)="names.set($any($event.target).value)"></textarea>
+    <button type="submit" class="btn btn-primary" [disabled]="busy() || !nameCount()">
+      {{ nameCount() > 1 ? 'Create ' + nameCount() + ' accounts' : 'Create account' }}
+    </button>
+  </form>
+
+  <footer class="group-actions">
+    <button type="button" class="text-btn" [disabled]="busy()" (click)="rename(group)">Rename group</button>
+    <button type="button" class="text-btn danger" [disabled]="busy()" (click)="deleteGroup(group)">Delete group</button>
+  </footer>
+}

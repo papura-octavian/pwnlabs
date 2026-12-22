@@ -53,7 +53,7 @@ builder.Services
         };
     });
 
-builder.Services.AddAuthorization();
+builder.Services.AddPolicies();
 
 builder.Services.AddApplication();
 

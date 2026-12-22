@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Options;
 using Pwnlabs.Application.Abstractions;
 using Pwnlabs.Application.Auth.Dtos;
 using Pwnlabs.Application.Common.Exceptions;
@@ -11,22 +12,33 @@ public class AuthService : IAuthService
     private readonly IPasswordHasher _passwordHasher;
     private readonly ITokenService _tokenService;
     private readonly IRefreshTokenRepository _refreshTokenRepository;
+    private readonly FeatureOptions _features;
 
     public AuthService(
         IUserRepository userRepository,
         IPasswordHasher passwordHasher,
         ITokenService tokenService,
-        IRefreshTokenRepository refreshTokenRepository
+        IRefreshTokenRepository refreshTokenRepository,
+        IOptions<FeatureOptions> features
     )
     {
         _userRepository = userRepository;
         _passwordHasher = passwordHasher;
         _tokenService = tokenService;
         _refreshTokenRepository = refreshTokenRepository;
+        _features = features.Value;
     }
+
+    // Without public registration, a new installation still needs its first teacher.
+    public async Task<bool> CanRegisterAsync() => _features.PublicRegistration || !await _userRepository.AnyAsync();
 
     public async Task<UserResponse> RegisterAsync(RegisterRequest request)
     {
+        if (!await CanRegisterAsync())
+        {
+            throw new ForbiddenException("Registration is closed on this server.");
+        }
+
         var email = request.Email.Trim().ToLowerInvariant();
         var username = request.Username.Trim();
         var normalizedUsername = username.ToLowerInvariant();
@@ -66,11 +78,55 @@ public class AuthService : IAuthService
         var email = request.Email.Trim().ToLowerInvariant();
         var user = await _userRepository.GetByEmailAsync(email);
 
-        if (user is null || !_passwordHasher.Verify(request.Password, user.PasswordHash))
+        return await SignInAsync(user, request.Password, "Invalid email or password.");
+    }
+
+    public async Task<AuthResult> StudentLoginAsync(StudentLoginRequest request)
+    {
+        var classCode = request.ClassCode.Trim().ToUpperInvariant();
+        var username = request.Username.Trim().ToLowerInvariant();
+        var user = await _userRepository.GetStudentAsync(classCode, username);
+
+        return await SignInAsync(user, request.Password, "Invalid class code, username or password.");
+    }
+
+    public async Task<AuthResult> ChangePasswordAsync(Guid userId, ChangePasswordRequest request)
+    {
+        var user = await _userRepository.GetByIdAsync(userId) ?? throw new NotFoundException("Account not found.");
+
+        if (!_passwordHasher.Verify(request.CurrentPassword, user.PasswordHash))
         {
-            throw new UnauthorizedException("Invalid email or password.");
+            throw new ConflictException("The current password is not correct.");
         }
 
+        if (request.NewPassword == request.CurrentPassword)
+        {
+            throw new ConflictException("Choose a password different from the current one.");
+        }
+
+        user.PasswordHash = _passwordHasher.Hash(request.NewPassword);
+        user.MustChangePassword = false;
+
+        // Signs out every other device; this one gets new tokens.
+        await _refreshTokenRepository.RevokeAllForUserAsync(user.Id);
+        return await IssueTokensAsync(user);
+    }
+
+    private async Task<AuthResult> SignInAsync(User? user, string password, string error)
+    {
+        if (user is null)
+        {
+            // The same work as for a real account, so the answer time does not tell which accounts exist.
+            _passwordHasher.Hash(password);
+            throw new UnauthorizedException(error);
+        }
+
+        if (!_passwordHasher.Verify(password, user.PasswordHash))
+        {
+            throw new UnauthorizedException(error);
+        }
+
+        user.LastLoginAt = DateTime.UtcNow;
         return await IssueTokensAsync(user);
     }
 

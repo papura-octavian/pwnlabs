@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using Pwnlabs.Application.Abstractions;
+using Pwnlabs.Application.Auth;
 using Pwnlabs.Application.Auth.Dtos;
 using Pwnlabs.Domain.Entities;
 
@@ -26,10 +27,13 @@ public class JwtTokenService : ITokenService
         var claims = new List<Claim>
         {
             new(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
-            new(JwtRegisteredClaimNames.Email, user.Email),
             new("username", user.Username),
             new("role", user.Role.ToString())
         };
+
+        if (user.Email is not null) claims.Add(new(JwtRegisteredClaimNames.Email, user.Email));
+        if (user.FullName is not null) claims.Add(new("fullName", user.FullName));
+        if (user.MustChangePassword) claims.Add(new(TokenClaims.MustChangePassword, "true"));
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_options.Key));
         var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);

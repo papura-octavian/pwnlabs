@@ -192,11 +192,26 @@ public class LabService : ILabService
             return;
         }
 
+        await StopContainersAsync(lab);
+        await _labRepository.SaveChangesAsync();
+    }
+
+    public async Task StopAllAsync(Guid userId)
+    {
+        foreach (var lab in await _labRepository.GetActiveByUserAsync(userId))
+        {
+            await StopContainersAsync(lab);
+        }
+
+        await _labRepository.SaveChangesAsync();
+    }
+
+    private async Task StopContainersAsync(LabInstance lab)
+    {
         _gateway.Close(lab.Id);
         await _orchestrator.StopLabAsync(lab.ContainerId);
         lab.Status = LabStatus.Stopped;
         lab.StoppedAt = DateTime.UtcNow;
-        await _labRepository.SaveChangesAsync();
     }
 
     public async Task<int> ExpireLabsAsync()
@@ -213,10 +228,7 @@ public class LabService : ILabService
         {
             try
             {
-                _gateway.Close(lab.Id);
-                await _orchestrator.StopLabAsync(lab.ContainerId);
-                lab.Status = LabStatus.Stopped;
-                lab.StoppedAt = DateTime.UtcNow;
+                await StopContainersAsync(lab);
                 stoppedCount++;
             }
             catch (Exception ex)

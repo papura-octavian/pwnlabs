@@ -1,14 +1,15 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Pwnlabs.Api.RateLimiting;
+using Microsoft.AspNetCore.Authorization;
+using Pwnlabs.Api.Startup;
 using Pwnlabs.Application.Auth;
 using Pwnlabs.Application.Auth.Dtos;
 
 namespace Pwnlabs.Api.Controllers;
 
-[ApiController]
 [Route("api/v1/auth")]
-public class AuthController : ControllerBase
+public class AuthController : ApiController
 {
     private readonly IAuthService _authService;
     private readonly LoginRateLimiter _loginLimiter;
@@ -31,14 +32,38 @@ public class AuthController : ControllerBase
     [HttpPost("login")]
     public async Task<ActionResult<AuthResponse>> Login(LoginRequest loginRequest)
     {
-        if (!_loginLimiter.TryAcquire(loginRequest.Email, HttpContext.Connection.RemoteIpAddress?.ToString()))
-        {
-            return StatusCode(StatusCodes.Status429TooManyRequests, AttemptLimits.TooManyRequests);
-        }
+        if (!MayTry(loginRequest.Email)) return TooManyAttempts();
+        return SignedIn(await _authService.LoginAsync(loginRequest));
+    }
 
-        var result = await _authService.LoginAsync(loginRequest);
+    [HttpPost("student-login")]
+    public async Task<ActionResult<AuthResponse>> StudentLogin(StudentLoginRequest request)
+    {
+        if (!MayTry($"{request.ClassCode.Trim()}/{request.Username}")) return TooManyAttempts();
+        return SignedIn(await _authService.StudentLoginAsync(request));
+    }
+
+    // The only thing an account with a generated password may do.
+    [HttpPost("change-password")]
+    [Authorize(Policies.AnyPassword)]
+    public async Task<ActionResult<AuthResponse>> ChangePassword(ChangePasswordRequest request)
+    {
+        if (!MayTry(CurrentUserId.ToString())) return TooManyAttempts();
+        return SignedIn(await _authService.ChangePasswordAsync(CurrentUserId, request));
+    }
+
+    [HttpGet("options")]
+    public async Task<AuthOptionsResponse> GetOptions() => new(await _authService.CanRegisterAsync());
+
+    private bool MayTry(string account) =>
+        _loginLimiter.TryAcquire(account, HttpContext.Connection.RemoteIpAddress?.ToString());
+
+    private ObjectResult TooManyAttempts() => StatusCode(StatusCodes.Status429TooManyRequests, AttemptLimits.TooManyRequests);
+
+    private OkObjectResult SignedIn(AuthResult result)
+    {
         SetRefreshCookie(result.RefreshToken, result.RefreshTokenExpiresAt);
-        return StatusCode(StatusCodes.Status200OK, result.Response);
+        return Ok(result.Response);
     }
 
     [HttpPost("refresh")]

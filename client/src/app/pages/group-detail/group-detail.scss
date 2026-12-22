@@ -1,0 +1,71 @@
+.code {
+  font-size: 20px;
+  letter-spacing: 0.04em;
+}
+
+.new-accounts {
+  margin-bottom: 28px;
+  padding: 20px;
+  border-color: var(--accent);
+
+  header {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    padding: 12px 14px;
+    border: 1px dashed var(--border);
+    break-inside: avoid;
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 2px 12px;
+    margin: 6px 0 0;
+    font-size: 14px;
+  }
+
+  dt {
+    color: var(--muted);
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.add {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  max-width: 520px;
+  margin-top: 32px;
+}
+
+textarea {
+  resize: vertical;
+}
+
+.group-actions {
+  display: flex;
+  gap: 16px;
+  margin-top: 40px;
+}

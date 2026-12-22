@@ -6,6 +6,7 @@ namespace Pwnlabs.Infrastructure.Persistence;
 public class PwnlabsDbContext : DbContext
 {
     public DbSet<User> Users => Set<User>();
+    public DbSet<Group> Groups => Set<Group>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<LabInstance> LabInstances => Set<LabInstance>();
     public DbSet<Room> Rooms => Set<Room>();

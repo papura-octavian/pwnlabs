@@ -5,6 +5,7 @@ using Pwnlabs.Infrastructure.Persistence;
 using Pwnlabs.Application.Abstractions;
 using Pwnlabs.Infrastructure.Persistence.Repositories;
 using Pwnlabs.Infrastructure.Security;
+using Pwnlabs.Application.Auth;
 using Pwnlabs.Application.Labs;
 using Pwnlabs.Infrastructure.Labs;
 using Pwnlabs.Infrastructure.Rooms;
@@ -27,6 +28,7 @@ public static class DependencyInjection
             options.UseNpgsql(connectionString));
 
         services.Configure<JwtOptions>(configuration.GetSection("Jwt"));
+        services.Configure<FeatureOptions>(configuration.GetSection("Features"));
         services.Configure<LabOptions>(configuration.GetSection("Labs"));
         services.Configure<RoomCatalogOptions>(configuration.GetSection("RoomCatalog"));
 
@@ -35,6 +37,7 @@ public static class DependencyInjection
 
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+        services.AddScoped<IGroupRepository, GroupRepository>();
         services.AddScoped<ILabRepository, LabRepository>();
         services.AddScoped<IRoomRepository, RoomRepository>();
         services.AddScoped<ISolveRepository, SolveRepository>();

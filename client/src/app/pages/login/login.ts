@@ -1,12 +1,18 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Router, RouterLink } from '@angular/router';
+import { catchError, of } from 'rxjs';
 import { AuthApi } from '../../core/api/auth-api';
 import { AuthStore } from '../../core/auth/auth-store';
-import { Router, RouterLink } from '@angular/router';
-import { HttpErrorResponse } from '@angular/common/http';
+import { Role } from '../../core/auth/token-claims';
+
+const ROLE_STORAGE_KEY = 'pwnlabs-login-role';
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, NgTemplateOutlet],
   selector: 'app-login',
   styleUrl: './login.scss',
   templateUrl: './login.html',
@@ -17,46 +23,57 @@ export class Login {
   private readonly authStore = inject(AuthStore);
   private readonly router = inject(Router);
 
+  // The form this device used last; most devices are used by students.
+  protected readonly role = signal<Role>(localStorage.getItem(ROLE_STORAGE_KEY) === 'Teacher' ? 'Teacher' : 'Student');
   protected readonly submitting = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
-  
+  private readonly options = toSignal(this.authApi.getOptions().pipe(catchError(() => of(null))));
+  protected readonly canRegister = computed(() => this.options()?.canRegister ?? false);
 
-  protected readonly form = this.fb.group({
-    email: ['', [
-      Validators.required,
-      Validators.maxLength(254),
-      Validators.email,
-    ]],
-    password: ['', [
-      Validators.required,
-      Validators.maxLength(128),
-    ]],
+  protected readonly teacherForm = this.fb.group({
+    email: ['', [Validators.required, Validators.maxLength(254), Validators.email]],
+    password: ['', [Validators.required, Validators.maxLength(128)]],
   });
 
+  protected readonly studentForm = this.fb.group({
+    classCode: ['', [Validators.required, Validators.maxLength(10)]],
+    username: ['', [Validators.required, Validators.maxLength(40)]],
+    password: ['', [Validators.required, Validators.maxLength(128)]],
+  });
+
+  protected choose(role: Role): void {
+    this.role.set(role);
+    this.errorMessage.set(null);
+  }
+
   protected submit(): void {
-    if(this.form.invalid) {
-      this.form.markAllAsTouched();
+    const teacher = this.role() === 'Teacher';
+    const form = teacher ? this.teacherForm : this.studentForm;
+    if (form.invalid) {
+      form.markAllAsTouched();
       return;
     }
 
     this.submitting.set(true);
     this.errorMessage.set(null);
 
-    this.authApi.login(this.form.getRawValue()).subscribe({
+    const request = teacher
+      ? this.authApi.login(this.teacherForm.getRawValue())
+      : this.authApi.studentLogin(this.studentForm.getRawValue());
+
+    request.subscribe({
       next: (response) => {
+        localStorage.setItem(ROLE_STORAGE_KEY, this.role());
         this.authStore.setToken(response.accessToken);
-        this.router.navigate(['/rooms']);
+        this.router.navigate(['/']);
       },
       error: (err: HttpErrorResponse) => {
         this.submitting.set(false);
-
-        if (err.status === 401) {
-          this.errorMessage.set('Invalid email or password.');
-        } else if (err.status === 429) {
-          this.errorMessage.set(err.error?.detail ?? 'Too many attempts. Wait a minute and try again.');
-        } else {
-          this.errorMessage.set('Something went wrong. Please try again.');
-        }
+        this.errorMessage.set(
+          err.status === 401 || err.status === 429
+            ? (err.error?.detail ?? 'The sign-in details are not correct.')
+            : 'Something went wrong. Please try again.',
+        );
       },
     });
   }

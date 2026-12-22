@@ -34,3 +34,11 @@ form {
 .switch {
   font-size: 14px;
 }
+
+.code {
+  text-transform: uppercase;
+}
+
+.code::placeholder {
+  text-transform: none;
+}
