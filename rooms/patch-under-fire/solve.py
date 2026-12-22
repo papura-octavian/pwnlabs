@@ -51,9 +51,8 @@ def wait_for(condition, seconds):
 
 
 def deploy_and_play(code):
-    before = call("/api/state")["round"]
-    print("deploy:", call("/api/deploy", {"code": code})["running"])
-    return wait_for(lambda s: s["round"] > before + 1, 60)["history"][0]
+    last_round = call("/api/deploy", {"code": code})["round"]
+    return wait_for(lambda s: s["round"] > last_round, 60)["history"][0]
 
 
 original = call("/api/original")["code"]

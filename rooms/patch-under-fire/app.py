@@ -56,7 +56,8 @@ def refresh_status() -> None:
         state["running"], state["output"] = False, ["The target container does not answer. Restart the lab."]
 
 
-def deploy(code: str) -> None:
+def deploy(code: str) -> int:
+    """Installs the code. Returns the number of the last round played with the old code."""
     with arena_lock:
         call_runner("/deploy", code.encode())
         state["code"] = code
@@ -71,7 +72,9 @@ def deploy(code: str) -> None:
             except OSError:
                 if not state["running"]:
                     break
+        last_round = state["round"]
     play_now.set()
+    return last_round
 
 
 def run_round() -> None:
@@ -138,10 +141,10 @@ def post_deploy():
     if not isinstance(code, str) or not 0 < len(code.encode()) <= MAX_CODE_BYTES:
         return jsonify(error="Send the code of app.py (at most 200 KB)."), 400
     try:
-        deploy(code)
+        deployed_at = deploy(code)
     except OSError:
         return jsonify(error="The target container does not answer. Restart the lab."), 502
-    return jsonify(running=state["running"], output=state["output"])
+    return jsonify(running=state["running"], output=state["output"], round=deployed_at)
 
 
 if __name__ == "__main__":
