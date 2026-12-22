@@ -83,12 +83,12 @@ var token = new JsonWebTokenHandler().CreateToken(descriptor);</pre>
       <ol class="steps" lang="en">
         <li><code>[ApiController]</code> validates <code>RegisterRequest</code> against its attributes (<code>[Required]</code>, <code>[StringLength]</code>, <code>[RegularExpression]</code>, <code>[EmailAddress]</code>). Failure: 400 before our code runs.</li>
         <li><code>AuthService.RegisterAsync</code> trims, lowercases email and username, and checks both are free; otherwise 409.</li>
-        <li>The password becomes a hash (<code>IPasswordHasher</code>), the user is saved with role <code>Player</code>, and the answer is 201 with <code>UserResponse</code> (never the hash).</li>
+        <li>The password becomes a hash (<code>IPasswordHasher</code>), the user is saved with role <code>Teacher</code> (students do not register, see <a href="classes.html#roles">Classes</a>), and the answer is 201 with <code>UserResponse</code> (never the hash).</li>
       </ol>
       <ol class="steps" lang="ro">
         <li><code>[ApiController]</code> valideaza <code>RegisterRequest</code> dupa atributele lui (<code>[Required]</code>, <code>[StringLength]</code>, <code>[RegularExpression]</code>, <code>[EmailAddress]</code>). Daca pica: 400 inainte sa ruleze codul nostru.</li>
         <li><code>AuthService.RegisterAsync</code> elimina spatiile, trece email-ul si username-ul la litere mici si verifica sa fie libere; altfel 409.</li>
-        <li>Parola devine hash (<code>IPasswordHasher</code>), utilizatorul se salveaza cu rolul <code>Player</code>, iar raspunsul e 201 cu <code>UserResponse</code> (niciodata hash-ul).</li>
+        <li>Parola devine hash (<code>IPasswordHasher</code>), utilizatorul se salveaza cu rolul <code>Teacher</code> (elevii nu se inregistreaza, vezi <a href="classes.html#roles">Clase</a>), iar raspunsul e 201 cu <code>UserResponse</code> (niciodata hash-ul).</li>
       </ol>
     </div>
     <div>

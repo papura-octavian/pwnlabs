@@ -20,15 +20,15 @@
 <header class="hero">
   <div class="kicker">pwnlabs.space</div>
   <h1><span lang="en">A lab of your own, started on demand</span><span lang="ro">Un lab doar al tau, pornit la cerere</span></h1>
-  <p class="lead" lang="en">pwnlabs is a hands-on cybersecurity training platform. A user creates an account, picks a room from the catalog and gets a Docker container of their own, isolated in its own network, which stops by itself after 60 minutes. The Docker part is the core of the thesis; the web parts are kept simple.</p>
-  <p class="lead" lang="ro">pwnlabs e o platforma de antrenament practic in securitate cibernetica. Un utilizator isi face cont, alege o camera din catalog si primeste un container Docker doar al lui, izolat in reteaua lui, care se opreste singur dupa 60 de minute. Partea de Docker e miezul licentei; partile web sunt tinute simple.</p>
+  <p class="lead" lang="en">pwnlabs is a framework for teachers who evaluate cybersecurity students in practice. The teacher opens a class session; each student starts a room and gets a Docker container of their own, isolated in its own network, which stops by itself. The teacher follows the class live. The Docker part is the core of the thesis; the web parts are kept simple.</p>
+  <p class="lead" lang="ro">pwnlabs e un framework pentru profesorii care evalueaza practic elevi la securitate cibernetica. Profesorul deschide o sesiune; fiecare elev porneste o camera si primeste un container Docker doar al lui, izolat in reteaua lui, care se opreste singur. Profesorul urmareste clasa in direct. Partea de Docker e miezul licentei; partile web sunt tinute simple.</p>
   <ul class="facts">
     <li><b>4</b><span lang="en">projects (backend)</span><span lang="ro">proiecte (backend)</span></li>
-    <li><b>5</b><span lang="en">tables</span><span lang="ro">tabele</span></li>
-    <li><b>12</b><span lang="en">endpoints</span><span lang="ro">endpoint-uri</span></li>
-    <li><b>5</b><span lang="en">client pages</span><span lang="ro">pagini client</span></li>
-    <li><b>38 + 38</b><span lang="en">unit tests (server + client)</span><span lang="ro">teste unitare (server + client)</span></li>
-    <li><b>80</b><span lang="en">API checks (Postman)</span><span lang="ro">verificari API (Postman)</span></li>
+    <li><b>15</b><span lang="en">tables</span><span lang="ro">tabele</span></li>
+    <li><b>50+</b><span lang="en">endpoints</span><span lang="ro">endpoint-uri</span></li>
+    <li><b>16</b><span lang="en">client pages</span><span lang="ro">pagini client</span></li>
+    <li><b>132 + 57</b><span lang="en">unit tests (server + client)</span><span lang="ro">teste unitare (server + client)</span></li>
+    <li><b>93</b><span lang="en">API checks (Postman)</span><span lang="ro">verificari API (Postman)</span></li>
   </ul>
 </header>
 
@@ -114,20 +114,20 @@
         </g>
       </svg>
     </div>
-    <figcaption lang="en">Grey: the app's own traffic. Blue: the user's browser opens the lab directly, on a random port that Docker published on <code>127.0.0.1</code> (configurable, see <a href="setup.html#vm">Using a VM</a>). The API never sits between the user and the lab.</figcaption>
-    <figcaption lang="ro">Gri: traficul aplicatiei. Albastru: browserul utilizatorului deschide lab-ul direct, pe un port aleator publicat de Docker pe <code>127.0.0.1</code> (configurabil, vezi <a href="setup.html#vm">Folosirea unui VM</a>). API-ul nu sta intre utilizator si lab.</figcaption>
+    <figcaption lang="en">Grey: the app's own traffic. Blue: the user's browser opens the lab on a port of its own. The API listens on that port, checks that the visitor is the owner and passes the bytes on, so any tool works (<a href="labs.html#isolation">Isolation</a>).</figcaption>
+    <figcaption lang="ro">Gri: traficul aplicatiei. Albastru: browserul utilizatorului deschide lab-ul pe un port al lui. API-ul asculta pe acel port, verifica daca vizitatorul e proprietarul si da mai departe octetii, deci merge orice unealta (<a href="labs.html#isolation">Izolare</a>).</figcaption>
   </figure>
 
   <div class="grid">
     <a class="card" href="frontend.html"><h4><span lang="en">Angular client</span><span lang="ro">Clientul Angular</span></h4>
-      <p lang="en">5 pages, signals, a store for the token, an interceptor that refreshes it.</p>
-      <p lang="ro">5 pagini, signals, un store pentru token, un interceptor care il reinnoieste.</p></a>
+      <p lang="en">16 pages, signals, a store for the token, an interceptor that refreshes it.</p>
+      <p lang="ro">16 pagini, signals, un store pentru token, un interceptor care il reinnoieste.</p></a>
     <a class="card" href="architecture.html"><h4>ASP.NET Core API</h4>
       <p lang="en">Clean Architecture in 4 projects, controllers, dependency injection.</p>
       <p lang="ro">Clean Architecture in 4 proiecte, controllere, dependency injection.</p></a>
     <a class="card" href="database.html"><h4>PostgreSQL + EF Core</h4>
-      <p lang="en">5 tables, migrations, enums stored as text.</p>
-      <p lang="ro">5 tabele, migrari, enum-uri salvate ca text.</p></a>
+      <p lang="en">15 tables, migrations, enums stored as text.</p>
+      <p lang="ro">15 tabele, migrari, enum-uri salvate ca text.</p></a>
     <a class="card" href="labs.html"><h4>Docker</h4>
       <p lang="en">One container and one network per lab, limits, expiry, reconciliation.</p>
       <p lang="ro">Un container si o retea per lab, limite, expirare, reconciliere.</p></a>

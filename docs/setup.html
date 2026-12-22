@@ -79,10 +79,10 @@ npm start</pre>
     <p lang="en">Why HTTPS for the client too? The refresh cookie is <code>Secure</code> and <code>SameSite=Strict</code>. With both sides on HTTPS and the proxy making them one origin, the browser sends the cookie exactly like in production.</p>
     <p lang="ro">De ce HTTPS si pentru client? Cookie-ul de refresh e <code>Secure</code> si <code>SameSite=Strict</code>. Cu ambele parti pe HTTPS si cu proxy-ul care le face o singura origine, browserul trimite cookie-ul exact ca in productie.</p>
   </div>
-  <h3>6. <span lang="en">Build the room image</span><span lang="ro">Construiesti imaginea camerei</span></h3>
-<pre data-label="PowerShell, from the repository root">docker build -t pwnlabs/sally-shop:latest rooms/sally-shop</pre>
-  <p lang="en">The API starts labs from local images only. Rebuild after changing anything in <code>rooms/sally-shop</code>; labs started afterwards use the new image. Details in <a href="labs.html#room">Labs → The first room</a>.</p>
-  <p lang="ro">API-ul porneste lab-uri doar din imagini locale. Reconstruiesti dupa orice schimbare in <code>rooms/sally-shop</code>; lab-urile pornite dupa aceea folosesc imaginea noua. Detalii in <a href="labs.html#room">Lab-uri → Prima camera</a>.</p>
+  <h3>6. <span lang="en">Build the images</span><span lang="ro">Construiesti imaginile</span></h3>
+<pre data-label="PowerShell, from the repository root">powershell -ExecutionPolicy Bypass -File .\rooms\build-all.ps1</pre>
+  <p lang="en">The API starts containers from local images only: the rooms, the gateway in front of each lab and the Kali desktop, whose first build downloads about 1.5 GB. Run it again after pulling changes or editing a room; labs started afterwards use the new images. To fill the room store of this server: <code>.\rooms\pack-store.ps1</code>. Details in <a href="labs.html#room">Labs → The first room</a>.</p>
+  <p lang="ro">API-ul porneste containere doar din imagini locale: camerele, gateway-ul din fata fiecarui lab si desktop-ul Kali, a carui prima construire descarca aproximativ 1,5 GB. Il rulezi din nou dupa ce aduci schimbari sau modifici o camera; lab-urile pornite dupa aceea folosesc imaginile noi. Ca sa umpli store-ul de camere al acestui server: <code>.\rooms\pack-store.ps1</code>. Detalii in <a href="labs.html#room">Lab-uri → Prima camera</a>.</p>
   <div class="refs"><ul>
     <li><a href="https://learn.microsoft.com/aspnet/core/security/app-secrets">Safe storage of app secrets in development (user secrets)</a></li>
     <li><a href="https://learn.microsoft.com/dotnet/core/tools/dotnet-dev-certs">dotnet dev-certs</a></li>
@@ -155,14 +155,18 @@ npm start</pre>
   <p lang="ro"><code>MaxActiveLabsServer</code> limiteaza numarul de lab-uri care ruleaza in acelasi timp pe gazda Docker, pentru toti utilizatorii la un loc. Cand e atinsa, pornirea unui lab intoarce <b>409</b> "The server is at full capacity. Please try again in a few minutes." Valoarea depinde de masina, deci se seteaza la fiecare deploy. Iei cea mai mica dintre:</p>
   <ul lang="en">
     <li><b>Memory:</b> (RAM of the host − what the OS, Docker, PostgreSQL and the API need) ÷ <code>MemoryLimitMb</code>. Example: 16 GB host, about 4 GB reserved, 12 GB ÷ 128 MB ≈ 96 labs.</li>
-    <li><b>Docker networks:</b> every lab gets its own bridge network, and the daemon's default address pools allow only around 30 of them (minus the networks that already exist). More need a larger <code>default-address-pools</code> setting in the daemon configuration.</li>
+    <li><b>Docker networks:</b> every lab needs two or more, and Docker's own ranges allow only around 30. The API cuts small ones from <code>Labs:NetworkPool</code> (<code>10.213.0.0/16</code>), enough for thousands. Change it if your network already uses that range.</li>
+    <li><b>Kali desktops:</b> set apart in <code>Desktops:Max</code> (6) and <code>Desktops:MemoryMb</code> (2048); subtract them from the memory first.</li>
     <li><b>CPU:</b> each lab may use up to <code>CpuLimit</code> (0.5) of a core, but labs are idle most of the time, so CPU can be overcommitted: busy labs only get slower.</li>
   </ul>
   <ul lang="ro">
     <li><b>Memoria:</b> (RAM-ul gazdei − ce le trebuie sistemului de operare, Docker-ului, PostgreSQL-ului si API-ului) ÷ <code>MemoryLimitMb</code>. Exemplu: gazda de 16 GB, cam 4 GB rezervati, 12 GB ÷ 128 MB ≈ 96 de lab-uri.</li>
-    <li><b>Retelele Docker:</b> fiecare lab primeste propria retea bridge, iar pool-urile implicite de adrese ale daemon-ului permit doar in jur de 30 (minus retelele care exista deja). Pentru mai multe trebuie marita setarea <code>default-address-pools</code> din configurarea daemon-ului.</li>
+    <li><b>Retelele Docker:</b> fiecare lab are nevoie de doua sau mai multe, iar intervalele Docker permit doar in jur de 30. API-ul taie unele mici din <code>Labs:NetworkPool</code> (<code>10.213.0.0/16</code>), destule pentru mii. Il schimbi daca reteaua ta foloseste deja intervalul.</li>
+    <li><b>Desktop-urile Kali:</b> au setarile lor, <code>Desktops:Max</code> (6) si <code>Desktops:MemoryMb</code> (2048); le scazi intai din memorie.</li>
     <li><b>CPU-ul:</b> fiecare lab poate folosi pana la <code>CpuLimit</code> (0,5) dintr-un nucleu, dar lab-urile stau aproape tot timpul degeaba, deci CPU-ul poate fi supraalocat: lab-urile ocupate doar devin mai lente.</li>
   </ul>
+  <p lang="en">For a class, set it to at least the number of students: the server check of a session warns when it is too small.</p>
+  <p lang="ro">Pentru o clasa, pui cel putin numarul de elevi: verificarea serverului dintr-o sesiune te avertizeaza cand e prea mica.</p>
   <p lang="en">On a development machine a small value such as 10 is enough and makes the limit easy to test. To see what running labs actually use: <code>docker stats --no-stream</code>.</p>
   <p lang="ro">Pe o masina de dezvoltare ajunge o valoare mica, de exemplu 10, care face limita usor de testat. Ca sa vezi cat consuma de fapt lab-urile pornite: <code>docker stats --no-stream</code>.</p>
   <p lang="en">Any value can be overridden without touching the file, through an environment variable where <code>:</code> becomes <code>__</code>. The Postman collection needs a per-user limit of 2 (request 6.5 checks the same-room rule):</p>

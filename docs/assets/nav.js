@@ -5,7 +5,7 @@ window.PWNLABS_DOCS = {
   repo: 'https://github.com/papura-octavian/pwnlabs',
   branch: 'main',
   // The commit the docs were last checked against. Update it when you refresh the docs.
-  snapshot: { commit: '7a6d34d', date: { en: 'December 2026', ro: 'decembrie 2026' } },
+  snapshot: { commit: 'ebe8663', date: { en: 'December 2026', ro: 'decembrie 2026' } },
 
   groups: [
     { en: 'Start', ro: 'Start', pages: [
@@ -20,6 +20,7 @@ window.PWNLABS_DOCS = {
     { en: 'Features, end to end', ro: 'Functionalitati, cap-coada', pages: [
       { file: 'auth.html', en: 'Authentication', ro: 'Autentificare' },
       { file: 'labs.html', en: 'Labs and Docker', ro: 'Lab-uri si Docker' },
+      { file: 'classes.html', en: 'Classes', ro: 'Clase' },
     ] },
     { en: 'Frontend', ro: 'Frontend', pages: [
       { file: 'frontend.html', en: 'Angular client', ro: 'Clientul Angular' },

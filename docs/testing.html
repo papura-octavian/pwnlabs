@@ -67,7 +67,7 @@ public async Task StartAsync_ActiveLabExists_ThrowsConflictException()
   <p class="soft" lang="ro">Ilustrativ: forma se potriveste cu testele reale; deschide fisierul pentru codul exact.</p>
   <div class="two">
     <div>
-      <h3>LabService (40)</h3>
+      <h3>LabService (59), LabAccessList (5)</h3>
       <ul class="soft">
         <li>StartAsync: no active labs → starts and saves; uses the room's image and port; returns room slug and title; unknown room → 404 and Docker untouched; per-user limit → 409 (message for limit 1 and for limit 3); lab already running for the same room → 409, for another room → starts; host at or over <code>MaxActiveLabsServer</code> (10, 11) → 409; one flag generated per room flag and passed to the orchestrator by key; only the hash of each one saved on the lab; a room without flags → error and Docker untouched; <code>Labs:PublicHost</code> used in the lab URL</li>
         <li>SubmitFlagAsync: missing lab → 404; someone else's lab → 404; a match returns the flag's key, title and the progress; a new flag → capture saved; wrong flag → not correct, progress returned, nothing saved; flag found before → <code>alreadyFound</code>, nothing saved; the last missing flag → solve saved and room completed; one-flag room completed at once; already solved → no second solve</li>
@@ -80,11 +80,15 @@ public async Task StartAsync_ActiveLabExists_ThrowsConflictException()
       </ul>
     </div>
     <div>
-      <h3>RoomCatalogSync (25), RoomService (5), AuthService (2)</h3>
+      <h3>RoomCatalogSync (28), GroupService (11), SessionService (8), DesktopService (7), AuthService (5), RoomService (5), RoomVerifier (4)</h3>
       <ul class="soft">
         <li>RoomCatalogSync.SyncAsync: new slug added; changed manifest updates the room; nothing changed → no save; room without manifest unpublished (an unpublished one left alone); duplicate slug, invalid port or missing image → error; starting account stored, or refused without a password; flags added in manifest order, a new flag added, title and hint updated with the same id, a removed flag deleted; no flags, duplicate key, invalid key (several cases) or flag without title → error</li>
         <li>GetBySlugAsync: unknown slug → 404; existing room mapped to the response; the starting account; the flags' titles and hints in order</li>
         <li>GetAllAsync: keeps the repository's order</li>
+        <li>GroupService: generated usernames and passwords, another teacher's group → 404, labs and desktops stopped before a delete</li>
+        <li>SessionService: the clock, pause and extra time, the order of the leaderboard, what students may see</li>
+        <li>DesktopService: every place taken → 409, a failed start gives the place back, only the own teacher may watch and it is logged, idle ones stop</li>
+        <li>RoomVerifier: both runs must find every flag of that lab</li>
         <li>RegisterAsync: existing email → 409</li>
         <li>LoginAsync: wrong password → 401</li>
       </ul>
@@ -137,11 +141,12 @@ public async Task StartAsync_ActiveLabExists_ThrowsConflictException()
       <tr><td>2. Login</td><td><span lang="en">login, wrong password → 401, <code>/users/me</code> with and without token</span><span lang="ro">login, parola gresita → 401, <code>/users/me</code> cu si fara token</span></td></tr>
       <tr><td>3. Refresh and logout</td><td><span lang="en">refresh works; after logout the cookie is dead</span><span lang="ro">refresh-ul merge; dupa logout cookie-ul e mort</span></td></tr>
       <tr><td>4. Reuse detection</td><td><span lang="en">a used token → 401, and the rotated token is revoked too</span><span lang="ro">un token folosit → 401, iar token-ul rotit e revocat si el</span></td></tr>
-      <tr><td>5. Rooms</td><td><span lang="en">list, by slug, unknown slug → 404, a bad token does not break public endpoints</span><span lang="ro">lista, dupa slug, slug necunoscut → 404, un token gresit nu strica endpoint-urile publice</span></td></tr>
+      <tr><td>5. Rooms</td><td><span lang="en">list, by slug, unknown slug → 404, bad token → 401</span><span lang="ro">lista, dupa slug, slug necunoscut → 404, token gresit → 401</span></td></tr>
       <tr><td>6. Labs, one user</td><td><span lang="en">unknown room → 404, missing slug → 400, start <code>sally-shop</code> → 201 and its URL serves the shop page, list, second lab → 409 (per-user limit or same room)</span><span lang="ro">camera necunoscuta → 404, slug lipsa → 400, pornire <code>sally-shop</code> → 201 si URL-ul lui serveste pagina magazinului, lista, al doilea lab → 409</span></td></tr>
       <tr><td>7. Two users, isolation</td><td><span lang="en">each sees only their labs; stopping someone else's lab → 404 (IDOR) and it keeps running</span><span lang="ro">fiecare isi vede doar lab-urile lui; oprirea lab-ului altcuiva → 404 (IDOR) si acesta continua sa ruleze</span></td></tr>
       <tr><td>8. Flag submission</td><td><span lang="en">missing or too long flag → 400; wrong flag → 200 with <code>correct: false</code>; another user's lab (IDOR) and a non-GUID id → 404; the correct flag → <code>correct: true</code>, also when sent twice</span><span lang="ro">flag lipsa sau prea lung → 400; flag gresit → 200 cu <code>correct: false</code>; lab-ul altui utilizator (IDOR) si un id care nu e GUID → 404; flag-ul corect → <code>correct: true</code>, si cand e trimis de doua ori</span></td></tr>
       <tr><td>9. Cleanup</td><td><span lang="en">stop → 204, stop again → 204 (idempotent), no labs left</span><span lang="ro">oprire → 204, din nou → 204 (idempotent), niciun lab ramas</span></td></tr>
+      <tr><td>10. Groups, students and sessions</td><td><span lang="en">generated accounts, forced password change, a student is kept out of teacher pages, another teacher gets 404, a draft is hidden</span><span lang="ro">conturi generate, schimbarea obligatorie a parolei, elevul nu intra in paginile profesorului, alt profesor primeste 404, o ciorna e ascunsa</span></td></tr>
     </tbody>
   </table></div>
 <div class="tip">

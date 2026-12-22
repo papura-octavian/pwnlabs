@@ -43,6 +43,9 @@ if (-not (Get-NetFirewallRule -DisplayName $ruleName -ErrorAction SilentlyContin
 docker compose --project-directory $root up -d
 if ($LASTEXITCODE -ne 0) { throw 'The database did not start. Is Docker Desktop running?' }
 
+docker image inspect pwnlabs/lab-gateway | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'The images are missing. Run .\rooms\build-all.ps1 first.' }
+
 # Used by the API process only; the https profile keeps the rest of the settings.
 $labSettings = @{
     Labs__BindAddress   = $Address

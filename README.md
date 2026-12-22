@@ -1,6 +1,11 @@
 # pwnlabs.space
 
-A CTF (Capture The Flag) platform for hands-on cybersecurity training. Each user gets an isolated lab environment, built on demand from Docker containers, with unique flags per instance.
+A framework for teachers who evaluate cybersecurity students in practice. The teacher opens a class session; each student gets an isolated lab, started on demand from Docker containers, with unique flags; the teacher follows the class on a live board.
+
+- **Classes:** student accounts generated from a list of names, sessions with a clock, a leaderboard, a log for each student, exam mode
+- **Labs:** one closed network per lab, opened only to its owner, removed when the time is up
+- **Rooms:** eight rooms and a duel between two students; teachers add their own from a template, built and tested by the server
+- **Kali in the browser:** a desktop with tools for students who have none; the teacher can watch it, and the student is told
 
 > Bachelor's thesis project — work in progress.
 
@@ -10,6 +15,7 @@ A CTF (Capture The Flag) platform for hands-on cybersecurity training. Each user
 - **Frontend:** Angular 22
 - **Database:** PostgreSQL 18 with Entity Framework Core
 - **Labs:** Docker (via Docker.DotNet)
+- **Live updates and screens:** SignalR, noVNC over WebSockets
 
 ## Project structure
 
@@ -22,6 +28,9 @@ pwnlabs/
 │       ├── Pwnlabs.Application/     # Use cases, interfaces, DTOs
 │       ├── Pwnlabs.Infrastructure/  # Database, Docker, external services
 │       └── Pwnlabs.Api/             # HTTP layer (controllers, Program.cs)
+├── rooms/                       # Vulnerable rooms and the images around them
+├── room-template/               # What teachers start a new room from
+├── docs/                        # Documentation (open docs/index.html)
 ├── docker-compose.yml           # Local PostgreSQL
 └── .env.example                 # Template for local environment variables
 ```
@@ -100,7 +109,9 @@ docker exec -it pwnlabs-db psql -U pwnlabs -d pwnlabs
 powershell -ExecutionPolicy Bypass -File .\rooms\build-all.ps1
 ```
 
-The orchestrator does not pull images, so a lab starts only if its image is on the Docker host. Run the script again after changing a room.
+The orchestrator does not pull images, so a lab starts only if its image is on the Docker host. Run the script again after pulling changes or editing a room. The first run downloads about 1.5 GB for the Kali desktop.
+
+To fill the room store of this server with the rooms of this repository: `powershell -ExecutionPolicy Bypass -Command .\rooms\pack-store.ps1`.
 
 The rooms with an AI in them (Rubber Stamp, Honey for the Machine) also need [Ollama](https://ollama.com) running on the host with the model from `Labs:AiModel` (default `qwen3.5:9b`, `ollama pull qwen3.5:9b`). To install pwnlabs without AI, set `Labs:AiBaseUrl` to an empty string: those rooms then refuse to start with a clear message.
 
@@ -112,7 +123,7 @@ npm install
 ng serve
 ```
 
-Open `http://localhost:4200`. Requests to `/api` are proxied to the backend.
+Open `https://localhost:4200`, register as a teacher, make a group and a session. Students sign in with the class code of the group.
 
 ### 9. Use the platform and labs from a VM (optional)
 
