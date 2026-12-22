@@ -34,33 +34,31 @@ python rooms/cold-trail/solve.py http://127.0.0.1:<lab port>
 
 ## Walkthrough (spoilers)
 
-Download `access.log` and `app.log` into one folder and open a Linux terminal there. The values
-are different in every lab, so the commands read them from your files. Run them in the same
-terminal: later steps use `$IP`.
+Download `access.log` and `app.log` into one folder and open a Linux terminal there. The values are
+different in every lab: replace the examples with what you find.
 
-**1. The way in.** `../` in an address (written `..%2F`) climbs out of the allowed folder. Status
-200 means that the server really sent the file.
+**1. The way in.** `..%2F` means `../`: somebody climbs out of the allowed folder.
 
 ```bash
-grep -F '..%2F' access.log | grep '" 200 '
-IP=$(grep -F '..%2F' access.log | grep '" 200 ' | cut -d' ' -f1); echo "$IP"
+grep "\.\.%2F" access.log
 ```
 
-The first word of the line is the attacker's IP. The stolen file is what follows the last `..%2F`,
-for example `config/shop.ini`. The hundreds of `sqlmap` lines are noise: they never got a 200.
+Take the line with status `200`, the one that worked. It starts with the attacker's IP. The stolen
+file is what follows the last `..%2F`, for example `config/shop.ini`. The hundreds of `sqlmap`
+lines are noise: they never got a 200.
 
-**2. What they took.** Everything that address did, in order:
+**2. What they took.** Everything that address did (keep the space after the IP):
 
 ```bash
-grep "^$IP " access.log
+grep "192.0.2.10 " access.log
 ```
 
-The table is in the `/admin/export?table=...` line. `access.log` does not know user names, but
-`app.log` does. Its clock is two hours ahead, so convert the time of the sign-in first:
+The table is in the `/admin/export?table=...` line. For the account, take the time of the
+`POST /admin/login` line and add two hours, because the clock of `app.log` is two hours ahead. For
+03:41:10, search for 05:41:10:
 
 ```bash
-T=$(grep "^$IP .*POST /admin/login" access.log | grep -oP '2026:\K[0-9:]{8}')
-grep "$(TZ=Etc/GMT-2 date -d "2026-12-14 $T UTC" +%T)" app.log
+grep "05:41:10" app.log
 ```
 
 The account is after `user=`.
@@ -68,18 +66,23 @@ The account is after `user=`.
 **3. What they left behind.** The upload folder should hold only pictures:
 
 ```bash
-grep 'upload: saved' app.log | grep -v '\.jpg'
+grep "php" app.log
 ```
 
-The planted file is the `.php` one, without `uploads/`. Later it received orders in `?c=`, encoded
-in Base64:
+The planted file is the `.php` one, without `uploads/`. See what it was told to do later:
 
 ```bash
-grep -oP '\.php\?c=\K\S+' access.log | sed 's/%3D/=/g; s/%2B/+/g; s/%2F/\//g' |
-  while read -r c; do echo "$c" | base64 -d; echo; done
+grep "php?c=" access.log
 ```
 
-The host is in the `curl` line, between `http://` and the next `/`.
+The text after `c=` is Base64. Copy the one from the last line, write `=` instead of every `%3D`,
+and decode it:
+
+```bash
+echo "PASTE_IT_HERE" | base64 -d
+```
+
+The host is between `http://` and the next `/`.
 
 ## Build
 
