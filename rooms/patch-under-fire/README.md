@@ -24,6 +24,12 @@ A **round** runs every 15 seconds and right after each deploy:
 All accounts and secrets are new in every round and the attacker looks like any other
 visitor, so an attack can be stopped only by fixing the code.
 
+## Copy and paste
+
+Copy, cut and paste work only inside the editor, so a player cannot send the code to a chatbot and
+paste the answer back. This is an obstacle, not a guarantee: it runs in the player's browser, and
+somebody who knows the developer tools can go around it.
+
 ## Flags
 
 | Key | Title | Given when |
@@ -49,7 +55,8 @@ python rooms/patch-under-fire/solve.py http://127.0.0.1:<lab port>
 
 ## Walkthrough (spoilers)
 
-Select an attack in the table to jump to its code. Replace each piece below and press **Deploy** (or Ctrl+S). After the first repair you
+Select an attack in the table to jump to its code. Replace each piece below and press **Deploy** (or Ctrl+S). The editor
+refuses text pasted from outside, so type the repairs, or run `solve.py`. After the first repair you
 get the `first` flag. With all four in place, do not deploy again: wait for five clean rounds (a
 little over a minute) for `fortress`.
 

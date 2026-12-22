@@ -26,8 +26,32 @@ function suggest(editor) {
   return { ...words, list: words.list.length && known.includes(typed) ? [] : list };
 }
 
-/** Turns a <textarea> into a code editor. Options: file, mode, run (Ctrl+S), check (async, returns problems). */
-function codeEditor(area, { file, mode, run, runLabel, check }) {
+/** Copy, cut and paste work inside the editor only: code neither leaves it nor comes in from outside.
+ *  This runs in the player's browser, so it is an obstacle, not a guarantee. */
+function keepClipboardInside(editor, onRefused) {
+  const MARK = "This editor does not share its code.";
+  let copied = "", wholeLine = false;
+  const take = event => {
+    event.preventDefault();
+    wholeLine = !editor.somethingSelected();
+    copied = wholeLine ? editor.getLine(editor.getCursor().line) + "\n" : editor.getSelection();
+    event.clipboardData.setData("text/plain", MARK);
+  };
+  editor.on("copy", (_, event) => take(event));
+  editor.on("cut", (_, event) => { take(event); if (wholeLine) editor.execCommand("deleteLine"); else editor.replaceSelection(""); });
+  editor.on("paste", (_, event) => {
+    event.preventDefault();
+    if (!copied || event.clipboardData.getData("text/plain").trim() !== MARK) { onRefused(); return; }
+    if (wholeLine) editor.replaceRange(copied, CodeMirror.Pos(editor.getCursor().line, 0));
+    else editor.replaceSelection(copied);
+  });
+  editor.setOption("dragDrop", false);
+  editor.getWrapperElement().addEventListener("drop", event => { event.preventDefault(); onRefused(); }, true);
+}
+
+/** Turns a <textarea> into a code editor. Options: file, mode, run (Ctrl+S), check (async, returns problems),
+ *  onPasteRefused (when given, the clipboard works only inside the editor). */
+function codeEditor(area, { file, mode, run, runLabel, check, onPasteRefused }) {
   const box = el("div", "editor"), top = el("div", "editor-top"), status = el("div", "editor-status");
   const name = el("span", "file", file), changed = el("span", "", ""), problem = el("span", "problem"), place = el("span", "place");
   problem.setAttribute("role", "status");
@@ -56,6 +80,8 @@ function codeEditor(area, { file, mode, run, runLabel, check }) {
       "Alt-F": "findPersistent",
     },
   });
+
+  if (onPasteRefused) keepClipboardInside(editor, onPasteRefused);
 
   let clean = editor.changeGeneration();
   const showState = () => { changed.textContent = editor.isClean(clean) ? "" : `Changed. Ctrl+S to ${runLabel}.`; };

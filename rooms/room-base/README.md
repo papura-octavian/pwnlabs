@@ -7,7 +7,7 @@ room contains only its own code and text. It is not a room itself: there is no `
 |---|---|
 | `static/room.css` | colours, fonts and controls, the same as in the client (`client/src/styles.scss`), dark and light |
 | `static/room.js` | `ask()` (requests with a time limit and readable errors), `showFlags()`, `copyButton()` |
-| `static/editor.js` | `codeEditor()`: Python and YARA colours, search, suggestions, several cursors, Ctrl+S |
+| `static/editor.js` | `codeEditor()`: Python and YARA colours, search, suggestions, several cursors, Ctrl+S. With `onPasteRefused` the clipboard works only inside the editor |
 | `/static/vendor` (made by the build) | [CodeMirror 5](https://codemirror.net/5/) and the IBM Plex fonts, from npm |
 
 Everything is served by the room itself, so a page works on a network without internet.

@@ -81,6 +81,7 @@
 const editor = codeEditor($("code"), {
   file: "app.py", mode: "python", run: deploy, runLabel: "deploy",
   check: async code => (await ask("/api/check", { code })).problems,
+  onPasteRefused: () => { $("message").textContent = "Nothing can be pasted from outside. Write the repair yourself."; },
 });
 const attackNames = {{ attacks | list | tojson }}; // in the order of the table
 // Requests and the start-up lines of Flask; what is left are errors and the player's own prints.
