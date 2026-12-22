@@ -12,7 +12,7 @@ import urllib.request
 from http.cookiejar import CookieJar
 
 MAX_BODY = 1_000_000
-FIRST_NAMES = ["ana", "mihai", "ioana", "radu", "elena", "vlad", "maria", "andrei", "irina", "paul"]
+FIRST_NAMES = ["anna", "michael", "emma", "james", "laura", "thomas", "maria", "daniel", "sarah", "paul"]
 THINGS = ["Books", "Winter coat", "Board game", "Desk lamp", "Running shoes", "Coffee beans"]
 
 

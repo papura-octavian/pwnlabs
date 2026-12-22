@@ -1,5 +1,6 @@
 """The arena: code editor, referee and scoreboard. The player's code never runs here, but in
 the "target" companion container (see rooms/code-runner)."""
+import ast
 import json
 import os
 import threading
@@ -21,6 +22,13 @@ RUNNER_URL = f"http://{TARGET_HOST}:9000"
 ROUND_SECONDS = int(os.environ.get("ROUND_SECONDS", "15"))
 CLEAN_ROUNDS_NEEDED = 5
 MAX_CODE_BYTES = 200_000
+# Where each attack comes in: what the page shows and what the editor jumps to.
+ROUTES = {
+    "login": ("POST /login", '@app.post("/login")'),
+    "search": ("GET /parcels?q=", '@app.get("/parcels")'),
+    "parcels": ("GET /parcels/<id>", '@app.get("/parcels/<int:parcel_id>")'),
+    "receipts": ("GET /receipt?file=", '@app.get("/receipt")'),
+}
 
 with open("target_app.py", encoding="utf-8") as file:
     ORIGINAL_CODE = file.read()
@@ -114,7 +122,7 @@ def referee() -> None:
 
 @app.get("/")
 def home():
-    return render_template("index.html", code=state["code"], needed=CLEAN_ROUNDS_NEEDED, attacks=list(ATTACKS))
+    return render_template("index.html", code=state["code"], needed=CLEAN_ROUNDS_NEEDED, attacks=ROUTES)
 
 
 @app.get("/api/state")
@@ -133,6 +141,21 @@ def get_state():
 @app.get("/api/original")
 def get_original():
     return jsonify(code=ORIGINAL_CODE)
+
+
+@app.post("/api/check")
+def check_syntax():
+    """Tells the editor where the first syntax error is. The code is parsed, never run."""
+    code = (request.get_json(silent=True) or {}).get("code")
+    if not isinstance(code, str) or len(code.encode()) > MAX_CODE_BYTES:
+        return jsonify(error="Send the code of app.py (at most 200 KB)."), 400
+    try:
+        ast.parse(code)
+    except SyntaxError as error:
+        return jsonify(problems=[{"line": error.lineno or 1, "column": error.offset or 1, "message": error.msg}])
+    except (ValueError, RecursionError, MemoryError):
+        return jsonify(problems=[{"line": 1, "column": 1, "message": "Python cannot read this file."}])
+    return jsonify(problems=[])
 
 
 @app.post("/api/deploy")

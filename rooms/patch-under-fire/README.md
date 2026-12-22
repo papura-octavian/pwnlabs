@@ -49,7 +49,7 @@ python rooms/patch-under-fire/solve.py http://127.0.0.1:<lab port>
 
 ## Walkthrough (spoilers)
 
-In the editor, find each piece of code, replace it and press **Deploy**. After the first repair you
+Select an attack in the table to jump to its code. Replace each piece below and press **Deploy** (or Ctrl+S). After the first repair you
 get the `first` flag. With all four in place, do not deploy again: wait for five clean rounds (a
 little over a minute) for `fortress`.
 
@@ -123,6 +123,7 @@ Replace with:
 ## Build
 
 ```powershell
+docker build -t pwnlabs/room-base:latest rooms/room-base
 docker build -t pwnlabs/code-runner:latest rooms/code-runner
 docker build -t pwnlabs/patch-under-fire:latest rooms/patch-under-fire
 ```
