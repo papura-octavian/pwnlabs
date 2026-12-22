@@ -6,6 +6,10 @@ public class LabOptions
     public long PidsLimit { get; set; }
     public double CpuLimit { get; set; }
     public int LifetimeMinutes  { get; set; }
+
+    // How long a lab still runs after its last flag was found.
+    public int MinutesAfterCompletion { get; set; } = 5;
+
     public int MaxActiveLabsPerUser  { get; set; }
     public int MaxActiveLabsServer { get; set; }
 
