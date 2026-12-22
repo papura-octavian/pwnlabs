@@ -342,6 +342,43 @@ public class LabServiceTests
     }
 
     [Fact]
+    public async Task StartAsync_RoomWithCompanions_PassesThemToTheOrchestrator()
+    {
+        // Arrange
+        var room = CreateRoom();
+        room.Companions = [new RoomCompanion { Name = "target", Image = "pwnlabs/code-runner:latest" }];
+        _roomRepository.GetPublishedBySlugAsync(room.Slug).Returns(room);
+        _orchestrator.StartLabAsync(Arg.Any<LabSpec>())
+            .Returns(new StartedLab { ContainerId = "container-123", HostPort = 55012 });
+
+        // Act
+        await _sut.StartAsync(_userId, room.Slug);
+
+        // Assert
+        await _orchestrator.Received(1).StartLabAsync(Arg.Is<LabSpec>(s =>
+            s.Companions.Single() == new LabCompanion("target", "pwnlabs/code-runner:latest")));
+    }
+
+    [Fact]
+    public async Task ReconcileAsync_MainContainerGone_RemovesItsCompanion()
+    {
+        // Arrange: only the companion of a "running" lab is still there.
+        var lab = CreateLab(_userId);
+        _labRepository.GetAllRunningAsync().Returns(new List<LabInstance> { lab });
+        _orchestrator.ListManagedContainersAsync().Returns(new List<ManagedContainer>
+        {
+            new() { ContainerId = "companion-1", LabId = lab.Id }
+        });
+
+        // Act
+        await _sut.ReconcileAsync();
+
+        // Assert
+        Assert.Equal(LabStatus.Failed, lab.Status);
+        await _orchestrator.Received(1).StopLabAsync("companion-1");
+    }
+
+    [Fact]
     public async Task StartAsync_SavesOnlyTheHashOfEachFlag_OnTheLab()
     {
         // Arrange

@@ -78,7 +78,8 @@ public class LabService : ILabService
         var flagValues = roomFlags.ToDictionary(f => f.Key, _ => _flagGenerator.Generate());
 
         var started = await _orchestrator.StartLabAsync(
-            new LabSpec(labId, userId, room.Image, room.ContainerPort, flagValues));
+            new LabSpec(labId, userId, room.Image, room.ContainerPort, flagValues,
+                room.Companions.Select(c => new LabCompanion(c.Name, c.Image)).ToList()));
 
         var lab = new LabInstance
         {
@@ -187,7 +188,8 @@ public class LabService : ILabService
             await _labRepository.SaveChangesAsync();
         }
 
-        var runningLabIds = labs.Select(l => l.Id).ToHashSet();
+        // Labs marked Failed above are left out, so their companion containers get removed too.
+        var runningLabIds = labs.Where(l => l.Status == LabStatus.Running).Select(l => l.Id).ToHashSet();
         foreach (var container in containers)
         {
             if (container.LabId is null || !runningLabIds.Contains(container.LabId.Value))
