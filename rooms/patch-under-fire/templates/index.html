@@ -16,6 +16,7 @@
   .work .editor { border:0; border-radius:0; min-height:0; }
   .work .CodeMirror { flex:1; height:auto; min-height:0; }
   .work .actions { padding:9px 13px; border-top:1px solid var(--border); }
+  .refused { color:var(--danger); font-weight:600; }
   .output { border-top:1px solid var(--border); padding:9px 13px; overflow:auto; }
   .output h2 { font-size:13px; color:var(--muted); font-weight:400; }
   aside { overflow:auto; padding:20px 22px 32px; }
@@ -76,10 +77,12 @@
 <script src="/static/room.js"></script>
 <script src="/static/editor.js"></script>
 <script>
+function say(text, className = "muted") { $("message").className = className; $("message").textContent = text; }
+
 const editor = codeEditor($("code"), {
   file: "app.py", mode: "python", run: deploy, runLabel: "deploy",
   check: async code => (await ask("/api/check", { code })).problems,
-  onPasteRefused: () => { $("message").textContent = "Nothing can be pasted from outside. Write the repair yourself."; },
+  onPasteRefused: () => { say("Nothing can be pasted from outside. Write the repair yourself.", "refused"); },
 });
 const attackNames = {{ attacks | list | tojson }}; // in the order of the table
 // Requests and the start-up lines of Flask; what is left are errors and the player's own prints.
@@ -111,7 +114,7 @@ function details(r) {
 
 async function refresh() {
   let state;
-  try { state = await ask("/api/state"); } catch (error) { $("message").textContent = error.message; return; }
+  try { state = await ask("/api/state"); } catch (error) { say(error.message); return; }
   nextRoundAt = Date.now() + state.nextRoundIn * 1000;
   showFlags(state.flags);
   // Only what changed is drawn again, so text on the page can be selected.
@@ -131,12 +134,12 @@ async function refresh() {
 
 async function deploy() {
   if ($("deploy").disabled) return;
-  $("deploy").disabled = true; $("message").textContent = "Deploying...";
+  $("deploy").disabled = true; say("Deploying...");
   try {
     const result = await ask("/api/deploy", { code: editor.getValue() }, 60);
     editor.markSaved();
-    $("message").textContent = result.running ? "Deployed. A new round has started." : "app.py stopped. The reason is in its output, below.";
-  } catch (error) { $("message").textContent = error.message; }
+    say(result.running ? "Deployed. A new round has started." : "app.py stopped. The reason is in its output, below.");
+  } catch (error) { say(error.message); }
   $("deploy").disabled = false;
   refresh();
 }
@@ -145,12 +148,12 @@ $("deploy").onclick = deploy;
 $("reset").onclick = async () => {
   try {
     editor.setValue((await ask("/api/original")).code);
-    $("message").textContent = "This is the original. Ctrl+Z brings your version back.";
-  } catch (error) { $("message").textContent = error.message; }
+    say("This is the original. Ctrl+Z brings your version back.");
+  } catch (error) { say(error.message); }
 };
 for (const button of document.querySelectorAll("[data-code]")) button.onclick = () => {
   const line = editor.getValue().split("\n").findIndex(text => text.startsWith(button.dataset.code));
-  if (line < 0) { $("message").textContent = `${button.dataset.code} is no longer in your code.`; return; }
+  if (line < 0) { say(`${button.dataset.code} is no longer in your code.`); return; }
   editor.setCursor({ line, ch: 0 });
   editor.scrollTo(null, editor.charCoords({ line, ch: 0 }, "local").top - 20);
   editor.focus();
