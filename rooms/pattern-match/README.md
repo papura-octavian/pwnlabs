@@ -10,7 +10,7 @@ random bytes and words; an "infected" file only carries a harmless mark.
 ## How the room works
 
 - The marks are random and new in every lab, so a copied rule finds nothing.
-- The player downloads 16 samples. The rule is also tested on 48 files that are never shown:
+- The player downloads 16 samples, with `compare.py` and a `README.txt` (folder `kit`). The rule is also tested on 48 files that are never shown:
   12 of each family and 24 clean ones, many of them made to look suspicious.
 - A flag needs every infected file caught and no false alarm. The other family counts as a
   false alarm too.
@@ -33,24 +33,19 @@ python rooms/pattern-match/solve.py http://127.0.0.1:<lab port>
 ## Walkthrough (spoilers)
 
 A `.prn` file is a print job: binary data, so a text editor shows gibberish. That is normal.
-Unzip `samples.zip` and open a Linux terminal in the folder with `magpie`, `cuckoo` and `clean`.
+Unzip `samples.zip` and open a terminal in the folder `samples`. `README.txt` in there explains the
+files to somebody who has never done this.
 
-**1. Magpie: text that all four files share.** `strings` prints the readable text of a file;
-`-e l` finds text stored with a zero byte after every letter.
+**1. Magpie: text that all four files share.**
 
-```bash
-for f in magpie/*.prn; do { strings -n 6 "$f"; strings -n 6 -e l "$f"; } | sort -u; done |
-  sort | uniq -c | grep '^ *4 '
+```
+python compare.py text magpie
 ```
 
 `PRNTJOB` is the header of every file, and an ordinary word such as `duplex` can be there by chance.
-The clues are the `Global\...` name and the `/.../gate.php` address. Each of them is also in one clean file:
-
-```bash
-strings clean/*.prn | grep -E 'Global|gate\.php'
-```
-
-So the rule needs both, in both kinds of text. Use your own values and write `\` as `\\`:
+The clues are the `Global\...` name and the `/.../gate.php` address. Each of them is also in one
+clean file, so the rule needs both, and one copy stores them wide. Use your own values and write
+`\` as `\\`:
 
 ```
 rule Magpie {
@@ -62,35 +57,29 @@ rule Magpie {
 }
 ```
 
-**2. Cuckoo: bytes that all four files share.** There is no text, only a block in the last 64 bytes:
+**2. Cuckoo: bytes that all four files share.**
 
-```bash
-for f in cuckoo/*.prn; do tail -c 64 "$f" | xxd -p -c 64; done
+```
+python compare.py end cuckoo
 ```
 
-Four bytes are the same in every file, then 3 to 6 change, then three are the same again. This
-script finds them and prints the rule:
+Every file has the same two groups in brackets: four bytes, then 3 to 6 that change, then three.
+With your own bytes:
 
-```bash
-python3 - <<'EOF'
-from pathlib import Path
-
-ends = [f.read_bytes()[-64:] for f in sorted(Path("cuckoo").glob("*.prn"))]
-
-def shared(size):
-    parts = [ends[0][i:i + size] for i in range(65 - size)]
-    return [p for p in parts if all(p in e for e in ends)]
-
-head = shared(4)[0]
-tail = next(p for p in shared(3) if p not in head)
-gaps = [e.index(tail) - e.index(head) - 4 for e in ends]
-print("rule Cuckoo {\n    strings:\n        $a = { %s [%d-%d] %s }\n    condition:\n        $a\n}"
-      % (head.hex(" "), min(gaps), max(gaps), tail.hex(" ")))
-EOF
 ```
+rule Cuckoo {
+    strings:
+        $a = { 62 DC F9 0B [3-6] A8 87 E3 }
+    condition:
+        $a
+}
+```
+
+On Linux, `strings`, `strings -e l` (wide text) and `tail -c 64 file | xxd` show the same things.
 
 ## Build
 
 ```powershell
+docker build -t pwnlabs/room-base:latest rooms/room-base
 docker build -t pwnlabs/pattern-match:latest rooms/pattern-match
 ```

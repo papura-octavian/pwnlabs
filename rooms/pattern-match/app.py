@@ -16,6 +16,7 @@ FLAGS = {
 MAX_RULE = 10_000
 
 lab = Lab(secrets.token_hex(16))
+found: dict[str, str] = {}
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 50_000
@@ -27,13 +28,15 @@ def matches(rules: yara.Rules, data: bytes) -> bool:
 
 @app.get("/")
 def home():
-    return render_template("index.html")
+    return render_template("index.html", found=found)
 
 
 @app.get("/samples.zip")
 def download():
     archive = io.BytesIO()
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as file:
+        for name in ("README.txt", "compare.py"):
+            file.write(f"kit/{name}", f"samples/{name}")
         for family, samples in lab.visible.items():
             for number, data in enumerate(samples, 1):
                 file.writestr(f"samples/{family}/{family}-{number}.prn", data)
@@ -67,6 +70,8 @@ def test_rule():
     infected = sum(expected for expected, _ in hidden)
     false_alarms = sum(matched and not expected for expected, matched in hidden)
     passed = caught == infected and false_alarms == 0 and all(v["expected"] == v["matched"] for v in visible)
+    if passed:
+        found[family] = FLAGS[family]
     return jsonify(
         visible=visible, caught=caught, infected=infected, falseAlarms=false_alarms,
         others=len(hidden) - infected, flag=FLAGS[family] if passed else None,

@@ -4,97 +4,151 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pattern Match</title>
+<link rel="stylesheet" href="/static/vendor/codemirror.css">
+<link rel="stylesheet" href="/static/room.css">
 <style>
-  :root { --bg:#f0f3ee; --panel:#fff; --line:#cdd8c8; --text:#1b261a; --dim:#566554; --accent:#38702c; --good:#1b7548; --bad:#b3372c; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.6 system-ui,sans-serif; }
-  main { max-width:1200px; margin:auto; padding:26px 24px 44px; }
-  h1 { margin:0; font-size:27px; } h2 { margin:0 0 6px; font-size:18px; } p { color:var(--dim); margin:7px 0; max-width:85ch; }
-  section { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px; margin-top:18px; }
-  .two { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; } @media (max-width:900px) { .two { grid-template-columns:minmax(0,1fr); gap:0; } }
-  a.file, button { display:inline-block; border:0; border-radius:8px; padding:10px 18px; background:var(--accent); color:#fff; font:600 14px system-ui; text-decoration:none; cursor:pointer; margin-top:10px; }
-  textarea { width:100%; min-height:240px; border:1px solid var(--line); border-radius:8px; padding:11px; background:#fbfdfa; color:var(--text); font:13px/1.55 ui-monospace,Consolas,monospace; white-space:pre; resize:vertical; tab-size:4; }
-  pre { background:#fbfdfa; border:1px solid var(--line); border-radius:8px; padding:12px; margin:8px 0; overflow:auto; font:13px/1.55 ui-monospace,Consolas,monospace; }
-  code { font-family:ui-monospace,Consolas,monospace; font-size:13px; } td { padding:4px 14px 4px 0; vertical-align:top; }
-  .chip { display:inline-block; border-radius:99px; padding:1px 10px; margin:3px 5px 0 0; font-size:12.5px; border:1px solid; } .right { color:var(--good); } .wrong { color:var(--bad); font-weight:700; }
-  .flag { border:1px solid var(--good); color:var(--good); border-radius:8px; padding:10px; margin-top:10px; font-family:ui-monospace,Consolas,monospace; overflow-wrap:anywhere; }
-  .error { color:var(--bad); overflow-wrap:anywhere; }
+  .result p { font-size:14px; padding:3px 0; } .result { margin-top:14px; }
+  .syntax td:first-child { font-family:var(--mono); font-size:13px; white-space:nowrap; }
+  @media (max-width:900px) { .syntax td:first-child { white-space:normal; } }
 </style>
 </head>
 <body>
-<main>
-  <h1>Pattern Match</h1>
-  <p>Two families of infected files are going around a print shop. Write one YARA rule for each: it has to catch every file of its family and stay quiet about everything else, including files you have never seen. All the files are harmless imitations.</p>
-  <section>
-    <h2>Evidence</h2>
-    <p>The archive has 4 files of each family and 8 clean ones. Some clean files look suspicious on purpose. Compare the files with <code>strings</code>, <code>xxd</code> or any hex editor.</p>
-    <a class="file" href="/samples.zip">samples.zip</a>
-  </section>
-  <section>
-    <details>
-      <summary><b>New to YARA? The five minute version</b></summary>
-      <p>A YARA rule describes a file by what is inside it. Under <code>strings</code> you name the things to look for. Under <code>condition</code> you say when the file counts as a match. This one recognises holiday postcards:</p>
-<pre>rule Postcard {
-    strings:
-        $greeting = "Wish you were here" nocase
-        $stamp    = { 50 4F 53 54 ?? 01 }
-    condition:
-        $greeting or $stamp
-}</pre>
+<div class="page">
+  <div class="intro">
+    <div>
+      <h1>Pattern Match</h1>
+      <p>You work in a virus lab. Two viruses, Magpie and Cuckoo, are going around a print shop, and the scanner does not know them yet.</p>
+      <p>A scanner finds a virus by its signature: something that is in every infected file and tells it apart from the clean ones. Find a signature for each virus and write it as a YARA rule. Your rule is then tried on files you have never seen.</p>
+    </div>
+    <dl id="flags" class="flags">
+      <div data-flag="magpie"><dt>Magpie</dt><dd>A rule that catches every Magpie file and nothing else.</dd></div>
+      <div data-flag="cuckoo"><dt>Cuckoo</dt><dd>The same for Cuckoo.</dd></div>
+    </dl>
+  </div>
+
+  <section class="part split">
+    <div class="stack">
+      <h2>1. Get the files</h2>
+      <p><a class="button" href="/samples.zip">Download samples.zip</a></p>
       <table>
-        <tr><td><code>"text"</code></td><td>exact text; in a rule a backslash is written <code>\\</code></td></tr>
-        <tr><td><code>nocase</code>, <code>wide</code>, <code>ascii</code></td><td>after a text: ignore case; two bytes per character, as Windows often stores text; one byte per character. They can be combined.</td></tr>
-        <tr><td><code>{ 50 4F ?? 01 }</code></td><td>bytes in hexadecimal; <code>??</code> is any one byte</td></tr>
-        <tr><td><code>{ 50 [2-4] 01 }</code></td><td>a jump: between 2 and 4 bytes of anything</td></tr>
-        <tr><td><code>and</code>, <code>or</code>, <code>not</code></td><td>combine strings in the condition</td></tr>
+        <tr><td class="mono">magpie/</td><td>4 files infected with Magpie</td></tr>
+        <tr><td class="mono">cuckoo/</td><td>4 files infected with Cuckoo</td></tr>
+        <tr><td class="mono">clean/</td><td>8 normal files, to check that your rule leaves them alone</td></tr>
+        <tr><td class="mono">compare.py</td><td>shows what files have in common</td></tr>
+        <tr><td class="mono">README.txt</td><td>all of this, step by step</td></tr>
       </table>
-      <p>The full language is in the <a href="https://yara.readthedocs.io/en/stable/writingrules.html" target="_blank" rel="noopener">YARA documentation</a>.</p>
-    </details>
+      <p>The files end in <code>.prn</code>. That is a print job, not a document: an editor shows gibberish, and that is normal. They are harmless imitations.</p>
+    </div>
+    <div class="stack">
+      <h3>What makes a good signature</h3>
+      <p>Say these are the texts inside three files:</p>
+      <table>
+        <tr><th>virus-1</th><th>virus-2</th><th>a clean file</th></tr>
+        <tr><td class="mono">xK9f&nbsp;w</td><td class="mono">Qp2z!m</td><td class="mono">invoice</td></tr>
+        <tr><td class="mono">hello</td><td class="mono">hello</td><td class="mono">hello</td></tr>
+        <tr><td class="mono">banana-server</td><td class="mono">banana-server</td><td></td></tr>
+      </table>
+      <p>The first row is chance: different in every file. <code>hello</code> is in the clean file too, so it would cause false alarms. <code>banana-server</code> is the signature. If every single clue also turns up in a clean file, ask for two of them together.</p>
+    </div>
   </section>
-  <div class="two">
-    <section data-family="magpie">
-      <h2>Magpie</h2>
-      <p>Analyst's note: it leaves readable text in the file. Not every copy stores it in the same way, and one clue alone has fooled us before.</p>
-      <textarea spellcheck="false" aria-label="Rule for Magpie">rule Magpie {
+
+  <section class="part">
+    <h2>2. Magpie leaves readable text</h2>
+    <div class="split" style="margin-top:14px">
+      <div class="stack">
+        <p>In the folder of the samples, show the text that all four Magpie files share:</p>
+        <div class="command"><code>python compare.py text magpie</code></div>
+        <p>Not every copy stores its text in the same way. "Wide" text has a zero byte after every letter, as Windows often does, and a rule finds it only if you ask for it.</p>
+      </div>
+      <div data-family="magpie">
+        <textarea aria-label="Rule for Magpie">rule Magpie {
     strings:
-        $a = "change me"
+        $a = "text to look for"
     condition:
         $a
 }</textarea>
-      <button>Test the rule</button><div class="out" role="status"></div>
-    </section>
-    <section data-family="cuckoo">
-      <h2>Cuckoo</h2>
-      <p>Analyst's note: no readable text at all. It hides a small block somewhere in the last 64 bytes of the file. Parts of the block are the same in every copy, parts are not.</p>
-      <textarea spellcheck="false" aria-label="Rule for Cuckoo">rule Cuckoo {
+        <div class="actions" style="margin-top:12px"><button>Test the rule</button></div>
+        <div class="result" role="status"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="part">
+    <h2>3. Cuckoo leaves only bytes</h2>
+    <div class="split" style="margin-top:14px">
+      <div class="stack">
+        <p>There is no text to find. Cuckoo hides a small block in the last 64 bytes of the file. Show them, with the bytes that all four files share in brackets:</p>
+        <div class="command"><code>python compare.py end cuckoo</code></div>
+        <p>Compare what is between the brackets: how many bytes are there in each file? The rule has to allow for all of those lengths, but not for more.</p>
+      </div>
+      <div data-family="cuckoo">
+        <textarea aria-label="Rule for Cuckoo">rule Cuckoo {
     strings:
         $a = { 00 11 22 33 }
     condition:
         $a
 }</textarea>
-      <button>Test the rule</button><div class="out" role="status"></div>
-    </section>
-  </div>
-</main>
+        <div class="actions" style="margin-top:12px"><button>Test the rule</button></div>
+        <div class="result" role="status"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="part split">
+    <div class="stack">
+      <h2>How to write a YARA rule</h2>
+      <p>Under <code>strings</code> you name what to look for. Under <code>condition</code> you say when the file counts as infected. This rule finds holiday postcards:</p>
+      <pre class="source">rule Postcard {
+    strings:
+        $greeting = "Wish you were here" nocase
+        $sender   = "Love, Grandma" ascii wide
+        $stamp    = { 50 4F [2-4] 54 }
+    condition:
+        $stamp and ($greeting or $sender)
+}</pre>
+      <p><a href="https://yara.readthedocs.io/en/stable/writingrules.html" target="_blank" rel="noopener">The full language, in the YARA documentation</a></p>
+    </div>
+    <table class="syntax">
+      <tr><td>"text"</td><td>Exactly this text. Write a backslash twice: <code>"C:\\temp"</code>.</td></tr>
+      <tr><td>nocase</td><td>After a text: capital or small letters, both count.</td></tr>
+      <tr><td>ascii wide</td><td>After a text: find it stored normally and also stored wide. Without these words only the normal form is found.</td></tr>
+      <tr><td>{ 50 4F 54 }</td><td>These bytes, written in hexadecimal.</td></tr>
+      <tr><td>{ 50 ?? 54 }</td><td><code>??</code> stands for any one byte.</td></tr>
+      <tr><td>{ 50 [2-4] 54 }</td><td>Between 2 and 4 bytes of anything.</td></tr>
+      <tr><td>and, or, not</td><td>Combine the names in the condition.</td></tr>
+    </table>
+  </section>
+</div>
+<script src="/static/vendor/codemirror.js"></script>
+<script src="/static/room.js"></script>
+<script src="/static/editor.js"></script>
 <script>
-const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e; };
+showFlags({{ found | tojson }});
 for (const box of document.querySelectorAll("[data-family]")) {
-  const out = box.querySelector(".out"), button = box.querySelector("button"), area = box.querySelector("textarea");
-  button.onclick = async () => {
-    button.disabled = true;
+  const button = box.querySelector("button"), out = box.querySelector(".result"), family = box.dataset.family;
+  const editor = codeEditor(box.querySelector("textarea"), { file: `${family}.yar`, mode: "yara", run: test, runLabel: "test" });
+  editor.setSize(null, 220);
+
+  async function test() {
+    if (button.disabled) return;
+    button.disabled = true; out.replaceChildren(el("p", "muted", "Testing..."));
     try {
-      const r = await (await fetch("/api/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ family: box.dataset.family, rule: area.value }) })).json();
-      if (r.error) { out.replaceChildren(el("p", "error", r.error)); return; }
-      const wrong = r.visible.filter(v => v.expected !== v.matched);
-      out.replaceChildren(
-        el("p", "", wrong.length ? "On the files you have:" : "On the files you have: all correct."),
-        ...wrong.map(v => el("span", "chip wrong", v.file + (v.expected ? " missed" : " false alarm"))),
-        el("p", r.caught === r.infected && !r.falseAlarms ? "right" : "wrong", `On files you have not seen: ${r.caught} of ${r.infected} caught, ${r.falseAlarms} false alarms in ${r.others}.`),
-        ...(r.flag ? [el("div", "flag", r.flag)] : []));
-    } catch { out.replaceChildren(el("p", "error", "The lab does not answer.")); }
-    finally { button.disabled = false; }
-  };
-  area.onkeydown = e => { if (e.key === "Tab" && !e.shiftKey) { e.preventDefault(); area.setRangeText("    ", area.selectionStart, area.selectionEnd, "end"); } };
+      const r = await ask("/api/test", { family, rule: editor.getValue() }, 60);
+      editor.markSaved();
+      const missed = r.visible.filter(v => v.expected && !v.matched).map(v => v.file);
+      const wrong = r.visible.filter(v => !v.expected && v.matched).map(v => v.file);
+      const lines = [];
+      if (missed.length) lines.push(el("p", "bad", `Missed: ${missed.join(", ")}. Infected, but the rule does not find them.`));
+      if (wrong.length) lines.push(el("p", "bad", `False alarm: ${wrong.join(", ")}. Not ${box.querySelector("textarea").getAttribute("aria-label").split(" ").pop()}, but the rule reports them.`));
+      if (!missed.length && !wrong.length) lines.push(el("p", "good", "Correct for all 16 files you have."));
+      const good = r.caught === r.infected && !r.falseAlarms;
+      lines.push(el("p", good ? "good" : "", `New files: ${r.caught} of ${r.infected} infected files found, ${r.falseAlarms} false alarms in ${r.others} others.`));
+      if (r.flag) { showFlags({ [family]: r.flag }); const row = el("div", "flags"), dd = el("dd", "found"); dd.append(el("code", "", r.flag), copyButton(r.flag, "the flag")); row.append(dd); lines.push(row); }
+      out.replaceChildren(...lines);
+    } catch (error) { out.replaceChildren(el("p", "error", error.message)); }
+    button.disabled = false;
+  }
+  button.onclick = test;
 }
 </script>
 </body>
