@@ -545,6 +545,8 @@ COPY --from=build /src/pwnpad ./pwnpad</pre>
       <tr><td><a data-src="rooms/pattern-match/"></a></td><td><span lang="en">writes YARA rules for two families of harmless "infected" files</span><span lang="ro">scrie reguli YARA pentru doua familii de fisiere "infectate", inofensive</span></td><td>1</td><td>-</td></tr>
     </tbody>
   </table></div>
+  <p lang="en">The pages of these rooms share one base image, <a data-src="rooms/room-base/"></a>: the style of the client, a Copy button for flags and a code editor (CodeMirror). It is all served by the room, so a lab also works on a network without internet.</p>
+  <p lang="ro">Paginile acestor camere au aceeasi imagine de baza, <a data-src="rooms/room-base/"></a>: stilul clientului, un buton de copiere pentru flag-uri si un editor de cod (CodeMirror). Totul e servit de camera, deci un lab merge si intr-o retea fara internet.</p>
   <h3><span lang="en">Why the player's code gets its own container</span><span lang="ro">De ce codul jucatorului are containerul lui</span></h3>
   <p lang="en">In two rooms the player writes Python that runs on the server. In the main container that code could read the flag from the room's own process. So <code>room.json</code> can declare <code>companions</code>, and the orchestrator starts them on a second network, created with <code>Internal = true</code>:</p>
   <p lang="ro">In doua camere jucatorul scrie Python care ruleaza pe server. In containerul principal, codul acela ar putea citi flag-ul din procesul camerei. De aceea <code>room.json</code> poate declara <code>companions</code>, iar orchestratorul le porneste pe o a doua retea, creata cu <code>Internal = true</code>:</p>
