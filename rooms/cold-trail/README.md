@@ -87,5 +87,6 @@ The host is between `http://` and the next `/`.
 ## Build
 
 ```powershell
+docker build -t pwnlabs/room-base:latest rooms/room-base
 docker build -t pwnlabs/cold-trail:latest rooms/cold-trail
 ```
