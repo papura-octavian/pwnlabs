@@ -22,6 +22,7 @@ public class LabRepository : ILabRepository
     public async Task<LabInstance?> GetByIdAsync(Guid id)
     {
         return await _db.LabInstances
+            .Include(l => l.Room)
             .Include(l => l.Flags)
                 .ThenInclude(f => f.RoomFlag)
             .FirstOrDefaultAsync(l => l.Id == id);
@@ -60,6 +61,12 @@ public class LabRepository : ILabRepository
             .Where(l => l.Status == LabStatus.Running)
             .ToListAsync();
     }
+
+    public Task<bool> AnyRunningInRoomAsync(Guid roomId) =>
+        _db.LabInstances.AnyAsync(l => l.RoomId == roomId && l.Status == LabStatus.Running);
+
+    public Task DeleteStoppedInRoomAsync(Guid roomId) =>
+        _db.LabInstances.Where(l => l.RoomId == roomId && l.Status != LabStatus.Running).ExecuteDeleteAsync();
 
     public async Task<int> CountAllRunningAsync()
     {

@@ -25,6 +25,8 @@ export interface Room {
   category: string;
   difficulty: string;
   points: number;
+  // How a teacher's own room was tested; null for the rooms of the server.
+  verification?: 'NotTested' | 'Manual' | 'Automatic' | null;
   // The account the player is given inside the room; null when the room has none.
   startingAccount?: RoomAccount | null;
   // The flags hidden in the room, in order.

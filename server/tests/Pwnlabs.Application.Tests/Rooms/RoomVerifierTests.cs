@@ -1,0 +1,71 @@
+using System.Text;
+using Microsoft.Extensions.Options;
+using NSubstitute;
+using Pwnlabs.Application.Abstractions;
+using Pwnlabs.Application.Labs;
+using Pwnlabs.Application.Rooms.Teacher;
+using Pwnlabs.Domain.Entities;
+using Pwnlabs.Domain.Enums;
+
+namespace Pwnlabs.Application.Tests.Rooms;
+
+public class RoomVerifierTests
+{
+    private readonly ILabOrchestrator _orchestrator = Substitute.For<ILabOrchestrator>();
+    private readonly IRoomProbe _probe = Substitute.For<IRoomProbe>();
+    private readonly IFlagGenerator _flags = Substitute.For<IFlagGenerator>();
+    private readonly StringBuilder _log = new();
+    private readonly RoomVerifier _sut;
+    private int _generated;
+
+    public RoomVerifierTests()
+    {
+        _flags.Generate().Returns(_ => $"pwnlabs{{{++_generated}}}");
+        _orchestrator.StartLabAsync(Arg.Any<LabSpec>()).Returns(new StartedLab { ContainerId = "c", ContainerPort = 5000 });
+        _probe.AnswersAsync(5000, Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>()).Returns(true);
+        _sut = new RoomVerifier(_orchestrator, _flags, _probe, Options.Create(new TeacherRoomOptions()), Options.Create(new LabOptions()));
+    }
+
+    [Fact]
+    public async Task SolverPrintsTheFlagsOfBothCopies_IsVerified()
+    {
+        GivenSolverOutput("pwnlabs{1}", "found it: pwnlabs{2}");
+        Assert.Equal((true, RoomVerification.Automatic), await VerifyAsync(CreateRoom("solver")));
+        await _orchestrator.Received(2).StopLabAsync("c");
+    }
+
+    [Fact]
+    public async Task FlagWrittenInTheCode_FailsOnTheSecondCopy()
+    {
+        GivenSolverOutput("pwnlabs{1}", "pwnlabs{1}");
+        Assert.Equal((false, RoomVerification.NotTested), await VerifyAsync(CreateRoom("solver")));
+        Assert.Contains("Copy 2: solve.py did not print these flags: main", _log.ToString());
+        await _orchestrator.Received(2).StopLabAsync("c");
+    }
+
+    [Fact]
+    public async Task RoomThatDoesNotAnswer_FailsWithItsOutput()
+    {
+        _probe.AnswersAsync(5000, Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>()).Returns(false);
+        _orchestrator.GetLogsAsync("c").Returns("Permission denied: /app/data.db");
+        Assert.False((await VerifyAsync(CreateRoom(null))).Passed);
+        Assert.Contains("Permission denied", _log.ToString());
+        await _orchestrator.Received(1).StopLabAsync("c");
+    }
+
+    [Fact]
+    public async Task NoSolver_PassesButStillHasToBeSolvedByHand() =>
+        Assert.Equal((true, RoomVerification.NotTested), await VerifyAsync(CreateRoom(null)));
+
+    private Task<(bool Passed, RoomVerification Verification)> VerifyAsync(Room room) => _sut.VerifyAsync(room, _log, CancellationToken.None);
+
+    private void GivenSolverOutput(string first, string second) =>
+        _orchestrator.RunSolverAsync(Arg.Any<Guid>(), "solver", 80, Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>()).Returns(first, second);
+
+    private static Room CreateRoom(string? solver)
+    {
+        var room = new Room { Slug = "r", Title = "R", Description = "d", Image = "i", ContainerPort = 80, SolverImage = solver };
+        room.Flags.Add(new RoomFlag { RoomId = room.Id, Key = "main", Title = "Main", Hint = "h" });
+        return room;
+    }
+}

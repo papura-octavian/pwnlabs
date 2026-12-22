@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using Pwnlabs.Application.Rooms.Catalog;
+using Pwnlabs.Application.Rooms.Teacher;
 using Pwnlabs.Infrastructure.Rooms;
 
 namespace Pwnlabs.Api.Startup;
@@ -17,6 +18,17 @@ public static class RoomCatalogStartup
             if (!string.IsNullOrWhiteSpace(options.ManifestsPath))
             {
                 options.ManifestsPath = Path.GetFullPath(options.ManifestsPath, contentRootPath);
+            }
+        });
+
+        services.PostConfigure<TeacherRoomOptions>(options =>
+            options.TemplatePath = Path.GetFullPath(options.TemplatePath, contentRootPath));
+
+        services.PostConfigure<RoomStoreOptions>(options =>
+        {
+            if (options.Index != "" && !options.Index.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            {
+                options.Index = Path.GetFullPath(options.Index, contentRootPath);
             }
         });
 

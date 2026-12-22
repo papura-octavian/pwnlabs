@@ -15,7 +15,11 @@ export function toCsv(rows: (string | number | null | undefined)[][]): string {
 
 export function downloadCsv(fileName: string, rows: (string | number | null | undefined)[][]): void {
   // The mark at the start tells Excel the file is UTF-8, so accents survive.
-  const url = URL.createObjectURL(new Blob(['\uFEFF', toCsv(rows)], { type: 'text/csv;charset=utf-8' }));
+  downloadFile(fileName, new Blob(['\uFEFF', toCsv(rows)], { type: 'text/csv;charset=utf-8' }));
+}
+
+export function downloadFile(fileName: string, content: Blob): void {
+  const url = URL.createObjectURL(content);
   const link = document.createElement('a');
   link.href = url;
   link.download = fileName.replace(/[^\p{L}\p{N}._ -]/gu, '_');

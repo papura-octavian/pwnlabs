@@ -315,6 +315,41 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
         }
     }
 
+    public async Task<string> GetLogsAsync(string containerId)
+    {
+        using var stream = await _docker.Containers.GetContainerLogsAsync(containerId,
+            new ContainerLogsParameters { ShowStdout = true, ShowStderr = true, Tail = "200" }, CancellationToken.None);
+        var (output, error) = await stream.ReadOutputToEndAsync(CancellationToken.None);
+        return (output + error).Trim();
+    }
+
+    public async Task<string> RunSolverAsync(Guid labId, string solverImage, int roomPort, TimeSpan timeout, CancellationToken ct)
+    {
+        var created = await _docker.Containers.CreateContainerAsync(new CreateContainerParameters
+        {
+            Image = solverImage,
+            Name = $"pwnlabs-{labId}-solver",
+            Cmd = ["python", "/solve/solve.py", $"http://{RoomAlias}:{roomPort}"],
+            Labels = LabLabels(new LabSpec(labId, Guid.Empty, solverImage, roomPort, new Dictionary<string, string>(), [])),
+            HostConfig = HardenedHostConfig(NetworkName(labId))
+        }, ct);
+
+        await _docker.Containers.StartContainerAsync(created.ID, new ContainerStartParameters(), ct);
+
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(timeout);
+        try
+        {
+            await _docker.Containers.WaitContainerAsync(created.ID, limit.Token);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            return await GetLogsAsync(created.ID) + $"\nsolve.py was stopped after {timeout.TotalSeconds} seconds.";
+        }
+
+        return await GetLogsAsync(created.ID);
+    }
+
     public async Task<bool> ImageExistsAsync(string image)
     {
         try

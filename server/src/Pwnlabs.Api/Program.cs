@@ -82,6 +82,7 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 
 builder.Services.AddHostedService<LabExpirationWorker>();
+builder.Services.AddHostedService<RoomBuildWorker>();
 
 var app = builder.Build();
 

@@ -67,7 +67,12 @@ public class SessionService(
 
         foreach (var slug in request.Rooms.Distinct())
         {
-            var room = await rooms.GetPublishedBySlugAsync(slug) ?? throw new NotFoundException($"Room '{slug}' not found.");
+            var room = await rooms.GetPublishedBySlugAsync(slug, teacherId) ?? throw new NotFoundException($"Room '{slug}' not found.");
+            if (room.OwnerId is not null && room.Verification == RoomVerification.NotTested)
+            {
+                throw new ConflictException($"{room.Title} was not tested yet. Solve it once, then use it in a session.");
+            }
+
             session.Rooms.Add(new SessionRoom { SessionId = session.Id, RoomId = room.Id, Order = session.Rooms.Count });
         }
 

@@ -94,7 +94,7 @@ public partial class RoomCatalogSync : IRoomCatalogSync
         return result;
     }
 
-    private static void Validate(RoomManifest manifest)
+    internal static void Validate(RoomManifest manifest)
     {
         var name = string.IsNullOrWhiteSpace(manifest.Slug) ? "<no slug>" : manifest.Slug;
 
@@ -177,7 +177,7 @@ public partial class RoomCatalogSync : IRoomCatalogSync
         }
     }
 
-    private static Room CreateRoom(RoomManifest manifest)
+    internal static Room CreateRoom(RoomManifest manifest)
     {
         var room = new Room
         {
@@ -207,7 +207,7 @@ public partial class RoomCatalogSync : IRoomCatalogSync
             .ToList();
 
     /// <summary>Copies the manifest onto the room. Returns true if any value changed.</summary>
-    private static bool ApplyManifest(Room room, RoomManifest manifest)
+    internal static bool ApplyManifest(Room room, RoomManifest manifest)
     {
         var changed = room.Title != manifest.Title
             || room.Description != manifest.Description

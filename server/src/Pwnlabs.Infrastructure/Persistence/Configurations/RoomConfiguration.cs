@@ -14,6 +14,13 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
         // Primary Key
         builder.HasKey(r => r.Id);
 
+        // Rooms of a teacher disappear with the account.
+        builder.HasOne<User>().WithMany().HasForeignKey(r => r.OwnerId).OnDelete(DeleteBehavior.Cascade);
+        builder.Property(r => r.StoreSlug).HasMaxLength(64);
+        builder.Property(r => r.SolverImage).HasMaxLength(256);
+        builder.Property(r => r.BuildStatus).HasConversion<string>().HasMaxLength(16).HasDefaultValue(RoomBuildStatus.Ready);
+        builder.Property(r => r.Verification).HasConversion<string>().HasMaxLength(16).HasDefaultValue(RoomVerification.NotTested);
+
         // Slug Configuration
         builder.Property(r => r.Slug)
             .IsRequired()
