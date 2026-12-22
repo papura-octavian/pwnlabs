@@ -16,12 +16,9 @@ FLAGS = {
 QUESTIONS = [
     {
         "key": "entry", "title": "The way in", "goal": "Who broke in, and with which file.",
-        "help": [
-            "The shop lets customers download proofs with /download?file=... A visitor who writes ../ in "
-            "that name climbs out of the folder and can reach files that are not meant for them.",
-            "Many visitors try things. Look at the status code to see who was given something.",
-        ],
-        "command": 'grep "/download" access.log',
+        "story": "It is the middle of the night and the shop is almost empty. One visitor looks around like any other "
+                 "customer, then asks the shop for a file that was never meant for customers. After a few tries, "
+                 "the shop hands it over.",
         "fields": [
             ("Which address broke in?", "192.0.2.10"),
             ("Which file did they get? Write its path without the ../ parts.", "folder/file.ext"),
@@ -29,12 +26,9 @@ QUESTIONS = [
     },
     {
         "key": "loot", "title": "What they took", "goal": "Whose account they used, and which data they copied.",
-        "help": [
-            "Follow the address you found through the whole of access.log. Staff export data with /admin/export.",
-            "The name of the account is only in app.log. Match the two logs by the time of the sign-in, but "
-            "first compare their clocks.",
-        ],
-        "command": "",
+        "story": "A few minutes later the visitor walks in through the staff door, under the name of somebody who "
+                 "works there. They do not stay long. When they leave, a copy of one table goes with them, and the "
+                 "shop fails to write down who took it.",
         "fields": [
             ("Whose staff account did they use?", "user name"),
             ("Which table did they copy?", "table name"),
@@ -42,15 +36,12 @@ QUESTIONS = [
     },
     {
         "key": "backdoor", "title": "What they left behind", "goal": "The file they planted, and where it called.",
-        "help": [
-            "Staff upload pictures. Find the upload that is not one, then see what was asked of that file "
-            "later in the day.",
-            "Its orders are written in Base64, which is not encryption. This turns it back into text:",
-        ],
-        "command": 'echo "aGVsbG8gdGhlcmU=" | base64 -d',
+        "story": "Before leaving, they hide something among the pictures of the shop, so that they can come back. "
+                 "In the evening somebody at another address starts whispering orders to it. The last order "
+                 "brings in a program from outside.",
         "fields": [
             ("What is the name of the file they planted?", "file.ext"),
-            ("That file was told to download a program. From which host?", "www.host.example"),
+            ("From which host did the program come?", "www.host.example"),
         ],
     },
 ]

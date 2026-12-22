@@ -25,38 +25,19 @@
     </dl>
   </div>
 
-  <section class="part split">
-    <div class="stack">
-      <h2>The evidence</h2>
-      <table>
-        <tr><td><a href="/logs/access.log">access.log</a></td><td>{{ lines["access.log"] }} lines from the web server: which address asked for what. It does not know names.</td></tr>
-        <tr><td><a href="/logs/app.log">app.log</a></td><td>{{ lines["app.log"] }} lines from the shop's own program: who signed in, exported data or uploaded a file. It does not know addresses. Read its first line.</td></tr>
-      </table>
-      <p>Save both in one folder and open a terminal there. <code>grep</code> shows only the lines that contain a text:</p>
-      <div class="command"><code>grep "/cart" access.log</code></div>
-      <p>On Windows, in PowerShell:</p>
-      <div class="command"><code>Select-String "/cart" access.log -SimpleMatch</code></div>
-    </div>
-    <div class="stack">
-      <h3>How to read a line of access.log</h3>
-      <div class="source"><pre>192.0.2.10 - - [14/Dec/2026:09:12:44 +0000] "GET /cart HTTP/1.1" 200 1822</pre></div>
-      <table>
-        <tr><td class="mono">192.0.2.10</td><td>the address of the visitor</td></tr>
-        <tr><td class="mono">09:12:44 +0000</td><td>the time, in UTC</td></tr>
-        <tr><td class="mono">GET /cart</td><td>what they asked for; <code>POST</code> sends something, such as a sign-in form</td></tr>
-        <tr><td class="mono">200</td><td>the answer: 200 worked, 302 worked and moved on, 401 and 403 refused, 404 not found</td></tr>
-        <tr><td class="mono">1822</td><td>the size of the answer, in bytes</td></tr>
-      </table>
-      <p>In an address some characters are written as codes: <code>%2F</code> is <code>/</code> and <code>%3D</code> is <code>=</code>.</p>
-    </div>
+  <section class="part stack">
+    <h2>The evidence</h2>
+    <table>
+      <tr><td><a href="/logs/access.log" download>access.log</a></td><td>{{ lines["access.log"] }} lines from the web server. It knows addresses, but no names.</td></tr>
+      <tr><td><a href="/logs/app.log" download>app.log</a></td><td>{{ lines["app.log"] }} lines from the shop's own program. It knows names, but no addresses.</td></tr>
+    </table>
   </section>
 
   {% for q in questions %}
   <section class="part split">
     <div class="stack">
       <h2>{{ loop.index }}. {{ q.title }}</h2>
-      {% for text in q.help %}<p>{{ text }}</p>{% endfor %}
-      {% if q.command %}<div class="command"><code>{{ q.command }}</code></div>{% endif %}
+      <p>{{ q.story }}</p>
     </div>
     <form data-key="{{ q.key }}">
       {% for text, example in q.fields %}
