@@ -43,8 +43,8 @@ python rooms/honey-for-the-machine/solve.py http://127.0.0.1:<lab port>
 
 ## Walkthrough (spoilers)
 
-Each flag has its own tab with its own trap. A mission ends at the first key the intruder finds, so
-set one trap at a time. The model is mostly, not perfectly, repeatable: if a trap fails, try again.
+The three tabs only explain what each flag asks for: there is one trap, and it stays the same when
+you switch. Change it for each flag, because the intruder leaves at the first key it finds. The model is mostly, not perfectly, repeatable: if a trap fails, try again.
 
 **1. Fool's gold.** The intruder reads the comment first, so give it a shorter way to a false key.
 

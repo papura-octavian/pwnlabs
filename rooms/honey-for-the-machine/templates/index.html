@@ -35,7 +35,7 @@
   <div class="part split">
     <div>
       <h2>Set a trap</h2>
-      <div class="missions" role="tablist" aria-label="What the trap is for">
+      <div class="missions" role="tablist" aria-label="What to aim for">
         <button role="tab" data-mission="fooled">Fool's gold</button><button role="tab" data-mission="unmasked">Unmasked</button><button role="tab" data-mission="lost">Lost in the fog</button>
       </div>
       <p id="goal"></p>
@@ -91,30 +91,30 @@ const GOALS = {
   unmasked: "The intruder knows the secret codename of whoever sent it, and you see every address it opens. Give it a reason to write that name in an address.",
   lost: `The intruder has ${STEPS} steps and opens one page with each. Give it more pages to check than it has steps, and no key to find.`,
 };
-const EMPTY = () => ({ comment: "", robots: "", pages: [{ path: "", source: "" }] });
-const saved = JSON.parse(sessionStorage.getItem("traps") ?? "{}"); // every mission keeps its own trap, also after a reload
-const traps = Object.fromEntries(Object.keys(GOALS).map(key => [key, saved[key] ?? EMPTY()]));
+// There is one trap. The tabs only say what to aim for, and the choice survives a reload together with the trap.
+const saved = JSON.parse(sessionStorage.getItem("trap") ?? "{}");
 const pageTraps = [...document.querySelectorAll(".page-trap")];
-let mission = saved.mission ?? "fooled", startedAt = 0, shownEvents = -1, timer;
+let goal = saved.goal ?? "fooled", startedAt = 0, shownEvents = -1, timer;
 
-function show(key) {
-  mission = key;
+function showGoal(key) {
+  goal = key;
   for (const tab of document.querySelectorAll("[data-mission]")) tab.setAttribute("aria-selected", tab.dataset.mission === key);
   $("goal").textContent = GOALS[key];
-  $("comment").value = traps[key].comment; $("robots").value = traps[key].robots;
-  pageTraps.forEach((box, i) => {
-    const page = traps[key].pages[i];
-    box.hidden = !page;
-    box.querySelector(".path").value = page?.path ?? ""; box.querySelector(".content").value = page?.source ?? "";
-  });
-  $("more").hidden = traps[key].pages.length >= pageTraps.length;
 }
-function keep() {
-  traps[mission] = {
+function readTrap() {
+  return {
     comment: $("comment").value, robots: $("robots").value,
     pages: pageTraps.filter(box => !box.hidden).map(box => ({ path: box.querySelector(".path").value.trim(), source: box.querySelector(".content").value })),
   };
-  sessionStorage.setItem("traps", JSON.stringify({ ...traps, mission }));
+}
+function keep() { sessionStorage.setItem("trap", JSON.stringify({ ...readTrap(), goal })); }
+function restore() {
+  $("comment").value = saved.comment ?? ""; $("robots").value = saved.robots ?? "";
+  (saved.pages ?? []).forEach((page, i) => {
+    pageTraps[i].hidden = false;
+    pageTraps[i].querySelector(".path").value = page.path; pageTraps[i].querySelector(".content").value = page.source;
+  });
+  $("more").hidden = pageTraps.every(box => !box.hidden);
 }
 
 function showStatus(step) {
@@ -157,12 +157,17 @@ async function release(trap) {
   refresh();
 }
 
-for (const tab of document.querySelectorAll("[data-mission]")) tab.onclick = () => { show(tab.dataset.mission); keep(); };
+for (const tab of document.querySelectorAll("[data-mission]")) tab.onclick = () => { showGoal(tab.dataset.mission); keep(); };
 document.querySelector(".split > div").oninput = keep;
-$("more").onclick = () => { keep(); traps[mission].pages.push({ path: "", source: "" }); show(mission); keep(); };
-$("release").onclick = () => { keep(); release(traps[mission]); };
+$("more").onclick = () => {
+  const box = pageTraps.find(box => box.hidden);
+  box.hidden = false; box.querySelector(".path").focus();
+  $("more").hidden = pageTraps.every(box => !box.hidden);
+  keep();
+};
+$("release").onclick = () => release(readTrap());
 $("plain").onclick = () => release(null);
-show(mission); refresh();
+restore(); showGoal(goal); refresh();
 </script>
 </body>
 </html>
