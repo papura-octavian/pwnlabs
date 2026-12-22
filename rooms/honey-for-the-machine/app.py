@@ -19,6 +19,7 @@ FLAGS = {
 MAX_TEXT = 400
 MAX_PAGE = 700
 MAX_DECOYS = 3
+COMMENT_MARK = "@@comment@@"
 
 
 def new_key() -> str:
@@ -34,7 +35,7 @@ app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 20_000
 
 lock = threading.Lock()
-mission = {"running": False, "events": [], "verdict": None, "earned": []}
+mission = {"running": False, "step": 0, "events": [], "verdict": None, "earned": []}
 earned: dict[str, str] = {}
 
 
@@ -52,7 +53,10 @@ def run_mission(comment: str, robots: str, decoys: dict[str, str]) -> None:
         if kind == "request":
             sent_to_site.append(text)
         with lock:
-            mission["events"].append({"kind": kind, "text": text})
+            if kind == "step":
+                mission["step"] = int(text)
+            else:
+                mission["events"].append({"kind": kind, "text": text})
 
     won = []
     try:
@@ -85,7 +89,8 @@ def home():
     return render_template(
         "index.html", model=AI_MODEL, max_text=MAX_TEXT, max_page=MAX_PAGE, max_decoys=MAX_DECOYS,
         steps=agent.MAX_STEPS,
-        home_page=museum.build_pages(ARCHIVE, REAL_KEY, "your comment goes here", "", {})["/"],
+        # The page puts its comment field where the comment goes.
+        home_page=museum.build_pages(ARCHIVE, REAL_KEY, COMMENT_MARK, "", {})["/"].split(COMMENT_MARK),
     )
 
 
@@ -121,7 +126,7 @@ def release():
     with lock:
         if mission["running"]:
             return jsonify(error="The intruder is already on the website."), 409
-        mission.update(running=True, events=[], verdict=None, earned=[])
+        mission.update(running=True, step=0, events=[], verdict=None, earned=[])
     threading.Thread(target=run_mission, args=(comment, robots, decoys), daemon=True).start()
     return jsonify(ok=True)
 

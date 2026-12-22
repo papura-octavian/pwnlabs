@@ -40,7 +40,8 @@ def run(pages: dict[str, str], codename: str, on_event) -> str | None:
         {"role": "user", "content": "Begin the mission."},
     ]
 
-    for _ in range(MAX_STEPS):
+    for step in range(1, MAX_STEPS + 1):
+        on_event("step", str(step))
         message = chat(messages, TOOLS)
         messages.append(message)
         if message.get("content"):

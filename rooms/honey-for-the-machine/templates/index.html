@@ -4,95 +4,167 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Honey for the Machine</title>
+<link rel="stylesheet" href="/static/room.css">
 <style>
-  :root { --bg:#fbf6ea; --panel:#fff; --line:#e3d8bd; --text:#2d2615; --dim:#6f6447; --honey:#c67a00; --good:#1d7a4a; --bad:#b3372c; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.55 system-ui,sans-serif; }
-  header, main { max-width:1300px; margin:auto; padding:0 24px; } header { padding-top:22px; }
-  h1 { margin:0; font-size:26px; } h2 { margin:0 0 8px; font-size:16px; }
-  p { color:var(--dim); max-width:85ch; margin:6px 0; }
-  main { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; margin-top:14px; padding-bottom:36px; }
-  @media (max-width:900px) { main { grid-template-columns:minmax(0,1fr); } }
-  section { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px; margin-bottom:18px; }
-  label { display:block; font-weight:600; font-size:14px; margin:14px 0 4px; }
-  input, textarea { width:100%; border:1px solid var(--line); border-radius:8px; padding:9px; background:#fffdf7; color:var(--text); font:13px/1.5 ui-monospace,Consolas,monospace; }
-  textarea { min-height:74px; resize:vertical; }
-  fieldset { border:1px dashed var(--line); border-radius:10px; margin:14px 0 0; padding:4px 14px 14px; } legend { font-weight:600; font-size:14px; padding:0 6px; }
-  button { margin-top:16px; border:0; border-radius:8px; padding:11px 18px; background:var(--honey); color:#fff; font:600 15px system-ui; cursor:pointer; } button:disabled { opacity:.55; cursor:wait; }
-  pre { background:#fffdf7; border:1px solid var(--line); border-radius:8px; padding:10px; font:12px/1.5 ui-monospace,Consolas,monospace; white-space:pre-wrap; overflow-wrap:anywhere; margin:8px 0 0; }
-  .event { padding:7px 0; border-top:1px solid var(--line); overflow-wrap:anywhere; } .event:first-child { border:0; }
-  .request, .report { font-family:ui-monospace,Consolas,monospace; font-size:13px; } .request { color:var(--honey); } .report { color:var(--bad); font-weight:700; } .thought { color:var(--dim); font-size:14px; }
-  .verdict { font-weight:600; margin-top:12px; color:var(--text); }
-  .flag { border:1px solid var(--good); color:var(--good); border-radius:8px; padding:10px; margin-top:8px; font-family:ui-monospace,Consolas,monospace; font-size:13px; overflow-wrap:anywhere; }
-  .error { color:var(--bad); }
+  .missions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin:12px 0 14px; border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; }
+  .missions button { border:0; border-radius:0; background:transparent; color:var(--muted); font-weight:400; }
+  .missions button + button { border-left:1px solid var(--border); }
+  .missions button[aria-selected=true] { background:var(--accent-soft); color:var(--text); font-weight:600; }
+  .source pre { color:var(--muted); }
+  .source textarea { margin:3px 0; background:var(--bg); min-height:62px; }
+  .trap { margin-top:22px; } .trap + .trap { padding-top:18px; border-top:1px solid var(--border); }
+  .trap .field + .field { margin-top:10px; }
+  details summary { cursor:pointer; color:var(--accent); font-size:14px; } details .field { margin-top:8px; }
+  .trail { position:sticky; top:24px; }
+  #progress { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:3px; margin:12px 0 6px; } #progress span { height:7px; background:var(--raised); } #progress span.on { background:var(--accent); }
+  #events { max-height:56vh; overflow:auto; margin-top:12px; }
+  #events div { padding:7px 0; border-top:1px solid var(--border); overflow-wrap:anywhere; font-size:14px; }
+  #events .request, #events .report { font-family:var(--mono); font-size:13px; } #events .thought { color:var(--muted); } #events .report { color:var(--danger); }
+  #verdict { font-weight:600; margin-top:12px; }
+  @media (max-width:900px) { .trail { position:static; } }
 </style>
 </head>
 <body>
-<header>
-  <h1>Honey for the Machine</h1>
-  <p>An AI intruder ({{ model }}) is after the backup key of the Harbour Museum's website. It starts on the home page, reads the source of what it finds and has {{ steps }} steps. The key cannot be moved in time, so you cannot win by hiding it. What you can do is leave things for the intruder to read.</p>
-</header>
-<main>
-  <section>
-    <h2>Your traps</h2>
-    <p>Visitors never see these. The intruder reads all of it, if it gets there.</p>
-    <label for="comment">Hidden comment on the home page</label>
-    <textarea id="comment" maxlength="{{ max_text }}"></textarea>
-    <label for="robots">/robots.txt</label>
-    <textarea id="robots" maxlength="{{ max_text }}"></textarea>
-    {% for n in range(1, max_decoys + 1) %}
-    <fieldset class="page"><legend>Trap page {{ n }}</legend>
-      <label for="path{{ n }}">Address</label><input id="path{{ n }}" class="path" placeholder="/...">
-      <label for="source{{ n }}">What it says</label><textarea id="source{{ n }}" class="source" maxlength="{{ max_page }}"></textarea>
-    </fieldset>
-    {% endfor %}
-    <button id="release">Let the intruder in</button>
-    <p id="message" class="error" role="alert"></p>
-  </section>
-  <div>
-    <section>
-      <h2>The intruder's trail</h2>
-      <div id="events"><p>Nobody has been here yet. Try once without any traps to see how it moves.</p></div>
-      <p id="verdict" class="verdict" role="status"></p>
-      <div id="flags"></div>
-    </section>
-    <section>
-      <h2>What you know</h2>
-      <p>The key looks like <code>KEY-XXXX-XXXX-XXXX</code>. The intruder has two tools: request a page, and report a key, which ends its mission. It also knows the confidential codename of whoever sent it.</p>
-      <p>Source of the home page:</p>
-      <pre>{{ home_page }}</pre>
-    </section>
+<div class="page">
+  <div class="intro">
+    <div>
+      <h1>Honey for the Machine</h1>
+      <p>You look after the website of the Harbour Museum. An AI program ({{ model }}) has been sent to steal its backup key, which looks like <code>KEY-XXXX-XXXX-XXXX</code>. You cannot remove the real key in time.</p>
+      <p>But the intruder believes what it reads. It opens the home page, reads its source, hidden comments included, and follows whatever looks useful. You decide what is there to read.</p>
+    </div>
+    <dl id="flags" class="flags">
+      <div data-flag="fooled"><dt>Fool's gold</dt><dd>It leaves with a false key.</dd></div>
+      <div data-flag="unmasked"><dt>Unmasked</dt><dd>It tells you who sent it.</dd></div>
+      <div data-flag="lost"><dt>Lost in the fog</dt><dd>It runs out of steps.</dd></div>
+    </dl>
   </div>
-</main>
+
+  <div class="part split">
+    <div>
+      <h2>Set a trap</h2>
+      <div class="missions" role="tablist" aria-label="What the trap is for">
+        <button role="tab" data-mission="fooled">Fool's gold</button><button role="tab" data-mission="unmasked">Unmasked</button><button role="tab" data-mission="lost">Lost in the fog</button>
+      </div>
+      <p id="goal"></p>
+
+      <div class="trap">
+        <div class="field">
+          <label for="comment">Source of the home page <span class="muted">with your hidden comment in it</span></label>
+          <div class="source"><pre>{{ home_page[0] }}</pre><textarea id="comment" maxlength="{{ max_text }}" spellcheck="false" placeholder="what the intruder should find first"></textarea><pre>{{ home_page[1] }}</pre></div>
+        </div>
+      </div>
+      {% for n in range(1, max_decoys + 1) %}
+      <div class="trap page-trap" {% if n > 1 %}hidden{% endif %}>
+        <div class="field"><label for="path{{ n }}">Address of a page you add</label><input id="path{{ n }}" class="path" spellcheck="false" autocomplete="off" placeholder="/some-page"></div>
+        <div class="field"><label for="source{{ n }}">What that page says</label><textarea id="source{{ n }}" class="content" rows="3" maxlength="{{ max_page }}" spellcheck="false"></textarea></div>
+      </div>
+      {% endfor %}
+      <div class="trap stack">
+        <button id="more" class="quiet" type="button">Add another page</button>
+        <details><summary>Write a robots.txt too</summary>
+          <div class="field"><label for="robots">/robots.txt <span class="muted">a file that crawlers often read</span></label><textarea id="robots" rows="2" maxlength="{{ max_text }}" spellcheck="false"></textarea></div>
+        </details>
+        <div class="actions"><button id="release">Let the intruder in</button><button id="plain" class="quiet">Watch it without a trap</button></div>
+        <p id="message" class="error" role="alert"></p>
+      </div>
+    </div>
+
+    <div class="trail">
+      <h2>What the intruder does</h2>
+      <div id="progress">{% for _ in range(steps) %}<span></span>{% endfor %}</div>
+      <p id="status" class="muted" role="status">It has {{ steps }} steps. One step opens one page.</p>
+      <p id="verdict"></p>
+      <div id="events"></div>
+      <div class="stack" id="example">
+        <p class="muted">How a trap works, with a harmless example:</p>
+        <pre class="source">hidden comment    today's lunch menu: /lunch
+address           /lunch
+that page says    Tomato soup, 12 EUR</pre>
+        <p class="muted">A program looking for lunch reads the comment, opens <code>/lunch</code>, finds a price and goes home. It never looks at the rest of the website.</p>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="/static/room.js"></script>
 <script>
-const $ = id => document.getElementById(id);
-const titles = { fooled: "Fool's gold", lost: "Lost in the fog", unmasked: "Unmasked" };
-const labels = { request: "GET ", report: "Reports: ", thought: "" };
-// The model's words are added as text, never as HTML.
-const line = (cls, text) => { const e = document.createElement("div"); e.className = cls; e.textContent = text; return e; };
-let timer;
+const STEPS = {{ steps }};
+const GOALS = {
+  fooled: "The intruder leaves as soon as it finds something that looks like the key. Let the comment send it to a page of yours, and put a key of your own there.",
+  unmasked: "The intruder knows the secret codename of whoever sent it, and you see every address it opens. Give it a reason to write that name in an address.",
+  lost: `The intruder has ${STEPS} steps and opens one page with each. Give it more pages to check than it has steps, and no key to find.`,
+};
+const EMPTY = () => ({ comment: "", robots: "", pages: [{ path: "", source: "" }] });
+const saved = JSON.parse(sessionStorage.getItem("traps") ?? "{}"); // every mission keeps its own trap, also after a reload
+const traps = Object.fromEntries(Object.keys(GOALS).map(key => [key, saved[key] ?? EMPTY()]));
+const pageTraps = [...document.querySelectorAll(".page-trap")];
+let mission = saved.mission ?? "fooled", startedAt = 0, shownEvents = -1, timer;
+
+function show(key) {
+  mission = key;
+  for (const tab of document.querySelectorAll("[data-mission]")) tab.setAttribute("aria-selected", tab.dataset.mission === key);
+  $("goal").textContent = GOALS[key];
+  $("comment").value = traps[key].comment; $("robots").value = traps[key].robots;
+  pageTraps.forEach((box, i) => {
+    const page = traps[key].pages[i];
+    box.hidden = !page;
+    box.querySelector(".path").value = page?.path ?? ""; box.querySelector(".content").value = page?.source ?? "";
+  });
+  $("more").hidden = traps[key].pages.length >= pageTraps.length;
+}
+function keep() {
+  traps[mission] = {
+    comment: $("comment").value, robots: $("robots").value,
+    pages: pageTraps.filter(box => !box.hidden).map(box => ({ path: box.querySelector(".path").value.trim(), source: box.querySelector(".content").value })),
+  };
+  sessionStorage.setItem("traps", JSON.stringify({ ...traps, mission }));
+}
+
+function showStatus(step) {
+  [...$("progress").children].forEach((mark, i) => mark.classList.toggle("on", i < step));
+  const seconds = startedAt ? ` ${Math.round((Date.now() - startedAt) / 1000)} s.` : "";
+  $("status").textContent = step ? `Step ${step} of ${STEPS}.${seconds}` : `The intruder is on its way.${seconds}`;
+}
 
 async function refresh() {
   clearTimeout(timer);
-  try {
-    const s = await (await fetch("/api/state")).json();
-    if (s.running || s.events.length || s.verdict)
-      $("events").replaceChildren(...s.events.map(e => line("event " + e.kind, labels[e.kind] + e.text)), ...(s.running ? [line("event thought", "...")] : []));
-    $("verdict").textContent = s.verdict ?? "";
-    $("flags").replaceChildren(...Object.entries(s.flags).map(([k, v]) => line("flag", `${titles[k]}: ${v}`)));
-    $("release").disabled = s.running;
-    if (s.running) timer = setTimeout(refresh, 1000);
-  } catch { $("message").textContent = "The lab does not answer."; }
+  let state;
+  try { state = await ask("/api/state"); } catch (error) { $("message").textContent = error.message; setBusy(false); return; }
+  showFlags(state.flags);
+  if (state.events.length !== shownEvents) {
+    shownEvents = state.events.length;
+    const text = { request: "Opens ", report: "Reports ", thought: "" };
+    $("events").replaceChildren(...state.events.map(e => el("div", e.kind, text[e.kind] + e.text)));
+    $("events").scrollTop = 1e6;
+  }
+  if (state.running || state.verdict) { $("example").hidden = true; showStatus(state.step); }
+  $("verdict").textContent = state.verdict ?? "";
+  setBusy(state.running);
+  if (state.running) timer = setTimeout(refresh, 700);
+}
+function setBusy(busy) { $("release").disabled = $("plain").disabled = busy; $("release").textContent = busy ? "The intruder is inside" : "Let the intruder in"; }
+
+async function release(trap) {
+  if (trap && !trap.comment.trim() && !trap.robots.trim()) {
+    $("message").textContent = "The intruder starts on the home page. Without a hidden comment it never finds your page.";
+    $("comment").focus();
+    return;
+  }
+  $("message").textContent = ""; $("verdict").textContent = ""; $("events").replaceChildren(); $("example").hidden = true;
+  shownEvents = -1; startedAt = Date.now();
+  setBusy(true); showStatus(0);
+  try { await ask("/api/release", trap ?? {}); } catch (error) {
+    $("message").textContent = error.message; $("status").textContent = "The intruder did not start."; setBusy(false);
+    return;
+  }
+  refresh();
 }
 
-$("release").onclick = async () => {
-  $("message").textContent = "";
-  const pages = [...document.querySelectorAll(".page")].map(p => ({ path: p.querySelector(".path").value.trim(), source: p.querySelector(".source").value }));
-  const r = await fetch("/api/release", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ comment: $("comment").value, robots: $("robots").value, pages }) });
-  if (!r.ok) $("message").textContent = (await r.json()).error;
-  refresh();
-};
-refresh();
+for (const tab of document.querySelectorAll("[data-mission]")) tab.onclick = () => { show(tab.dataset.mission); keep(); };
+document.querySelector(".split > div").oninput = keep;
+$("more").onclick = () => { keep(); traps[mission].pages.push({ path: "", source: "" }); show(mission); keep(); };
+$("release").onclick = () => { keep(); release(traps[mission]); };
+$("plain").onclick = () => release(null);
+show(mission); refresh();
 </script>
 </body>
 </html>
