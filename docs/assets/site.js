@@ -126,7 +126,7 @@
     a.target = '_blank';
     a.rel = 'noopener';
     a.classList.add('src');
-    if (!a.textContent.trim()) a.textContent = a.dataset.src.split('#')[0].split('/').pop();
+    if (!a.textContent.trim()) a.textContent = a.dataset.src.split('#')[0].split('/').filter(Boolean).pop();
     a.title = a.dataset.src;
   }
 
