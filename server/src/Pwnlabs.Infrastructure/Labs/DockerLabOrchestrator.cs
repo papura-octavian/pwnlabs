@@ -9,6 +9,12 @@ namespace Pwnlabs.Infrastructure.Labs;
 
 public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
 {
+    private const int GatewayPort = 8080;
+    private const string RoomAlias = "room";
+
+    // Ends in .internal because Ollama refuses requests for host names it does not consider local.
+    private const string ModelAlias = "model.internal";
+
     private readonly DockerClient _docker;
     private readonly LabOptions _options;
 
@@ -35,13 +41,11 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
 
     private async Task<StartedLab> CreateAndStartAsync(LabSpec spec)
     {
-        var portKey = $"{spec.ContainerPort}/tcp";
+        // The room's network is "internal" for Docker: no way out to the internet or to the host.
         var networkName = NetworkName(spec.LabId);
+        await CreateNetworkAsync(networkName, spec.LabId, isInternal: true);
 
-        await CreateNetworkAsync(networkName, spec.LabId, isInternal: false);
-
-        // Companions live on a second network, "internal" for Docker: no way out to the
-        // internet or to the host. Only the main container is connected to both networks.
+        // Companions live on a second closed network. Only the main container is connected to both.
         if (spec.Companions.Count > 0)
         {
             await CreateNetworkAsync(InnerNetworkName(spec.LabId), spec.LabId, isInternal: true);
@@ -52,25 +56,20 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
             }
         }
 
-        var hostConfig = HardenedHostConfig(networkName);
-        hostConfig.PortBindings = new Dictionary<string, IList<PortBinding>>
-        {
-            // Both come from config (Labs:BindAddress, Labs:HostPortRange).
-            // An empty HostPort lets Docker pick any free port; "20000-20999" makes it pick one in that range.
-            [portKey] = [new PortBinding { HostIP = _options.BindAddress, HostPort = _options.HostPortRange }]
-        };
-
         // One variable per room flag: key "history" -> PWNLABS_FLAG_HISTORY.
         var env = spec.Flags
             .Select(f => $"PWNLABS_FLAG_{f.Key.ToUpperInvariant()}={f.Value}")
             .ToList();
 
+        var routes = new List<string> { $"{GatewayPort}:{RoomAlias}:{spec.ContainerPort}" };
+
         if (spec.Ai is not null)
         {
-            env.Add($"PWNLABS_AI_URL={spec.Ai.BaseUrl}");
+            // The room reaches the model through the gateway, and nothing else on the host.
+            var model = new Uri(spec.Ai.BaseUrl);
+            routes.Add($"{model.Port}:{model.Host}:{model.Port}");
+            env.Add($"PWNLABS_AI_URL=http://{ModelAlias}:{model.Port}");
             env.Add($"PWNLABS_AI_MODEL={spec.Ai.Model}");
-            // Docker Desktop knows this name already; on Linux it has to be mapped to the host.
-            hostConfig.ExtraHosts = ["host.docker.internal:host-gateway"];
         }
 
         // 1. "docker create"
@@ -80,11 +79,8 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
             Name = $"pwnlabs-{spec.LabId}",
             Env = env,
             Labels = LabLabels(spec),
-            ExposedPorts = new Dictionary<string, EmptyStruct>
-            {
-                [portKey] = default
-            },
-            HostConfig = hostConfig
+            HostConfig = HardenedHostConfig(networkName),
+            NetworkingConfig = Alias(networkName, RoomAlias)
         });
 
         if (spec.Companions.Count > 0)
@@ -96,15 +92,49 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
         // 2. "docker start"
         await _docker.Containers.StartContainerAsync(created.ID, new ContainerStartParameters());
 
-        // 3. "docker port" / "docker inspect"
-        var inspect = await _docker.Containers.InspectContainerAsync(created.ID);
-        var hostPort = int.Parse(inspect.NetworkSettings.Ports[portKey][0].HostPort);
-
         return new StartedLab
         {
             ContainerId = created.ID,
-            HostPort = hostPort
+            ContainerPort = await StartGatewayAsync(spec, routes)
         };
+    }
+
+    // The gateway is on the closed network and on one of its own, where Docker can publish a port.
+    private async Task<int> StartGatewayAsync(LabSpec spec, List<string> routes)
+    {
+        var edgeNetwork = EdgeNetworkName(spec.LabId);
+        await CreateNetworkAsync(edgeNetwork, spec.LabId, isInternal: false);
+
+        var portKey = $"{GatewayPort}/tcp";
+        var hostConfig = HardenedHostConfig(edgeNetwork);
+        hostConfig.PortBindings = new Dictionary<string, IList<PortBinding>>
+        {
+            // This machine only, any free port: students come in through ILabGateway.
+            [portKey] = [new PortBinding { HostIP = "127.0.0.1", HostPort = "" }]
+        };
+        // Docker Desktop knows this name already; on Linux it has to be mapped to the host.
+        hostConfig.ExtraHosts = ["host.docker.internal:host-gateway"];
+
+        var created = await _docker.Containers.CreateContainerAsync(new CreateContainerParameters
+        {
+            Image = _options.GatewayImage,
+            Name = $"pwnlabs-{spec.LabId}-gateway",
+            Cmd = routes,
+            Labels = LabLabels(spec),
+            ExposedPorts = new Dictionary<string, EmptyStruct> { [portKey] = default },
+            HostConfig = hostConfig
+        });
+
+        await _docker.Networks.ConnectNetworkAsync(NetworkName(spec.LabId), new NetworkConnectParameters
+        {
+            Container = created.ID,
+            EndpointConfig = new EndpointSettings { Aliases = [ModelAlias] }
+        });
+
+        await _docker.Containers.StartContainerAsync(created.ID, new ContainerStartParameters());
+
+        var inspect = await _docker.Containers.InspectContainerAsync(created.ID);
+        return int.Parse(inspect.NetworkSettings.Ports[portKey][0].HostPort);
     }
 
     // A companion may run the player's own code, so it gets no flags and no published port.
@@ -118,18 +148,20 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
             Name = $"pwnlabs-{spec.LabId}-{companion.Name}",
             Labels = LabLabels(spec),
             HostConfig = HardenedHostConfig(networkName),
-            NetworkingConfig = new NetworkingConfig
-            {
-                EndpointsConfig = new Dictionary<string, EndpointSettings>
-                {
-                    // The alias is the host name the main container uses, e.g. http://target:8000.
-                    [networkName] = new EndpointSettings { Aliases = [companion.Name] }
-                }
-            }
+            // The alias is the host name the main container uses, e.g. http://target:8000.
+            NetworkingConfig = Alias(networkName, companion.Name)
         });
 
         await _docker.Containers.StartContainerAsync(created.ID, new ContainerStartParameters());
     }
+
+    private static NetworkingConfig Alias(string networkName, string alias) => new()
+    {
+        EndpointsConfig = new Dictionary<string, EndpointSettings>
+        {
+            [networkName] = new EndpointSettings { Aliases = [alias] }
+        }
+    };
 
     // The same restrictions for every container of a lab.
     private HostConfig HardenedHostConfig(string networkName)
@@ -296,4 +328,6 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
     private static string NetworkName(Guid labId) => $"pwnlabs-lab-{labId}";
 
     private static string InnerNetworkName(Guid labId) => $"pwnlabs-lab-{labId}-inner";
+
+    private static string EdgeNetworkName(Guid labId) => $"pwnlabs-lab-{labId}-edge";
 }

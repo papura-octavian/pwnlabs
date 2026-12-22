@@ -13,6 +13,7 @@ public static class DependencyInjection
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<ILabService, LabService>();
         services.AddSingleton<LabStartGate>();
+        services.AddSingleton<LabAccessList>();
         services.AddScoped<IRoomService, RoomService>();
         services.AddScoped<IRoomCatalogSync, RoomCatalogSync>();
         

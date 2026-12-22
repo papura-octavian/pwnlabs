@@ -18,6 +18,7 @@ public class LabService : ILabService
     private readonly IFlagGenerator _flagGenerator;
     private readonly ISolveRepository _solveRepository;
     private readonly LabStartGate _startGate;
+    private readonly ILabGateway _gateway;
     private readonly ILogger<LabService> _logger;
 
     public LabService(
@@ -28,6 +29,7 @@ public class LabService : ILabService
         IFlagGenerator flagGenerator,
         ISolveRepository solveRepository,
         LabStartGate startGate,
+        ILabGateway gateway,
         ILogger<LabService> logger)
     {
         _labRepository = labRepository;
@@ -37,6 +39,7 @@ public class LabService : ILabService
         _flagGenerator = flagGenerator;
         _solveRepository = solveRepository;
         _startGate = startGate;
+        _gateway = gateway;
         _logger = logger;
     }
 
@@ -122,13 +125,25 @@ public class LabService : ILabService
             new LabSpec(labId, userId, room.Image, room.ContainerPort, flagValues,
                 room.Companions.Select(c => new LabCompanion(c.Name, c.Image)).ToList(), ai));
 
+        int publicPort;
+        try
+        {
+            publicPort = _gateway.Open(labId, userId, started.ContainerPort);
+        }
+        catch
+        {
+            await _orchestrator.StopLabAsync(started.ContainerId);
+            throw;
+        }
+
         var lab = new LabInstance
         {
             Id = labId,
             UserId = userId,
             ContainerId = started.ContainerId,
             Image = room.Image,
-            HostPort = started.HostPort,
+            HostPort = publicPort,
+            ContainerPort = started.ContainerPort,
             ExpiresAt = DateTime.UtcNow.AddMinutes(_options.LifetimeMinutes),
             RoomId = room.Id,
             Room = room,
@@ -148,6 +163,7 @@ public class LabService : ILabService
         catch
         {
             // Without a row nobody could stop this container.
+            _gateway.Close(labId);
             await _orchestrator.StopLabAsync(started.ContainerId);
             throw;
         }
@@ -176,6 +192,7 @@ public class LabService : ILabService
             return;
         }
 
+        _gateway.Close(lab.Id);
         await _orchestrator.StopLabAsync(lab.ContainerId);
         lab.Status = LabStatus.Stopped;
         lab.StoppedAt = DateTime.UtcNow;
@@ -196,6 +213,7 @@ public class LabService : ILabService
         {
             try
             {
+                _gateway.Close(lab.Id);
                 await _orchestrator.StopLabAsync(lab.ContainerId);
                 lab.Status = LabStatus.Stopped;
                 lab.StoppedAt = DateTime.UtcNow;
@@ -251,6 +269,18 @@ public class LabService : ILabService
 
         await _orchestrator.RemoveOrphanNetworksAsync();
 
+        // The ports were closed when the API stopped: open them again for the labs that still run.
+        foreach (var lab in labs.Where(l => l.Status == LabStatus.Running))
+        {
+            try
+            {
+                _gateway.Open(lab.Id, lab.UserId, lab.ContainerPort, lab.HostPort);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Could not open port {Port} again for lab {LabId}", lab.HostPort, lab.Id);
+            }
+        }
     }
 
     public async Task<SubmitFlagResponse> SubmitFlagAsync(Guid userId, Guid labId, string flag)
