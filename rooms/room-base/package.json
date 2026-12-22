@@ -1,0 +1,10 @@
+{
+  "name": "pwnlabs-room-base",
+  "private": true,
+  "description": "Browser files that are copied into the room-base image.",
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "5.2.7",
+    "@fontsource/ibm-plex-sans": "5.2.8",
+    "codemirror": "5.65.21"
+  }
+}

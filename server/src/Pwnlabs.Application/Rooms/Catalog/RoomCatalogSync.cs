@@ -11,6 +11,10 @@ public partial class RoomCatalogSync : IRoomCatalogSync
     [GeneratedRegex("^[a-z][a-z0-9_]{0,31}$")]
     private static partial Regex FlagKeyPattern();
 
+    // A companion name is used as a host name on the lab's private network.
+    [GeneratedRegex("^[a-z][a-z0-9-]{0,31}$")]
+    private static partial Regex CompanionNamePattern();
+
     private readonly IRoomManifestSource _manifestSource;
     private readonly IRoomRepository _roomRepository;
 
@@ -153,6 +157,24 @@ public partial class RoomCatalogSync : IRoomCatalogSync
             throw new InvalidOperationException(
                 $"Room manifest '{name}' declares the flag '{duplicateKey.Key}' more than once.");
         }
+
+        var companions = manifest.Companions ?? [];
+
+        foreach (var companion in companions)
+        {
+            if (!CompanionNamePattern().IsMatch(companion.Name) || string.IsNullOrWhiteSpace(companion.Image))
+            {
+                throw new InvalidOperationException(
+                    $"Room manifest '{name}' has an invalid companion '{companion.Name}'. " +
+                    "It needs an image and a name of lower-case letters, digits or dashes.");
+            }
+        }
+
+        if (companions.Select(c => c.Name).Distinct().Count() != companions.Count)
+        {
+            throw new InvalidOperationException(
+                $"Room manifest '{name}' uses the same companion name more than once.");
+        }
     }
 
     private static Room CreateRoom(RoomManifest manifest)
@@ -169,13 +191,20 @@ public partial class RoomCatalogSync : IRoomCatalogSync
             ContainerPort = manifest.ContainerPort,
             IsPublished = manifest.IsPublished,
             StartingUsername = manifest.StartingAccount?.Username,
-            StartingPassword = manifest.StartingAccount?.Password
+            StartingPassword = manifest.StartingAccount?.Password,
+            Companions = ToCompanions(manifest),
+            UsesAi = manifest.UsesAi
         };
 
         ApplyFlags(room, manifest.Flags);
 
         return room;
     }
+
+    private static List<RoomCompanion> ToCompanions(RoomManifest manifest) =>
+        (manifest.Companions ?? [])
+            .Select(c => new RoomCompanion { Name = c.Name, Image = c.Image })
+            .ToList();
 
     /// <summary>Copies the manifest onto the room. Returns true if any value changed.</summary>
     private static bool ApplyManifest(Room room, RoomManifest manifest)
@@ -189,7 +218,10 @@ public partial class RoomCatalogSync : IRoomCatalogSync
             || room.ContainerPort != manifest.ContainerPort
             || room.IsPublished != manifest.IsPublished
             || room.StartingUsername != manifest.StartingAccount?.Username
-            || room.StartingPassword != manifest.StartingAccount?.Password;
+            || room.StartingPassword != manifest.StartingAccount?.Password
+            || room.UsesAi != manifest.UsesAi
+            || !room.Companions.Select(c => (c.Name, c.Image))
+                .SequenceEqual((manifest.Companions ?? []).Select(c => (c.Name, c.Image)));
 
         // Flags are matched by key, so a renamed title keeps the same row (and the progress on it).
         var flagsChanged = ApplyFlags(room, manifest.Flags);
@@ -209,6 +241,8 @@ public partial class RoomCatalogSync : IRoomCatalogSync
         room.IsPublished = manifest.IsPublished;
         room.StartingUsername = manifest.StartingAccount?.Username;
         room.StartingPassword = manifest.StartingAccount?.Password;
+        room.Companions = ToCompanions(manifest);
+        room.UsesAi = manifest.UsesAi;
 
         return true;
     }

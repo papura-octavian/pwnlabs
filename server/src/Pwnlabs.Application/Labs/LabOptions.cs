@@ -19,4 +19,10 @@ public class LabOptions
     // Host ports Docker may pick from, as "first-last" (e.g. "20000-20999"), so one firewall
     // rule covers every lab. Empty means any free port.
     public string HostPortRange { get; set; } = "";
+
+    // Ollama server and model used by the rooms with an AI in them ("usesAi" in room.json).
+    // The address is the one seen from inside a container: host.docker.internal is the host.
+    // Empty AiBaseUrl means the installation has no AI, so those rooms cannot be started.
+    public string AiBaseUrl { get; set; } = "";
+    public string AiModel { get; set; } = "";
 }

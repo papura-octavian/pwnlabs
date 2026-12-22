@@ -61,8 +61,7 @@ public async Task StartAsync_ActiveLabExists_ThrowsConflictException()
     // Act + Assert
     await Assert.ThrowsAsync&lt;ConflictException&gt;(() =&gt; _sut.StartAsync(_userId, "sally-shop"));
     await _orchestrator.DidNotReceive()                               <span class="c">// and Docker was never touched</span>
-        .StartLabAsync(Arg.Any&lt;string&gt;(), Arg.Any&lt;int&gt;(), Arg.Any&lt;Guid&gt;(), Arg.Any&lt;Guid&gt;(),
-            Arg.Any&lt;IReadOnlyDictionary&lt;string, string&gt;&gt;());
+        .StartLabAsync(Arg.Any&lt;LabSpec&gt;());
 }</pre>
   <p class="soft" lang="en">Illustrative: the shape matches the real tests; open the file for the exact code.</p>
   <p class="soft" lang="ro">Ilustrativ: forma se potriveste cu testele reale; deschide fisierul pentru codul exact.</p>

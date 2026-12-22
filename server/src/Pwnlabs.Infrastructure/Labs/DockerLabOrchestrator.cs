@@ -18,61 +18,80 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
         _docker = new DockerClientConfiguration().CreateClient();
     }
 
-    public async Task<StartedLab> StartLabAsync(string image, int containerPort, Guid labId, Guid userId,
-        IReadOnlyDictionary<string, string> flags)
+    public async Task<StartedLab> StartLabAsync(LabSpec spec)
     {
-        var portKey = $"{containerPort}/tcp";
-        var memoryBytes = _options.MemoryLimitMb * 1024L * 1024L;
-        var networkName = NetworkName(labId);
-
-        await _docker.Networks.CreateNetworkAsync(new NetworksCreateParameters
+        try
         {
-            Name = networkName,
-            Driver = "bridge",
-            Labels = new Dictionary<string, string> {
-                ["pwnlabs.managed"] = "true",
-                ["pwnlabs.lab-id"] = labId.ToString(),
-            }, 
-        });
+            return await CreateAndStartAsync(spec);
+        }
+        catch
+        {
+            // A step failed half way (missing image, no free port...): do not leave the
+            // networks and containers that were already created behind.
+            await RemoveLabAsync(spec.LabId);
+            throw;
+        }
+    }
+
+    private async Task<StartedLab> CreateAndStartAsync(LabSpec spec)
+    {
+        var portKey = $"{spec.ContainerPort}/tcp";
+        var networkName = NetworkName(spec.LabId);
+
+        await CreateNetworkAsync(networkName, spec.LabId, isInternal: false);
+
+        // Companions live on a second network, "internal" for Docker: no way out to the
+        // internet or to the host. Only the main container is connected to both networks.
+        if (spec.Companions.Count > 0)
+        {
+            await CreateNetworkAsync(InnerNetworkName(spec.LabId), spec.LabId, isInternal: true);
+
+            foreach (var companion in spec.Companions)
+            {
+                await StartCompanionAsync(spec, companion);
+            }
+        }
+
+        var hostConfig = HardenedHostConfig(networkName);
+        hostConfig.PortBindings = new Dictionary<string, IList<PortBinding>>
+        {
+            // Both come from config (Labs:BindAddress, Labs:HostPortRange).
+            // An empty HostPort lets Docker pick any free port; "20000-20999" makes it pick one in that range.
+            [portKey] = [new PortBinding { HostIP = _options.BindAddress, HostPort = _options.HostPortRange }]
+        };
+
+        // One variable per room flag: key "history" -> PWNLABS_FLAG_HISTORY.
+        var env = spec.Flags
+            .Select(f => $"PWNLABS_FLAG_{f.Key.ToUpperInvariant()}={f.Value}")
+            .ToList();
+
+        if (spec.Ai is not null)
+        {
+            env.Add($"PWNLABS_AI_URL={spec.Ai.BaseUrl}");
+            env.Add($"PWNLABS_AI_MODEL={spec.Ai.Model}");
+            // Docker Desktop knows this name already; on Linux it has to be mapped to the host.
+            hostConfig.ExtraHosts = ["host.docker.internal:host-gateway"];
+        }
 
         // 1. "docker create"
         var created = await _docker.Containers.CreateContainerAsync(new CreateContainerParameters
         {
-            Image = image,
-            Name = $"pwnlabs-{labId}",
-            // One variable per room flag: key "history" -> PWNLABS_FLAG_HISTORY.
-            Env = flags
-                .Select(f => $"PWNLABS_FLAG_{f.Key.ToUpperInvariant()}={f.Value}")
-                .ToList(),
-            Labels = new Dictionary<string, string>
-            {
-                ["pwnlabs.managed"] = "true",
-                ["pwnlabs.lab-id"] = labId.ToString(),
-                ["pwnlabs.user-id"] = userId.ToString()
-            },
+            Image = spec.Image,
+            Name = $"pwnlabs-{spec.LabId}",
+            Env = env,
+            Labels = LabLabels(spec),
             ExposedPorts = new Dictionary<string, EmptyStruct>
             {
                 [portKey] = default
             },
-            HostConfig = new HostConfig
-            {
-                PortBindings = new Dictionary<string, IList<PortBinding>>
-                {
-                    // Both come from config (Labs:BindAddress, Labs:HostPortRange).
-                    // An empty HostPort lets Docker pick any free port; "20000-20999" makes it pick one in that range.
-                    [portKey] = [new PortBinding { HostIP = _options.BindAddress, HostPort = _options.HostPortRange }]
-                },
-                Memory = memoryBytes,
-                CapDrop = ["ALL"],
-                SecurityOpt = ["no-new-privileges"],
-                MemorySwap = memoryBytes,
-                PidsLimit = _options.PidsLimit,
-                NanoCPUs = (long)(_options.CpuLimit * 1000000000),
-                ReadonlyRootfs = true,
-                Tmpfs = new Dictionary<string, string> {{"/tmp", "size=16m"}},
-                NetworkMode = networkName,
-            }
+            HostConfig = hostConfig
         });
+
+        if (spec.Companions.Count > 0)
+        {
+            await _docker.Networks.ConnectNetworkAsync(InnerNetworkName(spec.LabId),
+                new NetworkConnectParameters { Container = created.ID });
+        }
 
         // 2. "docker start"
         await _docker.Containers.StartContainerAsync(created.ID, new ContainerStartParameters());
@@ -88,6 +107,71 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
         };
     }
 
+    // A companion may run the player's own code, so it gets no flags and no published port.
+    private async Task StartCompanionAsync(LabSpec spec, LabCompanion companion)
+    {
+        var networkName = InnerNetworkName(spec.LabId);
+
+        var created = await _docker.Containers.CreateContainerAsync(new CreateContainerParameters
+        {
+            Image = companion.Image,
+            Name = $"pwnlabs-{spec.LabId}-{companion.Name}",
+            Labels = LabLabels(spec),
+            HostConfig = HardenedHostConfig(networkName),
+            NetworkingConfig = new NetworkingConfig
+            {
+                EndpointsConfig = new Dictionary<string, EndpointSettings>
+                {
+                    // The alias is the host name the main container uses, e.g. http://target:8000.
+                    [networkName] = new EndpointSettings { Aliases = [companion.Name] }
+                }
+            }
+        });
+
+        await _docker.Containers.StartContainerAsync(created.ID, new ContainerStartParameters());
+    }
+
+    // The same restrictions for every container of a lab.
+    private HostConfig HardenedHostConfig(string networkName)
+    {
+        var memoryBytes = _options.MemoryLimitMb * 1024L * 1024L;
+
+        return new HostConfig
+        {
+            Memory = memoryBytes,
+            MemorySwap = memoryBytes,
+            CapDrop = ["ALL"],
+            SecurityOpt = ["no-new-privileges"],
+            PidsLimit = _options.PidsLimit,
+            NanoCPUs = (long)(_options.CpuLimit * 1000000000),
+            ReadonlyRootfs = true,
+            Tmpfs = new Dictionary<string, string> { { "/tmp", "size=16m" } },
+            NetworkMode = networkName,
+        };
+    }
+
+    private async Task CreateNetworkAsync(string name, Guid labId, bool isInternal)
+    {
+        await _docker.Networks.CreateNetworkAsync(new NetworksCreateParameters
+        {
+            Name = name,
+            Driver = "bridge",
+            Internal = isInternal,
+            Labels = new Dictionary<string, string>
+            {
+                ["pwnlabs.managed"] = "true",
+                ["pwnlabs.lab-id"] = labId.ToString(),
+            },
+        });
+    }
+
+    private static Dictionary<string, string> LabLabels(LabSpec spec) => new()
+    {
+        ["pwnlabs.managed"] = "true",
+        ["pwnlabs.lab-id"] = spec.LabId.ToString(),
+        ["pwnlabs.user-id"] = spec.UserId.ToString()
+    };
+
     public async Task StopLabAsync(string containerId)
     {
         try
@@ -95,24 +179,61 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
             var response = await _docker.Containers.InspectContainerAsync(containerId);
             var labId = ParseLabId(response.Config.Labels);
 
-            // "docker stop" + "docker rm" intr-un singur apel
-            await _docker.Containers.RemoveContainerAsync(containerId, new ContainerRemoveParameters
+            if (labId is null)
             {
-                Force = true
-            });
-
-            if(labId is not null)
-            {
-                await _docker.Networks.DeleteNetworkAsync(NetworkName(labId.Value));
+                await RemoveContainerAsync(containerId);
+                return;
             }
+
+            await RemoveLabAsync(labId.Value);
         }
         catch (DockerContainerNotFoundException)
         {
             // Already removed (e.g. manually) - the desired state is reached.
         }
-        catch (DockerNetworkNotFoundException)
+    }
+
+    // Removes every container and network that carries the lab's label.
+    private async Task RemoveLabAsync(Guid labId)
+    {
+        var filters = new Dictionary<string, IDictionary<string, bool>>
         {
-            // Already removed (e.g. manually) - the desired state is reached.
+            ["label"] = new Dictionary<string, bool> { [$"pwnlabs.lab-id={labId}"] = true }
+        };
+
+        var containers = await _docker.Containers.ListContainersAsync(
+            new ContainersListParameters { All = true, Filters = filters });
+
+        foreach (var container in containers)
+        {
+            await RemoveContainerAsync(container.ID);
+        }
+
+        var networks = await _docker.Networks.ListNetworksAsync(new NetworksListParameters { Filters = filters });
+
+        foreach (var network in networks)
+        {
+            try
+            {
+                await _docker.Networks.DeleteNetworkAsync(network.ID);
+            }
+            catch (DockerNetworkNotFoundException)
+            {
+                // Already removed - the desired state is reached.
+            }
+        }
+    }
+
+    private async Task RemoveContainerAsync(string containerId)
+    {
+        try
+        {
+            // "docker stop" + "docker rm" in one call
+            await _docker.Containers.RemoveContainerAsync(containerId, new ContainerRemoveParameters { Force = true });
+        }
+        catch (DockerContainerNotFoundException)
+        {
+            // Already removed - the desired state is reached.
         }
     }
 
@@ -173,4 +294,6 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
     }
 
     private static string NetworkName(Guid labId) => $"pwnlabs-lab-{labId}";
+
+    private static string InnerNetworkName(Guid labId) => $"pwnlabs-lab-{labId}-inner";
 }

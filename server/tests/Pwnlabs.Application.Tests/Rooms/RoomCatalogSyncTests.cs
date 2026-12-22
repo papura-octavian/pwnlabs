@@ -404,4 +404,29 @@ public class RoomCatalogSyncTests
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => _sut.SyncAsync(CancellationToken.None));
     }
+
+    // ---------- Companions ----------
+
+    [Fact]
+    public async Task SyncAsync_StoresCompanions_FromManifest()
+    {
+        var manifest = Manifest() with { Companions = [new("target", "pwnlabs/code-runner:latest")] };
+        GivenManifests(manifest);
+        GivenRoomsInDatabase(RoomFrom(manifest));
+
+        var result = await _sut.SyncAsync(CancellationToken.None);
+
+        Assert.Equal(1, result.Updated);
+    }
+
+    [Theory]
+    [InlineData("Not A Host", "pwnlabs/code-runner:latest")]
+    [InlineData("target", "")]
+    public async Task SyncAsync_Throws_WhenCompanionIsInvalid(string name, string image)
+    {
+        GivenManifests(Manifest() with { Companions = [new(name, image)] });
+        GivenRoomsInDatabase();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _sut.SyncAsync(CancellationToken.None));
+    }
 }

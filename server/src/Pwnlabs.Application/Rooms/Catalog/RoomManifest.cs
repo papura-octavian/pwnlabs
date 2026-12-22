@@ -17,7 +17,9 @@ public record RoomManifest(
     int ContainerPort,
     bool IsPublished,
     IReadOnlyList<RoomFlagManifest> Flags,
-    RoomAccount? StartingAccount = null
+    RoomAccount? StartingAccount = null,
+    IReadOnlyList<RoomCompanionManifest>? Companions = null,
+    bool UsesAi = false
 );
 
 /// <summary>
@@ -28,3 +30,7 @@ public record RoomFlagManifest(string Key, string Title, string Hint);
 
 /// <summary>An account the player is given inside the room, shown in the room brief.</summary>
 public record RoomAccount(string Username, string Password);
+
+/// <summary>An extra container of the room. The main container reaches it by <see cref="Name"/>
+/// on a private network; it gets no flags, no published port and no internet access.</summary>
+public record RoomCompanionManifest(string Name, string Image);

@@ -21,5 +21,11 @@ public class Room
 
     // The flags hidden in the room. The room is completed when a user has found all of them.
     public List<RoomFlag> Flags { get; set; } = [];
+
+    // Extra containers started next to the main one. They never get the flags.
+    public List<RoomCompanion> Companions { get; set; } = [];
+
+    // True when the room talks to a language model; its main container then gets the model's address.
+    public bool UsesAi { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
