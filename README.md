@@ -94,7 +94,17 @@ Health check: `https://localhost:7173/health`
 docker exec -it pwnlabs-db psql -U pwnlabs -d pwnlabs
 ```
 
-### 7. Run the client
+### 7. Build the room images
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\rooms\build-all.ps1
+```
+
+The orchestrator does not pull images, so a lab starts only if its image is on the Docker host. Run the script again after changing a room.
+
+The rooms with an AI in them (Rubber Stamp, Honey for the Machine) also need [Ollama](https://ollama.com) running on the host with the model from `Labs:AiModel` (default `qwen3.5:9b`, `ollama pull qwen3.5:9b`). To install pwnlabs without AI, set `Labs:AiBaseUrl` to an empty string: those rooms then refuse to start with a clear message.
+
+### 8. Run the client
 
 ```powershell
 cd client
@@ -104,7 +114,7 @@ ng serve
 
 Open `http://localhost:4200`. Requests to `/api` are proxied to the backend.
 
-### 8. Use the platform and labs from a VM (optional)
+### 9. Use the platform and labs from a VM (optional)
 
 To open the site and the labs from a VM on the VirtualBox host-only network (for example Kali with Firefox), run everything on the host-only address `192.168.56.1` instead of `localhost`. Check in the VM that it has a `192.168.56.x` address (`ip a`); if not, add a "Host-only Adapter" to the VM in VirtualBox.
 

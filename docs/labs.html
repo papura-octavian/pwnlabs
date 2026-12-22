@@ -138,7 +138,8 @@
     var labId = Guid.CreateVersion7();                                <span class="c">// id known before the container exists</span>
     var roomFlags = room.Flags.OrderBy(f =&gt; f.Order).ToList();
     var flagValues = roomFlags.ToDictionary(f =&gt; f.Key, _ =&gt; _flagGenerator.Generate());  <span class="c">// key -&gt; pwnlabs{32 hex}</span>
-    var started = await _orchestrator.StartLabAsync(room.Image, room.ContainerPort, labId, userId, flagValues);
+    var started = await _orchestrator.StartLabAsync(
+        new LabSpec(labId, userId, room.Image, room.ContainerPort, flagValues, companions, ai));  <span class="c">// companions and ai: see "Companion containers and AI"</span>
 
     var lab = new LabInstance
     {
@@ -181,8 +182,8 @@ docker port pwnlabs-&lt;labId&gt; 8349          <span class="c"># -&gt; 127.0.0.
   <p class="soft" lang="ro">Cate un <code>-e PWNLABS_FLAG_&lt;KEY&gt;=...</code> pentru fiecare flag al camerei (Sally's Shop are unul, cheia <code>main</code>; vezi <a href="#flags">Flag-uri per lab</a>). <code>-p 127.0.0.1::8349</code> (port de gazda gol) ii cere lui Docker un port liber aleator, legat doar de interfata loopback. In cod ambele parti vin din configurare: <code>HostIP = Labs:BindAddress</code>, <code>HostPort = Labs:HostPortRange</code> (gol implicit). Cu profilul <code>https-vm</code> devine <code>-p 192.168.56.1:20000-20999:8349</code>: Docker alege un port liber din acel interval, pe adaptorul host-only (vezi <a href="setup.html#vm">Folosirea unui VM</a>).</p>
 
   <div class="warn">
-    <p lang="en">If something fails between "create network" and "INSERT", the partly created objects stay behind until the next API start, when <a href="#reconcile">reconciliation</a> removes them. There is no rollback inside <code>StartAsync</code> yet.</p>
-    <p lang="ro">Daca ceva esueaza intre "creeaza reteaua" si "INSERT", obiectele create partial raman pana la urmatoarea pornire a API-ului, cand <a href="#reconcile">reconcilierea</a> le sterge. Nu exista inca rollback in <code>StartAsync</code>.</p>
+    <p lang="en">If a Docker step fails (a missing image, no free port), <code>StartLabAsync</code> removes everything that carries the lab's label and throws the error again. Only a failure of the final <code>INSERT</code> still leaves the lab behind until the next API start, when <a href="#reconcile">reconciliation</a> removes it.</p>
+    <p lang="ro">Daca un pas Docker esueaza (imagine lipsa, niciun port liber), <code>StartLabAsync</code> sterge tot ce poarta eticheta lab-ului si arunca eroarea mai departe. Doar un esec la <code>INSERT</code>-ul final mai lasa lab-ul in urma pana la urmatoarea pornire a API-ului, cand <a href="#reconcile">reconcilierea</a> il sterge.</p>
   </div>
   <div class="refs"><ul>
     <li><a href="https://docs.docker.com/reference/cli/docker/container/create/">docker container create</a> · <a href="https://docs.docker.com/reference/cli/docker/network/create/">docker network create</a></li>
@@ -195,13 +196,8 @@ docker port pwnlabs-&lt;labId&gt; 8349          <span class="c"># -&gt; 127.0.0.
   <h2><span lang="en">What limits every container has</span><span lang="ro">Ce restrictii are fiecare container</span></h2>
   <p lang="en">The starting assumption: the user gets code execution inside the container, because that is the exercise. The <code>HostConfig</code> settings decide how far they can go from there.</p>
   <p lang="ro">Ipoteza de la care pornim: utilizatorul obtine executie de cod in container, pentru ca asta e chiar exercitiul. Setarile din <code>HostConfig</code> decid cat de departe poate merge de acolo.</p>
-<pre data-file="server/src/Pwnlabs.Infrastructure/Labs/DockerLabOrchestrator.cs">HostConfig = new HostConfig
+<pre data-file="server/src/Pwnlabs.Infrastructure/Labs/DockerLabOrchestrator.cs">return new HostConfig                                      <span class="c">// HardenedHostConfig(): the same for every container of a lab</span>
 {
-    PortBindings = new Dictionary&lt;string, IList&lt;PortBinding&gt;&gt;
-    {
-        <span class="c">// Labs:BindAddress (default 127.0.0.1), Labs:HostPortRange (default "" = any free port)</span>
-        [portKey] = [new PortBinding { HostIP = _options.BindAddress, HostPort = _options.HostPortRange }]
-    },
     Memory = memoryBytes,                                  <span class="c">// from LabOptions.MemoryLimitMb</span>
     MemorySwap = memoryBytes,                              <span class="c">// = Memory: no extra swap</span>
     CapDrop = ["ALL"],
@@ -211,7 +207,14 @@ docker port pwnlabs-&lt;labId&gt; 8349          <span class="c"># -&gt; 127.0.0.
     ReadonlyRootfs = true,
     Tmpfs = new Dictionary&lt;string, string&gt; {{"/tmp", "size=16m"}},
     NetworkMode = networkName,                             <span class="c">// pwnlabs-lab-{labId}</span>
-}</pre>
+};
+
+<span class="c">// only for the main container:</span>
+hostConfig.PortBindings = new Dictionary&lt;string, IList&lt;PortBinding&gt;&gt;
+{
+    <span class="c">// Labs:BindAddress (default 127.0.0.1), Labs:HostPortRange (default "" = any free port)</span>
+    [portKey] = [new PortBinding { HostIP = _options.BindAddress, HostPort = _options.HostPortRange }]
+};</pre>
   <div class="tbl"><table class="stack">
     <thead><tr><th><span lang="en">Setting</span><span lang="ro">Setare</span></th><th><span lang="en">Value</span><span lang="ro">Valoare</span></th><th><span lang="en">Prevents</span><span lang="ro">Previne</span></th></tr></thead>
     <tbody>
@@ -245,19 +248,19 @@ if (lab is null || lab.UserId != userId)              <span class="c">// someone
     throw new NotFoundException("Lab not found.");
 if (lab.Status != LabStatus.Running) return;          <span class="c">// already stopped: nothing to do (idempotent)</span>
 
-await _orchestrator.StopLabAsync(lab.ContainerId);    <span class="c">// docker rm -f, then remove the network</span>
+await _orchestrator.StopLabAsync(lab.ContainerId);    <span class="c">// docker rm -f, then remove the lab's networks</span>
 lab.Status = LabStatus.Stopped;
 lab.StoppedAt = DateTime.UtcNow;
 await _labRepository.SaveChangesAsync();</pre>
   <ul lang="en">
     <li><b>IDOR protection:</b> the user id comes from the token, and the ownership check answers 404, not 403, so nobody can probe which lab ids exist.</li>
     <li><b>Docker first, database second:</b> if Docker fails, the row stays <code>Running</code> and the user can try again; the opposite order could leave a running container marked as stopped.</li>
-    <li><code>StopLabAsync</code> inspects the container to read its <code>pwnlabs.lab-id</code> label, force-removes it (<code>Force = true</code> = stop + remove) and deletes its network. "Not found" errors are ignored: if it is already gone, the goal is reached.</li>
+    <li><code>StopLabAsync</code> inspects the container to read its <code>pwnlabs.lab-id</code> label, then force-removes every container with that label (<code>Force = true</code> = stop + remove) and deletes the lab's networks. "Not found" errors are ignored: if it is already gone, the goal is reached.</li>
   </ul>
   <ul lang="ro">
     <li><b>Protectie IDOR:</b> id-ul utilizatorului vine din token, iar verificarea proprietarului raspunde 404, nu 403, ca nimeni sa nu poata testa ce id-uri de lab exista.</li>
     <li><b>Intai Docker, apoi baza de date:</b> daca Docker esueaza, randul ramane <code>Running</code> si utilizatorul poate incerca din nou; ordinea inversa ar putea lasa un container pornit marcat ca oprit.</li>
-    <li><code>StopLabAsync</code> inspecteaza containerul ca sa citeasca eticheta <code>pwnlabs.lab-id</code>, il sterge fortat (<code>Force = true</code> = stop + remove) si ii sterge reteaua. Erorile "not found" sunt ignorate: daca a disparut deja, scopul e atins.</li>
+    <li><code>StopLabAsync</code> inspecteaza containerul ca sa citeasca eticheta <code>pwnlabs.lab-id</code>, apoi sterge fortat toate containerele cu acea eticheta (<code>Force = true</code> = stop + remove) si retelele lab-ului. Erorile "not found" sunt ignorate: daca a disparut deja, scopul e atins.</li>
   </ul>
   <div class="refs"><ul>
     <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html">OWASP: IDOR Prevention Cheat Sheet</a></li>
@@ -334,9 +337,9 @@ while (await timer.WaitForNextTickAsync(stoppingToken))            <span class="
 ]</pre>
   <p lang="en">The key becomes part of an environment variable name: key <code>history</code> reaches the container as <code>PWNLABS_FLAG_HISTORY</code>. So the sync refuses a manifest with no flags, with the same key twice, with a key that is not 1-32 lower-case letters, digits or underscores starting with a letter (<code>^[a-z][a-z0-9_]{0,31}$</code>), or with a flag without title or hint. A refused manifest stops the sync with a clear error, instead of a room nobody can solve.</p>
   <p lang="ro">Cheia devine parte din numele unei variabile de mediu: cheia <code>history</code> ajunge in container ca <code>PWNLABS_FLAG_HISTORY</code>. De aceea sincronizarea refuza un manifest fara flag-uri, cu aceeasi cheie de doua ori, cu o cheie care nu e formata din 1-32 litere mici, cifre sau underscore si incepe cu o litera (<code>^[a-z][a-z0-9_]{0,31}$</code>), sau cu un flag fara titlu sau indiciu. Un manifest refuzat opreste sincronizarea cu o eroare clara, in loc de o camera pe care n-o poate rezolva nimeni.</p>
-<pre data-file="server/src/Pwnlabs.Infrastructure/Labs/DockerLabOrchestrator.cs">Env = flags                                                      <span class="c">// IReadOnlyDictionary&lt;string, string&gt;: key -&gt; value</span>
+<pre data-file="server/src/Pwnlabs.Infrastructure/Labs/DockerLabOrchestrator.cs">var env = spec.Flags                                                <span class="c">// IReadOnlyDictionary&lt;string, string&gt;: key -&gt; value</span>
     .Select(f =&gt; $"PWNLABS_FLAG_{f.Key.ToUpperInvariant()}={f.Value}")
-    .ToList(),</pre>
+    .ToList();</pre>
 
   <h3><span lang="en">Generating and storing the values</span><span lang="ro">Generarea si pastrarea valorilor</span></h3>
 <pre data-file="server/src/Pwnlabs.Infrastructure/Security/FlagGenerator.cs">public class FlagGenerator : IFlagGenerator
@@ -525,6 +528,43 @@ COPY --from=build /src/pwnpad ./pwnpad</pre>
   <div class="refs"><ul>
     <li><a href="https://ghidra-sre.org/">Ghidra</a></li>
     <li><a href="https://docs.docker.com/build/building/multi-stage/">Docker Docs: Multi-stage builds</a></li>
+  </ul></div>
+</section>
+
+<section id="room-companions" data-nav="Companion containers and AI|Containere insotitoare si AI">
+  <h2><span lang="en">Rooms that defend, investigate and fool an AI</span><span lang="ro">Camere in care aperi, investighezi si pacalesti un AI</span></h2>
+  <p lang="en">Five rooms go beyond "attack this website". Each README has the rules and, marked as spoilers, the solution; each <code>solve.py</code> plays the room like a student and fails if it cannot be solved.</p>
+  <p lang="ro">Cinci camere trec dincolo de "ataca acest site". Fiecare README are regulile si, marcata ca spoiler, solutia; fiecare <code>solve.py</code> joaca acea camera ca un student si pica daca nu poate fi rezolvata.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th><span lang="en">Room</span><span lang="ro">Camera</span></th><th><span lang="en">The player</span><span lang="ro">Jucatorul</span></th><th><span lang="en">Containers</span><span lang="ro">Containere</span></th><th>AI</th></tr></thead>
+    <tbody>
+      <tr><td><a data-src="rooms/patch-under-fire/"></a></td><td><span lang="en">repairs an application while scripted attacks keep hitting it</span><span lang="ro">repara o aplicatie in timp ce atacuri scriptate o lovesc continuu</span></td><td>2</td><td>-</td></tr>
+      <tr><td><a data-src="rooms/rubber-stamp/"></a></td><td><span lang="en">fools an AI agent that pays invoices, then writes the guard that contains it</span><span lang="ro">pacaleste un agent AI care plateste facturi, apoi scrie garda care il tine in frau</span></td><td>2</td><td><span lang="en">yes</span><span lang="ro">da</span></td></tr>
+      <tr><td><a data-src="rooms/honey-for-the-machine/"></a></td><td><span lang="en">sets traps for an AI intruder that crawls a website</span><span lang="ro">pune capcane unui intrus AI care exploreaza un site</span></td><td>1</td><td><span lang="en">yes</span><span lang="ro">da</span></td></tr>
+      <tr><td><a data-src="rooms/cold-trail/"></a></td><td><span lang="en">reconstructs a break-in from two log files</span><span lang="ro">reconstituie o spargere din doua fisiere de log</span></td><td>1</td><td>-</td></tr>
+      <tr><td><a data-src="rooms/pattern-match/"></a></td><td><span lang="en">writes YARA rules for two families of harmless "infected" files</span><span lang="ro">scrie reguli YARA pentru doua familii de fisiere "infectate", inofensive</span></td><td>1</td><td>-</td></tr>
+    </tbody>
+  </table></div>
+  <h3><span lang="en">Why the player's code gets its own container</span><span lang="ro">De ce codul jucatorului are containerul lui</span></h3>
+  <p lang="en">In two rooms the player writes Python that runs on the server. In the main container that code could read the flag from the room's own process. So <code>room.json</code> can declare <code>companions</code>, and the orchestrator starts them on a second network, created with <code>Internal = true</code>:</p>
+  <p lang="ro">In doua camere jucatorul scrie Python care ruleaza pe server. In containerul principal, codul acela ar putea citi flag-ul din procesul camerei. De aceea <code>room.json</code> poate declara <code>companions</code>, iar orchestratorul le porneste pe o a doua retea, creata cu <code>Internal = true</code>:</p>
+<pre>browser --&gt; 127.0.0.1:port --&gt; main container (flags, referee)      network pwnlabs-lab-{id}
+                                      |
+                                      v
+                               companion "target" (player's code)   network pwnlabs-lab-{id}-inner (internal)</pre>
+  <p lang="en">A companion gets the same hardening as any lab container, but no flags, no published port and no way to the internet or the host. The main container reaches it by name (<code>http://target:8000</code>). Both carry the lab's label, so stopping the lab removes both.</p>
+  <p lang="ro">Un container insotitor are acelasi hardening ca orice container de lab, dar fara flag-uri, fara port publicat si fara drum spre internet sau spre gazda. Containerul principal il gaseste dupa nume (<code>http://target:8000</code>). Ambele poarta eticheta lab-ului, deci oprirea lab-ului le sterge pe amandoua.</p>
+  <h3><span lang="en">The language model</span><span lang="ro">Modelul de limbaj</span></h3>
+  <p lang="en">A room with <code>"usesAi": true</code> gets two variables, <code>PWNLABS_AI_URL</code> and <code>PWNLABS_AI_MODEL</code>, from <code>Labs:AiBaseUrl</code> and <code>Labs:AiModel</code>. The model runs in Ollama on the host, once for all labs. With an empty address the room answers 409 instead of starting. The default is <code>qwen3.5:9b</code>, which fits on a GPU with 8 GB.</p>
+  <p lang="ro">O camera cu <code>"usesAi": true</code> primeste doua variabile, <code>PWNLABS_AI_URL</code> si <code>PWNLABS_AI_MODEL</code>, din <code>Labs:AiBaseUrl</code> si <code>Labs:AiModel</code>. Modelul ruleaza in Ollama pe gazda, o singura data pentru toate lab-urile. Cu adresa goala, camera raspunde 409 in loc sa porneasca. Implicit e <code>qwen3.5:9b</code>, care incape pe un GPU de 8 GB.</p>
+  <p lang="en"><b>The model never decides who gets a flag.</b> It is never told one, and ordinary code checks what the agent <i>did</i> (which tool ran, which page it requested). A model can behave differently from one try to the next, so only the parts without AI are fit for a grade: the attacks of the first room and the audit of the payment guard.</p>
+  <p lang="ro"><b>Modelul nu decide niciodata cine primeste un flag.</b> Nu cunoaste niciunul, iar cod obisnuit verifica ce <i>a facut</i> agentul (ce unealta a rulat, ce pagina a cerut). Un model se poate purta diferit de la o incercare la alta, deci doar partile fara AI sunt potrivite pentru nota: atacurile din prima camera si auditul garzii de plati.</p>
+  <p lang="en">Limit: all labs share one model and one GPU, so agents wait for each other. A whole class at once would need a queue, a bigger server or a cloud model.</p>
+  <p lang="ro">Limita: toate lab-urile impart un model si un GPU, deci agentii se asteapta unul pe altul. O clasa intreaga deodata ar avea nevoie de o coada, un server mai mare sau un model in cloud.</p>
+  <div class="refs"><ul>
+    <li><a href="https://docs.docker.com/reference/cli/docker/network/create/">Docker Docs: docker network create (--internal)</a></li>
+    <li><a href="https://genai.owasp.org/llmrisk/llm01-prompt-injection/">OWASP: LLM01 Prompt Injection</a></li>
+    <li><a href="https://yara.readthedocs.io/">YARA documentation</a></li>
   </ul></div>
 </section>
 

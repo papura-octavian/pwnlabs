@@ -133,7 +133,9 @@ npm start</pre>
   "MaxActiveLabsServer": 10,
   "BindAddress": "127.0.0.1",
   "PublicHost": "127.0.0.1",
-  "HostPortRange": ""
+  "HostPortRange": "",
+  "AiBaseUrl": "http://host.docker.internal:11434",
+  "AiModel": "qwen3.5:9b"
 }</pre>
   <p lang="en">Each section is bound to a class through the <b>Options pattern</b>: <code>services.Configure&lt;LabOptions&gt;(configuration.GetSection("Labs"))</code> in <code>Infrastructure/DependencyInjection.cs</code>, then any class asks for <code>IOptions&lt;LabOptions&gt;</code> in its constructor. Property names must match the JSON keys.</p>
   <p lang="ro">Fiecare sectiune e legata de o clasa prin <b>Options pattern</b>: <code>services.Configure&lt;LabOptions&gt;(configuration.GetSection("Labs"))</code> in <code>Infrastructure/DependencyInjection.cs</code>, apoi orice clasa cere <code>IOptions&lt;LabOptions&gt;</code> in constructor. Numele proprietatilor trebuie sa fie identice cu cheile din JSON.</p>

@@ -91,15 +91,15 @@
       ['Id', 'uuid', 'pk'], ['Slug', 'varchar(64)', 'u'], ['Title', 'varchar(128)'], ['Description', 'varchar(4000)'],
       ['Category', 'varchar(16)'], ['Difficulty', 'varchar(16)'], ['Points', 'integer'], ['Image', 'varchar(256)'],
       ['ContainerPort', 'integer'], ['IsPublished', 'boolean'], ['StartingUsername', 'varchar(64)', 'n'],
-      ['StartingPassword', 'varchar(128)', 'n'], ['CreatedAt', 'timestamptz']] },
+      ['StartingPassword', 'varchar(128)', 'n'], ['Companions', 'jsonb'], ['UsesAi', 'boolean'], ['CreatedAt', 'timestamptz']] },
     LabFlags: { x: 360, y: 300, cols: [
       ['Id', 'uuid', 'pk'], ['LabInstanceId', 'uuid', 'fk'], ['RoomFlagId', 'uuid', 'fk'], ['FlagHash', 'varchar(64)']] },
-    RoomFlags: { x: 690, y: 360, cols: [
+    RoomFlags: { x: 690, y: 400, cols: [
       ['Id', 'uuid', 'pk'], ['RoomId', 'uuid', 'fk'], ['Key', 'varchar(32)'], ['Title', 'varchar(128)'],
       ['Hint', 'varchar(500)'], ['Order', 'integer']] },
     FlagCaptures: { x: 360, y: 460, cols: [
       ['Id', 'uuid', 'pk'], ['UserId', 'uuid', 'fk'], ['RoomFlagId', 'uuid', 'fk'], ['CapturedAt', 'timestamptz']] },
-    Solves: { x: 690, y: 560, cols: [
+    Solves: { x: 690, y: 600, cols: [
       ['Id', 'uuid', 'pk'], ['UserId', 'uuid', 'fk'], ['RoomId', 'uuid', 'fk'], ['SolvedAt', 'timestamptz']] }
   };
   const erd = document.getElementById('erd');
@@ -149,12 +149,12 @@
     out += path(`M970 ${rfR}H986V${rId}H972`);
     out += path(`M970 ${sR}H986V${rId}H972`);
     out += t(976, rId - 7, '1') + t(975, rfR - 7, 'N') + t(975, sR - 7, 'N');
-    out += t(930, 354, 'cascade', 's', 'middle', 11) + t(930, 554, 'restrict', 's', 'middle', 11);
+    out += t(930, 394, 'cascade', 's', 'middle', 11) + t(930, 594, 'restrict', 's', 'middle', 11);
 
     // FlagCaptures.UserId and Solves.UserId run under the tables and join the left line into Users.Id
-    out += path(`M360 ${fcU}H345V700H14V${uId}H28`);
-    out += path(`M690 ${sU}H676V700H14V${uId}H28`);
-    out += t(355, fcU - 7, 'N', '', 'end') + t(685, sU - 7, 'N', '', 'end') + t(200, 694, 'cascade', 's', 'middle', 11);
+    out += path(`M360 ${fcU}H345V740H14V${uId}H28`);
+    out += path(`M690 ${sU}H676V740H14V${uId}H28`);
+    out += t(355, fcU - 7, 'N', '', 'end') + t(685, sU - 7, 'N', '', 'end') + t(200, 734, 'cascade', 's', 'middle', 11);
     erd.innerHTML = out;
   }
 }
