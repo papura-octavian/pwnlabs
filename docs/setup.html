@@ -129,6 +129,7 @@ npm start</pre>
   "PidsLimit": 100,
   "CpuLimit": 0.5,
   "LifetimeMinutes": 60,
+  "MinutesAfterCompletion": 5,
   "MaxActiveLabsPerUser": 1,
   "MaxActiveLabsServer": 10,
   "BindAddress": "127.0.0.1",
@@ -136,6 +137,11 @@ npm start</pre>
   "HostPortRange": "",
   "AiBaseUrl": "http://host.docker.internal:11434",
   "AiModel": "qwen3.5:9b"
+},
+"RateLimits": {
+  "LoginsPerMinute": 10,
+  "RegistrationsPerMinute": 10,
+  "FlagsPerMinute": 20
 }</pre>
   <p lang="en">Each section is bound to a class through the <b>Options pattern</b>: <code>services.Configure&lt;LabOptions&gt;(configuration.GetSection("Labs"))</code> in <code>Infrastructure/DependencyInjection.cs</code>, then any class asks for <code>IOptions&lt;LabOptions&gt;</code> in its constructor. Property names must match the JSON keys.</p>
   <p lang="ro">Fiecare sectiune e legata de o clasa prin <b>Options pattern</b>: <code>services.Configure&lt;LabOptions&gt;(configuration.GetSection("Labs"))</code> in <code>Infrastructure/DependencyInjection.cs</code>, apoi orice clasa cere <code>IOptions&lt;LabOptions&gt;</code> in constructor. Numele proprietatilor trebuie sa fie identice cu cheile din JSON.</p>
@@ -199,6 +205,20 @@ cd client; npm run start:vm</pre>
     <li><a href="https://learn.microsoft.com/powershell/module/netsecurity/new-netfirewallrule">New-NetFirewallRule</a></li>
     <li><a href="https://docs.docker.com/engine/network/port-publishing/">Docker: port publishing</a></li>
   </ul></div>
+</section>
+
+<section id="lan" data-nav="Local network|Reteaua locala">
+  <h2><span lang="en">Testing with a laptop and a VM</span><span lang="ro">Testare cu un laptop si un VM</span></h2>
+  <p lang="en">Everything runs on one PC; the other devices only need a browser. <code>scripts/start-lan.ps1</code> finds the PC's address in the local network, sets the three <code>Labs</code> settings above for the API process, and starts the database, the API and the client.</p>
+  <p lang="ro">Totul ruleaza pe un singur PC; celelalte dispozitive au nevoie doar de browser. <code>scripts/start-lan.ps1</code> gaseste adresa PC-ului in reteaua locala, seteaza cele trei setari <code>Labs</code> de mai sus pentru procesul API si porneste baza de date, API-ul si clientul.</p>
+<pre data-label="PowerShell (Administrator), once">New-NetFirewallRule -DisplayName 'pwnlabs from LAN' -Direction Inbound -Protocol TCP -LocalPort 4200,20000-20999 -RemoteAddress LocalSubnet -Profile Private -Action Allow</pre>
+<pre data-label="PowerShell">./scripts/start-lan.ps1</pre>
+  <p lang="en">Open the address it prints on every device, the PC included. A VM needs a NAT or Bridged network card. <kbd>Ctrl+C</kbd> stops the client and the API.</p>
+  <p lang="ro">Deschizi adresa afisata pe fiecare dispozitiv, inclusiv pe PC. Un VM are nevoie de o placa de retea NAT sau Bridged. <kbd>Ctrl+C</kbd> opreste clientul si API-ul.</p>
+  <div class="warn">
+    <p lang="en">The rooms are vulnerable on purpose, so the script refuses a network that Windows marks as public.</p>
+    <p lang="ro">Camerele sunt vulnerabile intentionat, deci scriptul refuza o retea marcata de Windows ca publica.</p>
+  </div>
 </section>
 
 <section id="commands" data-nav="Useful commands|Comenzi utile">
