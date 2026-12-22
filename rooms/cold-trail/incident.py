@@ -7,7 +7,11 @@ import base64
 import random
 from datetime import datetime, timedelta
 
-STAFF = ["ioana", "radu", "mirela", "tudor", "carmen", "bogdan", "alina", "sorin"]
+STAFF = ["james", "emma", "daniel", "sarah", "michael", "laura", "thomas", "anna"]
+# The host of the attacker: two of these words, for example "northgate-hosting.example".
+HOST_NAMES = ["northgate", "riverside", "silverline", "brightway", "oakfield", "metroline", "eastbay", "highland",
+              "clearview", "stonebridge", "lakeshore", "greenfield"]
+HOST_KINDS = ["hosting", "downloads", "mirror", "storage", "packages", "updates", "servers", "software"]
 TABLES = ["customers", "card_tokens", "home_addresses", "gift_codes", "newsletter", "loyalty_cards"]
 CONFIGS = ["config/shop.ini", "config/database.ini", "config/admin.ini", ".env.production", "config/secrets.ini"]
 PRODUCTS = ["canvas", "poster", "mug", "calendar", "postcards", "photobook", "magnet", "frame"]
@@ -36,7 +40,7 @@ class Incident:
         self.table = rng.choice(TABLES)
         self.config = rng.choice(CONFIGS)
         self.shell = f"thumb_{rng.randrange(16**6):06x}.php"
-        self.drop_host = f"{rng.choice(['cdn', 'img', 'static', 'files'])}-{rng.randrange(16**4):04x}.example"
+        self.drop_host = f"{rng.choice(HOST_NAMES)}-{rng.choice(HOST_KINDS)}.example"
 
         self.everyday_traffic()
         self.loud_scanner()
