@@ -166,9 +166,10 @@ def play_round(base_url: str) -> dict:
     problem = None
     try:
         # A name and a description with an apostrophe are perfectly normal.
-        use_the_service(base_url, f"O'Brien{random.randint(1000, 999999)}", "Kid's bike")
+        special_name = f"O'Brien{random.randint(1000, 999999)}"
+        use_the_service(base_url, special_name, "Kid's bike")
     except ServiceError as error:
-        problem = str(error)
+        problem = f"{special_name}, who has a parcel called Kid's bike: {error}"
 
     attacks = {}
     for key, attack in ATTACKS.items():
