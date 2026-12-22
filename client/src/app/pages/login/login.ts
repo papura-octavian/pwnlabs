@@ -52,6 +52,8 @@ export class Login {
 
         if (err.status === 401) {
           this.errorMessage.set('Invalid email or password.');
+        } else if (err.status === 429) {
+          this.errorMessage.set(err.error?.detail ?? 'Too many attempts. Wait a minute and try again.');
         } else {
           this.errorMessage.set('Something went wrong. Please try again.');
         }

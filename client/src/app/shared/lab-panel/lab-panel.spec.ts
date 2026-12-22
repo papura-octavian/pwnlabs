@@ -92,6 +92,30 @@ describe('LabPanel', () => {
       .toContain('Correct: Members only. All 3 flags found, room completed.');
   });
 
+  it('counts down to the new end after the last flag', async () => {
+    submit('pwnlabs{abc}');
+    http.expectOne('/api/v1/labs/lab-1/flag').flush({
+      correct: true, flagKey: 'main', flagTitle: 'Main', foundCount: 1, totalCount: 1, roomCompleted: true,
+      labExpiresAt: new Date(Date.now() + 5 * 60_000).toISOString(),
+    });
+    await fixture.whenStable();
+
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.querySelector('.time-left')?.textContent).toMatch(/(4:5\d|5:00) left/);
+    expect(element.querySelector('.flag-form')?.textContent).toMatch(/This lab stops by itself in (4:5\d|5:00)\./);
+  });
+
+  it('says to wait after too many attempts', async () => {
+    submit('pwnlabs{abc}');
+    http.expectOne('/api/v1/labs/lab-1/flag').flush(
+      { detail: 'Too many attempts. Wait a minute and try again.' },
+      { status: 429, statusText: 'Too Many Requests' },
+    );
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('.error')?.textContent).toContain('Wait a minute');
+  });
+
   it('says when a flag was already found', async () => {
     submit('pwnlabs{abc}');
     http.expectOne('/api/v1/labs/lab-1/flag').flush({

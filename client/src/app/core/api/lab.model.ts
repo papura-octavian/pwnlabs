@@ -19,4 +19,6 @@ export interface SubmitFlagResponse {
   foundCount?: number;
   totalCount?: number;
   roomCompleted?: boolean;
+  // When the lab now stops, if this flag completed the room.
+  labExpiresAt?: string | null;
 }
