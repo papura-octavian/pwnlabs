@@ -28,8 +28,9 @@ async function ask(path, body, seconds = 15) {
 // ---- copying ----
 
 async function copyText(text) {
-  // navigator.clipboard exists only on https and localhost; a lab is often opened by its IP address.
-  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+  // navigator.clipboard exists only on https and localhost, and a lab is often opened by its IP address.
+  // Where it exists, the browser can still refuse it. The older way below works in both cases.
+  try { await navigator.clipboard.writeText(text); return; } catch { /* go on */ }
   const area = el("textarea");
   area.value = text;
   area.style.cssText = "position:fixed;opacity:0";
@@ -56,14 +57,15 @@ for (const box of document.querySelectorAll(".command")) box.append(copyButton(b
 
 // ---- flags ----
 
-/** Shows the flags in <dl id="flags">. A flag that is already there is not touched, so it stays selected. */
+/** Fills the bar <dl id="flags">. A flag that is already there is not touched, so it stays selected. */
 function showFlags(flags) {
   for (const [key, value] of Object.entries(flags)) {
-    const place = document.querySelector(`#flags [data-flag="${key}"]`);
-    if (!place || place.dataset.found) continue;
-    place.dataset.found = "yes";
-    const row = el("dd", "found");
-    row.append(el("code", "", value), copyButton(value, "the flag"));
-    place.append(row);
+    const cell = document.querySelector(`#flags [data-flag="${key}"]`);
+    if (!cell || cell.classList.contains("found")) continue;
+    const flag = el("dd"), copy = el("dd");
+    flag.append(el("code", "", value));
+    copy.append(copyButton(value, `the flag "${cell.querySelector("dt").textContent}"`));
+    cell.querySelector("dd").replaceWith(flag, copy);
+    cell.classList.add("found");
   }
 }

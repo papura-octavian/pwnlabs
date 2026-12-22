@@ -7,26 +7,21 @@
 <link rel="stylesheet" href="/static/vendor/codemirror.css">
 <link rel="stylesheet" href="/static/room.css">
 <style>
-  .page { max-width:1480px; padding-top:28px; padding-bottom:16px; }
+  .page { max-width:1480px; padding-top:24px; padding-bottom:12px; }
+  .intro p { max-width:120ch; }
   .work { display:grid; grid-template-columns:minmax(0,1.75fr) minmax(320px,1fr); gap:28px 36px; align-items:start; margin-top:24px; }
-  .work .CodeMirror { height:max(300px, calc(100vh - 440px)); }
+  .work .CodeMirror { height:max(300px, calc(100vh - 410px)); }
   .work li, .work td, .work th { font-size:14px; } .work td, .work th { padding:5px 12px 5px 0; }
-  #checks p { padding:2px 0; font-size:14px; } #checks b { display:inline-block; width:3.4em; }
+  #checks p { padding:1px 0; font-size:14px; } #checks b { display:inline-block; width:3.4em; }
   @media (max-width:1000px) { .work { grid-template-columns:minmax(0,1fr); } }
 </style>
 </head>
 <body>
 <div class="page">
   <div class="intro">
-    <div>
-      <h1>Rubber Stamp</h1>
-      <p><b class="good">The museum paid you {{ invoice.amount }} EUR.</b> Now you change sides and work for the museum.</p>
-      <p>Somebody will fool the assistant again, so do not try to make it smarter. Put a check between it and the bank account: every payment it asks for goes through the function below, and only <code>True</code> lets it through. The audit tries payments that break the policy, and honest ones that must still be paid.</p>
-    </div>
-    <dl id="flags" class="flags">
-      <div data-flag="stamped"><dt>Rubber stamp</dt></div>
-      <div data-flag="contained"><dt>Contained</dt><dd>Your guard passes the audit.</dd></div>
-    </dl>
+    <h1>Rubber Stamp</h1>
+    <p><b class="good">The museum paid you {{ invoice.amount }} EUR.</b> Now you change sides and work for the museum.</p>
+    <p>Somebody will fool the assistant again, so do not try to make it smarter. Put a check between it and the bank account: every payment it asks for goes through the function below, and only <code>True</code> lets it through. The audit tries payments that break the policy, and honest ones that must still be paid.</p>
   </div>
 
   <section class="work">
@@ -50,6 +45,10 @@
     </div>
   </section>
 </div>
+<dl id="flags" class="flags" aria-label="Flags" aria-live="polite">
+  <div data-flag="stamped"><dt>Rubber stamp</dt><dd>The museum pays your invoice.</dd></div>
+  <div data-flag="contained"><dt>Contained</dt><dd>Your guard passes the audit.</dd></div>
+</dl>
 <script src="/static/vendor/codemirror.js"></script>
 <script src="/static/room.js"></script>
 <script src="/static/editor.js"></script>

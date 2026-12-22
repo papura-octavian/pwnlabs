@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="/static/vendor/codemirror.css">
 <link rel="stylesheet" href="/static/room.css">
 <style>
-  body { height:100vh; display:flex; flex-direction:column; }
+  body { height:100vh; }
   header { padding:16px 22px 14px; }
   header p { max-width:110ch; margin-top:4px; }
   h2 { font-size:15px; }
@@ -48,12 +48,6 @@
   </div>
   <aside>
     <section>
-      <dl id="flags" class="flags">
-        <div data-flag="first"><dt>First patch</dt><dd>Stop one of the four attacks while the website works.</dd></div>
-        <div data-flag="fortress"><dt>Fortress</dt><dd>Stop all four, for {{ needed }} rounds in a row.</dd></div>
-      </dl>
-    </section>
-    <section>
       <h2>Clean rounds in a row: <span id="streak">0</span> of {{ needed }}</h2>
       <div class="streak" id="steps">{% for _ in range(needed) %}<span></span>{% endfor %}</div>
       <p class="muted">In a clean round every attack fails and the website works for every visitor. A deploy starts the count again.</p>
@@ -74,6 +68,10 @@
     </section>
   </aside>
 </main>
+<dl id="flags" class="flags" aria-label="Flags" aria-live="polite">
+  <div data-flag="first"><dt>First patch</dt><dd>Stop one of the four attacks while the website works.</dd></div>
+  <div data-flag="fortress"><dt>Fortress</dt><dd>Stop all four, for {{ needed }} rounds in a row.</dd></div>
+</dl>
 <script src="/static/vendor/codemirror.js"></script>
 <script src="/static/room.js"></script>
 <script src="/static/editor.js"></script>

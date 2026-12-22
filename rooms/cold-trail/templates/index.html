@@ -9,20 +9,14 @@
   td:first-child { white-space:nowrap; }
   form .field + .field { margin-top:14px; }
   form .actions { margin-top:14px; }
-  form .flags { margin-top:12px; }
 </style>
 </head>
 <body>
 <div class="page">
   <div class="intro">
-    <div>
-      <h1>Cold Trail</h1>
-      <p>On 14 December 2026 somebody broke into Lantern Prints, a small shop that prints photos. You are the investigator. The server has been replaced, and all that is left is what it wrote down that day.</p>
-      <p>Find out how they got in, what they took and what they left behind. Most of what you will read is ordinary: customers, staff, and one very loud visitor.</p>
-    </div>
-    <dl id="flags" class="flags">
-      {% for q in questions %}<div data-flag="{{ q.key }}"><dt>{{ q.title }}</dt><dd>{{ q.goal }}</dd></div>{% endfor %}
-    </dl>
+    <h1>Cold Trail</h1>
+    <p>On 14 December 2026 somebody broke into Lantern Prints, a small shop that prints photos. You are the investigator. The server has been replaced, and all that is left is what it wrote down that day.</p>
+    <p>Find out how they got in, what they took and what they left behind. Most of what you will read is ordinary: customers, staff, and one very loud visitor.</p>
   </div>
 
   <section class="part stack">
@@ -48,6 +42,9 @@
   </section>
   {% endfor %}
 </div>
+<dl id="flags" class="flags" aria-label="Flags" aria-live="polite">
+  {% for q in questions %}<div data-flag="{{ q.key }}"><dt>{{ q.title }}</dt><dd>{{ q.goal }}</dd></div>{% endfor %}
+</dl>
 <script src="/static/room.js"></script>
 <script>
 showFlags({{ found | tojson }});
@@ -59,11 +56,7 @@ for (const form of document.querySelectorAll("form")) form.onsubmit = async even
     const r = await ask("/api/answer", { key: form.dataset.key, answers: [...form.querySelectorAll("input")].map(i => i.value) });
     message.textContent = r.correct ? "Correct." : r.message;
     message.classList.add(r.correct ? "good" : "bad");
-    if (r.correct && !form.querySelector(".flags")) {
-      showFlags({ [form.dataset.key]: r.flag });
-      const row = el("div", "flags"), found = el("dd", "found");
-      found.append(el("code", "", r.flag), copyButton(r.flag, "the flag")); row.append(found); form.append(row);
-    }
+    if (r.correct) showFlags({ [form.dataset.key]: r.flag });
   } catch (error) { message.textContent = error.message; message.classList.add("bad"); }
   button.disabled = false;
 };

@@ -6,14 +6,14 @@ room contains only its own code and text. It is not a room itself: there is no `
 | File | What it gives |
 |---|---|
 | `static/room.css` | colours, fonts and controls, the same as in the client (`client/src/styles.scss`), dark and light |
-| `static/room.js` | `ask()` (requests with a time limit and readable errors), `showFlags()`, `copyButton()` |
+| `static/room.js` | `ask()` (requests with a time limit and readable errors), `showFlags()` (the bar at the bottom of the window), `copyButton()` |
 | `static/editor.js` | `codeEditor()`: Python and YARA colours, search, suggestions, several cursors, Ctrl+S. With `onPasteRefused` the clipboard works only inside the editor |
 | `/static/vendor` (made by the build) | [CodeMirror 5](https://codemirror.net/5/) and the IBM Plex fonts, from npm |
 
 Everything is served by the room itself, so a page works on a network without internet.
 
 A lab is often opened by IP address over plain http. Browsers switch off `navigator.clipboard`
-there, so `copyButton()` has a second way of copying.
+there, and can refuse it elsewhere, so `copyButton()` has a second way of copying.
 
 ## Use it in a room
 
@@ -25,7 +25,8 @@ COPY templates ./templates
 
 ```html
 <link rel="stylesheet" href="/static/room.css">
-<dl id="flags" class="flags">
+<!-- the last element before the scripts: it stays at the bottom of the window -->
+<dl id="flags" class="flags" aria-label="Flags" aria-live="polite">
   <div data-flag="main"><dt>Title</dt><dd>What the player has to do.</dd></div>
 </dl>
 <script src="/static/room.js"></script>

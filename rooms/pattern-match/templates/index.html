@@ -15,15 +15,9 @@
 <body>
 <div class="page">
   <div class="intro">
-    <div>
-      <h1>Pattern Match</h1>
-      <p>You work in a virus lab. Two viruses, Magpie and Cuckoo, are going around a print shop, and the scanner does not know them yet.</p>
-      <p>A scanner finds a virus by its signature: something that is in every infected file and tells it apart from the clean ones. Find a signature for each virus and write it as a YARA rule. Your rule is then tried on files you have never seen.</p>
-    </div>
-    <dl id="flags" class="flags">
-      <div data-flag="magpie"><dt>Magpie</dt><dd>A rule that catches every Magpie file and nothing else.</dd></div>
-      <div data-flag="cuckoo"><dt>Cuckoo</dt><dd>The same for Cuckoo.</dd></div>
-    </dl>
+    <h1>Pattern Match</h1>
+    <p>You work in a virus lab. Two viruses, Magpie and Cuckoo, are going around a print shop, and the scanner does not know them yet.</p>
+    <p>A scanner finds a virus by its signature: something that is in every infected file and tells it apart from the clean ones. Find a signature for each virus and write it as a YARA rule. Your rule is then tried on files you have never seen.</p>
   </div>
 
   <section class="part split">
@@ -114,6 +108,10 @@
     </table>
   </section>
 </div>
+<dl id="flags" class="flags" aria-label="Flags" aria-live="polite">
+  <div data-flag="magpie"><dt>Magpie</dt><dd>Your rule catches every Magpie file and nothing else.</dd></div>
+  <div data-flag="cuckoo"><dt>Cuckoo</dt><dd>Your rule catches every Cuckoo file and nothing else.</dd></div>
+</dl>
 <script src="/static/vendor/codemirror.js"></script>
 <script src="/static/room.js"></script>
 <script src="/static/editor.js"></script>
@@ -138,7 +136,7 @@ for (const box of document.querySelectorAll("[data-family]")) {
       if (!missed.length && !wrong.length) lines.push(el("p", "good", "Correct for all 16 files you have."));
       const good = r.caught === r.infected && !r.falseAlarms;
       lines.push(el("p", good ? "good" : "", `New files: ${r.caught} of ${r.infected} infected files found, ${r.falseAlarms} false alarms in ${r.others} others.`));
-      if (r.flag) { showFlags({ [family]: r.flag }); const row = el("div", "flags"), dd = el("dd", "found"); dd.append(el("code", "", r.flag), copyButton(r.flag, "the flag")); row.append(dd); lines.push(row); }
+      if (r.flag) showFlags({ [family]: r.flag });
       out.replaceChildren(...lines);
     } catch (error) { out.replaceChildren(el("p", "error", error.message)); }
     button.disabled = false;
