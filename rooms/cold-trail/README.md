@@ -32,6 +32,55 @@ python rooms/cold-trail/solve.py http://127.0.0.1:<lab port>
 
 `solve.py` uses only the two log files, like a player.
 
+## Walkthrough (spoilers)
+
+Download `access.log` and `app.log` into one folder and open a Linux terminal there. The values
+are different in every lab, so the commands read them from your files. Run them in the same
+terminal: later steps use `$IP`.
+
+**1. The way in.** `../` in an address (written `..%2F`) climbs out of the allowed folder. Status
+200 means that the server really sent the file.
+
+```bash
+grep -F '..%2F' access.log | grep '" 200 '
+IP=$(grep -F '..%2F' access.log | grep '" 200 ' | cut -d' ' -f1); echo "$IP"
+```
+
+The first word of the line is the attacker's IP. The stolen file is what follows the last `..%2F`,
+for example `config/shop.ini`. The hundreds of `sqlmap` lines are noise: they never got a 200.
+
+**2. What they took.** Everything that address did, in order:
+
+```bash
+grep "^$IP " access.log
+```
+
+The table is in the `/admin/export?table=...` line. `access.log` does not know user names, but
+`app.log` does. Its clock is two hours ahead, so convert the time of the sign-in first:
+
+```bash
+T=$(grep "^$IP .*POST /admin/login" access.log | grep -oP '2026:\K[0-9:]{8}')
+grep "$(TZ=Etc/GMT-2 date -d "2026-12-14 $T UTC" +%T)" app.log
+```
+
+The account is after `user=`.
+
+**3. What they left behind.** The upload folder should hold only pictures:
+
+```bash
+grep 'upload: saved' app.log | grep -v '\.jpg'
+```
+
+The planted file is the `.php` one, without `uploads/`. Later it received orders in `?c=`, encoded
+in Base64:
+
+```bash
+grep -oP '\.php\?c=\K\S+' access.log | sed 's/%3D/=/g; s/%2B/+/g; s/%2F/\//g' |
+  while read -r c; do echo "$c" | base64 -d; echo; done
+```
+
+The host is in the `curl` line, between `http://` and the next `/`.
+
 ## Build
 
 ```powershell

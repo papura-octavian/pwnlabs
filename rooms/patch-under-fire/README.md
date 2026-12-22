@@ -47,6 +47,79 @@ repair stops its own attack and the fully repaired code earns both flags.
 python rooms/patch-under-fire/solve.py http://127.0.0.1:<lab port>
 ```
 
+## Walkthrough (spoilers)
+
+In the editor, find each piece of code, replace it and press **Deploy**. After the first repair you
+get the `first` flag. With all four in place, do not deploy again: wait for five clean rounds (a
+little over a minute) for `fortress`.
+
+**1. Login.** `login`: the user name is pasted into the SQL text. Send the values separately, with `?`.
+
+Find:
+
+```python
+        f"SELECT id, username FROM users WHERE username = '{username}' AND password = '{password}'"
+    ).fetchone()
+```
+
+Replace with:
+
+```python
+        "SELECT id, username FROM users WHERE username = ? AND password = ?", (username, password)
+    ).fetchone()
+```
+
+**2. Search.** `search`: the same problem. The `%` signs go into the value.
+
+Find:
+
+```python
+        f"WHERE owner_id = {session['user_id']} AND description LIKE '%{search}%'"
+    ).fetchall()
+```
+
+Replace with:
+
+```python
+        "WHERE owner_id = ? AND description LIKE ?", (session["user_id"], f"%{search}%")
+    ).fetchall()
+```
+
+**3. Somebody else's parcel.** `parcels`: the query never asks whose parcel it is.
+
+Find:
+
+```python
+FROM parcels WHERE id = ?", (parcel_id,)
+```
+
+Replace with:
+
+```python
+FROM parcels WHERE id = ? AND owner_id = ?", (parcel_id, session["user_id"])
+```
+
+**4. Receipts.** `receipts`: any file can be asked for. Accept only `parcel-<number>.txt`, then check the owner.
+
+Find:
+
+```python
+    path = os.path.join(RECEIPTS_DIR, request.args.get("file", ""))
+```
+
+Replace with:
+
+```python
+    name = request.args.get("file", "")
+    number = name.removeprefix("parcel-").removesuffix(".txt")
+    if not number.isdecimal() or name != f"parcel-{number}.txt":
+        return "No such receipt.", 404
+    if db().execute("SELECT 1 FROM parcels WHERE id = ? AND owner_id = ?",
+                    (int(number), session["user_id"])).fetchone() is None:
+        return "No such receipt.", 404
+    path = os.path.join(RECEIPTS_DIR, name)
+```
+
 ## Build
 
 ```powershell
