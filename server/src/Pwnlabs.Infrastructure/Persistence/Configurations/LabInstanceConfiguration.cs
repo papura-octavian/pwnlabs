@@ -35,6 +35,12 @@ public class LabInstanceConfiguration : IEntityTypeConfiguration<LabInstance>
             .HasForeignKey(l => l.UserId)
             .OnDelete(DeleteBehavior.Cascade);
 
+        // Session relation: results are part of the session.
+        builder.HasOne(l => l.Session)
+            .WithMany()
+            .HasForeignKey(l => l.SessionId)
+            .OnDelete(DeleteBehavior.Cascade);
+
         // Room relation
         builder.HasOne(l => l.Room)
             .WithMany()

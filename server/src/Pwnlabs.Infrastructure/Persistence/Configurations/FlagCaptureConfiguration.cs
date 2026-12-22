@@ -11,9 +11,16 @@ public class FlagCaptureConfiguration : IEntityTypeConfiguration<FlagCapture>
         // Primary key
         builder.HasKey(c => c.Id);
 
-        // A user finds each flag at most once
-        builder.HasIndex(c => new { c.UserId, c.RoomFlagId })
-            .IsUnique();
+        // A user finds each flag at most once in a session (and once outside sessions)
+        builder.HasIndex(c => new { c.UserId, c.RoomFlagId, c.SessionId })
+            .IsUnique()
+            .AreNullsDistinct(false);
+
+        // Session relation: results are part of the session.
+        builder.HasOne(c => c.Session)
+            .WithMany()
+            .HasForeignKey(c => c.SessionId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         // User relation
         builder.HasOne(c => c.User)

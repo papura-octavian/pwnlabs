@@ -112,7 +112,7 @@ export class LabPanel {
         this.submitting.set(false);
         if (err.status === 404) {
           this.gone.emit(this.lab().id);
-        } else if (err.status === 429) {
+        } else if (err.status === 429 || err.status === 409) {
           this.errorMessage.set(err.error?.detail ?? 'Too many attempts. Wait a minute and try again.');
         } else {
           this.errorMessage.set('Could not submit the flag. Please try again.');

@@ -1,0 +1,31 @@
+<header class="page-header">
+  <h1>Sessions</h1>
+  <p class="muted">A session gives one group a set of rooms for a limited time.</p>
+  <a class="btn btn-primary" routerLink="/sessions/new">New session</a>
+</header>
+
+@if (sessions(); as list) {
+  @if (list.length) {
+    <table class="data-table">
+      <thead>
+        <tr><th>Session</th><th>Group</th><th>Status</th><th>Opened</th><th class="number">Rooms</th></tr>
+      </thead>
+      <tbody>
+        @for (session of list; track session.id) {
+          <tr>
+            <td>
+              <a class="row-link" [routerLink]="['/sessions', session.id]">{{ session.name }}</a>
+              @if (session.isExam) { <span class="muted">Exam</span> }
+            </td>
+            <td>{{ session.groupName }}</td>
+            <td><span class="status" [attr.data-status]="session.status">{{ session.status }}</span></td>
+            <td>{{ session.openedAt ? (session.openedAt | date: 'd MMM, HH:mm') : 'Not yet' }}</td>
+            <td class="number">{{ session.roomCount }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  } @else {
+    <p class="muted">You have no sessions yet.</p>
+  }
+}

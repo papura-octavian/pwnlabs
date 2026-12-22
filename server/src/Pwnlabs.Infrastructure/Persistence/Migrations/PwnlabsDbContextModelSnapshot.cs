@@ -34,6 +34,9 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("RoomFlagId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("SessionId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
@@ -41,8 +44,12 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("RoomFlagId");
 
-                    b.HasIndex("UserId", "RoomFlagId")
+                    b.HasIndex("SessionId");
+
+                    b.HasIndex("UserId", "RoomFlagId", "SessionId")
                         .IsUnique();
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("UserId", "RoomFlagId", "SessionId"), false);
 
                     b.ToTable("FlagCaptures");
                 });
@@ -137,6 +144,9 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("RoomId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("SessionId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -154,6 +164,8 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.HasIndex("RoomId");
+
+                    b.HasIndex("SessionId");
 
                     b.HasIndex("UserId");
 
@@ -318,6 +330,150 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                     b.ToTable("RoomFlags");
                 });
 
+            modelBuilder.Entity("Pwnlabs.Domain.Entities.Session", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("DurationMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("EndsAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("GroupId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsExam")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<DateTime?>("OpenedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("PausedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GroupId");
+
+                    b.ToTable("Sessions");
+                });
+
+            modelBuilder.Entity("Pwnlabs.Domain.Entities.SessionEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Detail")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid?>("RoomId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoomId");
+
+                    b.HasIndex("StudentId");
+
+                    b.HasIndex("SessionId", "StudentId", "At");
+
+                    b.ToTable("SessionEvents");
+                });
+
+            modelBuilder.Entity("Pwnlabs.Domain.Entities.SessionExtension", b =>
+                {
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Minutes")
+                        .HasColumnType("integer");
+
+                    b.HasKey("SessionId", "StudentId");
+
+                    b.HasIndex("StudentId");
+
+                    b.ToTable("SessionExtension");
+                });
+
+            modelBuilder.Entity("Pwnlabs.Domain.Entities.SessionHint", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("SentAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SessionId");
+
+                    b.ToTable("SessionHint");
+                });
+
+            modelBuilder.Entity("Pwnlabs.Domain.Entities.SessionRoom", b =>
+                {
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RoomId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("integer");
+
+                    b.HasKey("SessionId", "RoomId");
+
+                    b.HasIndex("RoomId");
+
+                    b.ToTable("SessionRoom");
+                });
+
             modelBuilder.Entity("Pwnlabs.Domain.Entities.Solve", b =>
                 {
                     b.Property<Guid>("Id")
@@ -325,6 +481,9 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<Guid>("RoomId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("SessionId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("SolvedAt")
@@ -337,8 +496,12 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("RoomId");
 
-                    b.HasIndex("UserId", "RoomId")
+                    b.HasIndex("SessionId");
+
+                    b.HasIndex("UserId", "RoomId", "SessionId")
                         .IsUnique();
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("UserId", "RoomId", "SessionId"), false);
 
                     b.ToTable("Solves");
                 });
@@ -420,6 +583,11 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Pwnlabs.Domain.Entities.Session", "Session")
+                        .WithMany()
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.HasOne("Pwnlabs.Domain.Entities.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
@@ -427,6 +595,8 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("RoomFlag");
+
+                    b.Navigation("Session");
 
                     b.Navigation("User");
                 });
@@ -469,6 +639,11 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Pwnlabs.Domain.Entities.Session", "Session")
+                        .WithMany()
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.HasOne("Pwnlabs.Domain.Entities.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
@@ -476,6 +651,8 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Room");
+
+                    b.Navigation("Session");
 
                     b.Navigation("User");
                 });
@@ -502,6 +679,80 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                     b.Navigation("Room");
                 });
 
+            modelBuilder.Entity("Pwnlabs.Domain.Entities.Session", b =>
+                {
+                    b.HasOne("Pwnlabs.Domain.Entities.Group", "Group")
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Group");
+                });
+
+            modelBuilder.Entity("Pwnlabs.Domain.Entities.SessionEvent", b =>
+                {
+                    b.HasOne("Pwnlabs.Domain.Entities.Room", "Room")
+                        .WithMany()
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Pwnlabs.Domain.Entities.Session", null)
+                        .WithMany()
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Pwnlabs.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Room");
+                });
+
+            modelBuilder.Entity("Pwnlabs.Domain.Entities.SessionExtension", b =>
+                {
+                    b.HasOne("Pwnlabs.Domain.Entities.Session", null)
+                        .WithMany("Extensions")
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Pwnlabs.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Pwnlabs.Domain.Entities.SessionHint", b =>
+                {
+                    b.HasOne("Pwnlabs.Domain.Entities.Session", null)
+                        .WithMany("Hints")
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Pwnlabs.Domain.Entities.SessionRoom", b =>
+                {
+                    b.HasOne("Pwnlabs.Domain.Entities.Room", "Room")
+                        .WithMany()
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Pwnlabs.Domain.Entities.Session", null)
+                        .WithMany("Rooms")
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Room");
+                });
+
             modelBuilder.Entity("Pwnlabs.Domain.Entities.Solve", b =>
                 {
                     b.HasOne("Pwnlabs.Domain.Entities.Room", "Room")
@@ -510,6 +761,11 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Pwnlabs.Domain.Entities.Session", "Session")
+                        .WithMany()
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.HasOne("Pwnlabs.Domain.Entities.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
@@ -517,6 +773,8 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Room");
+
+                    b.Navigation("Session");
 
                     b.Navigation("User");
                 });
@@ -549,6 +807,15 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Pwnlabs.Domain.Entities.Room", b =>
                 {
                     b.Navigation("Flags");
+                });
+
+            modelBuilder.Entity("Pwnlabs.Domain.Entities.Session", b =>
+                {
+                    b.Navigation("Extensions");
+
+                    b.Navigation("Hints");
+
+                    b.Navigation("Rooms");
                 });
 #pragma warning restore 612, 618
         }

@@ -11,9 +11,16 @@ public class SolveConfiguration : IEntityTypeConfiguration<Solve>
         // Primary key
         builder.HasKey(s => s.Id);
 
-        // One solve per room per user
-        builder.HasIndex(s => new { s.UserId, s.RoomId })
-            .IsUnique();
+        // One solve per room per user in a session (and one outside sessions)
+        builder.HasIndex(s => new { s.UserId, s.RoomId, s.SessionId })
+            .IsUnique()
+            .AreNullsDistinct(false);
+
+        // Session relation: results are part of the session.
+        builder.HasOne(s => s.Session)
+            .WithMany()
+            .HasForeignKey(s => s.SessionId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         // User relation
         builder.HasOne(s => s.User)

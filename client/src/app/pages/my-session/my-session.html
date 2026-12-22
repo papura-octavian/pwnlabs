@@ -1,0 +1,63 @@
+<a class="back" routerLink="/my-sessions">Sessions</a>
+
+@if (session(); as session) {
+  <header class="page-header">
+    <h1>{{ session.name }}</h1>
+    <p class="muted">
+      @switch (session.status) {
+        @case ('Paused') { Paused by your teacher. The time does not run. }
+        @case ('Closed') { This session is over. }
+        @default {
+          @if (session.endsAt) { <app-countdown [until]="session.endsAt" /> left }
+        }
+      }
+      @if (session.isExam) { This is an exam. }
+    </p>
+  </header>
+
+  @if (session.hints.length) {
+    <section class="messages" aria-live="polite">
+      <h2>From your teacher</h2>
+      @for (hint of session.hints; track hint.sentAt) {
+        <p><time class="mono muted">{{ hint.sentAt | date: 'HH:mm' }}</time> {{ hint.text }}</p>
+      }
+    </section>
+  }
+
+  <div class="columns">
+    <section>
+      <h2>Rooms</h2>
+      <table class="data-table">
+        <tbody>
+          @for (room of session.rooms; track room.slug) {
+            <tr>
+              <td>
+                <a class="row-link" [routerLink]="['/my-sessions', session.id, 'rooms', room.slug]">{{ room.title }}</a>
+                <span class="muted kind">{{ room.category }}, {{ room.difficulty }}</span>
+              </td>
+              <td class="number" [class.done]="room.foundFlags === room.totalFlags">
+                {{ room.foundFlags }} of {{ room.totalFlags }} flags
+              </td>
+              <td class="number">{{ room.points }} points</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+
+    @if (session.leaderboard; as rows) {
+      <section>
+        <h2>Leaderboard</h2>
+        <ol class="leaderboard">
+          @for (row of rows; track row.studentId) {
+            <li [class.me]="row.studentId === myId">
+              <span class="place">{{ $index + 1 }}</span>
+              <span>{{ row.name }}</span>
+              <span class="points">{{ row.points }}</span>
+            </li>
+          }
+        </ol>
+      </section>
+    }
+  </div>
+}

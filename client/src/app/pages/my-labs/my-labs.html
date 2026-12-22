@@ -10,13 +10,13 @@
 <div class="labs">
   @for (lab of labs(); track lab.id) {
     <section class="lab" [attr.aria-label]="lab.roomTitle">
-      <a class="room-link" [routerLink]="['/rooms', lab.roomSlug]">{{ lab.roomTitle }}</a>
+      <a class="room-link" [routerLink]="lab.sessionId ? ['/my-sessions', lab.sessionId, 'rooms', lab.roomSlug] : ['/rooms', lab.roomSlug]">{{ lab.roomTitle }}</a>
       <app-lab-panel [lab]="lab" (stopped)="removeLab($event)" (gone)="onGone($event)" />
     </section>
   } @empty {
     <div class="panel empty">
       <p>You have no running labs.</p>
-      <a routerLink="/rooms">Pick a room to start one</a>
+      <a [routerLink]="isStudent ? '/my-sessions' : '/rooms'">{{ isStudent ? 'Open a session' : 'Pick a room to start one' }}</a>
     </div>
   }
 </div>

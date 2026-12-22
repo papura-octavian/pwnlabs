@@ -1,0 +1,37 @@
+using Pwnlabs.Domain.Entities;
+
+namespace Pwnlabs.Application.Abstractions;
+
+public interface ISessionRepository
+{
+    void Add(Session session);
+    void Remove(Session session);
+    void AddEvent(SessionEvent entry);
+    Task SaveChangesAsync();
+
+    Task<List<Session>> GetByTeacherAsync(Guid teacherId);
+
+    /// <summary>With group, students, rooms and flags. Null when it belongs to another teacher.</summary>
+    Task<Session?> GetAsync(Guid teacherId, Guid sessionId);
+
+    /// <summary>The sessions of the student's group, without the drafts.</summary>
+    Task<List<Session>> GetForStudentAsync(Guid studentId);
+    Task<Session?> GetForStudentAsync(Guid studentId, Guid sessionId);
+
+    /// <summary>Open sessions of every teacher, for the background worker.</summary>
+    Task<List<Session>> GetOpenAsync();
+    Task<bool> HasOpenExamAsync(Guid groupId);
+
+    Task<List<FlagCapture>> GetCapturesAsync(Guid sessionId);
+    Task<List<LabInstance>> GetRunningLabsAsync(Guid sessionId);
+    Task<List<SessionEvent>> GetEventsAsync(Guid sessionId, Guid? studentId = null);
+
+    /// <summary>The other student of the session whose lab generated this flag, if there is one.</summary>
+    Task<User?> FindFlagOwnerAsync(Guid sessionId, string flagHash, Guid exceptUserId);
+}
+
+/// <summary>Tells the open pages of a session that something changed, so they load it again.</summary>
+public interface ISessionNotifier
+{
+    Task ChangedAsync(Session session);
+}

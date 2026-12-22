@@ -7,8 +7,8 @@ import { Lab, SubmitFlagResponse } from './lab.model';
 export class LabsApi {
   private readonly http = inject(HttpClient);
 
-  start(roomSlug: string): Observable<Lab> {
-    return this.http.post<Lab>('/api/v1/labs', { roomSlug });
+  start(roomSlug: string, sessionId: string | null = null): Observable<Lab> {
+    return this.http.post<Lab>('/api/v1/labs', { roomSlug, sessionId });
   }
 
   getMine(): Observable<Lab[]> {

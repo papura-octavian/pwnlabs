@@ -7,6 +7,8 @@ using Microsoft.IdentityModel.Tokens;
 using Pwnlabs.Infrastructure.Security;
 using Pwnlabs.Api.BackgroundJobs;
 using Pwnlabs.Api.Startup;
+using Pwnlabs.Api.Live;
+using Pwnlabs.Application.Abstractions;
 using Pwnlabs.Application.Labs;
 using Pwnlabs.Api.RateLimiting;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -51,11 +53,28 @@ builder.Services
             NameClaimType = "username",
             RoleClaimType = "role"
         };
+
+        // A browser cannot set headers on a WebSocket, so SignalR sends the token in the address.
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                if (context.Request.Path.StartsWithSegments("/hubs"))
+                {
+                    context.Token = context.Request.Query["access_token"];
+                }
+
+                return Task.CompletedTask;
+            }
+        };
     });
 
 builder.Services.AddPolicies();
 
 builder.Services.AddApplication();
+
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<ISessionNotifier, SessionNotifier>();
 
 builder.Services.AddAttemptLimits(builder.Configuration);
 
@@ -99,6 +118,7 @@ app.Use((context, next) =>
 app.UseRateLimiter(); // after authentication: the flag limit is per user
 
 app.MapControllers();
+app.MapHub<SessionHub>("/hubs/sessions");
 app.MapHealthChecks("/health");
 
 app.Run();

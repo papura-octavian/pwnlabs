@@ -1,12 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RoomsApi } from '../../core/api/rooms-api';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { LabsApi } from '../../core/api/labs-api';
+import { SessionsApi } from '../../core/api/sessions-api';
 import { UsersApi } from '../../core/api/users-api';
 import { AuthStore } from '../../core/auth/auth-store';
 import { Lab, SubmitFlagResponse } from '../../core/api/lab.model';
-import { RoomProgress } from '../../core/api/room.model';
+import { Room, RoomProgress } from '../../core/api/room.model';
 import { HttpErrorResponse } from '@angular/common/http';
 import { LabPanel } from '../../shared/lab-panel/lab-panel';
 import { Icon } from '../../shared/icon/icon';
@@ -19,20 +19,28 @@ import { Icon } from '../../shared/icon/icon';
 })
 export class RoomDetail {
   private readonly roomsApi = inject(RoomsApi);
-  private readonly slug = inject(ActivatedRoute).snapshot.paramMap.get('slug')!;
+  private readonly sessionsApi = inject(SessionsApi);
+  private readonly params = inject(ActivatedRoute).snapshot.paramMap;
+  private readonly slug = this.params.get('slug')!;
+  // Set when a student opens the room from a session; null when a teacher tries the room.
+  protected readonly sessionId = this.params.get('sessionId');
+  protected readonly sessionName = signal('');
+  // Labs can be started only while the session runs.
+  protected readonly canStart = signal(true);
   private readonly labsApi = inject(LabsApi);
   private readonly usersApi = inject(UsersApi);
   protected readonly authStore = inject(AuthStore);
 
   private readonly myLabs = signal<Lab[]>([]);
-  protected readonly room = toSignal(this.roomsApi.getBySlug(this.slug));
+  protected readonly room = signal<Room | null>(null);
+  protected readonly notFound = signal(false);
   // The user's progress in this room; null when logged out or not loaded yet.
   protected readonly progress = signal<RoomProgress | null>(null);
   protected readonly starting = signal(false);
   protected readonly startError = signal<string | null>(null);
   protected readonly startedLab = signal<Lab | null>(null);
   protected readonly activeLab = computed(() =>
-    this.startedLab() ?? this.myLabs().find((lab) => lab.roomSlug === this.slug)
+    this.startedLab() ?? this.myLabs().find((lab) => lab.roomSlug === this.slug && (lab.sessionId ?? null) === this.sessionId)
   );
 
   protected readonly flags = computed(() => this.room()?.flags ?? []);
@@ -51,6 +59,23 @@ export class RoomDetail {
   protected readonly copiedField = signal<string | null>(null);
 
   constructor() {
+    const failed = () => this.notFound.set(true);
+
+    if (this.sessionId) {
+      this.loadMyLabs();
+      this.sessionsApi.getMyRoom(this.sessionId, this.slug).subscribe({
+        next: (response) => {
+          this.room.set(response.room);
+          this.progress.set(response.progress);
+          this.sessionName.set(response.sessionName);
+          this.canStart.set(response.status === 'Open');
+        },
+        error: failed,
+      });
+      return;
+    }
+
+    this.roomsApi.getBySlug(this.slug).subscribe({ next: (room) => this.room.set(room), error: failed });
     if (this.authStore.isLoggedIn()) {
       this.loadMyLabs();
       this.usersApi.getMyRoomProgress(this.slug).subscribe((progress) => this.progress.set(progress));
@@ -61,7 +86,7 @@ export class RoomDetail {
     this.starting.set(true);
     this.startError.set(null);
 
-    this.labsApi.start(this.slug).subscribe({
+    this.labsApi.start(this.slug, this.sessionId).subscribe({
       next: (lab) => {
         this.starting.set(false);
         this.startedLab.set(lab);

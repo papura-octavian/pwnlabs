@@ -13,13 +13,15 @@ public class AuthService : IAuthService
     private readonly ITokenService _tokenService;
     private readonly IRefreshTokenRepository _refreshTokenRepository;
     private readonly FeatureOptions _features;
+    private readonly ISessionRepository _sessions;
 
     public AuthService(
         IUserRepository userRepository,
         IPasswordHasher passwordHasher,
         ITokenService tokenService,
         IRefreshTokenRepository refreshTokenRepository,
-        IOptions<FeatureOptions> features
+        IOptions<FeatureOptions> features,
+        ISessionRepository sessions
     )
     {
         _userRepository = userRepository;
@@ -27,6 +29,7 @@ public class AuthService : IAuthService
         _tokenService = tokenService;
         _refreshTokenRepository = refreshTokenRepository;
         _features = features.Value;
+        _sessions = sessions;
     }
 
     // Without public registration, a new installation still needs its first teacher.
@@ -127,6 +130,13 @@ public class AuthService : IAuthService
         }
 
         user.LastLoginAt = DateTime.UtcNow;
+
+        // One sign-in per student in an exam: the other devices are signed out when their access token ends.
+        if (user.GroupId is not null && await _sessions.HasOpenExamAsync(user.GroupId.Value))
+        {
+            await _refreshTokenRepository.RevokeAllForUserAsync(user.Id);
+        }
+
         return await IssueTokensAsync(user);
     }
 

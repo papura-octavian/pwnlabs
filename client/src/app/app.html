@@ -10,15 +10,25 @@
     </div>
 
     <nav aria-label="Main">
+      @if (authStore.role() === 'Student') {
+        <a routerLink="/my-sessions" routerLinkActive="active" class="nav-item" title="Sessions">
+          <app-icon name="clock" /><span class="label-text">Sessions</span>
+        </a>
+      }
       @if (authStore.role() === 'Teacher') {
+        <a routerLink="/sessions" routerLinkActive="active" class="nav-item" title="Sessions">
+          <app-icon name="clock" /><span class="label-text">Sessions</span>
+        </a>
         <a routerLink="/groups" routerLinkActive="active" class="nav-item" title="Groups">
           <app-icon name="users" /><span class="label-text">Groups</span>
         </a>
       }
-      @if (authStore.isLoggedIn()) {
+      @if (authStore.role() === 'Teacher') {
         <a routerLink="/rooms" routerLinkActive="active" class="nav-item" title="Rooms">
           <app-icon name="grid" /><span class="label-text">Rooms</span>
         </a>
+      }
+      @if (authStore.isLoggedIn()) {
         <a routerLink="/labs" routerLinkActive="active" class="nav-item" title="My labs">
           <app-icon name="terminal" /><span class="label-text">My labs</span>
         </a>

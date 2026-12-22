@@ -1,0 +1,33 @@
+<header class="page-header">
+  <h1>Sessions</h1>
+</header>
+
+@for (session of current(); track session.id) {
+  <a class="panel session" [routerLink]="['/my-sessions', session.id]">
+    <strong>{{ session.name }}</strong>
+    <span class="muted">{{ found(session) }}</span>
+    <span class="time">
+      @if (session.status === 'Paused') { Paused }
+      @else if (session.endsAt) { <app-countdown [until]="session.endsAt" /> left }
+    </span>
+  </a>
+} @empty {
+  @if (loaded()) {
+    <p class="muted">No session is open. When your teacher opens one, it appears here.</p>
+  }
+}
+
+@if (past().length) {
+  <h2>Past sessions</h2>
+  <table class="data-table">
+    <tbody>
+      @for (session of past(); track session.id) {
+        <tr>
+          <td><a class="row-link" [routerLink]="['/my-sessions', session.id]">{{ session.name }}</a></td>
+          <td>{{ found(session) }}</td>
+          <td>{{ session.endsAt | date: 'd MMM yyyy' }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}

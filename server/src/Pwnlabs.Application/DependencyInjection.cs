@@ -3,6 +3,7 @@ using Pwnlabs.Application.Auth;
 using Pwnlabs.Application.Groups;
 using Pwnlabs.Application.Labs;
 using Pwnlabs.Application.Rooms;
+using Pwnlabs.Application.Sessions;
 using Pwnlabs.Application.Rooms.Catalog;
 
 namespace Pwnlabs.Application;
@@ -13,6 +14,7 @@ public static class DependencyInjection
     {
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IGroupService, GroupService>();
+        services.AddScoped<ISessionService, SessionService>();
         services.AddScoped<ILabService, LabService>();
         services.AddSingleton<LabStartGate>();
         services.AddSingleton<LabAccessList>();

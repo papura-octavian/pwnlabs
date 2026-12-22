@@ -49,7 +49,8 @@ public class LabRepository : ILabRepository
     public async Task<List<LabInstance>> GetExpiredRunningAsync(DateTime now)
     {
         return await _db.LabInstances
-            .Where(l => l.Status == LabStatus.Running && l.ExpiresAt <= now)
+            .Where(l => l.Status == LabStatus.Running && l.ExpiresAt <= now
+                && (l.Session == null || l.Session.Status != SessionStatus.Paused))
             .ToListAsync();
     }
 
