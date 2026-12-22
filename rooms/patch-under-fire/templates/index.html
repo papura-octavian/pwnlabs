@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patch Under Fire</title>
+<style>
+  :root { --bg:#11151c; --panel:#1a202b; --line:#2c3545; --text:#e4e9f2; --dim:#93a0b5; --bad:#ff6b6b; --good:#4fd18b; --warn:#f2b84b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui,sans-serif; }
+  header { padding:20px 24px 12px; max-width:1500px; margin:auto; }
+  h1 { margin:0; font-size:24px; } h2 { margin:0 0 10px; font-size:15px; }
+  p { margin:6px 0; color:var(--dim); max-width:90ch; }
+  main { display:grid; grid-template-columns:minmax(0,3fr) minmax(320px,2fr); gap:16px; padding:0 24px 32px; max-width:1500px; margin:auto; }
+  @media (max-width:950px) { main { grid-template-columns:minmax(0,1fr); } }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:16px; }
+  textarea { width:100%; height:66vh; background:#0c1016; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:12px; font:13px/1.5 ui-monospace,Consolas,monospace; tab-size:4; white-space:pre; resize:vertical; }
+  button { border:0; border-radius:8px; padding:9px 16px; font:600 14px system-ui; cursor:pointer; background:var(--good); color:#08130d; }
+  button.quiet { background:var(--line); color:var(--text); } button:disabled { opacity:.5; cursor:wait; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:12px; }
+  .pips { display:flex; gap:6px; } .pip { width:28px; height:10px; border-radius:5px; background:var(--line); } .pip.on { background:var(--good); }
+  .round { border-top:1px solid var(--line); padding:10px 0; } .round:first-child { border:0; padding-top:0; }
+  .tag { display:inline-block; padding:1px 9px; border-radius:99px; font-size:12px; font-weight:600; margin:2px 4px 2px 0; }
+  .hit { background:#4a1f26; color:var(--bad); } .ok { background:#17402c; color:var(--good); } .warn { background:#4a3a17; color:var(--warn); }
+  code, pre { font:12px/1.5 ui-monospace,Consolas,monospace; overflow-wrap:anywhere; white-space:pre-wrap; }
+  pre { margin:0; max-height:220px; overflow:auto; color:var(--dim); }
+  .flag { border:1px solid var(--good); border-radius:8px; padding:10px; margin-top:8px; font-family:ui-monospace,Consolas,monospace; overflow-wrap:anywhere; }
+  .detail { color:var(--dim); font-size:13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Patch Under Fire</h1>
+  <p>ParcelBox is online and someone is stealing pickup codes from it. You cannot take it down: neighbours use it every day. Fix the code on the left and deploy it while the attacks keep coming.</p>
+</header>
+<main>
+  <section>
+    <h2>app.py</h2>
+    <textarea id="code" spellcheck="false" aria-label="Source code of app.py">{{ code }}</textarea>
+    <div class="row">
+      <button id="deploy">Deploy</button>
+      <button id="reset" class="quiet">Load the original</button>
+      <span id="message" class="detail" role="status"></span>
+    </div>
+  </section>
+  <div>
+    <section>
+      <h2>Clean rounds in a row: <span id="streak">0</span> of {{ needed }}</h2>
+      <div class="pips" id="pips">{% for _ in range(needed) %}<span class="pip"></span>{% endfor %}</div>
+      <p>A round is clean when every attack fails and ParcelBox still works for everyone. A deploy starts the count again.</p>
+      <p class="detail">Round <span id="round">0</span>, next one in <span id="next">-</span>s.</p>
+      <div id="flags"></div>
+    </section>
+    <section><h2>Rounds</h2><div id="history" class="detail">The first round is about to start.</div></section>
+    <section><h2>What app.py printed</h2><pre id="output"></pre></section>
+    <section>
+      <h2>What must keep working</h2>
+      <p>Register, sign in, add a parcel, search your own parcels, open your parcel and its receipt, with the same addresses, field names and status codes as now.</p>
+    </section>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const flagTitles = { first: "First patch", fortress: "Fortress" };
+// Everything that comes from the target is added as text, never as HTML.
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = text ?? ""; return e; };
+
+function showRound(r) {
+  const box = el("div", "round");
+  box.append(el("strong", "", `Round ${r.round} `));
+  if (r.down) { box.append(el("span", "tag warn", "ParcelBox is down"), el("div", "detail", r.down)); return box; }
+  for (const [name, request] of Object.entries(r.attacks))
+    box.append(el("span", "tag " + (request ? "hit" : "ok"), `${name}: ${request ? "robbed" : "blocked"}`));
+  for (const request of Object.values(r.attacks))
+    if (request) { const d = el("div"); d.append(el("code", "", request)); box.append(d); }
+  if (r.problem) box.append(el("span", "tag warn", "broken for some visitors"), el("div", "detail", r.problem));
+  return box;
+}
+
+async function refresh() {
+  try {
+    const s = await (await fetch("/api/state")).json();
+    $("streak").textContent = s.streak; $("round").textContent = s.round; $("next").textContent = s.nextRoundIn;
+    [...$("pips").children].forEach((p, i) => p.classList.toggle("on", i < s.streak));
+    if (s.history.length) $("history").replaceChildren(...s.history.slice(0, 6).map(showRound));
+    $("output").textContent = s.output.filter(l => !/"(GET|POST) .* HTTP/.test(l)).join("\n") || "(nothing yet)";
+    $("flags").replaceChildren(...Object.entries(s.flags).map(([k, v]) => el("div", "flag", `${flagTitles[k]}: ${v}`)));
+  } catch { $("message").textContent = "The lab does not answer."; }
+}
+
+$("deploy").onclick = async () => {
+  $("deploy").disabled = true; $("message").textContent = "Deploying...";
+  try {
+    const r = await fetch("/api/deploy", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: $("code").value }) });
+    const body = await r.json();
+    $("message").textContent = body.error ?? (body.running ? "Deployed." : "app.py stopped. See what it printed.");
+  } catch { $("message").textContent = "The lab does not answer."; }
+  $("deploy").disabled = false; refresh();
+};
+$("reset").onclick = async () => {
+  if (!confirm("Replace the code in the editor with the original? Your changes are lost.")) return;
+  $("code").value = (await (await fetch("/api/original")).json()).code;
+  $("message").textContent = "Original loaded in the editor. Deploy it to use it.";
+};
+$("code").onkeydown = e => {
+  if (e.key === "Tab" && !e.shiftKey) { e.preventDefault(); $("code").setRangeText("    ", $("code").selectionStart, $("code").selectionEnd, "end"); }
+};
+refresh(); setInterval(refresh, 2000);
+</script>
+</body>
+</html>
