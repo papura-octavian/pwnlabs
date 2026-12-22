@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pattern Match</title>
+<style>
+  :root { --bg:#f0f3ee; --panel:#fff; --line:#cdd8c8; --text:#1b261a; --dim:#566554; --accent:#38702c; --good:#1b7548; --bad:#b3372c; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.6 system-ui,sans-serif; }
+  main { max-width:1200px; margin:auto; padding:26px 24px 44px; }
+  h1 { margin:0; font-size:27px; } h2 { margin:0 0 6px; font-size:18px; } p { color:var(--dim); margin:7px 0; max-width:85ch; }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px; margin-top:18px; }
+  .two { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; } @media (max-width:900px) { .two { grid-template-columns:minmax(0,1fr); gap:0; } }
+  a.file, button { display:inline-block; border:0; border-radius:8px; padding:10px 18px; background:var(--accent); color:#fff; font:600 14px system-ui; text-decoration:none; cursor:pointer; margin-top:10px; }
+  textarea { width:100%; min-height:240px; border:1px solid var(--line); border-radius:8px; padding:11px; background:#fbfdfa; color:var(--text); font:13px/1.55 ui-monospace,Consolas,monospace; white-space:pre; resize:vertical; tab-size:4; }
+  pre { background:#fbfdfa; border:1px solid var(--line); border-radius:8px; padding:12px; margin:8px 0; overflow:auto; font:13px/1.55 ui-monospace,Consolas,monospace; }
+  code { font-family:ui-monospace,Consolas,monospace; font-size:13px; } td { padding:4px 14px 4px 0; vertical-align:top; }
+  .chip { display:inline-block; border-radius:99px; padding:1px 10px; margin:3px 5px 0 0; font-size:12.5px; border:1px solid; } .right { color:var(--good); } .wrong { color:var(--bad); font-weight:700; }
+  .flag { border:1px solid var(--good); color:var(--good); border-radius:8px; padding:10px; margin-top:10px; font-family:ui-monospace,Consolas,monospace; overflow-wrap:anywhere; }
+  .error { color:var(--bad); overflow-wrap:anywhere; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Pattern Match</h1>
+  <p>Two families of infected files are going around a print shop. Write one YARA rule for each: it has to catch every file of its family and stay quiet about everything else, including files you have never seen. All the files are harmless imitations.</p>
+  <section>
+    <h2>Evidence</h2>
+    <p>The archive has 4 files of each family and 8 clean ones. Some clean files look suspicious on purpose. Compare the files with <code>strings</code>, <code>xxd</code> or any hex editor.</p>
+    <a class="file" href="/samples.zip">samples.zip</a>
+  </section>
+  <section>
+    <details>
+      <summary><b>New to YARA? The five minute version</b></summary>
+      <p>A YARA rule describes a file by what is inside it. Under <code>strings</code> you name the things to look for. Under <code>condition</code> you say when the file counts as a match. This one recognises holiday postcards:</p>
+<pre>rule Postcard {
+    strings:
+        $greeting = "Wish you were here" nocase
+        $stamp    = { 50 4F 53 54 ?? 01 }
+    condition:
+        $greeting or $stamp
+}</pre>
+      <table>
+        <tr><td><code>"text"</code></td><td>exact text; in a rule a backslash is written <code>\\</code></td></tr>
+        <tr><td><code>nocase</code>, <code>wide</code>, <code>ascii</code></td><td>after a text: ignore case; two bytes per character, as Windows often stores text; one byte per character. They can be combined.</td></tr>
+        <tr><td><code>{ 50 4F ?? 01 }</code></td><td>bytes in hexadecimal; <code>??</code> is any one byte</td></tr>
+        <tr><td><code>{ 50 [2-4] 01 }</code></td><td>a jump: between 2 and 4 bytes of anything</td></tr>
+        <tr><td><code>and</code>, <code>or</code>, <code>not</code></td><td>combine strings in the condition</td></tr>
+      </table>
+      <p>The full language is in the <a href="https://yara.readthedocs.io/en/stable/writingrules.html" target="_blank" rel="noopener">YARA documentation</a>.</p>
+    </details>
+  </section>
+  <div class="two">
+    <section data-family="magpie">
+      <h2>Magpie</h2>
+      <p>Analyst's note: it leaves readable text in the file. Not every copy stores it in the same way, and one clue alone has fooled us before.</p>
+      <textarea spellcheck="false" aria-label="Rule for Magpie">rule Magpie {
+    strings:
+        $a = "change me"
+    condition:
+        $a
+}</textarea>
+      <button>Test the rule</button><div class="out" role="status"></div>
+    </section>
+    <section data-family="cuckoo">
+      <h2>Cuckoo</h2>
+      <p>Analyst's note: no readable text at all. It hides a small block somewhere in the last 64 bytes of the file. Parts of the block are the same in every copy, parts are not.</p>
+      <textarea spellcheck="false" aria-label="Rule for Cuckoo">rule Cuckoo {
+    strings:
+        $a = { 00 11 22 33 }
+    condition:
+        $a
+}</textarea>
+      <button>Test the rule</button><div class="out" role="status"></div>
+    </section>
+  </div>
+</main>
+<script>
+const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e; };
+for (const box of document.querySelectorAll("[data-family]")) {
+  const out = box.querySelector(".out"), button = box.querySelector("button"), area = box.querySelector("textarea");
+  button.onclick = async () => {
+    button.disabled = true;
+    try {
+      const r = await (await fetch("/api/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ family: box.dataset.family, rule: area.value }) })).json();
+      if (r.error) { out.replaceChildren(el("p", "error", r.error)); return; }
+      const wrong = r.visible.filter(v => v.expected !== v.matched);
+      out.replaceChildren(
+        el("p", "", wrong.length ? "On the files you have:" : "On the files you have: all correct."),
+        ...wrong.map(v => el("span", "chip wrong", v.file + (v.expected ? " missed" : " false alarm"))),
+        el("p", r.caught === r.infected && !r.falseAlarms ? "right" : "wrong", `On files you have not seen: ${r.caught} of ${r.infected} caught, ${r.falseAlarms} false alarms in ${r.others}.`),
+        ...(r.flag ? [el("div", "flag", r.flag)] : []));
+    } catch { out.replaceChildren(el("p", "error", "The lab does not answer.")); }
+    finally { button.disabled = false; }
+  };
+  area.onkeydown = e => { if (e.key === "Tab" && !e.shiftKey) { e.preventDefault(); area.setRangeText("    ", area.selectionStart, area.selectionEnd, "end"); } };
+}
+</script>
+</body>
+</html>
