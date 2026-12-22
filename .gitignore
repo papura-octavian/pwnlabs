@@ -433,3 +433,6 @@ node_modules/
 
 # Claude Code
 /CLAUDE.md
+
+# VS Code
+/.vscode
