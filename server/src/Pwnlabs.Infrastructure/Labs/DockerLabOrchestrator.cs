@@ -183,35 +183,12 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
         };
     }
 
-    private async Task CreateNetworkAsync(string name, Guid labId, bool isInternal)
-    {
-        for (var attempt = 1; ; attempt++)
+    private Task CreateNetworkAsync(string name, Guid labId, bool isInternal) =>
+        LabNetworks.CreateAsync(_docker, _options.NetworkPool, name, isInternal, new Dictionary<string, string>
         {
-            try
-            {
-                await _docker.Networks.CreateNetworkAsync(new NetworksCreateParameters
-                {
-                    Name = name,
-                    Driver = "bridge",
-                    Internal = isInternal,
-                    IPAM = _options.NetworkPool == "" ? null : new IPAM
-                    {
-                        Config = [new IPAMConfig { Subnet = LabSubnet.Random(_options.NetworkPool) }]
-                    },
-                    Labels = new Dictionary<string, string>
-                    {
-                        ["pwnlabs.managed"] = "true",
-                        ["pwnlabs.lab-id"] = labId.ToString(),
-                    },
-                });
-                return;
-            }
-            catch (DockerApiException ex) when (attempt < 30 && ex.Message.Contains("overlap", StringComparison.OrdinalIgnoreCase))
-            {
-                // Another lab has this piece already: try a different one.
-            }
-        }
-    }
+            ["pwnlabs.managed"] = "true",
+            ["pwnlabs.lab-id"] = labId.ToString()
+        });
 
     private static Dictionary<string, string> LabLabels(LabSpec spec) => new()
     {

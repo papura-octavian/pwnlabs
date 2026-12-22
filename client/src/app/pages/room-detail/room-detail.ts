@@ -29,6 +29,8 @@ export class RoomDetail {
   protected readonly sessionName = signal('');
   // Labs can be started only while the session runs.
   protected readonly canStart = signal(true);
+  // The session offers Kali in the browser.
+  protected readonly hasDesktop = signal(false);
   private readonly labsApi = inject(LabsApi);
   private readonly usersApi = inject(UsersApi);
   protected readonly authStore = inject(AuthStore);
@@ -76,6 +78,7 @@ export class RoomDetail {
           this.progress.set(response.progress);
           this.sessionName.set(response.sessionName);
           this.canStart.set(response.status === 'Open');
+          this.hasDesktop.set(response.hasDesktop);
         },
         error: failed,
       });

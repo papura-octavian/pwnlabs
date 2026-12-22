@@ -2,6 +2,7 @@ using Microsoft.Extensions.Options;
 using NSubstitute;
 using Pwnlabs.Application.Abstractions;
 using Pwnlabs.Application.Common.Exceptions;
+using Pwnlabs.Application.Desktops;
 using Pwnlabs.Application.Labs;
 using Pwnlabs.Application.Sessions;
 using Pwnlabs.Domain.Entities;
@@ -13,6 +14,7 @@ public class SessionServiceTests
 {
     private readonly ISessionRepository _sessions = Substitute.For<ISessionRepository>();
     private readonly ILabService _labs = Substitute.For<ILabService>();
+    private readonly IDesktopRepository _desktops = Substitute.For<IDesktopRepository>();
     private readonly SessionService _sut;
     private readonly Guid _teacherId = Guid.NewGuid();
     private readonly User _ana = Student("Pop Ana");
@@ -32,9 +34,11 @@ public class SessionServiceTests
         _sessions.GetCapturesAsync(Arg.Any<Guid>()).Returns([]);
         _sessions.GetRunningLabsAsync(Arg.Any<Guid>()).Returns([]);
         _sessions.GetEventsAsync(Arg.Any<Guid>(), Arg.Any<Guid?>()).Returns([]);
+        _desktops.GetAllAsync(Arg.Any<Guid?>()).Returns([]);
         _sut = new SessionService(_sessions, Substitute.For<IGroupRepository>(), Substitute.For<IRoomRepository>(),
-            Substitute.For<ILabRepository>(), Substitute.For<ILabOrchestrator>(), _labs, Substitute.For<ISessionNotifier>(),
-            Options.Create(new SessionOptions()), Options.Create(new LabOptions { LifetimeMinutes = 60 }));
+            Substitute.For<ILabRepository>(), Substitute.For<ILabOrchestrator>(), _labs,
+            _desktops, Substitute.For<IDesktopService>(), Substitute.For<ISessionNotifier>(),
+            Options.Create(new SessionOptions()), Options.Create(new LabOptions { LifetimeMinutes = 60 }), Options.Create(new DesktopOptions()));
     }
 
     [Fact]

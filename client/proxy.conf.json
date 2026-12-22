@@ -2,7 +2,8 @@
   "/api": {
     "target": "https://localhost:7173",
     "secure": false,
-    "xfwd": true
+    "xfwd": true,
+    "ws": true
   },
   "/hubs": {
     "target": "https://localhost:7173",

@@ -23,6 +23,7 @@ export class SessionNew {
     groupId: ['', Validators.required],
     durationMinutes: [50, [Validators.required, Validators.min(5), Validators.max(480)]],
     isExam: [false],
+    hasDesktop: [false],
   });
 
   // With a single group there is nothing to choose.

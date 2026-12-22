@@ -1,0 +1,98 @@
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using NSubstitute;
+using Pwnlabs.Application.Abstractions;
+using Pwnlabs.Application.Common.Exceptions;
+using Pwnlabs.Application.Desktops;
+using Pwnlabs.Domain.Entities;
+using Pwnlabs.Domain.Enums;
+
+namespace Pwnlabs.Application.Tests.Desktops;
+
+public class DesktopServiceTests
+{
+    private readonly IDesktopRepository _desktops = Substitute.For<IDesktopRepository>();
+    private readonly IDesktopOrchestrator _orchestrator = Substitute.For<IDesktopOrchestrator>();
+    private readonly ISessionRepository _sessions = Substitute.For<ISessionRepository>();
+    private readonly ILabRepository _labs = Substitute.For<ILabRepository>();
+    private readonly DesktopScreens _screens = new();
+    private readonly DesktopService _sut;
+    private readonly Guid _teacherId = Guid.NewGuid();
+    private readonly User _student = new() { Username = "ana", NormalizedUsername = "ANA", PasswordHash = "h", Role = UserRole.Student };
+    private readonly Session _session;
+
+    public DesktopServiceTests()
+    {
+        var group = new Group { TeacherId = _teacherId, Name = "g", ClassCode = "K7X-9QM" };
+        group.Students.Add(_student);
+        _session = new Session
+        {
+            GroupId = group.Id, Group = group, Name = "s", DurationMinutes = 50, Status = SessionStatus.Open,
+            EndsAt = DateTime.UtcNow.AddMinutes(50), HasDesktop = true
+        };
+        _sessions.GetForStudentAsync(_student.Id, _session.Id).Returns(_session);
+        _sessions.GetAsync(_teacherId, _session.Id).Returns(_session);
+        _desktops.GetByUserAsync(Arg.Any<Guid>()).Returns((Desktop?)null);
+        _labs.GetActiveByUserAsync(Arg.Any<Guid>()).Returns([]);
+        _orchestrator.StartAsync(Arg.Any<Guid>()).Returns(new StartedDesktop(1, 2));
+        _sut = new DesktopService(_desktops, _orchestrator, _sessions, _labs, Substitute.For<ISessionNotifier>(), _screens,
+            Options.Create(new DesktopOptions { Max = 2, IdleMinutes = 15 }), NullLogger<DesktopService>.Instance);
+    }
+
+    [Fact]
+    public async Task Start_EveryPlaceTaken_ThrowsConflict()
+    {
+        _desktops.CountAsync().Returns(2);
+        await Assert.ThrowsAsync<ConflictException>(() => _sut.StartAsync(_student.Id, _session.Id));
+        await _orchestrator.DidNotReceive().StartAsync(Arg.Any<Guid>());
+    }
+
+    [Fact]
+    public async Task Start_SessionWithoutDesktops_ThrowsConflict()
+    {
+        _session.HasDesktop = false;
+        await Assert.ThrowsAsync<ConflictException>(() => _sut.StartAsync(_student.Id, _session.Id));
+    }
+
+    [Fact]
+    public async Task Start_ContainerFails_GivesThePlaceBack()
+    {
+        _orchestrator.StartAsync(Arg.Any<Guid>()).Returns<StartedDesktop>(_ => throw new InvalidOperationException("no image"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _sut.StartAsync(_student.Id, _session.Id));
+        _desktops.Received(1).Remove(Arg.Any<Desktop>());
+    }
+
+    [Fact]
+    public async Task Watch_IsWrittenInTheLog()
+    {
+        GivenRunningDesktop();
+        Assert.Equal(2, (await _sut.WatchAsync(_teacherId, _session.Id, _student.Id)).Port);
+        _sessions.Received(1).AddEvent(Arg.Is<SessionEvent>(e => e.Type == SessionEventType.ScreenWatched && e.StudentId == _student.Id));
+    }
+
+    [Fact]
+    public async Task Watch_AnotherTeacher_IsNotFound()
+    {
+        GivenRunningDesktop();
+        await Assert.ThrowsAsync<NotFoundException>(() => _sut.WatchAsync(Guid.NewGuid(), _session.Id, _student.Id));
+    }
+
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 0)]
+    public async Task StopIdle_OnlyWhenNobodyWorksOnIt(bool screenOpen, int stopped)
+    {
+        var desktop = GivenRunningDesktop();
+        desktop.CreatedAt = DateTime.UtcNow.AddMinutes(-20);
+        if (screenOpen) _screens.Open(desktop.Id, watching: false);
+        Assert.Equal(stopped, await _sut.StopIdleAsync());
+    }
+
+    private Desktop GivenRunningDesktop()
+    {
+        var desktop = new Desktop { UserId = _student.Id, SessionId = _session.Id, ScreenPort = 1, WatchPort = 2 };
+        _desktops.GetByUserAsync(_student.Id).Returns(desktop);
+        _desktops.GetAllAsync(Arg.Any<Guid?>()).Returns([desktop]);
+        return desktop;
+    }
+}

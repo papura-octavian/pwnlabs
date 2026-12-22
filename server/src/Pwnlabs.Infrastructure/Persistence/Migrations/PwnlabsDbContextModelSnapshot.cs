@@ -22,6 +22,37 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Pwnlabs.Domain.Entities.Desktop", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("ScreenPort")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("WatchPort")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SessionId");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("Desktops");
+                });
+
             modelBuilder.Entity("Pwnlabs.Domain.Entities.FlagCapture", b =>
                 {
                     b.Property<Guid>("Id")
@@ -388,6 +419,9 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("GroupId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("HasDesktop")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IsExam")
                         .HasColumnType("boolean");
 
@@ -610,6 +644,25 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                         .HasFilter("\"TeacherId\" IS NOT NULL");
 
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("Pwnlabs.Domain.Entities.Desktop", b =>
+                {
+                    b.HasOne("Pwnlabs.Domain.Entities.Session", "Session")
+                        .WithMany()
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Pwnlabs.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Session");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Pwnlabs.Domain.Entities.FlagCapture", b =>

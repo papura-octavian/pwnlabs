@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Pwnlabs.Infrastructure.Security;
 using Pwnlabs.Api.BackgroundJobs;
+using Pwnlabs.Api.Controllers;
 using Pwnlabs.Api.Startup;
 using Pwnlabs.Api.Live;
 using Pwnlabs.Application.Abstractions;
@@ -54,12 +55,12 @@ builder.Services
             RoleClaimType = "role"
         };
 
-        // A browser cannot set headers on a WebSocket, so SignalR sends the token in the address.
+        // A browser cannot set headers on a WebSocket, so SignalR and the screens send the token in the address.
         options.Events = new JwtBearerEvents
         {
             OnMessageReceived = context =>
             {
-                if (context.Request.Path.StartsWithSegments("/hubs"))
+                if (context.Request.Path.StartsWithSegments("/hubs") || context.Request.Path.StartsWithSegments(ScreensController.Path))
                 {
                     context.Token = context.Request.Query["access_token"];
                 }
@@ -101,6 +102,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseWebSockets();
 
 app.UseAuthentication();
 app.UseAuthorization();

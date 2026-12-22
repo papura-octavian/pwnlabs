@@ -13,6 +13,9 @@
       }
       @if (session.isExam) { This is an exam. }
     </p>
+    @if (session.hasDesktop && session.status === 'Open') {
+      <a class="btn btn-secondary kali" [routerLink]="['/my-sessions', session.id, 'kali']">Open Kali</a>
+    }
   </header>
 
   @if (session.hints.length) {

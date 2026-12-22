@@ -1,0 +1,167 @@
+using Docker.DotNet;
+using Docker.DotNet.Models;
+using Microsoft.Extensions.Options;
+using Pwnlabs.Application.Desktops;
+using Pwnlabs.Application.Labs;
+using Pwnlabs.Domain.Entities;
+
+namespace Pwnlabs.Infrastructure.Labs;
+
+/// <summary>
+/// A desktop lives on a closed network of its own. A gateway container brings its two screens to
+/// this machine, and one small container for each lab brings the lab's web address in.
+/// </summary>
+public sealed class DockerDesktopOrchestrator(IOptions<LabOptions> labOptions, IOptions<DesktopOptions> options) : IDesktopOrchestrator, IDisposable
+{
+    private const string Label = "pwnlabs.desktop-id";
+    private static readonly string[] Screens = ["5901/tcp", "5902/tcp"];
+    private readonly DockerClient _docker = new DockerClientConfiguration().CreateClient();
+
+    public async Task<StartedDesktop> StartAsync(Guid desktopId)
+    {
+        try
+        {
+            var limits = options.Value;
+            var labels = new Dictionary<string, string> { [Label] = desktopId.ToString() };
+            await LabNetworks.CreateAsync(_docker, labOptions.Value.NetworkPool, NetworkName(desktopId), isInternal: true, labels);
+            await LabNetworks.CreateAsync(_docker, labOptions.Value.NetworkPool, NetworkName(desktopId) + "-edge", isInternal: false, labels);
+
+            var desktop = await _docker.Containers.CreateContainerAsync(new CreateContainerParameters
+            {
+                Image = limits.Image,
+                Name = $"pwnlabs-desktop-{desktopId}",
+                Hostname = "kali",
+                Labels = labels,
+                NetworkingConfig = Alias(NetworkName(desktopId), "desktop"),
+                HostConfig = new HostConfig
+                {
+                    NetworkMode = NetworkName(desktopId),
+                    Memory = limits.MemoryMb * 1024L * 1024L,
+                    MemorySwap = limits.MemoryMb * 1024L * 1024L,
+                    NanoCPUs = (long)(limits.CpuLimit * 1_000_000_000),
+                    PidsLimit = 1024,
+                    ShmSize = 256 * 1024 * 1024,
+                    CapDrop = ["ALL"],
+                    SecurityOpt = ["no-new-privileges"],
+                    // Nothing a student saves reaches the server's disk, and it is gone with the desktop.
+                    ReadonlyRootfs = true,
+                    Tmpfs = new Dictionary<string, string>
+                    {
+                        ["/tmp"] = "size=256m,mode=1777",
+                        ["/home/kali"] = $"size={limits.HomeMb}m,uid=1000,gid=1000,mode=700"
+                    }
+                }
+            });
+            await _docker.Containers.StartContainerAsync(desktop.ID, new ContainerStartParameters());
+
+            var gateway = await _docker.Containers.CreateContainerAsync(new CreateContainerParameters
+            {
+                Image = labOptions.Value.GatewayImage,
+                Name = $"pwnlabs-desktop-{desktopId}-gateway",
+                Cmd = ["5901:desktop:5901", "5902:desktop:5902"],
+                Labels = labels,
+                ExposedPorts = Screens.ToDictionary(key => key, _ => default(EmptyStruct)),
+                HostConfig = SmallHost(NetworkName(desktopId) + "-edge", Screens.ToDictionary(key => key,
+                    _ => (IList<PortBinding>)[new PortBinding { HostIP = "127.0.0.1", HostPort = "" }]))
+            });
+            await _docker.Networks.ConnectNetworkAsync(NetworkName(desktopId), new NetworkConnectParameters { Container = gateway.ID });
+            await _docker.Containers.StartContainerAsync(gateway.ID, new ContainerStartParameters());
+
+            var ports = (await _docker.Containers.InspectContainerAsync(gateway.ID)).NetworkSettings.Ports;
+            return new StartedDesktop(int.Parse(ports[Screens[0]][0].HostPort), int.Parse(ports[Screens[1]][0].HostPort));
+        }
+        catch
+        {
+            await StopAsync(desktopId);
+            throw;
+        }
+    }
+
+    public async Task StopAsync(Guid desktopId)
+    {
+        var filters = Labelled($"{Label}={desktopId}");
+        await RemoveContainersAsync(filters);
+
+        foreach (var network in await _docker.Networks.ListNetworksAsync(new NetworksListParameters { Filters = filters }))
+        {
+            // The links to labs belong to the labs, but a network goes only when it is empty.
+            var inside = await _docker.Networks.InspectNetworkAsync(network.ID);
+            foreach (var container in inside.Containers?.Keys.ToList() ?? []) await RemoveAsync(container);
+            await _docker.Networks.DeleteNetworkAsync(network.ID);
+        }
+    }
+
+    public async Task<List<Guid>> GetRunningAsync() =>
+        (await _docker.Containers.ListContainersAsync(new ContainersListParameters { All = true, Filters = Labelled(Label) }))
+        .Select(c => Guid.Parse(c.Labels[Label])).Distinct().ToList();
+
+    public async Task LinkAsync(Guid desktopId, LabInstance lab, string hostName, int roomPort)
+    {
+        await UnlinkAsync(lab.Id);
+
+        // In a duel both players share the containers of the first one's lab, each with a port of their own.
+        var room = await _docker.Containers.InspectContainerAsync(lab.ContainerId);
+        var containersLabId = room.Config.Labels["pwnlabs.lab-id"];
+        var port = containersLabId == lab.Id.ToString() ? roomPort : roomPort + 1;
+
+        var link = await _docker.Containers.CreateContainerAsync(new CreateContainerParameters
+        {
+            Image = labOptions.Value.GatewayImage,
+            Name = LinkName(lab.Id),
+            Cmd = [$"80:room:{port}"],
+            // Carries the labels of the lab, so it is removed together with it.
+            Labels = new Dictionary<string, string> { ["pwnlabs.managed"] = "true", ["pwnlabs.lab-id"] = containersLabId },
+            HostConfig = SmallHost(NetworkName(desktopId)),
+            NetworkingConfig = Alias(NetworkName(desktopId), hostName)
+        });
+        await _docker.Networks.ConnectNetworkAsync($"pwnlabs-lab-{containersLabId}", new NetworkConnectParameters { Container = link.ID });
+        await _docker.Containers.StartContainerAsync(link.ID, new ContainerStartParameters());
+    }
+
+    public Task UnlinkAsync(Guid labId) => RemoveAsync(LinkName(labId));
+
+    public void Dispose() => _docker.Dispose();
+
+    private static HostConfig SmallHost(string network, IDictionary<string, IList<PortBinding>>? ports = null) => new()
+    {
+        NetworkMode = network,
+        PortBindings = ports,
+        Memory = 32 * 1024 * 1024,
+        MemorySwap = 32 * 1024 * 1024,
+        PidsLimit = 100,
+        CapDrop = ["ALL"],
+        SecurityOpt = ["no-new-privileges"],
+        ReadonlyRootfs = true
+    };
+
+    private async Task RemoveContainersAsync(IDictionary<string, IDictionary<string, bool>> filters)
+    {
+        foreach (var container in await _docker.Containers.ListContainersAsync(new ContainersListParameters { All = true, Filters = filters }))
+        {
+            await RemoveAsync(container.ID);
+        }
+    }
+
+    private async Task RemoveAsync(string container)
+    {
+        try
+        {
+            await _docker.Containers.RemoveContainerAsync(container, new ContainerRemoveParameters { Force = true });
+        }
+        catch (DockerContainerNotFoundException)
+        {
+            // Already gone.
+        }
+    }
+
+    private static Dictionary<string, IDictionary<string, bool>> Labelled(string label) =>
+        new() { ["label"] = new Dictionary<string, bool> { [label] = true } };
+
+    private static NetworkingConfig Alias(string network, string alias) => new()
+    {
+        EndpointsConfig = new Dictionary<string, EndpointSettings> { [network] = new EndpointSettings { Aliases = [alias] } }
+    };
+
+    private static string NetworkName(Guid desktopId) => $"pwnlabs-desktop-{desktopId}";
+    private static string LinkName(Guid labId) => $"pwnlabs-{labId}-kali";
+}

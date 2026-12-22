@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Pwnlabs.Application.Abstractions;
+using Pwnlabs.Application.Desktops;
 using Pwnlabs.Application.Labs.Dtos;
 using Pwnlabs.Domain.Entities;
 using Pwnlabs.Application.Common.Exceptions;
@@ -20,6 +21,7 @@ public class LabService : ILabService
     private readonly ISolveRepository _solveRepository;
     private readonly LabStartGate _startGate;
     private readonly DuelQueue _duels;
+    private readonly IDesktopService _desktops;
     private readonly ILabGateway _gateway;
     private readonly ISessionRepository _sessions;
     private readonly ISessionNotifier _notifier;
@@ -34,6 +36,7 @@ public class LabService : ILabService
         ISolveRepository solveRepository,
         LabStartGate startGate,
         DuelQueue duels,
+        IDesktopService desktops,
         ILabGateway gateway,
         ISessionRepository sessions,
         ISessionNotifier notifier,
@@ -47,6 +50,7 @@ public class LabService : ILabService
         _solveRepository = solveRepository;
         _startGate = startGate;
         _duels = duels;
+        _desktops = desktops;
         _gateway = gateway;
         _sessions = sessions;
         _notifier = notifier;
@@ -254,6 +258,7 @@ public class LabService : ILabService
             throw;
         }
 
+        foreach (var lab in labs) await _desktops.LinkLabAsync(lab, room);
         if (session is not null) await _notifier.ChangedAsync(session);
         return labs.Select(ToResponse).ToList();
     }
@@ -340,6 +345,7 @@ public class LabService : ILabService
 
     public async Task StopAllAsync(Guid userId)
     {
+        await _desktops.StopAsync(userId);
         foreach (var lab in await _labRepository.GetActiveByUserAsync(userId))
         {
             await StopContainersAsync(lab);
@@ -362,7 +368,11 @@ public class LabService : ILabService
                 lab.StoppedAt = DateTime.UtcNow;
                 Log(lab, SessionEventType.LabStopped);
                 await _labRepository.SaveChangesAsync();
-                if (await _labRepository.AnyOtherRunningAsync(lab.ContainerId, lab.Id)) return;
+                if (await _labRepository.AnyOtherRunningAsync(lab.ContainerId, lab.Id))
+                {
+                    await _desktops.UnlinkLabAsync(lab.Id);
+                    return;
+                }
             }
 
             await _orchestrator.StopLabAsync(lab.ContainerId);

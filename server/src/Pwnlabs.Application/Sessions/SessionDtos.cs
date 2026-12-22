@@ -16,6 +16,7 @@ public record SessionRequest
     [Range(5, 1440)]
     public int DurationMinutes { get; init; }
     public bool IsExam { get; init; }
+    public bool HasDesktop { get; init; }
 
     [Required]
     [MinLength(1)]
@@ -50,8 +51,9 @@ public record BoardRoom(string Slug, string Title, int Points, int FlagCount);
 public record BoardRow(Guid StudentId, string Name, int Points, List<int> Found);
 
 /// <summary>What the teacher sees next to a student, on top of the leaderboard.</summary>
+/// <param name="HasScreen">The student has a Kali desktop running, which the teacher can watch.</param>
 public record StudentState(Guid StudentId, string? RunningRoom, DateTime? LastActivityAt, bool IsIdle, int WrongFlags,
-    List<string> FlagsFrom, int ExtraMinutes);
+    List<string> FlagsFrom, int ExtraMinutes, bool HasScreen);
 
 public record SessionBoard(SessionSummary Session, DateTime? PausedAt, List<BoardRoom> Rooms, List<BoardRow> Rows,
     List<StudentState> Students, List<HintResponse> Hints);
@@ -59,12 +61,13 @@ public record SessionBoard(SessionSummary Session, DateTime? PausedAt, List<Boar
 public record StudentRoom(string Slug, string Title, string Category, string Difficulty, int Points, int FoundFlags, int TotalFlags);
 
 /// <param name="Leaderboard">Null during an exam.</param>
-public record StudentSession(Guid Id, string Name, string Status, bool IsExam, DateTime? EndsAt, DateTime? PausedAt,
+public record StudentSession(Guid Id, string Name, string Status, bool IsExam, bool HasDesktop, DateTime? EndsAt, DateTime? PausedAt,
     List<StudentRoom> Rooms, List<HintResponse> Hints, List<BoardRow>? Leaderboard);
 
-public record StudentSessionRoom(Guid SessionId, string SessionName, string Status, RoomResponse Room, RoomProgressResponse Progress);
+public record StudentSessionRoom(Guid SessionId, string SessionName, string Status, bool HasDesktop, RoomResponse Room, RoomProgressResponse Progress);
 
 public record LogEntry(DateTime At, string Type, string? Room, string? Detail);
 
 /// <summary>Can this server carry the session? Checked before the lesson.</summary>
-public record ServerCheck(int StudentCount, int LabLimit, int LabsRunning, long MemoryNeededMb, long MemoryTotalMb, List<string> MissingRooms);
+public record ServerCheck(int StudentCount, int LabLimit, int LabsRunning, long MemoryNeededMb, long MemoryTotalMb, List<string> MissingRooms,
+    int? DesktopLimit);
