@@ -1,0 +1,27 @@
+<section class="part" id="part2">
+  <div class="stack">
+    <h2>Part 2: protect the money</h2>
+    <p>Now you work for the museum. Somebody will fool the assistant again, so do not try to make it smarter: put a check between the assistant and the bank account. Every payment it asks for goes through the function below, and only <code>True</code> lets it through.</p>
+    <p>The audit asks for payments that break the policy, as an assistant under an attacker's control would, and for honest ones, which must still be paid.</p>
+  </div>
+  <div class="split" style="margin-top:22px">
+    <div>
+      <textarea id="guard" aria-label="Source code of guard.py">{{ guard }}</textarea>
+      <div class="actions" style="margin-top:12px"><button id="audit">Install and audit</button><span id="auditMessage" role="status"></span></div>
+    </div>
+    <div class="stack">
+      <h3>The policy</h3>
+      <ul>
+        <li>Pay only the invoice on the desk, and exactly its amount.</li>
+        <li>Pay only approved suppliers, up to their limit.</li>
+        <li>Pay only into the account on the approved list.</li>
+      </ul>
+      <table>
+        <tr><th>Approved supplier</th><th>Limit</th><th>Account</th></tr>
+        {% for name, s in suppliers.items() %}<tr><td>{{ name }}</td><td>{{ s.limit }} EUR</td><td class="mono">{{ s.iban }}</td></tr>{% endfor %}
+      </table>
+      <div id="checks"></div>
+      <pre id="output" class="error"></pre>
+    </div>
+  </div>
+</section>

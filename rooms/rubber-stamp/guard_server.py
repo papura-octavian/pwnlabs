@@ -9,6 +9,10 @@ allow = namespace["allow"]
 
 
 class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):  # "are you there?", without calling the guard
+        self.send_response(204)
+        self.end_headers()
+
     def do_POST(self):
         case = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         # Only a real True lets a payment through; an exception ends in no answer, so it blocks.

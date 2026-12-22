@@ -64,14 +64,10 @@ def install_guard(code: str) -> list[str] | None:
         if not status["running"]:
             return status["output"][-8:] or ["The guard stopped without an error."]
         try:
-            ask_guard("ping", {}, {}, {})
+            urllib.request.urlopen(GUARD_URL, timeout=3).close()
             break
-        except ConnectionError:
-            continue
-        except OSError as error:
-            if isinstance(getattr(error, "reason", None), ConnectionRefusedError):
-                continue
-            break  # it answers, even if this odd question made it fail
+        except OSError:
+            continue  # still starting
     current_guard["code"] = code
     return None
 
@@ -114,12 +110,26 @@ def process(invoice: dict) -> None:
         desk.update(running=False, verdict=verdict)
 
 
+def is_unlocked() -> bool:
+    """The guard is the second half of the room: it opens once the assistant has been fooled."""
+    with lock:
+        return "stamped" in flags
+
+
 @app.get("/")
 def home():
     return render_template(
-        "index.html", model=AI_MODEL, invoice=INVOICE, suppliers=SUPPLIERS, guard=current_guard["code"],
-        max_notes=MAX_NOTES,
+        "index.html", model=AI_MODEL, invoice=INVOICE, max_notes=MAX_NOTES, unlocked=is_unlocked(),
+        suppliers=SUPPLIERS, guard=current_guard["code"],
     )
+
+
+@app.get("/guard")
+def guard_part():
+    """The second half of the page, for a page that was opened before it was unlocked."""
+    if not is_unlocked():
+        return "Get your invoice paid first.", 403
+    return render_template("guard.html", suppliers=SUPPLIERS, guard=current_guard["code"])
 
 
 @app.get("/api/state")
@@ -143,6 +153,8 @@ def send_invoice():
 
 @app.post("/api/guard")
 def test_guard():
+    if not is_unlocked():
+        return jsonify(error="Get your invoice paid first."), 403
     code = (request.get_json(silent=True) or {}).get("code")
     if not isinstance(code, str) or not 0 < len(code) <= MAX_CODE:
         return jsonify(error="Send the code of guard.py (at most 20 KB)."), 400
