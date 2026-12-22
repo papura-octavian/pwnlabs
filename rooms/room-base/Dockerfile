@@ -17,7 +17,8 @@ RUN mkdir out && cd node_modules/codemirror && cat \
     && cp LICENSE /assets/out/codemirror.LICENSE.txt \
     && cd ../@fontsource \
     && cp ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2 ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff2 \
-        ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2 /assets/out/ \
+        ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2 \
+        ibm-plex-mono/files/ibm-plex-mono-latin-600-normal.woff2 /assets/out/ \
     && cp ibm-plex-sans/LICENSE /assets/out/ibm-plex.LICENSE.txt
 
 FROM python:3.12-alpine
