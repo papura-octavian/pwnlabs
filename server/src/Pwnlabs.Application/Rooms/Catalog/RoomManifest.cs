@@ -18,7 +18,8 @@ public record RoomManifest(
     bool IsPublished,
     IReadOnlyList<RoomFlagManifest> Flags,
     RoomAccount? StartingAccount = null,
-    IReadOnlyList<RoomCompanionManifest>? Companions = null
+    IReadOnlyList<RoomCompanionManifest>? Companions = null,
+    bool UsesAi = false
 );
 
 /// <summary>

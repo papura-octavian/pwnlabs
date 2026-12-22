@@ -220,6 +220,9 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");
 
+                    b.Property<bool>("UsesAi")
+                        .HasColumnType("boolean");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Slug")
@@ -241,7 +244,8 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                             IsPublished = false,
                             Points = 10,
                             Slug = "nginx-welcome",
-                            Title = "Welcome to nginx"
+                            Title = "Welcome to nginx",
+                            UsesAi = false
                         });
                 });
 

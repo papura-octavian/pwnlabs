@@ -192,7 +192,8 @@ public partial class RoomCatalogSync : IRoomCatalogSync
             IsPublished = manifest.IsPublished,
             StartingUsername = manifest.StartingAccount?.Username,
             StartingPassword = manifest.StartingAccount?.Password,
-            Companions = ToCompanions(manifest)
+            Companions = ToCompanions(manifest),
+            UsesAi = manifest.UsesAi
         };
 
         ApplyFlags(room, manifest.Flags);
@@ -218,6 +219,7 @@ public partial class RoomCatalogSync : IRoomCatalogSync
             || room.IsPublished != manifest.IsPublished
             || room.StartingUsername != manifest.StartingAccount?.Username
             || room.StartingPassword != manifest.StartingAccount?.Password
+            || room.UsesAi != manifest.UsesAi
             || !room.Companions.Select(c => (c.Name, c.Image))
                 .SequenceEqual((manifest.Companions ?? []).Select(c => (c.Name, c.Image)));
 
@@ -240,6 +242,7 @@ public partial class RoomCatalogSync : IRoomCatalogSync
         room.StartingUsername = manifest.StartingAccount?.Username;
         room.StartingPassword = manifest.StartingAccount?.Password;
         room.Companions = ToCompanions(manifest);
+        room.UsesAi = manifest.UsesAi;
 
         return true;
     }

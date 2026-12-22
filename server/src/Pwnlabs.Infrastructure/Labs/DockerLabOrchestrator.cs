@@ -60,15 +60,25 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
             [portKey] = [new PortBinding { HostIP = _options.BindAddress, HostPort = _options.HostPortRange }]
         };
 
+        // One variable per room flag: key "history" -> PWNLABS_FLAG_HISTORY.
+        var env = spec.Flags
+            .Select(f => $"PWNLABS_FLAG_{f.Key.ToUpperInvariant()}={f.Value}")
+            .ToList();
+
+        if (spec.Ai is not null)
+        {
+            env.Add($"PWNLABS_AI_URL={spec.Ai.BaseUrl}");
+            env.Add($"PWNLABS_AI_MODEL={spec.Ai.Model}");
+            // Docker Desktop knows this name already; on Linux it has to be mapped to the host.
+            hostConfig.ExtraHosts = ["host.docker.internal:host-gateway"];
+        }
+
         // 1. "docker create"
         var created = await _docker.Containers.CreateContainerAsync(new CreateContainerParameters
         {
             Image = spec.Image,
             Name = $"pwnlabs-{spec.LabId}",
-            // One variable per room flag: key "history" -> PWNLABS_FLAG_HISTORY.
-            Env = spec.Flags
-                .Select(f => $"PWNLABS_FLAG_{f.Key.ToUpperInvariant()}={f.Value}")
-                .ToList(),
+            Env = env,
             Labels = LabLabels(spec),
             ExposedPorts = new Dictionary<string, EmptyStruct>
             {

@@ -71,6 +71,17 @@ public class LabService : ILabService
             throw new InvalidOperationException($"Room '{room.Slug}' has no flags.");
         }
 
+        LabAi? ai = null;
+        if (room.UsesAi)
+        {
+            if (string.IsNullOrWhiteSpace(_options.AiBaseUrl) || string.IsNullOrWhiteSpace(_options.AiModel))
+            {
+                throw new ConflictException("This room needs an AI model, and this server has none configured.");
+            }
+
+            ai = new LabAi(_options.AiBaseUrl, _options.AiModel);
+        }
+
         var labId = Guid.CreateVersion7();
 
         // One fresh value per room flag. The container gets the values; the database only the hashes.
@@ -79,7 +90,7 @@ public class LabService : ILabService
 
         var started = await _orchestrator.StartLabAsync(
             new LabSpec(labId, userId, room.Image, room.ContainerPort, flagValues,
-                room.Companions.Select(c => new LabCompanion(c.Name, c.Image)).ToList()));
+                room.Companions.Select(c => new LabCompanion(c.Name, c.Image)).ToList(), ai));
 
         var lab = new LabInstance
         {

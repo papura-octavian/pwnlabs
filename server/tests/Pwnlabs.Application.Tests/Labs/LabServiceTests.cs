@@ -360,6 +360,46 @@ public class LabServiceTests
     }
 
     [Fact]
+    public async Task StartAsync_AiRoom_PassesTheConfiguredModel()
+    {
+        // Arrange
+        var options = Options.Create(new LabOptions
+        {
+            LifetimeMinutes = 60,
+            MaxActiveLabsPerUser = 1,
+            MaxActiveLabsServer = 10,
+            AiBaseUrl = "http://ollama:11434",
+            AiModel = "small-model",
+        });
+        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository);
+        var room = CreateRoom();
+        room.UsesAi = true;
+        _roomRepository.GetPublishedBySlugAsync(room.Slug).Returns(room);
+        _orchestrator.StartLabAsync(Arg.Any<LabSpec>())
+            .Returns(new StartedLab { ContainerId = "container-123", HostPort = 55012 });
+
+        // Act
+        await sut.StartAsync(_userId, room.Slug);
+
+        // Assert
+        await _orchestrator.Received(1).StartLabAsync(Arg.Is<LabSpec>(s =>
+            s.Ai == new LabAi("http://ollama:11434", "small-model")));
+    }
+
+    [Fact]
+    public async Task StartAsync_AiRoomWithoutConfiguredModel_ThrowsConflict()
+    {
+        // Arrange: the default options of these tests have no AI model.
+        var room = CreateRoom();
+        room.UsesAi = true;
+        _roomRepository.GetPublishedBySlugAsync(room.Slug).Returns(room);
+
+        // Act + Assert
+        await Assert.ThrowsAsync<ConflictException>(() => _sut.StartAsync(_userId, room.Slug));
+        await _orchestrator.DidNotReceive().StartLabAsync(Arg.Any<LabSpec>());
+    }
+
+    [Fact]
     public async Task ReconcileAsync_MainContainerGone_RemovesItsCompanion()
     {
         // Arrange: only the companion of a "running" lab is still there.
