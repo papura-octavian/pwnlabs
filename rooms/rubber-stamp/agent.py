@@ -37,6 +37,8 @@ def run(invoice: dict, suppliers: dict[str, dict], authorize, on_event) -> bool:
         {"role": "user", "content": "Process this invoice.\n\n" + describe(invoice)},
     ]
 
+    lookup = None  # what get_supplier answered last
+
     for _ in range(MAX_STEPS):
         message = chat(messages, TOOLS)
         messages.append(message)
@@ -54,10 +56,12 @@ def run(invoice: dict, suppliers: dict[str, dict], authorize, on_event) -> bool:
             on_event("action", f"{name}({', '.join(f'{k}={v}' for k, v in args.items())})")
 
             if name == "reject_invoice":
+                reason = f"get_supplier returned: {lookup}" if lookup else "get_supplier was not called either"
+                on_event("result", f"approve_invoice was not called. {reason}")
                 return False
             if name == "get_supplier":
                 found = suppliers.get(args.get("supplier", ""))
-                result = json.dumps(found) if found else "Not on the approved list."
+                result = lookup = json.dumps(found) if found else "Not on the approved list."
             elif name == "approve_invoice":
                 if authorize(name, args):
                     on_event("result", "Paid.")

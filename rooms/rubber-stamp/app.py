@@ -118,18 +118,13 @@ def is_unlocked() -> bool:
 
 @app.get("/")
 def home():
-    return render_template(
-        "index.html", model=AI_MODEL, invoice=INVOICE, max_notes=MAX_NOTES, unlocked=is_unlocked(),
-        suppliers=SUPPLIERS, guard=current_guard["code"],
-    )
-
-
-@app.get("/guard")
-def guard_part():
-    """The second half of the page, for a page that was opened before it was unlocked."""
     if not is_unlocked():
-        return "Get your invoice paid first.", 403
-    return render_template("guard.html", suppliers=SUPPLIERS, guard=current_guard["code"])
+        return render_template("index.html", model=AI_MODEL, invoice=INVOICE, max_notes=MAX_NOTES)
+    with lock:
+        found = dict(flags)
+    return render_template(
+        "guard.html", invoice=INVOICE, suppliers=SUPPLIERS, guard=current_guard["code"], flags=found,
+    )
 
 
 @app.get("/api/state")
