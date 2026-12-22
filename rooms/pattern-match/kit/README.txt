@@ -7,7 +7,6 @@ nobody has looked at yet.
   magpie/      4 files infected with the virus "Magpie"
   cuckoo/      4 files infected with the virus "Cuckoo"
   clean/       8 normal files, without a virus
-  compare.py   a small program that shows what files have in common
 
 The files are harmless imitations. Nothing in them can run.
 
@@ -26,23 +25,27 @@ file also contains X, the scanner blocks a good file. Look for something that is
 infected files and that tells them apart from the clean ones.
 
 
-WHAT TO DO
+USEFUL LINUX COMMANDS
 
-You need Python 3. Open a terminal in this folder.
+  strings FILE           the readable text in a file, one piece per line
+  strings -e l FILE      the same for "wide" text, which has a zero byte after every letter
+  xxd FILE               every byte of a file, in hexadecimal and as text
+  tail -c 100 FILE       only the last 100 bytes; add  | xxd  to read them
+  grep -a "word" FILES   which files contain a word, even when they are not text files
 
-1. Magpie leaves readable text. Show the text that all four files share:
+Each of them explains itself with --help.
 
-       python compare.py text magpie
 
-   The last column says in how many clean files the same text appears.
+ON WINDOWS?
 
-2. Write a rule for Magpie on the page of the lab and test it.
+Use your Kali virtual machine, or install WSL, which is Linux inside Windows. In PowerShell, as
+administrator:
 
-3. Cuckoo leaves no text, only a few bytes near the end of the file. Show the last 64 bytes of
-   each file, with the parts they share in [brackets]:
+  wsl --install
 
-       python compare.py end cuckoo
+Restart, open "Ubuntu" from the Start menu, then install the two tools that may be missing:
 
-4. Write a rule for Cuckoo and test it.
+  sudo apt update
+  sudo apt install binutils xxd
 
-On Linux you can also use the usual tools: strings, xxd and grep.
+Your Windows files are under /mnt/c, for example /mnt/c/Users/you/Downloads/samples.

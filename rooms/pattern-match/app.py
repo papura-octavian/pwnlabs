@@ -35,8 +35,7 @@ def home():
 def download():
     archive = io.BytesIO()
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as file:
-        for name in ("README.txt", "compare.py"):
-            file.write(f"kit/{name}", f"samples/{name}")
+        file.write("kit/README.txt", "samples/README.txt")
         for family, samples in lab.visible.items():
             for number, data in enumerate(samples, 1):
                 file.writestr(f"samples/{family}/{family}-{number}.prn", data)

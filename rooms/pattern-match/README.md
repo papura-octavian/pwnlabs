@@ -10,7 +10,8 @@ random bytes and words; an "infected" file only carries a harmless mark.
 ## How the room works
 
 - The marks are random and new in every lab, so a copied rule finds nothing.
-- The player downloads 16 samples, with `compare.py` and a `README.txt` (folder `kit`). The rule is also tested on 48 files that are never shown:
+- The player downloads 16 samples and a `README.txt` (folder `kit`) that explains the files and
+  names some useful Linux commands. The rule is also tested on 48 files that are never shown:
   12 of each family and 24 clean ones, many of them made to look suspicious.
 - A flag needs every infected file caught and no false alarm. The other family counts as a
   false alarm too.
@@ -33,16 +34,20 @@ python rooms/pattern-match/solve.py http://127.0.0.1:<lab port>
 ## Walkthrough (spoilers)
 
 A `.prn` file is a print job: binary data, so a text editor shows gibberish. That is normal.
-Unzip `samples.zip` and open a terminal in the folder `samples`. `README.txt` in there explains the
-files to somebody who has never done this.
+Unzip `samples.zip` and open a Linux terminal (Kali or WSL) in the folder `samples`.
 
-**1. Magpie: text that all four files share.**
+**1. Magpie: text that all four files share.** One copy stores it wide, and there it is the only text:
 
+```bash
+strings -e l magpie/magpie-4.prn
 ```
-python compare.py text magpie
+
+Check that the other copies have it too, and see which clean files do:
+
+```bash
+grep -al "gate.php" */*
 ```
 
-`PRNTJOB` is the header of every file, and an ordinary word such as `duplex` can be there by chance.
 The clues are the `Global\...` name and the `/.../gate.php` address. Each of them is also in one
 clean file, so the rule needs both, and one copy stores them wide. Use your own values and write
 `\` as `\\`:
@@ -59,12 +64,12 @@ rule Magpie {
 
 **2. Cuckoo: bytes that all four files share.**
 
-```
-python compare.py end cuckoo
+```bash
+tail -c 64 cuckoo/cuckoo-1.prn | xxd -p -c 64
 ```
 
-Every file has the same two groups in brackets: four bytes, then 3 to 6 that change, then three.
-With your own bytes:
+Do the same for the other three and put the lines under each other. All of them have the same four
+bytes, then 3 to 6 that change, then the same three. With your own bytes:
 
 ```
 rule Cuckoo {
@@ -74,8 +79,6 @@ rule Cuckoo {
         $a
 }
 ```
-
-On Linux, `strings`, `strings -e l` (wide text) and `tail -c 64 file | xxd` show the same things.
 
 ## Build
 

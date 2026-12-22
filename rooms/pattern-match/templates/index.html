@@ -34,8 +34,7 @@
         <tr><td class="mono">magpie/</td><td>4 files infected with Magpie</td></tr>
         <tr><td class="mono">cuckoo/</td><td>4 files infected with Cuckoo</td></tr>
         <tr><td class="mono">clean/</td><td>8 normal files, to check that your rule leaves them alone</td></tr>
-        <tr><td class="mono">compare.py</td><td>shows what files have in common</td></tr>
-        <tr><td class="mono">README.txt</td><td>all of this, step by step</td></tr>
+        <tr><td class="mono">README.txt</td><td>what the files are, and which tools read them</td></tr>
       </table>
       <p>The files end in <code>.prn</code>. That is a print job, not a document: an editor shows gibberish, and that is normal. They are harmless imitations.</p>
     </div>
@@ -56,9 +55,7 @@
     <h2>2. Magpie leaves readable text</h2>
     <div class="split" style="margin-top:14px">
       <div class="stack">
-        <p>In the folder of the samples, show the text that all four Magpie files share:</p>
-        <div class="command"><code>python compare.py text magpie</code></div>
-        <p>Not every copy stores its text in the same way. "Wide" text has a zero byte after every letter, as Windows often does, and a rule finds it only if you ask for it.</p>
+        <p>Every infected copy carries the same words somewhere between the random bytes. Not all of them store those words in the same way.</p>
       </div>
       <div data-family="magpie">
         <textarea aria-label="Rule for Magpie">rule Magpie {
@@ -77,9 +74,7 @@
     <h2>3. Cuckoo leaves only bytes</h2>
     <div class="split" style="margin-top:14px">
       <div class="stack">
-        <p>There is no text to find. Cuckoo hides a small block in the last 64 bytes of the file. Show them, with the bytes that all four files share in brackets:</p>
-        <div class="command"><code>python compare.py end cuckoo</code></div>
-        <p>Compare what is between the brackets: how many bytes are there in each file? The rule has to allow for all of those lengths, but not for more.</p>
+        <p>There is no text to find. Cuckoo hides a small block near the end of the file. Part of the block never changes, and part of it is different in every copy.</p>
       </div>
       <div data-family="cuckoo">
         <textarea aria-label="Rule for Cuckoo">rule Cuckoo {
