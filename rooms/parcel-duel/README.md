@@ -18,6 +18,10 @@ The first player comes in on port 8360 and the second on 8361. The platform lets
 - A website that does not work for an ordinary visitor gives the rival one point in that round. Failing only for O'Brien (the apostrophe) is a warning, because the original code already does that.
 - A deploy empties the database, so visitors bring new parcels at once, and the next deploy has to wait 10 seconds.
 - A draw has no winner.
+- Minutes the teacher adds make the duel longer, but it always ends 90 seconds before the lab does. Time given to one player counts once the other one has it too.
+- While the session is paused the clock stands still, nobody scores, and deploys and `/rival/` are refused.
+
+The platform tells the arena about both by adding a line to `/tmp/pwnlabs-clock` in its container, which the players cannot reach.
 
 ## Attacks on the rival
 
@@ -31,4 +35,4 @@ Everything goes through `/rival/`, which counts the robberies and shows the riva
 
 ## Try it without the platform
 
-`PREPARE_SECONDS`, `DUEL_SECONDS` and `ROUND_SECONDS` shorten a duel, and `SITE1_HOST` and `SITE2_HOST` point the arena at the two runners.
+`PREPARE_SECONDS`, `DUEL_SECONDS` and `ROUND_SECONDS` shorten a duel, and `SITE1_HOST` and `SITE2_HOST` point the arena at the two runners. `python -m unittest test_duel` checks the clock.

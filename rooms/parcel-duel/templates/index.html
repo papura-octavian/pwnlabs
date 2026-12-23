@@ -100,7 +100,7 @@ const editor = codeEditor($("code"), {
 });
 const NOISE = /"(GET|POST) .* HTTP|^ \* (Serving|Debug|Running)|development server|Press CTRL\+C/;
 const PHASES = { starting: "The websites are starting", prepare: "until the attacks begin", fight: "left" };
-let endsAt = 0, phase = "starting";
+let endsAt = 0, phase = "starting", pausedWith = null;
 const shown = {};
 
 // Only what changed is drawn again, so text on the page can be selected.
@@ -122,9 +122,10 @@ async function refresh() {
   try { state = await ask("/api/state"); } catch (error) { say(error.message, "error"); return; }
   phase = state.phase;
   endsAt = Date.now() + state.secondsLeft * 1000;
+  pausedWith = state.paused ? state.secondsLeft : null;
   $("mine").textContent = state.me.points;
   $("theirs").textContent = state.rival.points;
-  $("phase").textContent = phase === "over" ? (state.won === null ? "A draw" : state.won ? "You won" : "You lost") : PHASES[phase];
+  $("phase").textContent = phase === "over" ? (state.won === null ? "A draw" : state.won ? "You won" : "You lost") : state.paused ? "Paused by your teacher" : PHASES[phase];
   showFlags(state.flags);
   $("myState").className = state.me.problem ? "bad" : state.me.warning ? "warn" : "muted";
   $("myState").textContent = state.me.problem ? `Your website does not work: ${state.me.problem}` : state.me.warning ? `It fails for ${state.me.warning}` : "Your website works.";
@@ -182,7 +183,7 @@ $("claim").onsubmit = async event => {
 
 window.onbeforeunload = event => { if (!editor.isSaved()) event.preventDefault(); };
 setInterval(() => {
-  const s = phase === "prepare" || phase === "fight" ? Math.max(0, Math.round((endsAt - Date.now()) / 1000)) : null;
+  const s = phase === "prepare" || phase === "fight" ? pausedWith ?? Math.max(0, Math.round((endsAt - Date.now()) / 1000)) : null;
   $("clock").textContent = s === null ? "--:--" : `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 }, 250);
 refresh(); setInterval(refresh, 2000);
