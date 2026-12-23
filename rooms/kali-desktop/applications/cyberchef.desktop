@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=CyberChef
+Comment=Encode, decode and convert data
+Exec=firefox-esr /usr/lib/cyberchef/index.html
+Icon=accessories-calculator
+Terminal=false
+Categories=Development;

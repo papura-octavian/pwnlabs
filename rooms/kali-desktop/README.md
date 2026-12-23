@@ -1,10 +1,11 @@
 # kali-desktop
 
-The Kali desktop a student opens in the browser (sessions with "Kali in the browser"). It is not a room: there is no `room.json`. The first build downloads about 1.5 GB of packages.
+The Kali desktop a student opens in the browser (sessions with "Kali in the browser"). It is not a room: there is no `room.json`. The first build downloads about 2.5 GB of packages.
 
 | File | What it is |
 |---|---|
-| `Dockerfile` | Kali with XFCE, Firefox, Burp Suite and command line tools |
+| `Dockerfile` | Kali with XFCE, Firefox, Burp Suite, Ghidra, Wireshark, CyberChef and command line tools |
+| `applications/` | menu entries for the tools that come without one |
 | `start.sh` | starts one screen with two servers: 5901 to work, 5902 only to watch |
 | `home/` | the settings every student starts with, copied to `/home/kali` |
 | `policies.json` | Firefox without telemetry and first-run pages |

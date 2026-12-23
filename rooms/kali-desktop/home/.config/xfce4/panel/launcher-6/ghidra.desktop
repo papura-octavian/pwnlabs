@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Ghidra
+Comment=Decompiler
+Exec=ghidra
+Icon=/usr/share/icons/Papirus/64x64/apps/ghidra.svg
+Terminal=false
+Categories=Development;
