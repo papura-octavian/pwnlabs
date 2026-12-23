@@ -53,7 +53,7 @@ public class RoomVerifier(
         }
 
         var started = await orchestrator.StartLabAsync(new LabSpec(labId, room.OwnerId ?? Guid.Empty, room.Image, room.ContainerPort, values,
-            room.Companions.Select(c => new LabCompanion(c.Name, c.Image)).ToList(), ai));
+            LabCompanion.Of(room), ai));
         try
         {
             if (!await probe.AnswersAsync(started.ContainerPort, TimeSpan.FromSeconds(options.Value.StartTimeoutSeconds), ct))

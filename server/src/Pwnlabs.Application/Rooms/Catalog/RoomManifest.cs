@@ -34,5 +34,9 @@ public record RoomFlagManifest(string Key, string Title, string Hint);
 public record RoomAccount(string Username, string Password);
 
 /// <summary>An extra container of the room. The main container reaches it by <see cref="Name"/>
-/// on a private network; it gets no flags, no published port and no internet access.</summary>
-public record RoomCompanionManifest(string Name, string Image);
+/// on a private network; it has no published port and no internet access.</summary>
+/// <param name="Behind">Name of the companion that reaches it instead of the main container, for a room
+/// where the player goes from one machine to the next.</param>
+/// <param name="Flags">Keys of the room's flags that this machine gets instead of the main container.</param>
+/// <param name="MemoryMb">For a machine that needs more than the usual memory, up to Labs:MaxCompanionMemoryMb.</param>
+public record RoomCompanionManifest(string Name, string Image, string? Behind = null, IReadOnlyList<string>? Flags = null, int? MemoryMb = null);

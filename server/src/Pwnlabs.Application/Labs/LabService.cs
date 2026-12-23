@@ -214,7 +214,7 @@ public class LabService : ILabService
 
         var started = await _orchestrator.StartLabAsync(
             new LabSpec(labIds[0], players[0], room.Image, room.ContainerPort, containerFlags,
-                room.Companions.Select(c => new LabCompanion(c.Name, c.Image)).ToList(), ai, room.Players,
+                LabCompanion.Of(room), ai, room.Players,
                 room.Players == 1 ? null : DuelSettings(players, session, expiresAt.Min())));
 
         var labs = new List<LabInstance>();

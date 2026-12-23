@@ -180,6 +180,29 @@ public partial class RoomCatalogSync : IRoomCatalogSync
             throw new InvalidOperationException(
                 $"Room manifest '{name}' uses the same companion name more than once.");
         }
+
+        foreach (var companion in companions)
+        {
+            // Follow the machines in front of it: the way must end at the main container.
+            var front = companion;
+            for (var steps = 0; front.Behind is not null; steps++)
+            {
+                front = companions.FirstOrDefault(c => c.Name == front.Behind);
+                if (front is null || steps > companions.Count)
+                {
+                    throw new InvalidOperationException(
+                        $"Room manifest '{name}': the companion '{companion.Name}' is not reachable from the main container.");
+                }
+            }
+        }
+
+        var given = companions.SelectMany(c => c.Flags ?? []).ToList();
+        if (given.Distinct().Count() != given.Count || given.Any(key => manifest.Flags.All(f => f.Key != key))
+            || (given.Count > 0 && manifest.Players > 1))
+        {
+            throw new InvalidOperationException(
+                $"Room manifest '{name}': a flag of a companion must be one of the room's flags, on one machine only, and not in a duel.");
+        }
     }
 
     internal static Room CreateRoom(RoomManifest manifest)
@@ -210,8 +233,11 @@ public partial class RoomCatalogSync : IRoomCatalogSync
 
     private static List<RoomCompanion> ToCompanions(RoomManifest manifest) =>
         (manifest.Companions ?? [])
-            .Select(c => new RoomCompanion { Name = c.Name, Image = c.Image })
+            .Select(c => new RoomCompanion { Name = c.Name, Image = c.Image, Behind = c.Behind, Flags = [.. c.Flags ?? []], MemoryMb = c.MemoryMb })
             .ToList();
+
+    private static (string, string, string?, string, int?) Key(RoomCompanion c) =>
+        (c.Name, c.Image, c.Behind, string.Join(',', c.Flags), c.MemoryMb);
 
     /// <summary>Copies the manifest onto the room. Returns true if any value changed.</summary>
     internal static bool ApplyManifest(Room room, RoomManifest manifest)
@@ -229,8 +255,7 @@ public partial class RoomCatalogSync : IRoomCatalogSync
             || room.UsesAi != manifest.UsesAi
             || room.Players != manifest.Players
             || room.NeedsKali != manifest.NeedsKali
-            || !room.Companions.Select(c => (c.Name, c.Image))
-                .SequenceEqual((manifest.Companions ?? []).Select(c => (c.Name, c.Image)));
+            || !room.Companions.Select(Key).SequenceEqual(ToCompanions(manifest).Select(Key));
 
         // Flags are matched by key, so a renamed title keeps the same row (and the progress on it).
         var flagsChanged = ApplyFlags(room, manifest.Flags);

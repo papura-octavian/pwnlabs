@@ -3,6 +3,13 @@ namespace Pwnlabs.Application.Labs;
 public class LabOptions
 {
     public int MemoryLimitMb  { get; set; }
+
+    // The most a companion can ask for in room.json ("memoryMb"), for example to run a browser.
+    public int MaxCompanionMemoryMb { get; set; } = 512;
+
+    public int CompanionMemoryMb(int? asked) =>
+        asked is null ? MemoryLimitMb : Math.Clamp(asked.Value, MemoryLimitMb, Math.Max(MemoryLimitMb, MaxCompanionMemoryMb));
+
     public long PidsLimit { get; set; }
     public double CpuLimit { get; set; }
     public int LifetimeMinutes  { get; set; }

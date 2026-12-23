@@ -42,8 +42,9 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
     private async Task<StartedLab> CreateAndStartAsync(LabSpec spec)
     {
         // The room's network is "internal" for Docker: no way out to the internet or to the host.
-        // Each companion has a closed network of its own, shared only with the main container:
-        // in a duel, the code of one player must not reach the website of the other.
+        // Each companion has a closed network of its own, shared only with the machine in front of it:
+        // in a duel, the code of one player must not reach the website of the other, and in a room with
+        // several machines the only way to the last one goes through the others.
         // Task.WhenAll waits for every step even when one fails, so the cleanup after it misses nothing.
         await Task.WhenAll([
             CreateNetworkAsync(NetworkName(spec.LabId), spec.LabId, isInternal: true),
@@ -52,9 +53,8 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
         ]);
 
         // One variable per room flag: key "history" -> PWNLABS_FLAG_HISTORY.
-        var env = spec.Flags
-            .Select(f => $"PWNLABS_FLAG_{f.Key.ToUpperInvariant()}={f.Value}")
-            .ToList();
+        var elsewhere = spec.Companions.SelectMany(c => c.Flags ?? []).ToHashSet();
+        var env = FlagVariables(spec, spec.Flags.Keys.Where(key => !elsewhere.Contains(key)));
 
         env.AddRange(spec.Settings?.Select(s => $"{s.Key}={s.Value}") ?? []);
 
@@ -101,11 +101,7 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
             NetworkingConfig = Alias(networkName, RoomAlias)
         });
 
-        foreach (var companion in spec.Companions)
-        {
-            await _docker.Networks.ConnectNetworkAsync(InnerNetworkName(spec.LabId, companion.Name),
-                new NetworkConnectParameters { Container = created.ID });
-        }
+        await ConnectToNextAsync(spec, created.ID, null, RoomAlias);
 
         // 2. "docker start"
         await _docker.Containers.StartContainerAsync(created.ID, new ContainerStartParameters());
@@ -146,7 +142,23 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
         return portKeys.Select(key => int.Parse(inspect.NetworkSettings.Ports[key][0].HostPort)).ToList();
     }
 
-    // A companion may run the player's own code, so it gets no flags and no published port.
+    private static List<string> FlagVariables(LabSpec spec, IEnumerable<string> keys) =>
+        keys.Select(key => $"PWNLABS_FLAG_{key.ToUpperInvariant()}={spec.Flags[key]}").ToList();
+
+    /// <summary>Puts a machine in the networks of the companions that stand behind it.</summary>
+    private async Task ConnectToNextAsync(LabSpec spec, string containerId, string? name, string alias)
+    {
+        foreach (var next in spec.Companions.Where(c => c.Behind == name))
+        {
+            await _docker.Networks.ConnectNetworkAsync(InnerNetworkName(spec.LabId, next.Name), new NetworkConnectParameters
+            {
+                Container = containerId,
+                EndpointConfig = new EndpointSettings { Aliases = [alias] }
+            });
+        }
+    }
+
+    // A companion may run the player's own code, so it has no published port and only the flags meant for it.
     private async Task StartCompanionAsync(LabSpec spec, LabCompanion companion)
     {
         var networkName = InnerNetworkName(spec.LabId, companion.Name);
@@ -155,12 +167,15 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
         {
             Image = companion.Image,
             Name = $"pwnlabs-{spec.LabId}-{companion.Name}",
+            // One image can hold all the machines of a room: this tells each one which it is.
+            Env = [$"PWNLABS_COMPANION={companion.Name}", .. FlagVariables(spec, companion.Flags ?? [])],
             Labels = LabLabels(spec),
-            HostConfig = HardenedHostConfig(networkName),
+            HostConfig = HardenedHostConfig(networkName, companion.MemoryMb),
             // The alias is the host name the main container uses, e.g. http://target:8000.
             NetworkingConfig = Alias(networkName, companion.Name)
         });
 
+        await ConnectToNextAsync(spec, created.ID, companion.Name, companion.Name);
         await _docker.Containers.StartContainerAsync(created.ID, new ContainerStartParameters());
     }
 
@@ -173,9 +188,9 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
     };
 
     // The same restrictions for every container of a lab.
-    private HostConfig HardenedHostConfig(string networkName)
+    private HostConfig HardenedHostConfig(string networkName, int? memoryMb = null)
     {
-        var memoryBytes = _options.MemoryLimitMb * 1024L * 1024L;
+        var memoryBytes = _options.CompanionMemoryMb(memoryMb) * 1024L * 1024L;
 
         return new HostConfig
         {

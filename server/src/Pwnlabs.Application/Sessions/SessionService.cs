@@ -255,9 +255,10 @@ public class SessionService(
             }
         }
 
-        // The worst case: every student at once in the room with the most containers.
-        var containers = sessionRooms.Select(r => r.Companions.Count + 1).DefaultIfEmpty(1).Max();
-        var memory = (long)students * limits.MaxActiveLabsPerUser * containers * limits.MemoryLimitMb;
+        // The worst case: every student at once in the room that needs the most memory.
+        var labMemory = sessionRooms.Select(r => limits.MemoryLimitMb + r.Companions.Sum(c => limits.CompanionMemoryMb(c.MemoryMb)))
+            .DefaultIfEmpty(limits.MemoryLimitMb).Max();
+        var memory = (long)students * limits.MaxActiveLabsPerUser * labMemory;
 
         int? desktopLimit = null;
         if (session.HasDesktop)

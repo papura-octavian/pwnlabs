@@ -449,6 +449,33 @@ public class RoomCatalogSyncTests
         Assert.Equal(1, result.Updated);
     }
 
+    [Fact]
+    public async Task SyncAsync_StoresAChainOfMachines_WithTheirFlags()
+    {
+        var plain = Manifest() with { Companions = [new("web", "i"), new("db", "i")] };
+        var manifest = plain with { Companions = [new("web", "i"), new("db", "i", "web", [plain.Flags[0].Key])] };
+        var room = RoomFrom(plain);
+        GivenManifests(manifest);
+        GivenRoomsInDatabase(room);
+
+        Assert.Equal(1, (await _sut.SyncAsync(CancellationToken.None)).Updated);
+        Assert.Equal("web", room.Companions[1].Behind);
+        Assert.Equal([plain.Flags[0].Key], room.Companions[1].Flags);
+        Assert.Equal(0, (await _sut.SyncAsync(CancellationToken.None)).Updated);
+    }
+
+    [Theory]
+    [InlineData("nobody", null)]
+    [InlineData("db", null)]
+    [InlineData(null, "no_such_flag")]
+    public async Task SyncAsync_Throws_WhenAMachineIsOutOfReachOrItsFlagIsUnknown(string? behind, string? flag)
+    {
+        GivenManifests(Manifest() with { Companions = [new("db", "i", behind, flag is null ? null : [flag])] });
+        GivenRoomsInDatabase();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _sut.SyncAsync(CancellationToken.None));
+    }
+
     [Theory]
     [InlineData("Not A Host", "pwnlabs/code-runner:latest")]
     [InlineData("target", "")]
