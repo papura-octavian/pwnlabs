@@ -42,7 +42,7 @@ describe('LabPanel', () => {
   }
 
   it('shows the lab url', () => {
-    expect(fixture.nativeElement.querySelector('.lab-link a').getAttribute('href')).toBe(lab.url);
+    expect(fixture.nativeElement.querySelector('.open-lab').getAttribute('href')).toBe(lab.url);
   });
 
   it('starts with the address for Kali and opens Kali in a new tab', async () => {
@@ -79,14 +79,14 @@ describe('LabPanel', () => {
     const element: HTMLElement = fixture.nativeElement;
 
     expect(element.querySelector('.where')).toBeNull();
-    expect(element.querySelector('.block .label')?.textContent).toBe('Address outside Kali');
+    expect(element.querySelector('.about')?.textContent).toContain('outside Kali');
   });
 
   it('shows the time left as text and as a bar', () => {
     const element: HTMLElement = fixture.nativeElement;
-    expect(element.querySelector('.time-left')?.textContent).toMatch(/(39:5\d|40:00) left/);
+    expect(element.querySelector('.time-left')?.textContent).toBe('40 min left');
 
-    const width = parseFloat(element.querySelector<HTMLElement>('.time-left .bar')!.style.width);
+    const width = parseFloat(element.querySelector<HTMLElement>('.progress-line .bar')!.style.width);
     expect(width).toBeGreaterThan(66);
     expect(width).toBeLessThanOrEqual(67);
   });
@@ -139,7 +139,7 @@ describe('LabPanel', () => {
     await fixture.whenStable();
 
     const element: HTMLElement = fixture.nativeElement;
-    expect(element.querySelector('.time-left')?.textContent).toMatch(/(4:5\d|5:00) left/);
+    expect(element.querySelector('.time-left')?.textContent).toMatch(/stops in (4:5\d|5:00)/);
     expect(element.querySelector('.flag-form')?.textContent).toMatch(/This lab stops by itself in (4:5\d|5:00)\./);
   });
 
@@ -178,11 +178,12 @@ describe('LabPanel', () => {
     fixture.nativeElement.querySelector('.stop').click();
     await fixture.whenStable();
     http.expectNone('/api/v1/labs/lab-1');
-    expect(fixture.nativeElement.querySelector('.confirm').textContent).toContain('Did you submit every flag you found?');
+    expect(fixture.nativeElement.querySelector('.confirm').textContent).toContain('Did you send every flag you found?');
+    expect(fixture.nativeElement.querySelector('.fold').classList).toContain('open');
 
     fixture.nativeElement.querySelector('.keep').click();
     await fixture.whenStable();
-    expect(fixture.nativeElement.querySelector('.confirm')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.fold').classList).not.toContain('open');
     http.expectNone('/api/v1/labs/lab-1');
   });
 

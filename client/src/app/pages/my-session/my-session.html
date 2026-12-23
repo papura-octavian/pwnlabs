@@ -1,79 +1,92 @@
-<a class="back" routerLink="/my-sessions">Sessions</a>
-
 @if (session(); as session) {
-  <header class="page-header">
-    <h1>{{ session.name }}</h1>
-    <p class="muted">
-      @switch (session.status) {
-        @case ('Paused') { Paused by your teacher. The time does not run. }
-        @case ('Closed') { This session is over. }
-        @default {
-          @if (session.endsAt) { <app-countdown [until]="session.endsAt" /> left }
+  <header class="head">
+    <div>
+      <h1>{{ session.name }}</h1>
+      <p class="muted">{{ progressText(session) }}, {{ count(points(), 'point') }}</p>
+      @if (session.isExam) { <p><strong>This is an exam: no hints and no leaderboard.</strong></p> }
+    </div>
+    @if (session.status === 'Closed') {
+      <p class="clock"><strong>Over</strong></p>
+    } @else if (session.endsAt) {
+      <p class="clock">
+        <app-countdown [until]="session.endsAt" [pausedAt]="session.pausedAt" />
+        <span class="muted">{{ session.status === 'Paused' ? 'paused' : 'left' }}</span>
+      </p>
+    }
+    @if (session.status === 'Open') {
+      <div class="actions">
+        @if (next(); as next) {
+          <a class="btn btn-primary" [routerLink]="['/my-sessions', session.id, 'rooms', next.room.slug]">{{ next.label }}</a>
         }
-      }
-      @if (session.isExam) { This is an exam. }
-    </p>
-    @if (session.hasDesktop && session.status === 'Open') {
-      <a class="btn btn-secondary kali" [routerLink]="['/my-sessions', session.id, 'kali']" target="_blank">Open Kali</a>
+        @if (session.hasDesktop) {
+          <a class="btn btn-secondary" [routerLink]="['/my-sessions', session.id, 'kali']" target="_blank"><app-icon name="screen" /> Open Kali</a>
+        }
+      </div>
     }
   </header>
 
-  @if (alert.permission() === 'default' && session.status !== 'Closed') {
-    <p class="muted alerts">
-      See your teacher's messages on the site of a lab too:
-      <button type="button" class="text-btn" (click)="alert.askPermission()">allow notifications</button>
-    </p>
+  @if (session.status === 'Paused') {
+    <p class="state" role="status">Paused by your teacher. The time does not run, and you cannot start a lab or send a flag. A running lab stays on.</p>
+  } @else if (session.status === 'Closed') {
+    <p class="state" role="status">This session is over. You can still look at the rooms, but labs do not start.</p>
   }
 
-  @if (session.hints.length) {
-    <section class="messages">
-      <h2>From your teacher</h2>
-      <app-message-list [messages]="session.hints" />
-    </section>
-  }
+  <app-room-strip [sessionId]="session.id" [rooms]="session.rooms" [running]="running()" [height]="40" (pointed)="pointed.set($event)" />
+  <p class="pointed" [class.muted]="!pointed()">{{ pointed() ?? 'Your rooms, in the order of the session. Point at one for its name.' }}</p>
 
   <div class="columns">
-    <section>
-      <h2>Rooms</h2>
-      <table class="data-table">
-        <tbody>
-          @for (room of session.rooms; track room.slug) {
-            <tr>
-              <td>
-                <a class="row-link" [routerLink]="['/my-sessions', session.id, 'rooms', room.slug]">{{ room.title }}</a>
-                <span class="muted kind">{{ categoryName(room.category) }}, {{ room.difficulty }}</span>
-              </td>
-              <td>
-                @if (room.needsKali) {
-                  <span class="kali-mark"><app-icon name="terminal" [size]="15" /> Kali</span>
-                } @else {
-                  <span class="muted">Browser</span>
-                }
-              </td>
-              <td class="number" [class.done]="room.foundFlags === room.totalFlags">
-                {{ room.foundFlags }} of {{ room.totalFlags }} flags
-              </td>
-              <td class="number">{{ room.points }} points</td>
-            </tr>
-          }
-        </tbody>
-      </table>
+    <section aria-label="Rooms">
+      <div class="tabs" role="group" aria-label="Which rooms">
+        @for (tab of tabs(); track tab.id) {
+          <button type="button" [attr.aria-pressed]="filter() === tab.id" (click)="filter.set(tab.id)">{{ tab.name }} {{ tab.count }}</button>
+        }
+      </div>
+      <div class="rooms">
+        @for (item of shown(); track item.room.slug) {
+          <a class="row" [class.running]="item.running" [routerLink]="['/my-sessions', session.id, 'rooms', item.room.slug]">
+            <span class="muted">{{ item.number }}</span>
+            <span class="title">
+              <strong>{{ item.room.title }}</strong>
+              <span [class]="item.solved ? 'success' : 'muted'">{{ item.note }}</span>
+            </span>
+            <span class="flags-found" role="img" [attr.aria-label]="item.room.foundFlags + ' of ' + item.room.totalFlags + ' flags found'">
+              @for (css of item.flags; track $index) { <i [class]="css"></i> }
+            </span>
+            <span class="muted points">{{ item.room.points }}</span>
+          </a>
+        } @empty {
+          <p class="muted none">{{ filter() === 'todo' ? 'You solved every room.' : 'No rooms here yet.' }}</p>
+        }
+      </div>
     </section>
 
-    @if (session.leaderboard; as rows) {
-      <section>
+    <aside>
+      @if (session.leaderboard; as rows) {
         <h2>Leaderboard</h2>
-        <ol class="leaderboard">
+        <ol>
           @for (row of rows; track row.studentId) {
             <li [class.me]="row.studentId === myId">
-              <span class="place">{{ $index + 1 }}</span>
+              <span class="muted">{{ $index + 1 }}</span>
               <span>{{ row.name }}</span>
-              <span class="points">{{ row.points }}</span>
+              <span>{{ row.points }}</span>
             </li>
           }
         </ol>
-      </section>
-    }
+      }
+
+      <h2>From your teacher</h2>
+      @if (session.hints.length) {
+        <app-message-list [messages]="session.hints" />
+      } @else {
+        <p class="line muted">No messages yet.</p>
+      }
+      @if (alert.permission() === 'default' && session.status !== 'Closed') {
+        <p class="line muted small">
+          See messages while you work on a lab's own site too.
+          <button type="button" class="text-btn" (click)="alert.askPermission()">Allow notifications</button>
+        </p>
+      }
+    </aside>
   </div>
 } @else if (session() === null) {
   <p class="error">This session does not exist.</p>

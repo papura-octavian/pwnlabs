@@ -27,7 +27,7 @@ describe('MyLabs', () => {
     expect(component).toBeTruthy();
   });
 
-  it('shows a panel for each running lab', async () => {
+  it('shows a card for each running lab', async () => {
     TestBed.inject(HttpTestingController).expectOne('/api/v1/labs').flush([
       {
         id: 'lab-1',
@@ -41,15 +41,15 @@ describe('MyLabs', () => {
     ]);
     await fixture.whenStable();
 
-    expect(fixture.nativeElement.querySelectorAll('app-lab-panel').length).toBe(1);
+    expect(fixture.nativeElement.querySelectorAll('app-lab-card').length).toBe(1);
   });
 
   it('says that no lab runs only after the answer', async () => {
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).not.toContain('You have no running labs');
+    expect(fixture.nativeElement.textContent).not.toContain('No lab is running');
 
     TestBed.inject(HttpTestingController).expectOne('/api/v1/labs').flush([]);
     await fixture.whenStable();
-    expect(fixture.nativeElement.textContent).toContain('You have no running labs');
+    expect(fixture.nativeElement.textContent).toContain('No lab is running');
   });
 });

@@ -1,89 +1,67 @@
 <div class="status">
-  <span class="dot" aria-hidden="true"></span>
-  <strong>Lab running</strong>
+  <h2><i class="cell tried now key" aria-hidden="true"></i>Your lab is running</h2>
+  <span class="time-left" [class.success]="stopsSoon()" [title]="'Until ' + (expiresAt() | date: 'shortTime')">{{ stopsSoon() ? 'stops in ' + (stopsIn() ?? 'a moment') : timeLeft() }}</span>
 </div>
+<div class="progress-line" aria-hidden="true"><span class="bar" [style.width.%]="percentLeft()"></span></div>
 
-<div class="block">
-  @if (kaliSessionId()) {
-    <div class="tabs where" role="group" aria-label="Where you work">
-      <button type="button" [attr.aria-pressed]="inKali()" (click)="choosePlace(true)">
-        <app-icon name="terminal" [size]="15" /> In Kali
-      </button>
-      <button type="button" [attr.aria-pressed]="!inKali()" (click)="choosePlace(false)">In this browser</button>
-    </div>
-    <p class="hint">
-      {{ inKali() ? 'This room needs Kali. Use this address there:' : 'This address works only outside Kali:' }}
-    </p>
-  } @else if (needsKali()) {
-    <p class="hint">This room needs Kali. Open this address from your own Kali machine:</p>
-  } @else {
-    <span class="label">{{ hasKali() ? 'Address outside Kali' : 'Address' }}</span>
-  }
-  <div class="lab-link">
-    <div class="address">
-      <code>{{ address() }}</code>
-      <button type="button" class="icon-btn" (click)="copyAddress()"
-        [attr.aria-label]="copied() ? 'Address copied' : 'Copy address'" [title]="copied() ? 'Copied' : 'Copy address'">
-        <app-icon [name]="copied() ? 'check' : 'copy'" [size]="16" />
-      </button>
-    </div>
-    @if (!inKali()) {
-      <a class="btn btn-secondary" [href]="lab().url" target="_blank" rel="noopener">
-        Open <app-icon name="external" [size]="15" />
-      </a>
-    }
-  </div>
-  @if (inKali()) {
-    <a class="btn btn-primary open-kali" [routerLink]="['/my-sessions', kaliSessionId(), 'kali']" target="_blank">
-      Open Kali in a new tab <app-icon name="external" [size]="15" />
-    </a>
-  }
-</div>
-
-<hr />
-
-<form class="flag-form block" (submit)="submitFlag($event, flagInput)">
-  <label class="label" [for]="'flag-' + lab().id">Flag</label>
-  <input #flagInput class="field mono" type="text" name="flag" [id]="'flag-' + lab().id" placeholder="pwnlabs{...}"
-    maxlength="100" autocomplete="off" spellcheck="false" />
-  <button type="submit" class="btn btn-primary" [disabled]="submitting()">
-    {{ submitting() ? 'Checking...' : 'Submit flag' }}
-  </button>
-
-  @if (flagResult() === true) {
-    <p class="success result"><app-icon name="circle-check" [size]="16" /> {{ successMessage() }}</p>
-    @if (stopsSoon() && stopsIn()) {
-      <p class="hint result">This lab stops by itself in {{ stopsIn() }}.</p>
-    }
-  } @else if (flagResult() === false) {
-    <p class="error result"><app-icon name="alert" [size]="16" /> Wrong flag. Try again.</p>
-  }
-  @if (errorMessage(); as message) {
-    <p class="error result">{{ message }}</p>
-  }
-
-  <p class="hint">Each lab has its own flags. A flag from another lab is not accepted.</p>
-</form>
-
-<hr />
-
-<div class="footer">
-  <div class="time-left" [title]="'Expires at ' + (expiresAt() | date: 'shortTime')">
-    <span class="track" aria-hidden="true"><span class="bar" [style.width.%]="percentLeft()"></span></span>
-    <span class="mono">{{ timeLeft() }}</span>
-  </div>
-  @if (!confirming()) {
-    <button type="button" class="stop" (click)="askToStop()" [disabled]="stopping()">
-      <app-icon name="stop" [size]="15" /> {{ stopping() ? 'Stopping...' : 'Stop lab' }}
-    </button>
-  }
-</div>
-@if (confirming()) {
-  <div class="confirm" role="alertdialog" [attr.aria-labelledby]="'stop-' + lab().id" (keydown.escape)="keep()">
-    <p [id]="'stop-' + lab().id">Did you submit every flag you found? The ones you did not are lost: a new lab starts from zero, with new flags.</p>
-    <div class="choices">
-      <button type="button" class="btn btn-secondary keep" [disabled]="stopping()" (click)="keep()">Keep working</button>
-      <button type="button" class="btn btn-danger" [disabled]="stopping()" (click)="stop()">{{ stopping() ? 'Stopping...' : 'Stop lab' }}</button>
-    </div>
+@if (kaliSessionId()) {
+  <div class="tabs where" role="group" aria-label="Where you work">
+    <button type="button" [attr.aria-pressed]="inKali()" (click)="choosePlace(true)">In Kali</button>
+    <button type="button" [attr.aria-pressed]="!inKali()" (click)="choosePlace(false)">In this browser</button>
   </div>
 }
+<p class="muted about">{{ addressText() }}</p>
+<div class="address">
+  <code>{{ address() }}</code>
+  <button type="button" class="icon-btn" (click)="copyAddress()"
+    [attr.aria-label]="copied() ? 'Address copied' : 'Copy address'" [title]="copied() ? 'Copied' : 'Copy address'">
+    <app-icon [name]="copied() ? 'check' : 'copy'" [size]="16" />
+  </button>
+</div>
+@if (inKali()) {
+  <a class="btn btn-primary wide open-kali" [routerLink]="['/my-sessions', kaliSessionId(), 'kali']" target="_blank">
+    Open Kali in a new tab <app-icon name="external" [size]="16" />
+  </a>
+} @else {
+  <a class="btn btn-secondary wide open-lab" [href]="lab().url" target="_blank" rel="noopener">
+    Open the lab <app-icon name="external" [size]="16" />
+  </a>
+}
+
+<form class="flag-form" (submit)="submitFlag($event, flagInput)">
+  <label class="label" [for]="'flag-' + lab().id">Flag</label>
+  <div class="send">
+    <input #flagInput class="field mono" type="text" name="flag" [id]="'flag-' + lab().id" placeholder="pwnlabs{...}"
+      [class.bad]="flagResult() === false" (input)="flagResult() === false && flagResult.set(null)"
+      maxlength="100" autocomplete="off" spellcheck="false" />
+    <button type="submit" class="btn btn-primary" [disabled]="submitting()">Send</button>
+  </div>
+
+  @if (flagResult() === true) {
+    <p class="success result drop" role="status">{{ successMessage() }}</p>
+    @if (stopsSoon() && stopsIn()) {
+      <p class="muted small">This lab stops by itself in {{ stopsIn() }}.</p>
+    }
+  } @else if (flagResult() === false) {
+    <p class="error result drop" role="alert">Wrong flag. Try again.</p>
+  }
+  @if (errorMessage(); as message) {
+    <p class="error result drop" role="alert">{{ message }}</p>
+  }
+  <p class="muted small">Each lab has its own flags. A flag from another lab is not accepted.</p>
+</form>
+
+<div class="end">
+  <button type="button" class="text-btn danger stop" [class.away]="confirming()" (click)="askToStop()" [disabled]="stopping()">
+    {{ stopping() ? 'Stopping...' : 'Stop lab' }}
+  </button>
+  <div class="fold" [class.open]="confirming()">
+    <div class="confirm" role="alertdialog" [attr.aria-labelledby]="'stop-' + lab().id" (keydown.escape)="keep()">
+      <p [id]="'stop-' + lab().id">Did you send every flag you found? The others are lost: a new lab starts from zero, with new flags.</p>
+      <div class="actions">
+        <button type="button" class="btn btn-secondary keep" [disabled]="stopping()" (click)="keep()">Keep working</button>
+        <button type="button" class="btn btn-danger" [disabled]="stopping()" (click)="stop()">Stop lab</button>
+      </div>
+    </div>
+  </div>
+</div>

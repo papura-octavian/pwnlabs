@@ -1,167 +1,106 @@
 :host {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
+  display: block;
   padding: 20px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: var(--surface);
-}
-
-hr {
-  width: 100%;
-  margin: 0;
-  border: 0;
-  border-top: 1px solid var(--border);
 }
 
 .status {
   display: flex;
+  gap: 12px;
   align-items: center;
-  gap: 8px;
-  font-size: 15px;
+  justify-content: space-between;
+  margin-bottom: 12px;
+
+  h2 {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
 }
 
-.dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--success);
-}
+.time-left {
+  color: var(--muted);
+  font-weight: 500;
+  white-space: nowrap;
 
-.block {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  &.success {
+    color: var(--success);
+  }
 }
 
 .where {
-  margin-bottom: 4px;
-
-  button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-  }
-
-  button[aria-pressed='true'] {
-    background: var(--accent);
-    color: var(--on-accent);
-  }
+  margin-top: 12px;
 }
 
-.open-kali {
-  margin-top: 4px;
-}
-
-.lab-link {
-  display: flex;
-  gap: 8px;
+.about {
+  margin: 12px 0 8px;
 }
 
 .address {
   display: flex;
-  flex: 1;
   align-items: center;
-  justify-content: space-between;
-  min-width: 0;
-  padding: 4px 6px 4px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--bg);
 
   code {
+    flex: 1;
+    min-width: 0;
+    padding: 0 12px;
     overflow: hidden;
-    font-size: 14px;
     text-overflow: ellipsis;
     white-space: nowrap;
+    user-select: all;
   }
 }
 
-.flag-form {
-  gap: 8px;
+.wide {
+  width: 100%;
+  margin-top: 8px;
+}
 
-  .btn {
-    width: 100%;
+.flag-form {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+
+  p {
+    margin-top: 10px;
+  }
+}
+
+.send {
+  display: flex;
+  gap: 8px;
+}
+
+.field {
+  flex: 1;
+  min-width: 0;
+  background: var(--bg);
+
+  &.bad {
+    border-color: var(--danger);
   }
 }
 
 .result {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  font-weight: 600;
 }
 
-.hint {
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.45;
+.end {
+  margin-top: 18px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
 }
 
-.footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+// It keeps its place, so that nothing jumps when the question opens under it.
+.away {
+  visibility: hidden;
 }
 
-.time-left {
-  display: flex;
-  align-items: center;
-  flex: 1;
-  gap: 10px;
-  min-width: 0;
-  color: var(--muted);
-  font-size: 13px;
-  white-space: nowrap;
-}
-
-.track {
-  display: block;
-  flex: 0 1 140px;
-  min-width: 0;
-  height: 4px;
-  overflow: hidden;
-  border-radius: 2px;
-  background: var(--raised);
-}
-
-.bar {
-  display: block;
-  height: 100%;
-  border-radius: 2px;
-  background: var(--accent);
-}
-
-.stop {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 0;
-  border: 0;
-  background: none;
-  color: var(--danger);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.stop:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-.confirm {
-  display: grid;
-  gap: 12px;
-  font-size: 14px;
-}
-
-.choices {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+.confirm p {
+  margin-bottom: 12px;
 }

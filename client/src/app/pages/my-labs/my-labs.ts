@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 import { LiveSessions } from '../../core/live/live-sessions';
@@ -6,10 +6,11 @@ import { LabsApi } from '../../core/api/labs-api';
 import { Lab } from '../../core/api/lab.model';
 import { AuthStore } from '../../core/auth/auth-store';
 import { RouterLink } from '@angular/router';
-import { LabPanel } from '../../shared/lab-panel/lab-panel';
+import { RunningLabs } from '../../core/running-labs';
+import { LabCard } from '../../shared/lab-card/lab-card';
 
 @Component({
-  imports: [RouterLink, LabPanel],
+  imports: [RouterLink, LabCard],
   selector: 'app-my-labs',
   styleUrl: './my-labs.scss',
   templateUrl: './my-labs.html',
@@ -25,6 +26,8 @@ export class MyLabs {
   protected readonly errorMessage = signal<string | null>(null);
 
   constructor() {
+    const running = inject(RunningLabs);
+    effect(() => running.show(this.labs() ?? []));
     // Again after every change: labs also stop by themselves, or together with their session.
     inject(LiveSessions).watch(() => this.loadLabs()).pipe(takeUntilDestroyed()).subscribe((labs) => this.labs.set(labs));
   }

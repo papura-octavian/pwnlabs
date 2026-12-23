@@ -1,31 +1,29 @@
-.session {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 20px;
-  max-width: 720px;
-  margin-bottom: 12px;
-  padding: 18px 20px;
-  color: var(--text);
+.panel,
+.empty,
+.loading {
+  margin-top: 28px;
+}
 
-  &:hover {
-    border-color: var(--accent);
-    text-decoration: none;
+app-room-strip {
+  margin-top: 20px;
+}
+
+.past {
+  margin: 40px 0 10px;
+}
+
+.row {
+  grid-template-columns: minmax(150px, 260px) minmax(120px, 1fr) 120px 100px;
+
+  .strip {
+    grid-auto-columns: minmax(0, 28px);
+    height: 20px;
   }
+}
 
-  strong {
-    font-size: 18px;
+@media (max-width: 720px) {
+  .row {
+    grid-template-columns: 1fr auto;
+    padding: 12px 8px;
   }
-}
-
-.time {
-  margin-left: auto;
-}
-
-h2 {
-  margin: 36px 0 8px;
-}
-
-table {
-  max-width: 720px;
 }

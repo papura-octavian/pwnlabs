@@ -1,0 +1,52 @@
+<div class="progress-line" aria-hidden="true"><span class="bar" [style.width.%]="percentLeft()"></span></div>
+<div class="body">
+  <div class="what">
+    <h2 class="panel-title"><a [routerLink]="lab().sessionId ? ['/my-sessions', lab().sessionId, 'rooms', lab().roomSlug] : ['/rooms', lab().roomSlug]">{{ lab().roomTitle }}</a></h2>
+    <p class="muted">{{ lab().sessionName ? lab().sessionName + ', ' : '' }}<span class="time-left">{{ timeLeft() }}</span></p>
+    <span class="flags-found" role="img" [attr.aria-label]="found() + ' of ' + (lab().totalFlags ?? 0) + ' flags found'">
+      @for (css of flags(); track $index) { <i [class]="css"></i> }
+    </span>
+  </div>
+
+  <div class="where">
+    <span class="label">{{ inKali() ? 'Address in Kali' : 'Address' }}</span>
+    <div class="send">
+      <code>{{ address() }}</code>
+      @if (inKali()) {
+        <a class="btn btn-primary open-kali" [routerLink]="['/my-sessions', kaliSessionId(), 'kali']" target="_blank">Open Kali <app-icon name="external" [size]="15" /></a>
+      } @else {
+        <a class="btn btn-secondary" [href]="lab().url" target="_blank" rel="noopener">Open <app-icon name="external" [size]="15" /></a>
+      }
+    </div>
+  </div>
+
+  <form class="flag-form" (submit)="submitFlag($event, flagInput)">
+    <label class="label" [for]="'flag-' + lab().id">Flag</label>
+    <div class="send">
+      <input #flagInput class="field mono" type="text" name="flag" [id]="'flag-' + lab().id" placeholder="pwnlabs{...}"
+        (input)="flagResult() === false && flagResult.set(null)" maxlength="100" autocomplete="off" spellcheck="false" />
+      <button type="submit" class="btn btn-secondary" [disabled]="submitting()">Send</button>
+    </div>
+  </form>
+
+  <button type="button" class="text-btn danger stop" [class.away]="confirming()" [disabled]="stopping()" (click)="askToStop()">Stop lab</button>
+</div>
+
+@if (flagResult() === true) {
+  <p class="result success drop" role="status">{{ successMessage() }}{{ stopsSoon() && stopsIn() ? ' This lab stops by itself in ' + stopsIn() + '.' : '' }}</p>
+} @else if (flagResult() === false) {
+  <p class="result error drop" role="alert">Wrong flag. Try again.</p>
+}
+@if (errorMessage(); as message) {
+  <p class="result error drop" role="alert">{{ message }}</p>
+}
+
+<div class="fold" [class.open]="confirming()">
+  <div>
+    <div class="ask confirm" role="alertdialog" [attr.aria-labelledby]="'stop-' + lab().id" (keydown.escape)="keep()">
+      <span [id]="'stop-' + lab().id">Did you send every flag you found? The others are lost: a new lab starts from zero, with new flags.</span>
+      <button type="button" class="btn btn-secondary keep" [disabled]="stopping()" (click)="keep()">Keep working</button>
+      <button type="button" class="btn btn-danger" [disabled]="stopping()" (click)="stop()">Stop lab</button>
+    </div>
+  </div>
+</div>

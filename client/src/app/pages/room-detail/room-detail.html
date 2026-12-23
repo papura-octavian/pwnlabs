@@ -1,128 +1,74 @@
-@if (room(); as r) {
-  <nav class="crumbs" aria-label="Breadcrumb">
-    @if (sessionId) {
-      <a [routerLink]="['/my-sessions', sessionId]">{{ sessionName() }}</a>
-    } @else {
-      <a routerLink="/rooms">Rooms</a>
-    }
-    <app-icon name="chevron-right" [size]="14" />
-    <span aria-current="page">{{ r.title }}</span>
-  </nav>
-
-  <header class="room-header">
-    <h1>
-      {{ r.title }}
-      @if (!sessionId && authStore.role() === 'Teacher') { <app-star [room]="r" [size]="22" /> }
-    </h1>
-    <dl class="facts">
-      <div><dt>Category</dt><dd>{{ categoryName(r.category) }}</dd></div>
-      <div><dt>Difficulty</dt><dd>{{ r.difficulty }}</dd></div>
-      <div><dt>Points</dt><dd>{{ r.points }}</dd></div>
-      <div>
-        <dt>Work in</dt>
-        <dd>
-          @if (r.needsKali) {
-            <span class="kali-mark"><app-icon name="terminal" [size]="16" /> Kali</span>
-          } @else {
-            Browser
-          }
-        </dd>
-      </div>
-      @if (authStore.isLoggedIn()) {
-        @if (hasSeveralFlags()) {
-          <div>
-            <dt>Progress</dt>
-            <dd class="progress" [class.done]="completed()">
-              <span class="segments" aria-hidden="true">
-                @for (flag of flags(); track flag.key) {
-                  <i [class.on]="$index < foundCount()"></i>
-                }
-              </span>
-              <span class="progress-text">
-                {{ completed() ? 'Completed' : foundCount() + '/' + flags().length + ' flags' }}
-              </span>
-            </dd>
-          </div>
-        } @else {
-          <div>
-            <dt>Status</dt>
-            <dd [class.solved]="completed()">{{ completed() ? 'Solved' : 'Not solved yet' }}</dd>
-          </div>
-        }
+@if (sessionId) {
+  @if (session(); as session) {
+    <div class="where">
+      <a [routerLink]="['/my-sessions', sessionId]">{{ session.name }}</a>
+      <span class="muted">Room {{ place() }} of {{ session.rooms.length }}. Press a block to change the room.</span>
+      @if (session.endsAt && session.status !== 'Closed') {
+        <span class="left"><app-countdown [until]="session.endsAt" [pausedAt]="session.pausedAt" /> {{ session.status === 'Paused' ? 'paused' : 'left' }}</span>
       }
-    </dl>
-  </header>
+    </div>
+    <app-room-strip [sessionId]="sessionId" [rooms]="session.rooms" [current]="slug" [height]="16" />
+  } @else {
+    <div class="where"><a [routerLink]="['/my-sessions', sessionId]">{{ sessionName() || 'Session' }}</a></div>
+  }
+} @else {
+  <div class="where"><a routerLink="/rooms">Rooms</a></div>
+}
 
+@if (room(); as r) {
   <div class="columns">
-    <div class="brief">
-      <section class="about" aria-labelledby="about-title">
-        <h2 id="about-title">About this room</h2>
+    <article>
+      <h1>{{ r.title }}</h1>
+      <p class="facts muted">{{ facts() }}</p>
+      @if (!sessionId && authStore.role() === 'Teacher') {
+        <p class="teacher">
+          <button type="button" class="text-btn" [attr.aria-pressed]="starred()" (click)="stars.toggle(r.slug)">
+            <app-icon [name]="starred() ? 'star-filled' : 'star'" [size]="17" /> {{ starred() ? 'Starred' : 'Star this room' }}
+          </button>
+          @if (r.verification !== 'NotTested') {
+            <a class="text-btn" routerLink="/sessions/new" [queryParams]="{ room: r.slug }">Use it in a new session</a>
+          }
+        </p>
+      }
+
+      <div class="about">
         @for (paragraph of paragraphs(); track $index) {
           <p>{{ paragraph }}</p>
         }
-      </section>
+      </div>
 
-      @if (hasSeveralFlags()) {
-        <section class="flags" aria-labelledby="flags-title">
-          <div class="flags-head">
-            <h2 id="flags-title">Flags</h2>
-            @if (authStore.isLoggedIn()) {
-              <span class="muted">{{ foundCount() }} of {{ flags().length }} found</span>
-            }
-          </div>
-          <ol class="flag-list">
-            @for (flag of flags(); track flag.key) {
-              <li class="flag" [class.found]="foundKeys().has(flag.key)">
-                <span class="badge" aria-hidden="true">
-                  @if (foundKeys().has(flag.key)) {
-                    <app-icon name="check" [size]="15" />
-                  } @else {
-                    {{ $index + 1 }}
-                  }
-                </span>
-                <div>
-                  <h3>{{ flag.title }}</h3>
-                  @if (flag.hint) { <p>{{ flag.hint }}</p> }
-                </div>
-                @if (authStore.isLoggedIn()) {
-                  <span class="state">{{ foundKeys().has(flag.key) ? 'Found' : 'Not found' }}</span>
-                }
-              </li>
-            }
-          </ol>
-        </section>
+      @if (flags().length) {
+        <h2 class="flags-title">{{ flagsTitle() }}</h2>
+        <ol class="flag-list">
+          @for (flag of flags(); track flag.key) {
+            <li class="flag" [class.found]="foundKeys().has(flag.key)">
+              <span class="cell tried" aria-hidden="true">@if (foundKeys().has(flag.key)) { <i class="cell solved"></i> }</span>
+              <div>
+                <h3>{{ flag.title }}</h3>
+                @if (flag.hint) { <p class="muted">{{ flag.hint }}</p> }
+              </div>
+              <span class="success">{{ foundKeys().has(flag.key) ? 'Found' : '' }}</span>
+            </li>
+          }
+        </ol>
       }
-    </div>
+    </article>
 
-    <div class="side">
+    <aside>
       @if (r.startingAccount; as account) {
-        <section class="panel account" aria-labelledby="account-title">
-          <div class="account-head">
-            <app-icon name="user" [size]="16" />
-            <h2 id="account-title">Your account</h2>
-          </div>
-          <p class="muted">Sign in to the lab's app with these details.</p>
-          <dl class="credentials">
-            <div>
-              <dt>Username</dt>
-              <dd class="copy-field">
-                <code>{{ account.username }}</code>
-                <button type="button" class="icon-btn" (click)="copy('username', account.username)"
-                  [attr.aria-label]="copiedField() === 'username' ? 'Username copied' : 'Copy username'">
-                  <app-icon [name]="copiedField() === 'username' ? 'check' : 'copy'" [size]="16" />
+        <section class="box account" aria-labelledby="account-title">
+          <h2 id="account-title">Your account in this lab</h2>
+          <dl>
+            @for (field of [{ name: 'Username', value: account.username }, { name: 'Password', value: account.password }]; track field.name) {
+              <dt class="muted">{{ field.name }}</dt>
+              <dd>
+                <code>{{ field.value }}</code>
+                <button type="button" class="icon-btn" (click)="copy(field.name, field.value)"
+                  [attr.aria-label]="copiedField() === field.name ? field.name + ' copied' : 'Copy ' + field.name.toLowerCase()">
+                  <app-icon [name]="copiedField() === field.name ? 'check' : 'copy'" [size]="16" />
                 </button>
               </dd>
-            </div>
-            <div>
-              <dt>Password</dt>
-              <dd class="copy-field">
-                <code>{{ account.password }}</code>
-                <button type="button" class="icon-btn" (click)="copy('password', account.password)"
-                  [attr.aria-label]="copiedField() === 'password' ? 'Password copied' : 'Copy password'">
-                  <app-icon [name]="copiedField() === 'password' ? 'check' : 'copy'" [size]="16" />
-                </button>
-              </dd>
-            </div>
+            }
           </dl>
         </section>
       }
@@ -132,40 +78,47 @@
           [kaliSessionId]="r.needsKali && hasDesktop() && canStart() ? sessionId : null"
           (stopped)="onLabEnded($event)" (gone)="onLabEnded($event, true)" (flagFound)="onFlagFound($event)" />
       } @else {
-        <section class="panel start" aria-labelledby="lab-title">
-          <h2 id="lab-title">Your lab</h2>
+        <section class="box start" aria-labelledby="lab-title">
+          <h2 id="lab-title">{{ isDuel() ? 'A duel for two' : 'Your lab' }}</h2>
           @if (isDuel()) {
-            <p class="muted">This room is for two. You play against the next classmate who looks for a rival.</p>
+            <p class="muted">You play against the next classmate who looks for a rival.</p>
           } @else {
-            <p class="muted">Start a private copy of this room. It gets its own address and its own flags.</p>
+            <p class="muted">Start a private copy of this room, with its own address and its own flags.</p>
           }
           @if (r.needsKali && canStart()) {
             <p class="muted">
               This room needs Kali. {{ hasDesktop() ? 'You can open it from here once the lab runs.' : 'Use your own Kali machine.' }}
             </p>
           }
+
           @if (!labsLoaded()) {
             <p class="loading">Loading...</p>
           } @else if (!canStart()) {
-            <p>Labs can be started only while the session is open.</p>
+            <p><strong>{{ status() === 'Paused' ? 'The session is paused. You can start a lab when your teacher continues it.' : 'Labs can be started only while the session is open.' }}</strong></p>
           } @else if (waiting()) {
-            <p role="status">Waiting for a classmate. Keep this page open.</p>
+            <div role="status">
+              <div class="progress-line busy"><span></span></div>
+              <p><strong>Waiting for a classmate. Keep this page open.</strong></p>
+            </div>
             <button type="button" class="btn btn-secondary" (click)="stopLooking()">Stop looking</button>
+          } @else if (starting()) {
+            <div role="status">
+              <div class="progress-line busy"><span></span></div>
+              <p>Starting your lab. This takes a few seconds.</p>
+            </div>
           } @else if (isDuel()) {
             <button type="button" class="btn btn-primary" (click)="lookForRival()">Look for a rival</button>
           } @else if (authStore.isLoggedIn()) {
-            <button type="button" class="btn btn-primary" (click)="startLab()" [disabled]="starting()">
-              {{ starting() ? 'Starting...' : 'Start lab' }}
-            </button>
+            <button type="button" class="btn btn-primary" (click)="startLab()">Start lab</button>
           } @else {
             <p><a routerLink="/login">Log in</a> to start this lab.</p>
           }
           @if (startError(); as message) {
-            <p class="error">{{ message }}</p>
+            <p class="error drop" role="alert">{{ message }}</p>
           }
         </section>
       }
-    </div>
+    </aside>
   </div>
 } @else if (notFound()) {
   <p class="error">This room does not exist, or you do not have access to it.</p>

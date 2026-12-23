@@ -1,26 +1,22 @@
-<header class="page-header">
-  <h1>My labs</h1>
-  <p class="muted">Your running labs. Each one stops by itself when its time runs out.</p>
-</header>
+<h1>My labs</h1>
+<p class="muted">Each lab stops by itself when its time runs out.</p>
 
 @if (errorMessage(); as message) {
-  <p class="error">{{ message }}</p>
+  <p class="error" role="alert">{{ message }}</p>
 }
 
-<div class="labs">
-  @for (lab of labs(); track lab.id) {
-    <section class="lab" [attr.aria-label]="lab.roomTitle">
-      <a class="room-link" [routerLink]="lab.sessionId ? ['/my-sessions', lab.sessionId, 'rooms', lab.roomSlug] : ['/rooms', lab.roomSlug]">{{ lab.roomTitle }}</a>
-      <app-lab-panel [lab]="lab" (stopped)="removeLab($event)" (gone)="onGone($event)" />
-    </section>
-  } @empty {
-    @if (labs()) {
-      <div class="panel empty">
-        <p>You have no running labs.</p>
-        <a [routerLink]="isStudent ? '/my-sessions' : '/rooms'">{{ isStudent ? 'Open a session' : 'Pick a room to start one' }}</a>
-      </div>
-    } @else {
-      <p class="loading">Loading...</p>
-    }
+@for (lab of labs(); track lab.id) {
+  <app-lab-card [lab]="lab" [needsKali]="lab.needsKali ?? false" [completed]="!!lab.totalFlags && lab.foundFlags === lab.totalFlags"
+    [kaliSessionId]="lab.needsKali && lab.hasDesktop ? lab.sessionId! : null"
+    (stopped)="removeLab($event)" (gone)="onGone($event)" />
+} @empty {
+  @if (labs()) {
+    <div class="empty">
+      <p>No lab is running</p>
+      <p>{{ isStudent ? 'Start one from a room of your session.' : 'Start one from a room, to try it before your students do.' }}</p>
+      <a class="btn btn-primary" [routerLink]="isStudent ? '/my-sessions' : '/rooms'">{{ isStudent ? 'Open my sessions' : 'Pick a room' }}</a>
+    </div>
+  } @else {
+    <p class="loading">Loading...</p>
   }
-</div>
+}

@@ -7,8 +7,8 @@ import { RouterLink } from '@angular/router';
 import { Icon } from '../icon/icon';
 import { formatClock, formatTimeLeft } from './time-left';
 
-// Everything a user does with one running lab: open it, submit its flag, stop it.
-// Used on the room page and on the my labs page.
+// Everything a user does with one running lab: open it, send its flags, stop it. This is how the room page
+// shows it; the page My labs has the same things in one line (LabCard).
 @Component({
   imports: [Icon, DatePipe, RouterLink],
   selector: 'app-lab-panel',
@@ -40,6 +40,19 @@ export class LabPanel {
   // Kali in the browser reaches a lab by the name of its room, and only so.
   protected readonly address = computed(() => (this.inKali() ? `http://${this.lab().roomSlug}` : this.lab().url));
 
+  protected readonly addressText = computed(() => {
+    if (this.inKali()) {
+      return 'This room needs Kali. Use this address there:';
+    }
+    if (this.kaliSessionId()) {
+      return 'This address works only outside Kali:';
+    }
+    if (this.needsKali()) {
+      return 'This room needs Kali. Open this address from your own Kali machine:';
+    }
+    return this.hasKali() ? 'The address of your lab, outside Kali:' : 'The address of your lab:';
+  });
+
   protected readonly submitting = signal(false);
   protected readonly stopping = signal(false);
   // Asked to stop, not confirmed yet.
@@ -49,7 +62,7 @@ export class LabPanel {
   protected readonly flagResult = signal<boolean | null>(null);
   protected readonly errorMessage = signal<string | null>(null);
   // The last correct submission, used to say which flag it was.
-  private readonly lastCorrect = signal<SubmitFlagResponse | null>(null);
+  protected readonly lastCorrect = signal<SubmitFlagResponse | null>(null);
 
   protected readonly successMessage = computed(() => {
     const result = this.lastCorrect();
@@ -159,7 +172,7 @@ export class LabPanel {
     this.focus('.stop');
   }
 
-  private focus(selector: string): void {
+  protected focus(selector: string): void {
     setTimeout(() => this.element.nativeElement.querySelector<HTMLElement>(selector)?.focus());
   }
 
