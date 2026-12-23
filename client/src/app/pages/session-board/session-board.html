@@ -22,26 +22,32 @@
       <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="change('open')">Open session</button>
     } @else if (session.status === 'Closed') {
       <button type="button" class="btn btn-primary" (click)="saveResults(board)">Save results as CSV</button>
-    } @else if (asking() === 'time') {
-      <app-time-change id="group" [endsAt]="endsAt()" [now]="now()" [busy]="busy()" (changed)="extend($event)" (cancelled)="asking.set(null)" />
-    } @else if (asking() === 'close') {
-      <div class="actions" role="alertdialog" aria-labelledby="close-question" (keydown.escape)="asking.set(null)">
-        <span id="close-question">All labs stop and nobody can send flags.</span>
-        <button type="button" class="btn btn-danger" [disabled]="busy()" (click)="change('close')">Close session</button>
-        <button type="button" class="btn btn-secondary" (click)="asking.set(null)">Keep it open</button>
-      </div>
     } @else {
       <div class="actions">
-        <button type="button" class="btn btn-secondary" (click)="asking.set('time')">Change time</button>
+        <button type="button" class="btn btn-secondary" [attr.aria-expanded]="asking() === 'time'" (click)="ask('time')">Change time</button>
         @if (session.status === 'Paused') {
           <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="change('resume')">Continue</button>
         } @else {
           <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="change('pause')">Pause</button>
         }
-        <button type="button" class="btn btn-secondary danger" (click)="asking.set('close')">Close session</button>
+        <button type="button" class="btn btn-secondary danger" [attr.aria-expanded]="asking() === 'close'" (click)="ask('close')">Close session</button>
       </div>
     }
   </header>
+  <!-- It opens under the buttons, so the clock and the buttons keep their place. -->
+  <div class="fold" [class.open]="asking() === 'time' || asking() === 'close'">
+    <div class="question">
+      @if (question() === 'time') {
+        <app-time-change id="group" [endsAt]="endsAt()" [now]="now()" [busy]="busy()" (changed)="extend($event)" (cancelled)="asking.set(null)" />
+      } @else if (question() === 'close') {
+        <div class="actions" role="alertdialog" aria-labelledby="close-question" (keydown.escape)="asking.set(null)">
+          <span id="close-question">All labs stop and nobody can send flags.</span>
+          <button type="button" class="btn btn-danger" [disabled]="busy()" (click)="change('close')">Close session</button>
+          <button type="button" class="btn btn-secondary" (click)="asking.set(null)">Keep it open</button>
+        </div>
+      }
+    </div>
+  </div>
 
   @if (errorMessage(); as message) { <p class="error problem drop" role="alert">{{ message }}</p> }
 

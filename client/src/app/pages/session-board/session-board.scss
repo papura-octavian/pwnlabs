@@ -3,8 +3,13 @@
   font-weight: 600;
 }
 
-.head app-time-change {
-  flex: 0 1 560px;
+.question {
+  display: flex;
+  justify-content: flex-end;
+
+  > * {
+    padding-top: 16px;
+  }
 }
 
 .elapsed {

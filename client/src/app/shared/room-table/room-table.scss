@@ -94,7 +94,7 @@ td button {
     text-underline-offset: 4px;
   }
 
-  & + & {
+  + button {
     margin-left: 10px;
   }
 }

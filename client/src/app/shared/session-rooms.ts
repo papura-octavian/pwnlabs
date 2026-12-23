@@ -15,10 +15,10 @@ export function progressText({ rooms }: Pick<StudentSession, 'rooms'>): string {
     `${sum((r) => r.foundFlags)} of ${count(sum((r) => r.totalFlags), 'flag')}`;
 }
 
-// What the student does next: the room whose lab runs, then one that was started, then the first new one.
+// What the student does next: the room whose lab runs, then one with some flags, one that was tried, the first new one.
 export function nextRoom(rooms: StudentRoom[], running: string | null): { room: StudentRoom; label: string } | null {
   const left = rooms.filter((room) => !isSolved(room));
-  const started = rooms.find((room) => room.slug === running) ?? left.find(isStarted);
+  const started = rooms.find((room) => room.slug === running) ?? left.find((room) => room.foundFlags > 0) ?? left.find(isStarted);
   const room = started ?? left[0];
   return room ? { room, label: `${started ? 'Go on with' : 'Start with'} ${room.title}` } : null;
 }

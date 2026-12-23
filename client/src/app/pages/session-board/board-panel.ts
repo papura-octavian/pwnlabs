@@ -1,4 +1,4 @@
-import { Component, ElementRef, afterNextRender, computed, input, linkedSignal, output, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, afterNextRender, computed, effect, input, linkedSignal, output, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LogEntry, SessionBoard } from '../../core/api/session.model';
 import { count, flagCells } from '../../shared/cells';
@@ -6,14 +6,14 @@ import { Icon } from '../../shared/icon/icon';
 import {
   Selection, Student, Visit, Work, clock, copiedFrom, foundIn, isDone, logText, logTone, shortTime, spent, stopsIn, wrongIn,
 } from './board';
-import { TimeChange } from './time-change';
+import { FOLD_MS, TimeChange } from './time-change';
 
 type Filter = 'all' | 'left' | 'log';
 
 const MINUTE = 60_000;
 // A longer pause between two labs is written in the list.
 const BREAK_MS = 15 * MINUTE;
-const BAR_PX = 130;
+const BAR_PX = 100;
 
 interface Row {
   key: string;
@@ -104,8 +104,9 @@ export class BoardPanel {
     const time = works.reduce((sum, work) => sum + spent(work.visits, this.now()), 0);
     const wrong = works.reduce((sum, work) => sum + wrongIn(work), 0);
     const extra = student.state?.extraMinutes ?? 0;
+    const inLabs = shortTime(time);
     return `${works.filter(isDone).length} of ${count(rooms.length, 'room')}, ${count(student.points, 'point')}. ` +
-      `${time ? `${shortTime(time)} in labs, ` : ''}${count(wrong, 'wrong flag')}.` +
+      `${time ? `${inLabs[0].toUpperCase()}${inLabs.slice(1)} in labs, ` : ''}${count(wrong, 'wrong flag')}.` +
       (extra ? ` Time changed by ${extra > 0 ? '+' : '-'}${shortTime(Math.abs(extra) * MINUTE)}.` : '');
   });
 
@@ -138,6 +139,14 @@ export class BoardPanel {
   });
 
   constructor() {
+    effect((onCleanup) => {
+      if (this.changingTime()) {
+        this.timeForm.set(true);
+      } else {
+        const closed = setTimeout(() => this.timeForm.set(false), FOLD_MS);
+        onCleanup(() => clearTimeout(closed));
+      }
+    });
     // Brings the room that was pressed on the board into view.
     afterNextRender(() => {
       const list = this.list()?.nativeElement;
@@ -146,11 +155,6 @@ export class BoardPanel {
         list.scrollTop = row.offsetTop;
       }
     });
-  }
-
-  protected toggleTime(): void {
-    this.changingTime.update((open) => !open);
-    this.timeForm.set(true);
   }
 
   protected clockOf(at: string): string {

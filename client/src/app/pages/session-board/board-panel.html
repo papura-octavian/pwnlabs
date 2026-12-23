@@ -12,13 +12,13 @@
       } @else {
         <span class="muted">Kali is not open</span>
       }
-      <button type="button" class="text-btn" [attr.aria-expanded]="changingTime()" (click)="toggleTime()">Change time</button>
+      <button type="button" class="text-btn" [attr.aria-expanded]="changingTime()" (click)="changingTime.set(!changingTime())">Change time</button>
     }
     <button type="button" class="text-btn" (click)="saveLog.emit()">Save log</button>
   </div>
-  <div class="fold" [class.open]="changingTime()" (transitionend)="timeForm.set(changingTime())">
+  <div class="fold" [class.open]="changingTime()">
     <div>
-      @if (changingTime() || timeForm()) {
+      @if (timeForm()) {
         <app-time-change id="student" [name]="student.name" [endsAt]="endsAt()" [now]="now()" [busy]="busy()"
           (changed)="timeChanged.emit($event)" (cancelled)="changingTime.set(false)" />
       }

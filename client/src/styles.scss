@@ -279,6 +279,11 @@ input[type='checkbox'] {
   &.danger {
     color: var(--danger);
   }
+
+  // What it opened stands under it.
+  &[aria-expanded='true'] {
+    background: var(--raised);
+  }
 }
 
 // The button that really does it, after the question.

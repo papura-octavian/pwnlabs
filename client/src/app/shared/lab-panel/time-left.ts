@@ -10,7 +10,7 @@ export function formatTimeLeft(remainingMs: number): string {
   }
   const minutes = Math.round(remainingMs / MINUTE);
   const hours = Math.floor(minutes / 60);
-  return `${hours ? `${hours} h ` : ''}${minutes % 60} min left`;
+  return [hours && `${hours} h`, minutes % 60 && `${minutes % 60} min`, 'left'].filter(Boolean).join(' ');
 }
 
 // "41:12" or "1:05:00"; null when no time is left.

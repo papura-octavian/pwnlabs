@@ -79,7 +79,8 @@ describe('SessionBoard', () => {
     expect(page.textContent).toContain('there is not enough time left to take it away');
     await press(button('Add'));
     expect(api.extend).toHaveBeenLastCalledWith('s', 77);
-    expect(page.querySelector('app-time-change')).toBeNull();
+    expect(page.querySelector('.fold.open')).toBeNull();
+    await vi.waitFor(() => expect(page.querySelector('app-time-change')).toBeNull());
 
     await press(button('Change time'));
     await type('#group-minutes', '23');
@@ -123,7 +124,7 @@ describe('SessionBoard', () => {
     expect(api.change).not.toHaveBeenCalled();
     await press(button('Keep it open'));
     await press(button('Close session'));
-    await press(button('Close session'));
+    await press(button('Close session', page.querySelector('.fold.open')!));
     expect(api.change).toHaveBeenCalledWith('s', 'close');
   });
 

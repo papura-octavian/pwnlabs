@@ -5,25 +5,31 @@ const MINUTE = 60_000;
 // The longest change the server takes: one year.
 const MAX_MINUTES = 525_600;
 
+// How long the place of this form takes to close (.fold in styles.scss).
+export const FOLD_MS = 300;
+
 // Any number of hours and minutes, added to the time or taken away from it. It says when the session would end.
 @Component({
   selector: 'app-time-change',
   styles: `
     :host { display: block; }
-    form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .fields { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .field { width: 72px; }
     .cancel { color: var(--muted); padding: 0 12px; }
-    p { flex-basis: 100%; }
+    /* As wide as the fields above it, however long the text is. */
+    p { width: 0; min-width: 100%; margin-top: 8px; }
   `,
   template: `
     <form role="group" aria-label="Change time" (submit)="$event.preventDefault(); plusOff() || changed.emit(minutes())" (keydown.escape)="cancelled.emit()">
-      <input class="field" type="number" min="0" [id]="id() + '-hours'" [value]="hours()" (input)="hours.set($any($event.target).value)" />
-      <label [for]="id() + '-hours'">hours</label>
-      <input class="field" type="number" min="0" [id]="id() + '-minutes'" [value]="rest()" (input)="rest.set($any($event.target).value)" />
-      <label [for]="id() + '-minutes'">minutes</label>
-      <button type="submit" class="btn btn-primary" [disabled]="busy() || plusOff()">Add</button>
-      <button type="button" class="btn btn-secondary" [disabled]="busy() || minusOff()" (click)="changed.emit(-minutes())">Take away</button>
-      <button type="button" class="text-btn cancel" (click)="cancelled.emit()">Cancel</button>
+      <div class="fields">
+        <input class="field" type="number" min="0" [id]="id() + '-hours'" [value]="hours()" (input)="hours.set($any($event.target).value)" />
+        <label [for]="id() + '-hours'">hours</label>
+        <input class="field" type="number" min="0" [id]="id() + '-minutes'" [value]="rest()" (input)="rest.set($any($event.target).value)" />
+        <label [for]="id() + '-minutes'">minutes</label>
+        <button type="submit" class="btn btn-primary" [disabled]="busy() || plusOff()">Add</button>
+        <button type="button" class="btn btn-secondary" [disabled]="busy() || minusOff()" (click)="changed.emit(-minutes())">Take away</button>
+        <button type="button" class="text-btn cancel" (click)="cancelled.emit()">Cancel</button>
+      </div>
       <p class="muted small" aria-live="polite">{{ hint() }}</p>
     </form>
   `,

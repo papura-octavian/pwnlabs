@@ -1,4 +1,4 @@
-import { Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, linkedSignal, signal, viewChild } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -15,9 +15,11 @@ import { MessageList } from '../../shared/message-list/message-list';
 import { Selection, alertsOf, clock, dayAndClock, logText, readStudents, statusOf } from './board';
 import { BoardLines } from './board-lines';
 import { BoardPanel } from './board-panel';
-import { TimeChange } from './time-change';
+import { FOLD_MS, TimeChange } from './time-change';
 
 const MINUTE = 60_000;
+
+type Question = 'time' | 'close' | 'delete';
 
 @Component({
   imports: [RouterLink, BoardLines, BoardPanel, Countdown, Icon, MessageList, TimeChange],
@@ -38,8 +40,13 @@ export class SessionBoard {
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly selected = signal<Selection | null>(null);
   protected readonly log = signal<LogEntry[]>([]);
-  // The question that took the place of the buttons.
-  protected readonly asking = signal<'time' | 'close' | 'delete' | null>(null);
+  // What was pressed and waits for an answer.
+  protected readonly asking = signal<Question | null>(null);
+  // The question under the buttons. It stays there until its place has closed.
+  protected readonly question = linkedSignal<Question | null, Question | null>({
+    source: this.asking,
+    computation: (asking, before) => asking ?? before?.value ?? null,
+  });
   private readonly panel = viewChild(BoardPanel);
 
   private readonly ticking = signal(Date.now());
@@ -117,6 +124,12 @@ export class SessionBoard {
   protected readonly checksPass = computed(() => this.checks().every((check) => check.ok));
 
   constructor() {
+    effect((onCleanup) => {
+      if (!this.asking()) {
+        const closed = setTimeout(() => this.question.set(null), FOLD_MS);
+        onCleanup(() => clearTimeout(closed));
+      }
+    });
     const timer = setInterval(() => this.ticking.set(Date.now()), 1000);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
 
@@ -130,6 +143,10 @@ export class SessionBoard {
         }
         this.loadLog();
       });
+  }
+
+  protected ask(question: Question): void {
+    this.asking.update((asking) => (asking === question ? null : question));
   }
 
   protected change(action: 'open' | 'pause' | 'resume' | 'close'): void {
