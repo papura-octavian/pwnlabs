@@ -16,13 +16,29 @@ export interface UserResponse {
 export interface CurrentUser {
   id: string;
   username: string;
-  email: string;
+  email: string | null;
   role: string;
+  fullName: string | null;
 }
 
 export interface LoginRequest {
   email: string;
   password: string;
+}
+
+export interface StudentLoginRequest {
+  classCode: string;
+  username: string;
+  password: string;
+}
+
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
+export interface AuthOptions {
+  canRegister: boolean;
 }
 
 export interface AuthResponse {

@@ -2,8 +2,9 @@ import { TestBed } from '@angular/core/testing';
 import { App } from './app';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { AuthStore } from './core/auth/auth-store';
+import { fakeToken } from './core/auth/token-claims';
 
 describe('App', () => {
   beforeEach(async () => {
@@ -28,12 +29,8 @@ describe('App', () => {
   });
 
   it('shows the user name in the sidebar when logged in', async () => {
-    TestBed.inject(AuthStore).setToken('token');
+    TestBed.inject(AuthStore).setToken(fakeToken({ username: 'alice', role: 'Teacher' }));
     const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
-
-    TestBed.inject(HttpTestingController).expectOne('/api/v1/users/me')
-      .flush({ id: '1', username: 'alice', email: 'alice@example.com', role: 'Player' });
     await fixture.whenStable();
 
     expect(fixture.nativeElement.querySelector('.user .name').textContent).toContain('alice');

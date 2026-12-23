@@ -1,0 +1,35 @@
+<header class="page-header">
+  <h1>Groups</h1>
+  <p class="muted">Students sign in with the class code of their group.</p>
+</header>
+
+<form class="inline-form" (submit)="create($event, name)">
+  <label class="sr-only" for="group-name">Name of the new group</label>
+  <input #name class="field" id="group-name" maxlength="60" placeholder="New group, for example 12B" autocomplete="off" />
+  <button type="submit" class="btn btn-primary" [disabled]="creating()">Create group</button>
+</form>
+
+@if (errorMessage(); as message) {
+  <p class="error">{{ message }}</p>
+}
+
+@if (groups(); as list) {
+  @if (list.length) {
+    <table class="data-table">
+      <thead>
+        <tr><th>Group</th><th>Class code</th><th class="number">Students</th></tr>
+      </thead>
+      <tbody>
+        @for (group of list; track group.id) {
+          <tr>
+            <td><a class="row-link" [routerLink]="['/groups', group.id]">{{ group.name }}</a></td>
+            <td class="mono">{{ group.classCode }}</td>
+            <td class="number">{{ group.studentCount }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  } @else {
+    <p class="muted">You have no groups yet. Create one, then paste the class list into it.</p>
+  }
+}

@@ -17,7 +17,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   return next(withToken(req, authStore.accessToken())).pipe(
     catchError((err) => {
       const isUnauthorized = err instanceof HttpErrorResponse && err.status === 401;
-      if (!isUnauthorized || req.url.startsWith('/api/v1/auth/')) {
+      if (!isUnauthorized || (req.url.startsWith('/api/v1/auth/') && req.url !== '/api/v1/auth/change-password')) {
         return throwError(() => err);
       }
 

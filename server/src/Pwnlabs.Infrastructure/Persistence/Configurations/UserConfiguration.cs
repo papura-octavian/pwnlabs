@@ -14,19 +14,32 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         // Username settings
         builder.Property(u => u.Username)
             .IsRequired()
-            .HasMaxLength(16);
+            .HasMaxLength(40);
 
         // Normalized username settings
         builder.Property(u => u.NormalizedUsername)
             .IsRequired()
-            .HasMaxLength(16);
+            .HasMaxLength(40);
 
+        // Teachers share one list of names; every teacher's students have a list of their own.
         builder.HasIndex(u => u.NormalizedUsername)
-            .IsUnique();
+            .IsUnique()
+            .HasFilter("\"TeacherId\" IS NULL");
+
+        builder.HasIndex(u => new { u.TeacherId, u.NormalizedUsername })
+            .IsUnique()
+            .HasFilter("\"TeacherId\" IS NOT NULL");
+
+        builder.HasOne<User>()
+            .WithMany()
+            .HasForeignKey(u => u.TeacherId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Property(u => u.FullName)
+            .HasMaxLength(100);
         
         // Email settings
         builder.Property(u => u.Email)
-            .IsRequired()
             .HasMaxLength(254);
 
         builder.HasIndex(u => u.Email)

@@ -26,7 +26,8 @@ public class UsersController : ControllerBase
             Id = User.FindFirstValue("sub"),
             Username = User.FindFirstValue("username"),
             Email = User.FindFirstValue("email"),
-            Role = User.FindFirstValue("role")
+            Role = User.FindFirstValue("role"),
+            FullName = User.FindFirstValue("fullName")
         });
     }
 

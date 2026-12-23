@@ -1,7 +1,7 @@
 <div class="shell" [class.collapsed]="collapsed()">
   <aside class="sidebar">
     <div class="brand-row">
-      <a routerLink="/rooms" class="brand label-text">pwnlabs</a>
+      <a routerLink="/" class="brand label-text">pwnlabs</a>
       <button type="button" class="icon-btn" (click)="toggleSidebar()"
         [attr.aria-label]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'" [attr.aria-expanded]="!collapsed()"
         [title]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'">
@@ -10,19 +10,21 @@
     </div>
 
     <nav aria-label="Main">
-      <a routerLink="/rooms" routerLinkActive="active" class="nav-item" title="Rooms">
-        <app-icon name="grid" /><span class="label-text">Rooms</span>
-      </a>
+      @if (authStore.role() === 'Teacher') {
+        <a routerLink="/groups" routerLinkActive="active" class="nav-item" title="Groups">
+          <app-icon name="users" /><span class="label-text">Groups</span>
+        </a>
+      }
       @if (authStore.isLoggedIn()) {
+        <a routerLink="/rooms" routerLinkActive="active" class="nav-item" title="Rooms">
+          <app-icon name="grid" /><span class="label-text">Rooms</span>
+        </a>
         <a routerLink="/labs" routerLinkActive="active" class="nav-item" title="My labs">
           <app-icon name="terminal" /><span class="label-text">My labs</span>
         </a>
       } @else {
         <a routerLink="/login" routerLinkActive="active" class="nav-item" title="Log in">
           <app-icon name="log-in" /><span class="label-text">Log in</span>
-        </a>
-        <a routerLink="/register" routerLinkActive="active" class="nav-item" title="Create account">
-          <app-icon name="user-plus" /><span class="label-text">Create account</span>
         </a>
       }
     </nav>
@@ -37,8 +39,8 @@
 
       @if (authStore.isLoggedIn()) {
         <div class="user">
-          <span class="avatar" aria-hidden="true">{{ currentUser()?.username?.charAt(0)?.toUpperCase() }}</span>
-          <span class="name label-text">{{ currentUser()?.username }}</span>
+          <span class="avatar" aria-hidden="true">{{ userName().charAt(0).toUpperCase() }}</span>
+          <a routerLink="/change-password" class="name label-text" title="Change password">{{ userName() }}</a>
           <button type="button" class="icon-btn logout" (click)="logout()" aria-label="Log out" title="Log out">
             <app-icon name="log-out" />
           </button>

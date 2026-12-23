@@ -20,13 +20,20 @@ public class UserRepository : IUserRepository
 
     public async Task<bool> ExistsByUsernameAsync(string normalizedUsername)
     {
-        return await _db.Users.AnyAsync(u => u.NormalizedUsername == normalizedUsername);
+        return await _db.Users.AnyAsync(u => u.TeacherId == null && u.NormalizedUsername == normalizedUsername);
     }
 
     public async Task<User?> GetByEmailAsync(string email)
     {
         return  await _db.Users.FirstOrDefaultAsync(u => u.Email == email);
     }
+
+    public Task<User?> GetByIdAsync(Guid id) => _db.Users.FirstOrDefaultAsync(u => u.Id == id);
+
+    public Task<User?> GetStudentAsync(string classCode, string normalizedUsername) =>
+        _db.Users.FirstOrDefaultAsync(u => u.Group!.ClassCode == classCode && u.NormalizedUsername == normalizedUsername);
+
+    public Task<bool> AnyAsync() => _db.Users.AnyAsync();
 
     public async Task AddAsync(User user)
     {

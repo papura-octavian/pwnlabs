@@ -32,6 +32,12 @@ public class GlobalExceptionHandler : IExceptionHandler
                 Title = "Unauthorized",
                 Detail = exception.Message  
             },
+            ForbiddenException => new ProblemDetails
+            {
+                Status = StatusCodes.Status403Forbidden,
+                Title = "Forbidden",
+                Detail = exception.Message
+            },
             NotFoundException => new ProblemDetails
             {
                 Status = StatusCodes.Status404NotFound,

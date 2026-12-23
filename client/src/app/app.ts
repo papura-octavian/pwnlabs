@@ -1,10 +1,7 @@
-import { Component, inject, signal } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterOutlet, RouterLink, RouterLinkActive, Router } from '@angular/router';
-import { of, switchMap } from 'rxjs';
 import { AuthStore } from './core/auth/auth-store';
 import { ThemeStore } from './core/theme/theme-store';
-import { UsersApi } from './core/api/users-api';
 import { Icon } from './shared/icon/icon';
 
 const SIDEBAR_STORAGE_KEY = 'pwnlabs-sidebar';
@@ -18,18 +15,14 @@ const SIDEBAR_STORAGE_KEY = 'pwnlabs-sidebar';
 export class App {
   protected readonly authStore = inject(AuthStore);
   protected readonly themeStore = inject(ThemeStore);
-  private readonly usersApi = inject(UsersApi);
   private readonly router = inject(Router);
 
   protected readonly collapsed = signal(this.initialCollapsed());
 
-  // Ask for the user's name every time the user logs in; null while logged out.
-  protected readonly currentUser = toSignal(
-    toObservable(this.authStore.isLoggedIn).pipe(
-      switchMap((loggedIn) => (loggedIn ? this.usersApi.getMe() : of(null))),
-    ),
-    { initialValue: null },
-  );
+  protected readonly userName = computed(() => {
+    const claims = this.authStore.claims();
+    return claims?.fullName ?? claims?.username ?? '';
+  });
 
   protected toggleSidebar(): void {
     this.collapsed.update((value) => !value);

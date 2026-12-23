@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, catchError, finalize, map, of, shareReplay, tap } from 'rxjs';
 import { AuthApi } from '../api/auth-api';
+import { readClaims } from './token-claims';
 
 @Injectable({ providedIn: 'root' })
 export class AuthStore {
@@ -10,6 +11,9 @@ export class AuthStore {
 
   readonly accessToken = this.token.asReadonly();
   readonly isLoggedIn = computed(() => this.token() !== null);
+  readonly claims = computed(() => readClaims(this.token()));
+  readonly role = computed(() => this.claims()?.role ?? null);
+  readonly mustChangePassword = computed(() => this.claims()?.mustChangePassword === 'true');
 
   setToken(token: string): void {
     this.token.set(token);
