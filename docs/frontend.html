@@ -36,7 +36,7 @@
       <tr><td><code>/labs</code> 🔒</td><td><code>MyLabs</code></td><td><span lang="en">all running labs as a grid, one <code>LabPanel</code> each</span><span lang="ro">toate lab-urile pornite, intr-o grila, cate un <code>LabPanel</code> pentru fiecare</span></td><td><code>GET /labs</code>, <code>POST /labs/{id}/flag</code>, <code>DELETE /labs/{id}</code></td></tr>
       <tr><td><code>/groups, /groups/:id</code></td><td><code>Groups, GroupDetail</code></td><td><span lang="en">teacher: classes, students, printing the new accounts</span><span lang="ro">profesor: clase, elevi, tiparirea conturilor noi</span></td><td><code>/groups</code></td></tr>
       <tr><td><code>/sessions, /sessions/new</code></td><td><code>Sessions, SessionNew</code></td><td><span lang="en">teacher: lessons and a new one</span><span lang="ro">profesor: orele si una noua</span></td><td><code>/sessions</code></td></tr>
-      <tr><td><code>/sessions/:id</code></td><td><code>SessionBoard</code></td><td><span lang="en">teacher: live board, server check, log, extra time, messages, CSV</span><span lang="ro">profesor: tabla live, verificarea serverului, log, timp in plus, mesaje, CSV</span></td><td><code>/sessions/{id}</code>, <code>/hubs/sessions</code></td></tr>
+      <tr><td><code>/sessions/:id</code></td><td><code>SessionBoard</code></td><td><span lang="en">teacher: live board as a <a href="#timeline">timeline</a>, server check, log, extra time, messages, CSV</span><span lang="ro">profesor: tabla live ca o <a href="#timeline">linie de timp</a>, verificarea serverului, log, timp in plus, mesaje, CSV</span></td><td><code>/sessions/{id}</code>, <code>/hubs/sessions</code></td></tr>
       <tr><td><code>/sessions/:id/watch/:studentId</code></td><td><code>Watch</code></td><td><span lang="en">teacher: the screen of one student, view-only</span><span lang="ro">profesor: ecranul unui elev, doar privit</span></td><td><code>/screens/{id}/{studentId}</code></td></tr>
       <tr><td><code>/my-rooms</code></td><td><code>MyRooms</code></td><td><span lang="en">teacher: own rooms, template, upload, store</span><span lang="ro">profesor: camerele proprii, sablon, incarcare, store</span></td><td><code>/my-rooms</code></td></tr>
       <tr><td><code>/my-sessions, /my-sessions/:id</code></td><td><code>MySessions, MySession</code></td><td><span lang="en">student: the lessons of the group, rooms, time left, leaderboard</span><span lang="ro">elev: orele grupei, camerele, timpul ramas, clasamentul</span></td><td><code>/my-sessions</code></td></tr>
@@ -135,32 +135,44 @@ private initialCollapsed(): boolean {
     <li><code>toSignal</code> o transforma inapoi in signal pentru template. Asa numele apare dupa login si dispare dupa logout, fara cod in pagina de login.</li>
   </ul>
 
-  <h3><span lang="en">Dark and light theme</span><span lang="ro">Tema intunecata si cea luminoasa</span></h3>
-<pre data-file="client/src/styles.scss">:root,
-[data-theme='dark'] {
-  --bg: #13171e;
-  --surface: #191f28;
-  --text: #dde4ee;
-  --accent: #5b8def;
-  ...
+  <h3 id="themes"><span lang="en">Themes, and colours of your own</span><span lang="ro">Teme si culori alese de tine</span></h3>
+<pre data-file="client/src/app/core/theme/theme-colors.ts">export interface Theme {      <span class="c">// what the user picks</span>
+  background: string;
+  accent: string;
+  text: string;
+  glow: number;               <span class="c">// neon light around the accent, 0 to 100</span>
 }
 
-[data-theme='light'] {
-  --bg: #f4f6f9;
-  --surface: #ffffff;
-  --text: #17202b;
-  --accent: #2b5fcf;
-  ...
-}</pre>
+cssVariables(theme)           <span class="c">// { '--bg': ..., '--surface': ..., '--link': ..., '--danger': ... }</span></pre>
   <ul lang="en">
-    <li>Every color in the app is a <b>CSS custom property</b> (<code>var(--accent)</code>), never a fixed value. Changing the theme means changing one attribute, <code>data-theme</code> on <code>&lt;html&gt;</code>; the browser recalculates every color.</li>
-    <li><code>ThemeStore</code> (<a data-src="client/src/app/core/theme/theme-store.ts">theme-store.ts</a>) keeps the choice in a signal, writes the attribute and saves it in <code>localStorage</code>. With nothing saved, it follows the operating system (<code>prefers-color-scheme</code>).</li>
-    <li>A small inline script in <a data-src="client/src/index.html">index.html</a> sets the attribute before Angular starts. Without it, a light-theme user would see the dark page for a moment on every load.</li>
+    <li>Every color in the app is a <b>CSS custom property</b> (<code>var(--accent)</code>), never a fixed value. A theme is four choices; <code>cssVariables</code> works out all the others, so a new component needs nothing for themes.</li>
+    <li><b>Text stays readable.</b> A color that holds text is moved towards white or black until its contrast is at least 4.5 to 1 (WCAG AA). That is why <code>--accent</code> fills things and <code>--link</code> is the accent as text.</li>
+    <li><b>Warnings stay visible.</b> With a red accent, <code>--danger</code> becomes orange; amber and green accents move the other signals in the same way.</li>
+    <li><code>ThemeStore</code> (<a data-src="client/src/app/core/theme/theme-store.ts">theme-store.ts</a>) writes the variables on <code>&lt;html&gt;</code>. <code>preview</code> shows a theme without keeping it, <code>save</code> sends it to the <a href="api.html#theme">account</a>. Signing out goes back to the usual colours, for the next person at that computer.</li>
+    <li>The browser keeps a copy in <code>localStorage</code>, and a small inline script in <a data-src="client/src/index.html">index.html</a> applies it before Angular starts. Without it, the page would flash in the wrong colours on every load.</li>
+    <li><code>Appearance</code> (<a data-src="client/src/app/shared/appearance/appearance.ts">appearance.ts</a>) is the panel with the eight themes and the colour pickers, opened from the sidebar on any page.</li>
   </ul>
   <ul lang="ro">
-    <li>Fiecare culoare din aplicatie e o <b>proprietate CSS custom</b> (<code>var(--accent)</code>), niciodata o valoare fixa. Schimbarea temei inseamna schimbarea unui singur atribut, <code>data-theme</code> pe <code>&lt;html&gt;</code>; browserul recalculeaza toate culorile.</li>
-    <li><code>ThemeStore</code> (<a data-src="client/src/app/core/theme/theme-store.ts">theme-store.ts</a>) tine alegerea intr-un signal, scrie atributul si o salveaza in <code>localStorage</code>. Daca nu e nimic salvat, urmeaza sistemul de operare (<code>prefers-color-scheme</code>).</li>
-    <li>Un mic script inline in <a data-src="client/src/index.html">index.html</a> pune atributul inainte sa porneasca Angular. Fara el, un utilizator cu tema luminoasa ar vedea pagina intunecata pentru o clipa la fiecare incarcare.</li>
+    <li>Fiecare culoare din aplicatie e o <b>proprietate CSS custom</b> (<code>var(--accent)</code>), niciodata o valoare fixa. O tema inseamna patru alegeri; <code>cssVariables</code> le calculeaza pe toate celelalte, deci o componenta noua nu are nevoie de nimic pentru teme.</li>
+    <li><b>Textul ramane citibil.</b> O culoare folosita la text e dusa spre alb sau spre negru pana cand contrastul e cel putin 4.5 la 1 (WCAG AA). De aceea <code>--accent</code> umple suprafete, iar <code>--link</code> e accentul folosit ca text.</li>
+    <li><b>Avertismentele raman vizibile.</b> Cu accent rosu, <code>--danger</code> devine portocaliu; accentele portocalii si verzi muta la fel celelalte semnale.</li>
+    <li><code>ThemeStore</code> (<a data-src="client/src/app/core/theme/theme-store.ts">theme-store.ts</a>) scrie variabilele pe <code>&lt;html&gt;</code>. <code>preview</code> arata o tema fara s-o pastreze, <code>save</code> o trimite in <a href="api.html#theme">cont</a>. La delogare se revine la culorile obisnuite, pentru urmatoarea persoana de la acel calculator.</li>
+    <li>Browserul tine o copie in <code>localStorage</code>, iar un mic script inline in <a data-src="client/src/index.html">index.html</a> o aplica inainte sa porneasca Angular. Fara el, pagina ar clipi in culorile gresite la fiecare incarcare.</li>
+    <li><code>Appearance</code> (<a data-src="client/src/app/shared/appearance/appearance.ts">appearance.ts</a>) e panoul cu cele opt teme si alegerea culorilor, deschis din sidebar pe orice pagina.</li>
+  </ul>
+
+  <h3 id="timeline"><span lang="en">The session board as a timeline</span><span lang="ro">Tabla sesiunii ca o linie de timp</span></h3>
+  <ul lang="en">
+    <li>Each student has a line from the first lab until now, with every flag at the minute it was found. A line that goes on without flags shows who is stuck.</li>
+    <li>The calculations are plain functions in <a data-src="client/src/app/pages/session-board/timeline.ts">timeline.ts</a>, tested without a page: the axis (it reaches the end of the student with the most extra time), the ticks, and the flags found together, which are moved apart so they do not cover each other.</li>
+    <li>Flags are numbered through all the rooms of the session; the list under the board gives their names.</li>
+    <li>What a student does now stands after the line of the current moment. Past the middle of the lesson there is no room for it there, so it moves under the name.</li>
+  </ul>
+  <ul lang="ro">
+    <li>Fiecare elev are o linie de la primul lab pana acum, cu fiecare flag la minutul in care a fost gasit. O linie care continua fara flag-uri arata cine s-a blocat.</li>
+    <li>Calculele sunt functii simple in <a data-src="client/src/app/pages/session-board/timeline.ts">timeline.ts</a>, testate fara pagina: axa (ajunge pana la sfarsitul elevului cu cel mai mult timp in plus), gradatiile si flag-urile gasite deodata, care sunt departate ca sa nu se acopere.</li>
+    <li>Flag-urile sunt numerotate prin toate camerele sesiunii; lista de sub tabla le da numele.</li>
+    <li>Ce face un elev acum apare dupa linia momentului curent. Dupa jumatatea orei nu mai e loc acolo, deci trece sub nume.</li>
   </ul>
 
   <h3><span lang="en">Icons and favicon</span><span lang="ro">Iconite si favicon</span></h3>

@@ -34,6 +34,7 @@
       <tr><td><a href="#refresh"><code>POST /api/v1/auth/refresh</code></a></td><td>cookie</td><td>200 + cookie</td><td><code>AuthController</code></td></tr>
       <tr><td><a href="#logout"><code>POST /api/v1/auth/logout</code></a></td><td>cookie</td><td>204</td><td><code>AuthController</code></td></tr>
       <tr><td><a href="#me"><code>GET /api/v1/users/me</code></a></td><td>JWT</td><td>200</td><td><code>UsersController</code></td></tr>
+      <tr><td><a href="#theme"><code>GET, PUT /api/v1/users/me/theme</code></a></td><td>JWT</td><td>200 / 204</td><td><code>UsersController</code></td></tr>
       <tr><td><a href="#solves"><code>GET /api/v1/users/me/solves</code></a></td><td>JWT</td><td>200</td><td><code>UsersController</code></td></tr>
       <tr><td><a href="#progress"><code>GET /api/v1/users/me/rooms/{slug}/progress</code></a></td><td>JWT</td><td>200</td><td><code>UsersController</code></td></tr>
       <tr><td><a href="#rooms"><code>GET /api/v1/rooms</code></a></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>200</td><td><code>RoomsController</code></td></tr>
@@ -157,6 +158,15 @@ Set-Cookie: refreshToken=9F2C...; expires=...; path=/api/v1/auth; secure; samesi
 <pre data-label="200 OK">{ "id": "0193f5c2-...", "username": "alice", "email": "alice@example.com", "role": "Player" }</pre>
   <p lang="en"><b>Errors:</b> 401 without a valid token.</p>
   <p lang="ro"><b>Erori:</b> 401 fara token valid.</p>
+</section>
+
+<section id="theme" data-nav="My theme|Tema mea">
+  <h2><code>GET, PUT /api/v1/users/me/theme</code></h2>
+  <p lang="en">The colours the caller picked for the platform. <code>GET</code> answers 204 while nothing was picked; <code>PUT</code> replaces the theme and answers 204.</p>
+  <p lang="ro">Culorile alese de apelant pentru platforma. <code>GET</code> raspunde 204 cat timp nu s-a ales nimic; <code>PUT</code> inlocuieste tema si raspunde 204.</p>
+<pre data-label="JSON">{ "background": "#0c0c0e", "accent": "#ff2e43", "text": "#ebe9ea", "glow": 70 }</pre>
+  <p lang="en">The values become CSS, so only <code>#rrggbb</code> and a glow from 0 to 100 are accepted. <b>Errors:</b> 400 for anything else, 401 without a valid token, 403 while the generated password is not changed.</p>
+  <p lang="ro">Valorile ajung in CSS, deci se accepta doar <code>#rrggbb</code> si un glow intre 0 si 100. <b>Erori:</b> 400 pentru orice altceva, 401 fara token valid, 403 cat timp parola generata nu e schimbata.</p>
 </section>
 
 <section id="solves" data-nav="My solved rooms|Camerele mele rezolvate">
