@@ -11,4 +11,5 @@ public interface IUserRepository
     Task<User?> GetByIdAsync(Guid id);
     Task<User?> GetStudentAsync(string classCode, string normalizedUsername);
     Task<bool> AnyAsync();
+    Task SaveChangesAsync();
 }

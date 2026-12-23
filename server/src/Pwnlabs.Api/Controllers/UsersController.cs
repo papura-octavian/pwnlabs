@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Pwnlabs.Application.Labs;
 using Pwnlabs.Application.Labs.Dtos;
+using Pwnlabs.Application.Themes;
 
 namespace Pwnlabs.Api.Controllers;
 
@@ -12,10 +13,12 @@ namespace Pwnlabs.Api.Controllers;
 public class UsersController : ControllerBase
 {
     private readonly ILabService _labService;
+    private readonly IThemeService _themes;
 
-    public UsersController(ILabService labService)
+    public UsersController(ILabService labService, IThemeService themes)
     {
         _labService = labService;
+        _themes = themes;
     }
 
     [HttpGet("me")]
@@ -29,6 +32,18 @@ public class UsersController : ControllerBase
             Role = User.FindFirstValue("role"),
             FullName = User.FindFirstValue("fullName")
         });
+    }
+
+    // The colours of the platform for this account. 204 while the user has not picked any.
+    [HttpGet("me/theme")]
+    public async Task<ActionResult<ThemeDto?>> GetMyTheme() =>
+        await _themes.GetAsync(Guid.Parse(User.FindFirstValue("sub")!));
+
+    [HttpPut("me/theme")]
+    public async Task<IActionResult> SaveMyTheme(ThemeDto theme)
+    {
+        await _themes.SaveAsync(Guid.Parse(User.FindFirstValue("sub")!), theme);
+        return NoContent();
     }
 
     [HttpGet("me/solves")]

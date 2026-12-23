@@ -35,6 +35,8 @@ public class UserRepository : IUserRepository
 
     public Task<bool> AnyAsync() => _db.Users.AnyAsync();
 
+    public Task SaveChangesAsync() => _db.SaveChangesAsync();
+
     public async Task AddAsync(User user)
     {
         _db.Users.Add(user);
