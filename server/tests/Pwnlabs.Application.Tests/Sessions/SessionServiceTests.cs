@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.Extensions.Options;
 using NSubstitute;
 using Pwnlabs.Application.Abstractions;
@@ -15,6 +16,7 @@ public class SessionServiceTests
     private readonly ISessionRepository _sessions = Substitute.For<ISessionRepository>();
     private readonly ILabService _labs = Substitute.For<ILabService>();
     private readonly IDesktopRepository _desktops = Substitute.For<IDesktopRepository>();
+    private readonly ISessionNotifier _notifier = Substitute.For<ISessionNotifier>();
     private readonly SessionService _sut;
     private readonly Guid _teacherId = Guid.NewGuid();
     private readonly User _ana = Student("Pop Ana");
@@ -23,6 +25,10 @@ public class SessionServiceTests
     {
         Slug = "web", Title = "Web", Description = "d", Points = 30, Image = "i", ContainerPort = 80, IsPublished = true
     };
+
+    private readonly IGroupRepository _groups = Substitute.For<IGroupRepository>();
+    private readonly IRoomRepository _rooms = Substitute.For<IRoomRepository>();
+    private readonly SessionOptions _options = new();
 
     public SessionServiceTests()
     {
@@ -35,10 +41,31 @@ public class SessionServiceTests
         _sessions.GetRunningLabsAsync(Arg.Any<Guid>()).Returns([]);
         _sessions.GetEventsAsync(Arg.Any<Guid>(), Arg.Any<Guid?>()).Returns([]);
         _desktops.GetAllAsync(Arg.Any<Guid?>()).Returns([]);
-        _sut = new SessionService(_sessions, Substitute.For<IGroupRepository>(), Substitute.For<IRoomRepository>(),
+        _sut = new SessionService(_sessions, _groups, _rooms,
             Substitute.For<ILabRepository>(), Substitute.For<ILabOrchestrator>(), _labs,
-            _desktops, Substitute.For<IDesktopService>(), Substitute.For<ISessionNotifier>(),
-            Options.Create(new SessionOptions()), Options.Create(new LabOptions { LifetimeMinutes = 60 }), Options.Create(new DesktopOptions()));
+            _desktops, Substitute.For<IDesktopService>(), _notifier,
+            Options.Create(_options), Options.Create(new LabOptions { LifetimeMinutes = 60 }), Options.Create(new DesktopOptions()));
+    }
+
+    [Fact]
+    public async Task CreateAsync_TakesManyRoomsForManyDays()
+    {
+        var request = GivenRequest(rooms: 120, minutes: 5 * 24 * 60);
+
+        Assert.True(Validator.TryValidateObject(request, new ValidationContext(request), null, validateAllProperties: true));
+        var session = await _sut.CreateAsync(_teacherId, request);
+
+        Assert.Equal(120, session.RoomCount);
+        Assert.Equal(7200, session.DurationMinutes);
+    }
+
+    [Fact]
+    public async Task CreateAsync_LongerThanTheServerAllows_IsRefused()
+    {
+        _options.MaxDurationMinutes = 60;
+
+        await _sut.CreateAsync(_teacherId, GivenRequest(rooms: 1, minutes: 60));
+        await Assert.ThrowsAsync<ConflictException>(() => _sut.CreateAsync(_teacherId, GivenRequest(rooms: 1, minutes: 61)));
     }
 
     [Fact]
@@ -293,6 +320,18 @@ public class SessionServiceTests
             UserId = student.Id, ContainerId = "arena", Image = "i", RoomId = room.Id, Room = room, SessionId = session.Id,
             CreatedAt = DateTime.UtcNow, ExpiresAt = session.EndsAt!.Value
         }).ToList());
+    }
+
+    private SessionRequest GivenRequest(int rooms, int minutes)
+    {
+        var group = new Group { Name = "10A", ClassCode = "ABC", TeacherId = _teacherId };
+        _groups.GetAsync(_teacherId, group.Id).Returns(group);
+        _rooms.GetPublishedBySlugAsync(Arg.Any<string>(), _teacherId).Returns(_ => _room);
+        return new SessionRequest
+        {
+            GroupId = group.Id, Name = "Lesson", DurationMinutes = minutes,
+            Rooms = Enumerable.Range(1, rooms).Select(i => $"room-{i}").ToList()
+        };
     }
 
     private static IReadOnlyDictionary<string, string> Told(string containerId, string line) =>

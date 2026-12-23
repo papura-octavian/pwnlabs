@@ -56,9 +56,9 @@ public class SessionService(
     {
         var group = await groups.GetAsync(teacherId, request.GroupId) ?? throw new NotFoundException("Group not found.");
 
-        if (request.DurationMinutes > options.Value.MaxDurationMinutes)
+        if (options.Value.MaxDurationMinutes is > 0 and var longest && request.DurationMinutes > longest)
         {
-            throw new ConflictException($"A session can last at most {options.Value.MaxDurationMinutes} minutes.");
+            throw new ConflictException($"A session can last at most {longest} minutes.");
         }
 
         var session = new Session
