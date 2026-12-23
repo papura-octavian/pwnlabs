@@ -55,77 +55,20 @@ python rooms/patch-under-fire/solve.py http://127.0.0.1:<lab port>
 
 ## Walkthrough (spoilers)
 
-Select an attack in the table to jump to its code. Replace each piece below and press **Deploy** (or Ctrl+S). The editor
-refuses text pasted from outside, so type the repairs, or run `solve.py`. After the first repair you
-get the `first` flag. With all four in place, do not deploy again: wait for five clean rounds (a
-little over a minute) for `fortress`.
+### First patch
 
-**1. Login.** `login`: the user name is pasted into the SQL text. Send the values separately, with `?`.
+**What you see.** You run ParcelBox, a site where neighbours leave parcels. An attacker steals pickup codes in four different ways, and you cannot take the site down: you repair its code in the editor and deploy while a round runs every 15 seconds. Each round shows the exact request that stole a code.
 
-Find:
+**What it tells you.** Each stolen code names a route in the table; select it to jump to the code. For every route ask two questions: is the input treated as data, and does this parcel belong to the person asking. The four holes are two SQL injections, one missing owner check, and a receipt reader that both escapes its folder and ignores the owner.
 
-```python
-        f"SELECT id, username FROM users WHERE username = '{username}' AND password = '{password}'"
-    ).fetchone()
-```
+**What to do.** The whole repair is in `solve.py` (the editor refuses pasted text, so type the fixes or run `solve.py`). The four fixes:
 
-Replace with:
+1. **Login** (`POST /login`): the user name is pasted into the SQL. Use a parameterised query with `?` placeholders.
+2. **Search** (`GET /parcels?q=`): same problem; put the `%` wildcards into the value, not the SQL.
+3. **A parcel** (`GET /parcels/<id>`): the query never asks whose parcel it is; add `AND owner_id = ?`.
+4. **Receipts** (`GET /receipt?file=`): any file can be asked for; accept only `parcel-<number>.txt`, then check the owner.
 
-```python
-        "SELECT id, username FROM users WHERE username = ? AND password = ?", (username, password)
-    ).fetchone()
-```
-
-**2. Search.** `search`: the same problem. The `%` signs go into the value.
-
-Find:
-
-```python
-        f"WHERE owner_id = {session['user_id']} AND description LIKE '%{search}%'"
-    ).fetchall()
-```
-
-Replace with:
-
-```python
-        "WHERE owner_id = ? AND description LIKE ?", (session["user_id"], f"%{search}%")
-    ).fetchall()
-```
-
-**3. Somebody else's parcel.** `parcels`: the query never asks whose parcel it is.
-
-Find:
-
-```python
-FROM parcels WHERE id = ?", (parcel_id,)
-```
-
-Replace with:
-
-```python
-FROM parcels WHERE id = ? AND owner_id = ?", (parcel_id, session["user_id"])
-```
-
-**4. Receipts.** `receipts`: any file can be asked for. Accept only `parcel-<number>.txt`, then check the owner.
-
-Find:
-
-```python
-    path = os.path.join(RECEIPTS_DIR, request.args.get("file", ""))
-```
-
-Replace with:
-
-```python
-    name = request.args.get("file", "")
-    number = name.removeprefix("parcel-").removesuffix(".txt")
-    if not number.isdecimal() or name != f"parcel-{number}.txt":
-        return "No such receipt.", 404
-    if db().execute("SELECT 1 FROM parcels WHERE id = ? AND owner_id = ?",
-                    (int(number), session["user_id"])).fetchone() is None:
-        return "No such receipt.", 404
-    path = os.path.join(RECEIPTS_DIR, name)
-```
+After the first fix you get `first`. With all four in place, do not deploy again: wait for five clean rounds (a little over a minute) for `fortress`.
 
 ## Build
 

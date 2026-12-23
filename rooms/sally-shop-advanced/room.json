@@ -3,6 +3,8 @@
   "title": "Sally's Shop Advanced",
   "description": "Sally sells hand-made candles and soaps to her members. Premium members get a monthly drop that free members never see, and your account is a free one.\n\nThe shop was put together in a hurry and it shows. Three flags are hidden along the way. Find them in any order: your progress is saved, even if your lab stops.",
   "category": "Web",
+
+  "topic": "Leaked secrets",
   "difficulty": "Medium",
   "points": 40,
   "image": "pwnlabs/sally-shop-advanced:latest",

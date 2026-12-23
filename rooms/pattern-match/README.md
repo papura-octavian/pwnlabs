@@ -33,43 +33,46 @@ python rooms/pattern-match/solve.py http://127.0.0.1:<lab port>
 
 ## Walkthrough (spoilers)
 
-A `.prn` file is a print job: binary data, so a text editor shows gibberish. That is normal.
-Unzip `samples.zip` and open a Linux terminal (Kali or WSL) in the folder `samples`.
+A `.prn` file is a print job: binary data, so a text editor shows gibberish, and that is normal. Download `samples.zip`, unzip it, and open a Linux terminal (Kali) in the `samples` folder.
 
-**1. Magpie: text that all four files share.** One copy stores it wide, and there it is the only text:
+### Magpie
+
+**What you see.** Four files infected with Magpie, and eight clean ones. Your YARA rule is tried on files you never see, so it must catch every Magpie file and raise no false alarm.
+
+**What it tells you.** A good signature is text that is in *every* infected file but in *no* clean one. Something random (different in each file) is useless; something that also appears in a clean file causes false alarms. So list the readable text the four Magpie files share, then check which clean files also have it. One copy stores its text "wide" (a zero byte after each letter), so an ordinary strings dump misses it there.
+
+**What to do.**
 
 ```bash
-strings -e l magpie/magpie-4.prn
+strings -e l magpie/magpie-4.prn      # -e l reads the wide (UTF-16) text
+grep -al "gate.php" */*               # which files share the clue
 ```
 
-Check that the other copies have it too, and see which clean files do:
-
-```bash
-grep -al "gate.php" */*
-```
-
-The clues are the `Global\...` name and the `/.../gate.php` address. Each of them is also in one
-clean file, so the rule needs both, and one copy stores them wide. Use your own values and write
-`\` as `\\`:
+The clues are a `Global\...` mutex name and a `/.../gate.php` path. Each one alone also appears in a clean file, so the rule needs *both*, and one copy stores them wide. Write `\` as `\`:
 
 ```
 rule Magpie {
     strings:
         $a = "/abcde/gate.php" ascii wide
-        $b = "Global\\abcdefghij" ascii wide
+        $b = "Global\abcdefghij" ascii wide
     condition:
         $a and $b
 }
 ```
 
-**2. Cuckoo: bytes that all four files share.**
+### Cuckoo
+
+**What you see.** Four files infected with Cuckoo. There is no readable text to find.
+
+**What it tells you.** If there is no shared text, look at the shared *bytes*. Cuckoo hides a small block near the end of the file: part never changes, part differs in each copy. Put the last 64 bytes of each file under each other and the fixed parts line up.
+
+**What to do.**
 
 ```bash
 tail -c 64 cuckoo/cuckoo-1.prn | xxd -p -c 64
 ```
 
-Do the same for the other three and put the lines under each other. All of them have the same four
-bytes, then 3 to 6 that change, then the same three. With your own bytes:
+Do the same for the other three. All share the same four bytes, then 3 to 6 bytes that change, then the same three bytes. YARA writes "3 to 6 of anything" as `[3-6]`:
 
 ```
 rule Cuckoo {

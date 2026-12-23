@@ -3,10 +3,13 @@
   "title": "Parcel Duel",
   "description": "You and a classmate each run a copy of ParcelBox, a website where neighbours leave parcels for each other. Both copies have the same holes.\n\nRepair yours before your rival gets in, and steal the pickup codes from theirs. The first to 10 points wins.",
   "category": "Web",
+
+  "topic": "Secure code",
   "difficulty": "Medium",
   "points": 40,
   "image": "pwnlabs/parcel-duel:latest",
   "containerPort": 8360,
+  "needsKali": true,
   "players": 2,
   "isPublished": true,
   "flags": [

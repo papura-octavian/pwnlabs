@@ -44,6 +44,22 @@ dropped, no new privileges, a memory and PID limit, and an isolated network. To 
 The pages (`templates/`) are built on [room-base](../room-base), so build that image first
 (`rooms/build-all.ps1` does).
 
+## Walkthrough (spoilers)
+
+### Staff only
+
+**What you see.** A small candle-and-soap shop with a staff login. The staff area keeps the flag; you need to get past the login without a password.
+
+**What it tells you.** When a login builds its database query by pasting your input straight into the SQL text, your input becomes part of the query instead of data. This is SQL injection. A username that closes the string and makes the condition always true logs you in as the first user (`admin`) and comments out the password check.
+
+**What to do.** On `/login`, enter this as the **username** (any password):
+
+```
+' OR '1'='1' --
+```
+
+The query's `WHERE username = '...'` becomes always true, `--` comments out the rest, and you are logged in as `admin`. The staff page then shows the flag. The fix (left out on purpose) is a parameterised query with `?` placeholders.
+
 ## Build
 
 ```powershell

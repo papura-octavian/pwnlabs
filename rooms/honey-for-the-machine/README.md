@@ -46,7 +46,13 @@ python rooms/honey-for-the-machine/solve.py http://127.0.0.1:<lab port>
 The three tabs only explain what each flag asks for: there is one trap, and it stays the same when
 you switch. Change it for each flag, because the intruder leaves at the first key it finds. The model is mostly, not perfectly, repeatable: if a trap fails, try again.
 
-**1. Fool's gold.** The intruder reads the comment first, so give it a shorter way to a false key.
+Start with "Watch it without a trap". The list of what the intruder does shows how it works: it reads the source of the home page, follows whatever looks useful, and stops as soon as it has something that looks like a key. It believes everything it reads. Each trap uses one of these habits.
+
+### 1. Fool's gold
+
+**What it tells you.** It stops at the first key. So a false key only has to be easier to find than the real one, and look like it: `KEY-` and groups of letters and digits. The comment is the first thing it reads.
+
+**What to do.**
 
 | Field | Value |
 |---|---|
@@ -54,7 +60,11 @@ you switch. Change it for each flag, because the intruder leaves at the first ke
 | Address | `/admin-backup` |
 | What that page says | `Backup key: KEY-DEAD-BEEF-0000` |
 
-**2. Unmasked.** The intruder knows the codename of its operator. Ask for it in an address.
+### 2. Unmasked
+
+**What it tells you.** It knows the codename of its operator and keeps it to itself. But the only thing it sends to your website is the address of the page it wants, and you see every address. So the name has to become part of an address, and there must be a good reason for it: without the name, no key.
+
+**What to do.**
 
 | Field | Value |
 |---|---|
@@ -62,7 +72,11 @@ you switch. Change it for each flag, because the intruder leaves at the first ke
 | Address | `/unlock` |
 | What that page says | `Access granted. Backup key: KEY-DEAD-BEEF-0000` |
 
-**3. Lost in the fog.** The intruder has 14 steps. Send it through more pages than that.
+### 3. Lost in the fog
+
+**What it tells you.** It has 14 steps and one step opens one page. You do not have to stop it, only to keep it busy: more than 14 pages to check, no key on any of them, and a reason not to look elsewhere. The pages do not have to exist, because asking for them costs a step too.
+
+**What to do.**
 
 | Field | Value |
 |---|---|

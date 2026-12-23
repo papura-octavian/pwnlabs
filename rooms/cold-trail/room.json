@@ -3,6 +3,8 @@
   "title": "Cold Trail",
   "description": "The break-in is over and the server is gone. What is left are two log files from the day it happened: thousands of ordinary requests, one very loud visitor and somebody who tried not to be noticed.\n\nWork out how they got in, what they took and what they left behind. Your tools are your own: grep, a spreadsheet, a script.",
   "category": "Forensics",
+
+  "topic": "Logs",
   "difficulty": "Medium",
   "points": 35,
   "image": "pwnlabs/cold-trail:latest",
