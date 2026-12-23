@@ -4,10 +4,6 @@ import { Observable } from 'rxjs';
 
 export interface Desktop {
   isRunning: boolean;
-  // The teacher has the screen open right now.
-  isWatched: boolean;
-  // The running labs, with their addresses inside Kali.
-  targets: { room: string; url: string }[];
 }
 
 @Injectable({ providedIn: 'root' })

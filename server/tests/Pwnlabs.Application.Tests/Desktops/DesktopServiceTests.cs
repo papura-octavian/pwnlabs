@@ -84,7 +84,7 @@ public class DesktopServiceTests
     {
         var desktop = GivenRunningDesktop();
         desktop.CreatedAt = DateTime.UtcNow.AddMinutes(-20);
-        if (screenOpen) _screens.Open(desktop.Id, watching: false);
+        if (screenOpen) _screens.Open(desktop.Id);
         Assert.Equal(stopped, await _sut.StopIdleAsync());
     }
 

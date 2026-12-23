@@ -1,4 +1,4 @@
-// The whole tab is the screen of Kali. Everything else lies over it and stays out of the way.
+// The whole tab is the screen of Kali. The two buttons stand in Kali's own panel.
 :host {
   position: relative;
   display: flex;
@@ -6,101 +6,38 @@
   overflow: hidden;
 }
 
-.watched {
+// On the empty right end of Kali's own panel, which is 32 pixels high: they cover no window.
+// The panel keeps this place free (see xfce4-panel.xml in rooms/kali-desktop).
+.controls {
   position: absolute;
-  bottom: 12px;
-  left: 50%;
-  padding: 6px 14px;
-  border-radius: var(--radius);
-  background: var(--accent);
-  color: var(--on-accent);
-  font-weight: 600;
-  pointer-events: none;
-  transform: translateX(-50%);
-}
-
-// On the left edge, half way down: Kali has its panel at the top and scroll bars on the right.
-.tools {
-  position: absolute;
-  top: 50%;
-  left: 0;
+  top: 0;
+  right: 0;
   display: flex;
-  align-items: center;
-  transform: translateY(-50%);
-}
-
-.handle {
-  display: grid;
-  place-items: center;
-  width: 18px;
-  height: 56px;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-left: 0;
-  border-radius: 0 var(--radius) var(--radius) 0;
-  background: var(--surface);
-  color: var(--text);
-  opacity: 0.6;
-  cursor: pointer;
-}
-
-.handle:hover,
-.handle:focus-visible,
-.open .handle {
-  opacity: 1;
-}
-
-.open .handle app-icon {
-  transform: rotate(180deg);
-}
-
-.menu {
-  width: 250px;
-  padding: 6px;
-  border: 1px solid var(--border);
-  border-left: 0;
-  border-radius: 0 8px 8px 0;
-  background: var(--surface);
-  font-size: 14px;
 
   button {
-    display: block;
-    width: 100%;
-    padding: 8px 10px;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
     border: 0;
-    border-radius: 4px;
     background: none;
-    color: var(--text);
-    font: inherit;
-    text-align: left;
+    color: #dde4ee;
     cursor: pointer;
   }
 
   button:hover {
-    background: var(--raised);
+    background: rgb(255 255 255 / 14%);
   }
 
-  .stop {
-    color: var(--danger);
+  button:focus-visible {
+    outline: 2px solid #dde4ee;
+    outline-offset: -3px;
   }
-}
 
-.labs,
-.message {
-  margin-top: 6px;
-  padding: 8px 10px 4px;
-  border-top: 1px solid var(--border);
-}
-
-.labs {
-  color: var(--muted);
-
-  code {
-    display: block;
-    color: var(--text);
-    font-size: 13px;
-    overflow-wrap: anywhere;
-    user-select: all;
+  .stop:hover {
+    background: #b3261e;
+    color: #fff;
   }
 }
 

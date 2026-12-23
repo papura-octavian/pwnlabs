@@ -13,6 +13,7 @@ The Kali desktop a student opens in the browser (sessions with "Kali in the brow
 - `sudo` gives root without a password, so `sudo nmap -sS` and `sudo tcpdump` work. What root may do is limited by the platform (`DockerDesktopOrchestrator`): no mounts, no change of routes, no devices, no access to other containers.
 - There is no internet. A lab of the student is at `http://<slug of the room>`; the address shown outside Kali does not work here.
 - The file system is read-only, for root too, so nothing can be installed. `/home/kali`, `/root` and `/tmp` are in memory and are gone when the desktop stops.
+- The page puts its two buttons, full screen and stop, on the right end of the panel. The separators at the end of `xfce4-panel.xml` keep that place free, so keep them last.
 - Copy and paste go straight to the student's own clipboard. The page sends every paste as Ctrl+V, so `accels.scm` makes the terminal paste with Ctrl+V. Copy in the terminal is Ctrl+Shift+C.
 - The view for teachers is enforced here, not in the page: the server on port 5902 ignores keys, mouse and clipboard.
 - There is no VNC password. The ports are published on 127.0.0.1 only, and the API connects a screen after it checked who asks.
