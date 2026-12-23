@@ -60,7 +60,7 @@
       <tr><td><span lang="en">points</span><span lang="ro">puncte</span></td><td><span lang="en">in proportion to the flags found; at equal points, whoever got there first is ahead</span><span lang="ro">proportional cu flag-urile gasite; la puncte egale, e in fata cine a ajuns primul</span></td></tr>
       <tr><td><span lang="en">log per student</span><span lang="ro">log per elev</span></td><td><span lang="en">labs started and stopped, flags found, wrong flags, Kali started, screen watched</span><span lang="ro">lab-uri pornite si oprite, flag-uri gasite, flag-uri gresite, Kali pornit, ecran privit</span></td></tr>
       <tr><td><span lang="en">copied flags</span><span lang="ro">flag-uri copiate</span></td><td><span lang="en">every lab has its own flags, so a flag of a classmate is refused and written in the log, with the name of its owner</span><span lang="ro">fiecare lab are flag-urile lui, deci flag-ul unui coleg e refuzat si scris in log, cu numele proprietarului</span></td></tr>
-      <tr><td><span lang="en">extra time</span><span lang="ro">timp in plus</span></td><td><span lang="en">for everyone or for one student; a pause stops the clock</span><span lang="ro">pentru toti sau pentru un elev; pauza opreste ceasul</span></td></tr>
+      <tr><td><span lang="en">extra time</span><span lang="ro">timp in plus</span></td><td><span lang="en">for everyone or for one student, up to the longest life of a lab (<code>Labs:LifetimeMinutes</code>); a pause stops the clock, also in a duel</span><span lang="ro">pentru toti sau pentru un elev, pana la durata maxima a unui lab (<code>Labs:LifetimeMinutes</code>); pauza opreste ceasul, si in duel</span></td></tr>
       <tr><td><span lang="en">server check</span><span lang="ro">verificarea serverului</span></td><td><span lang="en">before the lesson: places for labs, memory if everyone starts one, images that are missing</span><span lang="ro">inainte de ora: locuri pentru lab-uri, memoria daca toti pornesc cate unul, imagini lipsa</span></td></tr>
       <tr><td><span lang="en">exam</span><span lang="ro">examen</span></td><td><span lang="en">no hints, no leaderboard for students, one sign-in at a time for each student</span><span lang="ro">fara indicii, fara clasament pentru elevi, un singur login activ pentru fiecare elev</span></td></tr>
     </tbody>
@@ -106,20 +106,22 @@
     <li>One arena container serves both, on two ports. Each port is one player, so nobody has to sign in inside the room.</li>
     <li>The code a student writes runs in a separate container on a network of its own, which reaches neither the rival's code nor the internet.</li>
     <li>Both labs share the containers, which are removed when the second player leaves.</li>
+    <li>A duel keeps its own clock. On a pause, or when the teacher adds minutes, the platform adds a line (<code>pause</code>, <code>resume</code>, <code>add 300 1800</code>) to <code>/tmp/pwnlabs-clock</code> in the arena, with <code>docker exec</code>, so players cannot send one. Minutes given to one player count once the rival has them too.</li>
     <li>A room becomes a duel with <code>"players": 2</code> in <code>room.json</code>.</li>
   </ul>
   <ul lang="ro">
     <li>Un singur container arena ii serveste pe amandoi, pe doua porturi. Fiecare port e un jucator, deci nimeni nu se autentifica in camera.</li>
     <li>Codul scris de un elev ruleaza intr-un container separat, pe reteaua lui, de unde nu ajunge nici la codul rivalului, nici la internet.</li>
     <li>Ambele lab-uri impart containerele, care se sterg cand pleaca si al doilea jucator.</li>
+    <li>Un duel are ceasul lui. La pauza, sau cand profesorul adauga minute, platforma adauga o linie (<code>pause</code>, <code>resume</code>, <code>add 300 1800</code>) in <code>/tmp/pwnlabs-clock</code> din arena, cu <code>docker exec</code>, deci jucatorii nu pot trimite una. Minutele date unui singur jucator conteaza dupa ce le are si rivalul.</li>
     <li>O camera devine duel cu <code>"players": 2</code> in <code>room.json</code>.</li>
   </ul>
 </section>
 
 <section id="kali" data-nav="Kali in the browser|Kali in browser">
   <h2><span lang="en">Kali in the browser</span><span lang="ro">Kali in browser</span></h2>
-  <p lang="en">A session can offer each student a Kali desktop in a browser tab, for laptops without a virtual machine. It is a container (<code>rooms/kali-desktop</code>) with a VNC server; the page shows it with noVNC.</p>
-  <p lang="ro">O sesiune poate oferi fiecarui elev un desktop Kali intr-un tab de browser, pentru laptopuri fara masina virtuala. Este un container (<code>rooms/kali-desktop</code>) cu un server VNC; pagina il afiseaza cu noVNC.</p>
+  <p lang="en">A session can offer each student a Kali desktop in a browser tab, for laptops without a virtual machine. It is a container (<code>rooms/kali-desktop</code>) with a VNC server; the page shows it with noVNC. A room that needs it says so with <code>"needsKali": true</code> in <code>room.json</code>: it is marked in every list, and the panel of its lab opens Kali in a new tab and shows the address to use there.</p>
+  <p lang="ro">O sesiune poate oferi fiecarui elev un desktop Kali intr-un tab de browser, pentru laptopuri fara masina virtuala. Este un container (<code>rooms/kali-desktop</code>) cu un server VNC; pagina il afiseaza cu noVNC. O camera care are nevoie de el spune asta cu <code>"needsKali": true</code> in <code>room.json</code>: e marcata in toate listele, iar panoul lab-ului deschide Kali intr-un tab nou si arata adresa de folosit acolo.</p>
   <div class="seq"><script type="application/json">{
     "aria": "How a Kali screen reaches the browser",
     "actors": ["Browser", "API", "Gateway", "Kali"],
@@ -132,14 +134,16 @@
     ]
   }</script></div>
   <ul lang="en">
-    <li><b>What it reaches.</b> Only the student's own labs, by name: <code>http://sally-shop</code>. There is no internet and no way to the server or to other students.</li>
-    <li><b>Rights.</b> No root, no capabilities, read-only disk. So <code>nmap</code> does normal connect scans, and nothing can be installed. Files live in memory and are gone when it stops.</li>
+    <li><b>What it reaches.</b> Only the student's own labs, by name: <code>http://sally-shop</code>. There is no internet and no way to the server or to other students. The closed networks have no address of the host in them (this needs Docker 28 or newer), and no container forwards packets, so not even root in Kali gets through a shared duel into the rival's network.</li>
+    <li><b>Rights.</b> <code>sudo</code> gives root, with the few capabilities that stay inside the container (raw packets, file owners, changing user). Mounts, routes, devices and debugging other processes are not among them. The disk is read-only, so nothing can be installed. Files live in memory and are gone when it stops. Containers share the kernel of the server: keep Docker up to date.</li>
+    <li><b>Clipboard.</b> Ctrl+V and Ctrl+Shift+V paste what the student copied on their computer; what is copied in Kali lands on the computer's clipboard.</li>
     <li><b>Watching.</b> The teacher's screen comes from a second VNC server that ignores keys and mouse, so "view only" does not depend on the page. The student sees a bar for as long as the teacher watches, and it is written in the log.</li>
     <li><b>Cost.</b> About 125 MB idle and 450 MB with Firefox open; <code>Desktops:MemoryMb</code> is the limit of each and <code>Desktops:Max</code> how many run at once. One nobody uses for <code>IdleMinutes</code> stops. Students with their own tools do not need it.</li>
   </ul>
   <ul lang="ro">
-    <li><b>La ce ajunge.</b> Doar la lab-urile elevului, dupa nume: <code>http://sally-shop</code>. Nu are internet si nu ajunge la server sau la alti elevi.</li>
-    <li><b>Drepturi.</b> Fara root, fara capabilitati, disc read-only. Deci <code>nmap</code> face scanari obisnuite (connect), iar elevul nu poate instala nimic. Fisierele stau in memorie si dispar la oprire.</li>
+    <li><b>La ce ajunge.</b> Doar la lab-urile elevului, dupa nume: <code>http://sally-shop</code>. Nu are internet si nu ajunge la server sau la alti elevi. Retelele inchise nu contin nicio adresa a serverului (e nevoie de Docker 28 sau mai nou) si niciun container nu redirectioneaza pachete, deci nici root din Kali nu trece printr-un duel comun in reteaua rivalului.</li>
+    <li><b>Drepturi.</b> <code>sudo</code> da root, cu putinele capabilitati care raman in container (pachete brute, proprietarul fisierelor, schimbarea utilizatorului). Montarile, rutele, dispozitivele si depanarea altor procese nu sunt printre ele. Discul e read-only, deci nu se poate instala nimic. Fisierele stau in memorie si dispar la oprire. Containerele impart kernelul serverului: tine Docker la zi.</li>
+    <li><b>Clipboard.</b> Ctrl+V si Ctrl+Shift+V lipesc ce a copiat elevul pe calculatorul lui; ce se copiaza in Kali ajunge in clipboardul calculatorului.</li>
     <li><b>Privitul.</b> Ecranul profesorului vine de la un al doilea server VNC, care ignora tastele si mouse-ul, deci "doar privire" nu depinde de pagina. Elevul vede o bara cat timp profesorul priveste, iar faptul e scris in log.</li>
     <li><b>Cost.</b> Cam 125 MB in repaus si 450 MB cu Firefox deschis; <code>Desktops:MemoryMb</code> e limita fiecaruia, iar <code>Desktops:Max</code> cate ruleaza odata. Unul nefolosit timp de <code>IdleMinutes</code> se opreste. Elevii cu unelte proprii nu au nevoie de el.</li>
   </ul>

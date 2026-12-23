@@ -29,7 +29,7 @@
   <div class="tbl"><table class="stack">
     <thead><tr><th>URL</th><th><span lang="en">Component</span><span lang="ro">Componenta</span></th><th><span lang="en">Does</span><span lang="ro">Face</span></th><th>API</th></tr></thead>
     <tbody>
-      <tr><td><code>/rooms</code></td><td><code>Rooms</code></td><td><span lang="en">teacher: the catalog as a table (category, difficulty, points); marks solved rooms as "Solved"</span><span lang="ro">profesor: catalogul ca tabel (categorie, dificultate, puncte); marcheaza camerele rezolvate cu "Solved"</span></td><td><code>GET /rooms</code>, <code>GET /users/me/solves</code></td></tr>
+      <tr><td><code>/rooms</code></td><td><code>Rooms</code></td><td><span lang="en">teacher: the catalog as a table (category, difficulty, points, Kali or browser); marks solved rooms as "Solved"</span><span lang="ro">profesor: catalogul ca tabel (categorie, dificultate, puncte, Kali sau browser); marcheaza camerele rezolvate cu "Solved"</span></td><td><code>GET /rooms</code>, <code>GET /users/me/solves</code></td></tr>
       <tr><td><code>/rooms/:slug</code></td><td><code>RoomDetail</code></td><td><span lang="en">two columns: the room, its flags (title, hint, found or not) and the progress on the left; the starting account with copy buttons and "Start lab" or a <a href="#lab-panel"><code>LabPanel</code></a> for the running lab on the right</span><span lang="ro">doua coloane: camera, flag-urile ei (titlu, indiciu, gasit sau nu) si progresul in stanga; contul de start cu butoane de copiere si "Start lab" sau un <a href="#lab-panel"><code>LabPanel</code></a> pentru lab-ul pornit in dreapta</span></td><td><code>GET /rooms/{slug}</code>, <code>GET /users/me/rooms/{slug}/progress</code>, <code>GET /labs</code>, <code>POST /labs</code>, <code>POST /labs/{id}/flag</code>, <code>DELETE /labs/{id}</code></td></tr>
       <tr><td><code>/register</code></td><td><code>Register</code></td><td><span lang="en">form in a centered card (password typed twice, eye buttons to show it), then go to login</span><span lang="ro">formular intr-un card centrat (parola scrisa de doua ori, butoane ochi ca sa o vezi), apoi mergi la login</span></td><td><code>POST /auth/register</code></td></tr>
       <tr><td><code>/login</code></td><td><code>Login</code></td><td><span lang="en">two forms, for students and for teachers; stores the token</span><span lang="ro">doua formulare, pentru elevi si pentru profesori; salveaza token-ul</span></td><td><code>POST /auth/login</code></td></tr>
@@ -40,8 +40,8 @@
       <tr><td><code>/sessions/:id/watch/:studentId</code></td><td><code>Watch</code></td><td><span lang="en">teacher: the screen of one student, view-only</span><span lang="ro">profesor: ecranul unui elev, doar privit</span></td><td><code>/screens/{id}/{studentId}</code></td></tr>
       <tr><td><code>/my-rooms</code></td><td><code>MyRooms</code></td><td><span lang="en">teacher: own rooms, template, upload, store</span><span lang="ro">profesor: camerele proprii, sablon, incarcare, store</span></td><td><code>/my-rooms</code></td></tr>
       <tr><td><code>/my-sessions, /my-sessions/:id</code></td><td><code>MySessions, MySession</code></td><td><span lang="en">student: the lessons of the group, rooms, time left, leaderboard</span><span lang="ro">elev: orele grupei, camerele, timpul ramas, clasamentul</span></td><td><code>/my-sessions</code></td></tr>
-      <tr><td><code>/my-sessions/:id/kali</code></td><td><code>Kali</code></td><td><span lang="en">student: the Kali desktop</span><span lang="ro">elev: desktop-ul Kali</span></td><td><code>/my-sessions/{id}/desktop</code>, <code>/screens/mine</code></td></tr>
-      <tr><td><code>/change-password</code></td><td><code>ChangePassword</code></td><td><span lang="en">also the first page after a generated password</span><span lang="ro">si prima pagina dupa o parola generata</span></td><td><code>/auth/change-password</code></td></tr>
+      <tr><td><code>/my-sessions/:id/kali</code></td><td><code>Kali</code></td><td><span lang="en">student: only the screen of Kali, in a tab of its own; the tools are behind the arrow on the left edge</span><span lang="ro">elev: doar ecranul Kali, intr-un tab separat; uneltele sunt in spatele sagetii din marginea stanga</span></td><td><code>/my-sessions/{id}/desktop</code>, <code>/screens/mine</code></td></tr>
+      <tr><td><code>/change-password</code></td><td><code>ChangePassword</code></td><td><span lang="en">also the first page after a generated password; the new one is typed twice</span><span lang="ro">si prima pagina dupa o parola generata; cea noua se scrie de doua ori</span></td><td><code>/auth/change-password</code></td></tr>
     </tbody>
   </table></div>
 <pre data-file="client/src/app/app.routes.ts">export const routes: Routes = [
@@ -108,11 +108,13 @@ private initialCollapsed(): boolean {
     <li><code>[class.collapsed]="collapsed()"</code> on the outer element adds or removes one CSS class; the grid column goes from 240 px to 64 px and the labels are hidden.</li>
     <li>The labels are hidden visually but stay in the page, so a screen reader still reads "Rooms" or "My labs". The toggle button has <code>aria-expanded</code>, and the theme switch has <code>role="switch"</code> with <code>aria-checked</code>.</li>
     <li><code>routerLinkActive="active"</code> adds the class <code>active</code> to the link of the current page, which draws its blue background.</li>
+    <li>A page that fills the whole tab has no sidebar: its route says <code>data: { bare: true }</code> and <code>App</code> leaves the sidebar out. Kali is the only one.</li>
   </ul>
   <ul lang="ro">
     <li><code>[class.collapsed]="collapsed()"</code> pe elementul exterior adauga sau scoate o clasa CSS; coloana din grid trece de la 240 px la 64 px, iar etichetele sunt ascunse.</li>
     <li>Etichetele sunt ascunse vizual, dar raman in pagina, deci un cititor de ecran citeste in continuare "Rooms" sau "My labs". Butonul are <code>aria-expanded</code>, iar comutatorul de tema are <code>role="switch"</code> cu <code>aria-checked</code>.</li>
     <li><code>routerLinkActive="active"</code> adauga clasa <code>active</code> pe link-ul paginii curente, care ii deseneaza fundalul albastru.</li>
+    <li>O pagina care umple tot tab-ul nu are sidebar: ruta ei spune <code>data: { bare: true }</code>, iar <code>App</code> lasa sidebar-ul deoparte. Kali e singura.</li>
   </ul>
 
   <h3><span lang="en">The user's name: from a signal to a request</span><span lang="ro">Numele utilizatorului: de la un signal la o cerere</span></h3>
@@ -289,6 +291,8 @@ protected startLab(): void {
   private readonly labsApi = inject(LabsApi);
 
   readonly lab = input.required&lt;Lab&gt;();   <span class="c">// data that comes IN from the parent</span>
+  readonly needsKali = input(false);       <span class="c">// optional inputs: does the room need Kali, and whose session has one</span>
+  readonly kaliSessionId = input&lt;string | null&gt;(null);
   readonly stopped = output&lt;string&gt;();    <span class="c">// event that goes OUT to the parent: the user stopped the lab</span>
   readonly gone = output&lt;string&gt;();       <span class="c">// event: the server answered 404, the lab no longer exists</span>
   readonly flagFound = output&lt;SubmitFlagResponse&gt;();   <span class="c">// event: a correct flag, with which one and the progress</span>
@@ -299,8 +303,9 @@ protected startLab(): void {
   ...
 }</pre>
 <pre data-file="client/src/app/pages/room-detail/room-detail.html">@if (activeLab(); as lab) {
-  &lt;app-lab-panel [lab]="lab" (stopped)="onLabEnded($event)" (gone)="onLabEnded($event, true)"
-    (flagFound)="onFlagFound($event)" /&gt;
+  &lt;app-lab-panel [lab]="lab" [needsKali]="r.needsKali ?? false" [hasKali]="hasDesktop()"
+    [kaliSessionId]="r.needsKali &amp;&amp; hasDesktop() &amp;&amp; canStart() ? sessionId : null"
+    (stopped)="onLabEnded($event)" (gone)="onLabEnded($event, true)" (flagFound)="onFlagFound($event)" /&gt;
 } @else {
   &lt;section class="panel start"&gt;
     @if (authStore.isLoggedIn()) {
@@ -359,11 +364,12 @@ protected startLab(): void {
   <h3><span lang="en">The time left: a signal that ticks</span><span lang="ro">Timpul ramas: un signal care ticaie</span></h3>
   <p lang="en">The panel ends with a bar and a countdown such as <code>41:12 left</code>. The server sends <code>createdAt</code> and <code>expiresAt</code>; the client only needs the current time, refreshed once a second.</p>
   <p lang="ro">Panoul se termina cu o bara si o numaratoare inversa, de exemplu <code>41:12 left</code>. Serverul trimite <code>createdAt</code> si <code>expiresAt</code>; clientului ii trebuie doar ora curenta, reimprospatata o data pe secunda.</p>
-<pre data-file="client/src/app/shared/lab-panel/lab-panel.ts">private readonly now = signal(Date.now());
-private readonly remainingMs = computed(() =&gt; Date.parse(this.lab().expiresAt) - this.now());
+<pre data-file="client/src/app/shared/lab-panel/lab-panel.ts">protected readonly expiresAt = linkedSignal(() =&gt; this.lab().expiresAt);   <span class="c">// follows the lab, but can be set too</span>
+private readonly now = signal(Date.now());
+private readonly remainingMs = computed(() =&gt; Date.parse(this.expiresAt()) - this.now());
 protected readonly timeLeft = computed(() =&gt; formatTimeLeft(this.remainingMs()));   <span class="c">// "41:12 left"</span>
 protected readonly percentLeft = computed(() =&gt; {                                   <span class="c">// width of the bar</span>
-  const total = Date.parse(this.lab().expiresAt) - Date.parse(this.lab().createdAt);
+  const total = Date.parse(this.expiresAt()) - Date.parse(this.lab().createdAt);
   return total &gt; 0 ? Math.min(100, Math.max(0, (this.remainingMs() / total) * 100)) : 0;
 });
 
@@ -378,6 +384,7 @@ constructor() {
     <li><code>[style.width.%]</code> is a style binding with a unit: the value <code>66.6</code> becomes <code>width: 66.6%</code>.</li>
     <li><code>DestroyRef</code> runs the callback when Angular destroys the component (the user stops the lab or leaves the page). Without <code>clearInterval</code> the timer would keep running in the background.</li>
     <li>The text comes from <code>formatTimeLeft</code> in <a data-src="client/src/app/shared/lab-panel/time-left.ts">time-left.ts</a>, a plain function with no Angular in it: <code>41:12 left</code>, <code>1:05:00 left</code> from one hour up, <code>Expired</code> at zero. Being a plain function, it is tested on its own.</li>
+    <li><code>expiresAt</code> is a <code>linkedSignal</code>: the last flag shortens it at once, and a lab loaded again brings its own value. In a session <code>RoomDetail</code> loads the labs again after every change (<code>LiveSessions.watch</code>), so minutes added by the teacher appear without a reload.</li>
     <li>The countdown uses the browser's clock. The server still decides when the lab really expires; the bar is only a display.</li>
   </ul>
   <ul lang="ro">
@@ -385,11 +392,17 @@ constructor() {
     <li><code>[style.width.%]</code> e un binding de stil cu unitate: valoarea <code>66.6</code> devine <code>width: 66.6%</code>.</li>
     <li><code>DestroyRef</code> ruleaza callback-ul cand Angular distruge componenta (utilizatorul opreste lab-ul sau pleaca de pe pagina). Fara <code>clearInterval</code>, timer-ul ar continua sa ruleze in fundal.</li>
     <li>Textul vine din <code>formatTimeLeft</code> din <a data-src="client/src/app/shared/lab-panel/time-left.ts">time-left.ts</a>, o functie simpla, fara Angular: <code>41:12 left</code>, <code>1:05:00 left</code> de la o ora in sus, <code>Expired</code> la zero. Fiind o functie simpla, e testata separat.</li>
+    <li><code>expiresAt</code> e un <code>linkedSignal</code>: ultimul flag il scurteaza imediat, iar un lab incarcat din nou isi aduce valoarea lui. Intr-o sesiune, <code>RoomDetail</code> incarca lab-urile din nou dupa fiecare schimbare (<code>LiveSessions.watch</code>), deci minutele adaugate de profesor apar fara reincarcare.</li>
     <li>Numaratoarea foloseste ceasul browserului. Serverul decide in continuare cand expira lab-ul; bara e doar o afisare.</li>
   </ul>
+  <h3><span lang="en">Two addresses for one lab</span><span lang="ro">Doua adrese pentru un lab</span></h3>
+<pre data-file="client/src/app/shared/lab-panel/lab-panel.ts">protected readonly inKali = computed(() =&gt; this.kaliSessionId() !== null &amp;&amp; !this.prefersBrowser());
+protected readonly address = computed(() =&gt; (this.inKali() ? `http://${this.lab().roomSlug}` : this.lab().url));</pre>
+  <p lang="en">Kali in the browser stands on the closed network and reaches a lab only by the name of its room; the computer reaches it only by the address of the server. For a room that needs Kali the panel starts with <b>In Kali</b>, the first address and a link that opens Kali in a new tab; <b>In this browser</b> switches to the other one. A session without Kali tells the student to use their own machine.</p>
+  <p lang="ro">Kali din browser sta in reteaua inchisa si ajunge la un lab doar dupa numele camerei; calculatorul ajunge la el doar dupa adresa serverului. Pentru o camera care are nevoie de Kali, panoul incepe cu <b>In Kali</b>, prima adresa si un link care deschide Kali intr-un tab nou; <b>In this browser</b> trece la cealalta. O sesiune fara Kali ii spune elevului sa foloseasca masina lui.</p>
   <h3><span lang="en">Copying the address</span><span lang="ro">Copierea adresei</span></h3>
 <pre data-file="client/src/app/shared/lab-panel/lab-panel.ts">protected copyAddress(): void {
-  navigator.clipboard?.writeText(this.lab().url).then(() =&gt; {
+  navigator.clipboard?.writeText(this.address()).then(() =&gt; {
     this.copied.set(true);                              <span class="c">// the icon becomes a check</span>
     setTimeout(() =&gt; this.copied.set(false), 1500);
   });
@@ -480,22 +493,20 @@ protected submit(): void {
   <h3><span lang="en">A rule on two fields: confirm password</span><span lang="ro">O regula pe doua campuri: confirmarea parolei</span></h3>
   <p lang="en">"Both passwords must be the same" is not about one field, so it cannot be a validator on <code>password</code> or <code>confirmPassword</code>. It is a <b>group validator</b>: a function that receives the whole <code>FormGroup</code>, reads both values and returns an error object or <code>null</code>. The error then sits on the group (<code>form.hasError('passwordMismatch')</code>), and the form stays invalid until it is gone.</p>
   <p lang="ro">"Cele doua parole trebuie sa fie la fel" nu tine de un singur camp, deci nu poate fi validator pe <code>password</code> sau pe <code>confirmPassword</code>. E un <b>validator de grup</b>: o functie care primeste tot <code>FormGroup</code>-ul, citeste ambele valori si intoarce un obiect de eroare sau <code>null</code>. Eroarea sta atunci pe grup (<code>form.hasError('passwordMismatch')</code>), iar formularul ramane invalid pana dispare.</p>
-<pre data-file="client/src/app/pages/register/register.ts">function passwordsMatch(group: AbstractControl): ValidationErrors | null {
-  const password = group.get('password')?.value;
-  const confirmPassword = group.get('confirmPassword')?.value;
-  return password === confirmPassword ? null : { passwordMismatch: true };
-}
-
-protected readonly form = this.fb.group({
+<pre data-file="client/src/app/shared/password-field/passwords-match.ts">export function passwordsMatch(password: string, confirmation: string): ValidatorFn {
+  return (group) =&gt;
+    group.get(password)?.value === group.get(confirmation)?.value ? null : { passwordMismatch: true };
+}</pre>
+<pre data-file="client/src/app/pages/register/register.ts">protected readonly form = this.fb.group({
   ...
   confirmPassword: ['', Validators.required],
-}, { validators: passwordsMatch });               <span class="c">// second argument: options for the whole group</span>
+}, { validators: passwordsMatch('password', 'confirmPassword') });               <span class="c">// second argument: options for the whole group</span>
 
 <span class="c">// the server only knows username, email and password</span>
 const { confirmPassword: _, ...request } = this.form.getRawValue();
 this.authApi.register(request).subscribe(...);</pre>
-  <p lang="en">The last two lines use <b>object destructuring with rest</b>: <code>confirmPassword</code> is taken out (into <code>_</code>, a name that says "not used") and <code>request</code> gets every other property. Each password field also has an eye button: a <code>showPassword</code> signal switches the input between <code>type="password"</code> and <code>type="text"</code>, and <code>aria-label</code> / <code>aria-pressed</code> tell a screen reader what the button does.</p>
-  <p lang="ro">Ultimele doua linii folosesc <b>destructurare de obiect cu rest</b>: <code>confirmPassword</code> e scos (in <code>_</code>, un nume care spune "nefolosit"), iar <code>request</code> primeste toate celelalte proprietati. Fiecare camp de parola are si un buton ochi: un signal <code>showPassword</code> schimba input-ul intre <code>type="password"</code> si <code>type="text"</code>, iar <code>aria-label</code> / <code>aria-pressed</code> ii spun unui screen reader ce face butonul.</p>
+  <p lang="en">The last two lines use <b>object destructuring with rest</b>: <code>confirmPassword</code> is taken out (into <code>_</code>, a name that says "not used") and <code>request</code> gets every other property. <code>passwordsMatch</code> gets the names of the two fields and returns the validator, so <code>ChangePassword</code> uses it too. Each password input sits inside <code>&lt;app-password-field&gt;</code>, which adds an eye button: it switches the input between <code>type="password"</code> and <code>type="text"</code>, and <code>aria-label</code> tells a screen reader what the button does.</p>
+  <p lang="ro">Ultimele doua linii folosesc <b>destructurare de obiect cu rest</b>: <code>confirmPassword</code> e scos (in <code>_</code>, un nume care spune "nefolosit"), iar <code>request</code> primeste toate celelalte proprietati. <code>passwordsMatch</code> primeste numele celor doua campuri si intoarce validatorul, deci il foloseste si <code>ChangePassword</code>. Fiecare input de parola sta in <code>&lt;app-password-field&gt;</code>, care adauga un buton ochi: el schimba input-ul intre <code>type="password"</code> si <code>type="text"</code>, iar <code>aria-label</code> ii spune unui screen reader ce face butonul.</p>
   <div class="refs"><ul>
     <li><a href="https://angular.dev/guide/forms/reactive-forms">Angular: reactive forms</a></li>
     <li><a href="https://angular.dev/guide/forms/form-validation#cross-field-validation">Angular: cross-field validation</a></li>
