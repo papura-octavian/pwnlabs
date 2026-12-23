@@ -4,19 +4,40 @@
 </div>
 
 <div class="block">
-  <span class="label">Address</span>
+  @if (kaliSessionId()) {
+    <div class="tabs where" role="group" aria-label="Where you work">
+      <button type="button" [attr.aria-pressed]="inKali()" (click)="choosePlace(true)">
+        <app-icon name="terminal" [size]="15" /> In Kali
+      </button>
+      <button type="button" [attr.aria-pressed]="!inKali()" (click)="choosePlace(false)">In this browser</button>
+    </div>
+    <p class="hint">
+      {{ inKali() ? 'This room needs Kali. Use this address there:' : 'This address works only outside Kali:' }}
+    </p>
+  } @else if (needsKali()) {
+    <p class="hint">This room needs Kali. Open this address from your own Kali machine:</p>
+  } @else {
+    <span class="label">{{ hasKali() ? 'Address outside Kali' : 'Address' }}</span>
+  }
   <div class="lab-link">
     <div class="address">
-      <code>{{ lab().url }}</code>
+      <code>{{ address() }}</code>
       <button type="button" class="icon-btn" (click)="copyAddress()"
         [attr.aria-label]="copied() ? 'Address copied' : 'Copy address'" [title]="copied() ? 'Copied' : 'Copy address'">
         <app-icon [name]="copied() ? 'check' : 'copy'" [size]="16" />
       </button>
     </div>
-    <a class="btn btn-secondary" [href]="lab().url" target="_blank" rel="noopener">
-      Open <app-icon name="external" [size]="15" />
-    </a>
+    @if (!inKali()) {
+      <a class="btn btn-secondary" [href]="lab().url" target="_blank" rel="noopener">
+        Open <app-icon name="external" [size]="15" />
+      </a>
+    }
   </div>
+  @if (inKali()) {
+    <a class="btn btn-primary open-kali" [routerLink]="['/my-sessions', kaliSessionId(), 'kali']" target="_blank">
+      Open Kali in a new tab <app-icon name="external" [size]="15" />
+    </a>
+  }
 </div>
 
 <hr />
