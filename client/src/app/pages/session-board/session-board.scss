@@ -1,0 +1,99 @@
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 32px;
+  margin-bottom: 24px;
+
+  > :first-child {
+    flex: 1;
+    min-width: 220px;
+  }
+}
+
+.clock {
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+
+  .muted {
+    font-size: 14px;
+  }
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.draft {
+  display: grid;
+  gap: 8px;
+}
+
+.inline-form {
+  margin-bottom: 20px;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.data-table th.number,
+.data-table td.number {
+  padding-right: 24px;
+}
+
+.done {
+  color: var(--success);
+  font-weight: 600;
+}
+
+.current td {
+  background: var(--surface);
+}
+
+.idle,
+.copied {
+  color: var(--danger);
+}
+
+td .copied {
+  display: block;
+  font-size: 13px;
+}
+
+.log,
+.sent {
+  display: grid;
+  gap: 8px;
+  margin-top: 28px;
+}
+
+.log {
+  header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+  }
+
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 14px;
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: 80px minmax(200px, auto) 1fr;
+    gap: 12px;
+    padding: 4px 0;
+  }
+}
+
+.end {
+  display: flex;
+  gap: 16px;
+  margin-top: 40px;
+}

@@ -1,0 +1,52 @@
+.messages {
+  display: grid;
+  gap: 6px;
+  max-width: 720px;
+  margin-bottom: 28px;
+  padding: 14px 18px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 32px 48px;
+}
+
+h2 {
+  margin-bottom: 6px;
+}
+
+.kind {
+  display: block;
+  font-size: 13px;
+}
+
+.done {
+  color: var(--success);
+}
+
+.leaderboard {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+
+  li {
+    display: grid;
+    grid-template-columns: 32px 1fr auto;
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .me {
+    background: var(--accent-soft);
+    font-weight: 600;
+  }
+
+  .place {
+    color: var(--muted);
+  }
+}

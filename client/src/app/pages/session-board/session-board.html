@@ -1,0 +1,152 @@
+<a class="back" routerLink="/sessions">Sessions</a>
+
+@if (errorMessage(); as message) {
+  <p class="error">{{ message }}</p>
+}
+
+@if (board(); as board) {
+  <header class="top">
+    <div>
+      <h1>{{ board.session.name }}</h1>
+      <p class="muted">
+        {{ board.session.groupName }}{{ board.session.isExam ? ', exam' : '' }}
+      </p>
+    </div>
+    @if (running() && board.session.endsAt) {
+      <p class="clock">
+        <app-countdown [until]="board.session.endsAt" [pausedAt]="board.pausedAt" />
+        <span class="muted">&nbsp;{{ board.session.status === 'Paused' ? 'paused' : 'left' }}</span>
+      </p>
+    }
+    <div class="actions">
+      @switch (board.session.status) {
+        @case ('Draft') {
+          <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="change('open')">Open session</button>
+        }
+        @case ('Open') {
+          <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="extend(5)">Add 5 minutes</button>
+          <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="change('pause')">Pause</button>
+          <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="change('close')">Close session</button>
+        }
+        @case ('Paused') {
+          <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="change('close')">Close session</button>
+          <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="change('resume')">Continue</button>
+        }
+        @case ('Closed') {
+          <button type="button" class="btn btn-primary" (click)="saveResults(board)">Save results as CSV</button>
+        }
+      }
+    </div>
+  </header>
+
+  @if (board.session.status === 'Draft') {
+    <section class="draft">
+      <p>
+        {{ board.session.durationMinutes }} minutes, with
+        @for (room of board.rooms; track room.slug) {<strong>{{ room.title }}</strong>{{ $last ? '.' : ', ' }}}
+      </p>
+      @if (check(); as check) {
+        @for (problem of problems(); track problem) {
+          <p class="error">{{ problem }}</p>
+        } @empty {
+          <p class="success">The server is ready for {{ check.studentCount }} students.</p>
+        }
+      } @else {
+        <p class="muted">Checking the server...</p>
+      }
+    </section>
+  } @else {
+    @if (running()) {
+      <form class="inline-form" (submit)="sendHint($event, hint)">
+        <label class="sr-only" for="hint">Message to the group</label>
+        <input #hint class="field" id="hint" maxlength="500" placeholder="Message to the group" autocomplete="off" />
+        <button type="submit" class="btn btn-secondary" [disabled]="busy()">Send</button>
+      </form>
+    }
+
+    <div class="scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Student</th>
+            <th class="number">Points</th>
+            @for (room of board.rooms; track room.slug) { <th class="number">{{ room.title }}</th> }
+            <th>Now</th>
+            <th><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of board.rows; track row.studentId) {
+            @let state = states().get(row.studentId)!;
+            <tr [class.current]="selected()?.studentId === row.studentId">
+              <td>
+                {{ row.name }}
+                @if (state.flagsFrom.length) {
+                  <span class="copied">Sent a flag from {{ state.flagsFrom.join(', ') }}</span>
+                }
+              </td>
+              <td class="number"><strong>{{ row.points }}</strong></td>
+              @for (room of board.rooms; track room.slug) {
+                <td class="number" [class.done]="row.found[$index] === room.flagCount">
+                  {{ row.found[$index] }}/{{ room.flagCount }}
+                </td>
+              }
+              <td>
+                @if (state.isIdle) {
+                  <span class="idle">{{ state.lastActivityAt ? 'Nothing since ' + (state.lastActivityAt | date: 'HH:mm') : 'Not started' }}</span>
+                } @else if (running()) {
+                  {{ state.runningRoom ?? 'No lab' }}
+                }
+                @if (state.extraMinutes) { <span class="muted">+{{ state.extraMinutes }} min</span> }
+              </td>
+              <td class="row-actions">
+                @if (running()) {
+                  <button type="button" class="text-btn" [disabled]="busy()" (click)="extend(5, row.studentId)"
+                    [attr.aria-label]="'Give ' + row.name + ' 5 more minutes'">+5 min</button>
+                }
+                <button type="button" class="text-btn" (click)="toggleLog(row)"
+                  [attr.aria-expanded]="selected()?.studentId === row.studentId">Log</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (selected(); as row) {
+      <section class="log">
+        <header>
+          <h2>{{ row.name }}</h2>
+          <button type="button" class="text-btn" (click)="saveLog(row)">Save as CSV</button>
+        </header>
+        <ol>
+          @for (entry of log(); track $index) {
+            <li [class.copied]="entry.type === 'ForeignFlag'">
+              <time class="mono">{{ entry.at | date: 'HH:mm:ss' }}</time>
+              <span>{{ logText(entry) }}</span>
+              <span class="muted">{{ entry.room }}</span>
+            </li>
+          } @empty {
+            <li class="muted">Nothing yet.</li>
+          }
+        </ol>
+      </section>
+    }
+
+    @if (board.hints.length) {
+      <section class="sent">
+        <h2>Messages</h2>
+        @for (hint of board.hints; track hint.sentAt) {
+          <p><time class="mono muted">{{ hint.sentAt | date: 'HH:mm' }}</time> {{ hint.text }}</p>
+        }
+      </section>
+    }
+  }
+
+  <footer class="end">
+    @if (running()) {
+      <button type="button" class="text-btn" (click)="saveResults(board)">Save results as CSV</button>
+    }
+    <button type="button" class="text-btn danger" [disabled]="busy()" (click)="remove()">Delete session</button>
+  </footer>
+}

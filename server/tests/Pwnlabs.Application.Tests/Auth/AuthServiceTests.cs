@@ -15,11 +15,12 @@ public class AuthServiceTests
     private readonly ITokenService _tokenService = Substitute.For<ITokenService>();
     private readonly IRefreshTokenRepository _refreshTokenRepository = Substitute.For<IRefreshTokenRepository>();
     private readonly FeatureOptions _features = new();
+    private readonly ISessionRepository _sessions = Substitute.For<ISessionRepository>();
     private readonly AuthService _sut;
 
     public AuthServiceTests()
     {
-        _sut = new AuthService(_userRepository, _passwordHasher, _tokenService, _refreshTokenRepository, Options.Create(_features));
+        _sut = new AuthService(_userRepository, _passwordHasher, _tokenService, _refreshTokenRepository, Options.Create(_features), _sessions);
     }
 
     // ---------- RegisterAsync ----------

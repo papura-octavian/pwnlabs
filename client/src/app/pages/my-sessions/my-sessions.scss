@@ -1,0 +1,31 @@
+.session {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 20px;
+  max-width: 720px;
+  margin-bottom: 12px;
+  padding: 18px 20px;
+  color: var(--text);
+
+  &:hover {
+    border-color: var(--accent);
+    text-decoration: none;
+  }
+
+  strong {
+    font-size: 18px;
+  }
+}
+
+.time {
+  margin-left: auto;
+}
+
+h2 {
+  margin: 36px 0 8px;
+}
+
+table {
+  max-width: 720px;
+}

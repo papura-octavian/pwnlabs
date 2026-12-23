@@ -1,4 +1,5 @@
 using Pwnlabs.Application.Labs;
+using Pwnlabs.Application.Sessions;
 
 namespace Pwnlabs.Api.BackgroundJobs;
 
@@ -42,6 +43,12 @@ public class LabExpirationWorker : BackgroundService
                 var labService = scope.ServiceProvider.GetRequiredService<ILabService>();
 
                 var count = await labService.ExpireLabsAsync();
+
+                var closed = await scope.ServiceProvider.GetRequiredService<ISessionService>().CloseFinishedAsync();
+                if (closed > 0)
+                {
+                    _logger.LogInformation("Closed {Count} finished sessions", closed);
+                }
 
                 if (count > 0)
                 {

@@ -18,6 +18,8 @@ public class LabServiceTests
     private readonly IFlagGenerator _flagGenerator = Substitute.For<IFlagGenerator>();
     private readonly ISolveRepository _solveRepository = Substitute.For<ISolveRepository>();
     private readonly ILabGateway _gateway = Substitute.For<ILabGateway>();
+    private readonly ISessionRepository _sessions = Substitute.For<ISessionRepository>();
+    private readonly ISessionNotifier _notifier = Substitute.For<ISessionNotifier>();
     private readonly LabService _sut;
 
     private readonly Guid _userId = Guid.NewGuid();
@@ -35,7 +37,7 @@ public class LabServiceTests
         _labRepository.GetActiveByUserAsync(Arg.Any<Guid>()).Returns(new List<LabInstance>());
         _gateway.Open(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<int>()).Returns(call => call.ArgAt<int>(2));
 
-        _sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), _gateway, NullLogger<LabService>.Instance);
+        _sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), _gateway, _sessions, _notifier, NullLogger<LabService>.Instance);
     }
 
     // ---------- StartAsync ----------
@@ -139,7 +141,7 @@ public class LabServiceTests
             MaxActiveLabsServer = 10,
             PublicHost = "192.168.56.1",
         });
-        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), _gateway, NullLogger<LabService>.Instance);
+        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), _gateway, _sessions, _notifier, NullLogger<LabService>.Instance);
         _labRepository.CountActiveByUserAsync(_userId).Returns(0);
         _roomRepository.GetPublishedBySlugAsync("nginx-welcome").Returns(CreateRoom());
         _orchestrator.StartLabAsync(Arg.Any<LabSpec>())
@@ -238,7 +240,7 @@ public class LabServiceTests
             LifetimeMinutes = 60,
             MaxActiveLabsPerUser = 3,
         });
-        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), _gateway, NullLogger<LabService>.Instance);
+        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), _gateway, _sessions, _notifier, NullLogger<LabService>.Instance);
 
         _labRepository.CountActiveByUserAsync(_userId).Returns(3);   // user is AT the limit
 
@@ -260,7 +262,7 @@ public class LabServiceTests
             LifetimeMinutes = 60,
             MaxActiveLabsPerUser = 1,
         });
-        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), _gateway, NullLogger<LabService>.Instance);
+        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), _gateway, _sessions, _notifier, NullLogger<LabService>.Instance);
 
         _labRepository.CountActiveByUserAsync(_userId).Returns(1);   // user is AT the limit
 
@@ -283,7 +285,7 @@ public class LabServiceTests
             MaxActiveLabsPerUser = 3,
             MaxActiveLabsServer = 10
         });
-        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), _gateway, NullLogger<LabService>.Instance);
+        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), _gateway, _sessions, _notifier, NullLogger<LabService>.Instance);
 
         var room = CreateRoom();
         var existingLab = CreateLab(_userId);
@@ -315,7 +317,7 @@ public class LabServiceTests
             MaxActiveLabsPerUser = 3,
             MaxActiveLabsServer = 10
         });
-        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), _gateway, NullLogger<LabService>.Instance);
+        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), _gateway, _sessions, _notifier, NullLogger<LabService>.Instance);
 
         var room = CreateRoom();
         var existingLab = CreateLab(_userId);
@@ -430,7 +432,7 @@ public class LabServiceTests
             AiBaseUrl = "http://ollama:11434",
             AiModel = "small-model",
         });
-        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), _gateway, NullLogger<LabService>.Instance);
+        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), _gateway, _sessions, _notifier, NullLogger<LabService>.Instance);
         var room = CreateRoom();
         room.UsesAi = true;
         _roomRepository.GetPublishedBySlugAsync(room.Slug).Returns(room);

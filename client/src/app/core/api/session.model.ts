@@ -1,0 +1,112 @@
+import { Room, RoomProgress } from './room.model';
+
+export type SessionStatus = 'Draft' | 'Open' | 'Paused' | 'Closed';
+
+export interface SessionSummary {
+  id: string;
+  name: string;
+  groupId: string;
+  groupName: string;
+  status: SessionStatus;
+  isExam: boolean;
+  durationMinutes: number;
+  roomCount: number;
+  createdAt: string;
+  openedAt: string | null;
+  endsAt: string | null;
+}
+
+export interface SessionRequest {
+  groupId: string;
+  name: string;
+  durationMinutes: number;
+  isExam: boolean;
+  rooms: string[];
+}
+
+export interface Hint {
+  text: string;
+  sentAt: string;
+}
+
+export interface BoardRoom {
+  slug: string;
+  title: string;
+  points: number;
+  flagCount: number;
+}
+
+// `found` holds the flags found in each room, in the order of the rooms.
+export interface BoardRow {
+  studentId: string;
+  name: string;
+  points: number;
+  found: number[];
+}
+
+export interface StudentState {
+  studentId: string;
+  runningRoom: string | null;
+  lastActivityAt: string | null;
+  isIdle: boolean;
+  wrongFlags: number;
+  // Names of the students whose flags this student sent.
+  flagsFrom: string[];
+  extraMinutes: number;
+}
+
+export interface SessionBoard {
+  session: SessionSummary;
+  pausedAt: string | null;
+  rooms: BoardRoom[];
+  rows: BoardRow[];
+  students: StudentState[];
+  hints: Hint[];
+}
+
+export interface LogEntry {
+  at: string;
+  type: 'LabStarted' | 'LabStopped' | 'WrongFlag' | 'FlagFound' | 'RoomCompleted' | 'ForeignFlag';
+  room: string | null;
+  detail: string | null;
+}
+
+export interface ServerCheck {
+  studentCount: number;
+  labLimit: number;
+  labsRunning: number;
+  memoryNeededMb: number;
+  memoryTotalMb: number;
+  missingRooms: string[];
+}
+
+export interface StudentRoom {
+  slug: string;
+  title: string;
+  category: string;
+  difficulty: string;
+  points: number;
+  foundFlags: number;
+  totalFlags: number;
+}
+
+export interface StudentSession {
+  id: string;
+  name: string;
+  status: SessionStatus;
+  isExam: boolean;
+  endsAt: string | null;
+  pausedAt: string | null;
+  rooms: StudentRoom[];
+  hints: Hint[];
+  // Null during an exam.
+  leaderboard: BoardRow[] | null;
+}
+
+export interface StudentSessionRoom {
+  sessionId: string;
+  sessionName: string;
+  status: SessionStatus;
+  room: Room;
+  progress: RoomProgress;
+}

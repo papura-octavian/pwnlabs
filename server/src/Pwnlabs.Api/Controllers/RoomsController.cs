@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using Pwnlabs.Api.Startup;
 using Pwnlabs.Application.Rooms;
 using Pwnlabs.Domain.Entities;
 using Pwnlabs.Application.Rooms.Dtos;
@@ -8,6 +9,7 @@ namespace Pwnlabs.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/rooms")]
+[Authorize(Policies.Teacher)] // students see the rooms of their sessions only
 public class RoomsController : ControllerBase
 {
     private readonly IRoomService _roomService;

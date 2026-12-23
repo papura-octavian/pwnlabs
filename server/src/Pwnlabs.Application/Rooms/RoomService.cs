@@ -38,7 +38,7 @@ public class RoomService : IRoomService
         return ToResponse(room);
     }
 
-    private static RoomResponse ToResponse(Room room)
+    public static RoomResponse ToResponse(Room room)
     {
         return new RoomResponse
         {

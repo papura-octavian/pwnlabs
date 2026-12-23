@@ -1,0 +1,63 @@
+<a class="back" routerLink="/sessions">Sessions</a>
+<header class="page-header">
+  <h1>New session</h1>
+  <p class="muted">Students see it only after you open it.</p>
+</header>
+
+@if (groups()?.length === 0) {
+  <p>A session needs a group. <a routerLink="/groups">Create one first</a></p>
+} @else {
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div>
+      <label class="label" for="name">Name</label>
+      <input class="field" id="name" formControlName="name" placeholder="Web security, lesson 3" autocomplete="off" />
+      @if (form.controls.name.touched && form.controls.name.invalid) {
+        <p class="error">Give the session a name.</p>
+      }
+    </div>
+
+    <div class="pair">
+      <div>
+        <label class="label" for="group">Group</label>
+        <select class="field" id="group" formControlName="groupId">
+          <option value="" disabled>Choose a group</option>
+          @for (group of groups(); track group.id) {
+            <option [value]="group.id">{{ group.name }} ({{ group.studentCount }} students)</option>
+          }
+        </select>
+        @if (form.controls.groupId.touched && form.controls.groupId.invalid) {
+          <p class="error">Choose a group.</p>
+        }
+      </div>
+      <div>
+        <label class="label" for="duration">Duration, in minutes</label>
+        <input class="field" id="duration" type="number" formControlName="durationMinutes" min="5" max="480" />
+        @if (form.controls.durationMinutes.invalid) {
+          <p class="error">Between 5 and 480 minutes.</p>
+        }
+      </div>
+    </div>
+
+    <fieldset>
+      <legend>Rooms</legend>
+      @for (room of rooms(); track room.slug) {
+        <label class="room">
+          <input type="checkbox" [checked]="chosen().includes(room.slug)" (change)="toggle(room.slug)" />
+          <span>{{ room.title }}</span>
+          <span class="muted">{{ room.category }}, {{ room.difficulty }}</span>
+          <span class="muted number">{{ room.points }} points</span>
+        </label>
+      }
+    </fieldset>
+
+    <label class="exam">
+      <input type="checkbox" formControlName="isExam" />
+      <span>Exam<span class="muted">No hints, no leaderboard for students, one sign-in for each student.</span></span>
+    </label>
+
+    @if (errorMessage(); as message) {
+      <p class="error">{{ message }}</p>
+    }
+    <button type="submit" class="btn btn-primary" [disabled]="submitting()">Create session</button>
+  </form>
+}

@@ -13,9 +13,9 @@ public class SolveRepository : ISolveRepository
         _db = db;
     }
 
-    public async Task<bool> ExistsAsync(Guid userId, Guid roomId)
+    public async Task<bool> ExistsAsync(Guid userId, Guid roomId, Guid? sessionId = null)
     {
-        return await _db.Solves.AnyAsync(s => s.UserId == userId && s.RoomId == roomId);
+        return await _db.Solves.AnyAsync(s => s.UserId == userId && s.RoomId == roomId && s.SessionId == sessionId);
     }
 
     public void Add(Solve solve)
@@ -30,15 +30,15 @@ public class SolveRepository : ISolveRepository
 
     public async Task<List<string>> GetSolvedRoomSlugsAsync(Guid userId)
     {
-        return await _db.Solves.Where(s => s.UserId == userId)
+        return await _db.Solves.Where(s => s.UserId == userId && s.SessionId == null)
             .Select(s => s.Room!.Slug)
             .ToListAsync();
     }
 
-    public async Task<List<Guid>> GetCapturedFlagIdsAsync(Guid userId, Guid roomId)
+    public async Task<List<Guid>> GetCapturedFlagIdsAsync(Guid userId, Guid roomId, Guid? sessionId = null)
     {
         return await _db.FlagCaptures
-            .Where(c => c.UserId == userId && c.RoomFlag!.RoomId == roomId)
+            .Where(c => c.UserId == userId && c.RoomFlag!.RoomId == roomId && c.SessionId == sessionId)
             .Select(c => c.RoomFlagId)
             .ToListAsync();
     }

@@ -21,6 +21,9 @@ public class LabInstance
     public List<LabFlag> Flags { get; set; } = [];
 
     // Room relation
+    // The class session it belongs to; null when a teacher tries a room.
+    public Guid? SessionId { get; set; }
+    public Session? Session { get; set; }
     public required Guid RoomId { get; set; }
     public Room? Room { get; set; }
 }

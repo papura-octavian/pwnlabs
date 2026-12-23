@@ -4,6 +4,8 @@ using Pwnlabs.Application.Labs;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 using Pwnlabs.Application.Labs.Dtos;
+using Pwnlabs.Application.Common.Exceptions;
+using Pwnlabs.Domain.Enums;
 using Pwnlabs.Api.RateLimiting;
 
 namespace Pwnlabs.Api.Controllers;
@@ -24,7 +26,12 @@ public class LabsController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<LabResponse>> Start(StartLabRequest request)
     {
-        var response = await _labService.StartAsync(CurrentUserId, request.RoomSlug);
+        if (User.IsInRole(nameof(UserRole.Student)) && request.SessionId is null)
+        {
+            throw new ForbiddenException("Open the room from one of your sessions.");
+        }
+
+        var response = await _labService.StartAsync(CurrentUserId, request.RoomSlug, request.SessionId);
         return StatusCode(
             StatusCodes.Status201Created,
             response

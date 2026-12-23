@@ -4,6 +4,7 @@ export interface Lab {
   status: string;
   roomSlug: string;
   roomTitle: string;
+  sessionId?: string | null;
   createdAt: string;
   expiresAt: string;
 }

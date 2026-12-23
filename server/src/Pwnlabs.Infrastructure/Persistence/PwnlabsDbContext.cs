@@ -7,6 +7,8 @@ public class PwnlabsDbContext : DbContext
 {
     public DbSet<User> Users => Set<User>();
     public DbSet<Group> Groups => Set<Group>();
+    public DbSet<Session> Sessions => Set<Session>();
+    public DbSet<SessionEvent> SessionEvents => Set<SessionEvent>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<LabInstance> LabInstances => Set<LabInstance>();
     public DbSet<Room> Rooms => Set<Room>();

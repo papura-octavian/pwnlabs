@@ -4,6 +4,12 @@
     "secure": false,
     "xfwd": true
   },
+  "/hubs": {
+    "target": "https://localhost:7173",
+    "secure": false,
+    "xfwd": true,
+    "ws": true
+  },
   "/health": {
     "target": "https://localhost:7173",
     "secure": false

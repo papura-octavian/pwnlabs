@@ -1,6 +1,10 @@
 @if (room(); as r) {
   <nav class="crumbs" aria-label="Breadcrumb">
-    <a routerLink="/rooms">Rooms</a>
+    @if (sessionId) {
+      <a [routerLink]="['/my-sessions', sessionId]">{{ sessionName() }}</a>
+    } @else {
+      <a routerLink="/rooms">Rooms</a>
+    }
     <app-icon name="chevron-right" [size]="14" />
     <span aria-current="page">{{ r.title }}</span>
   </nav>
@@ -65,7 +69,7 @@
                 </span>
                 <div>
                   <h3>{{ flag.title }}</h3>
-                  <p>{{ flag.hint }}</p>
+                  @if (flag.hint) { <p>{{ flag.hint }}</p> }
                 </div>
                 @if (authStore.isLoggedIn()) {
                   <span class="state">{{ foundKeys().has(flag.key) ? 'Found' : 'Not found' }}</span>
@@ -117,7 +121,9 @@
         <section class="panel start" aria-labelledby="lab-title">
           <h2 id="lab-title">Your lab</h2>
           <p class="muted">Start a private copy of this room. It gets its own address and its own flags.</p>
-          @if (authStore.isLoggedIn()) {
+          @if (!canStart()) {
+            <p>Labs can be started only while the session is open.</p>
+          } @else if (authStore.isLoggedIn()) {
             <button type="button" class="btn btn-primary" (click)="startLab()" [disabled]="starting()">
               {{ starting() ? 'Starting...' : 'Start lab' }}
             </button>
@@ -131,6 +137,8 @@
       }
     </div>
   </div>
+} @else if (notFound()) {
+  <p class="error">This room does not exist, or you do not have access to it.</p>
 } @else {
   <p class="muted">Loading...</p>
 }

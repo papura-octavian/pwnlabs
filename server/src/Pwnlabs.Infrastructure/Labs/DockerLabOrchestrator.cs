@@ -315,6 +315,21 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
         }
     }
 
+    public async Task<bool> ImageExistsAsync(string image)
+    {
+        try
+        {
+            await _docker.Images.InspectImageAsync(image);
+            return true;
+        }
+        catch (DockerImageNotFoundException)
+        {
+            return false;
+        }
+    }
+
+    public async Task<long> GetTotalMemoryMbAsync() => (await _docker.System.GetSystemInfoAsync()).MemTotal / (1024 * 1024);
+
     private static Guid? ParseLabId(IDictionary<string, string> labels)
     {
         if (labels.TryGetValue("pwnlabs.lab-id", out var text) && Guid.TryParse(text, out var labId))

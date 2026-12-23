@@ -7,6 +7,7 @@ public record LabResponse
     public string Status { get; init; } = string.Empty;
     public string RoomSlug { get; init; } = string.Empty;
     public string RoomTitle { get; init; } = string.Empty;
+    public Guid? SessionId { get; init; }
     public DateTime CreatedAt { get; init; }
     public DateTime ExpiresAt { get; init; }
 }

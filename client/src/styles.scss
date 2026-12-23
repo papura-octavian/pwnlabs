@@ -329,3 +329,16 @@ code,
     border: 0 !important;
   }
 }
+
+.status[data-status='Open'] {
+  color: var(--success);
+  font-weight: 600;
+}
+
+.status[data-status='Paused'] {
+  color: var(--danger);
+}
+
+.status[data-status='Closed'] {
+  color: var(--muted);
+}
