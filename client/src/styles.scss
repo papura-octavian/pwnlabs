@@ -1,26 +1,25 @@
 // ==== Theme tokens ====
 // Components use only these variables. ThemeStore sets them on <html> for the theme of the user;
-// the values here are its Dark and Light themes (theme-colors.ts), for the moment before it starts.
+// the values here are its Red and Light themes (theme-colors.ts), for the moment before it starts.
 //   --accent fills things, --link is the accent as text: always readable, so not always the same.
-:root,
-[data-theme='dark'] {
+:root {
   color-scheme: dark;
-  --bg: #13171e;
-  --surface: #1d2128;
-  --raised: #272c33;
-  --border: #353a41;
-  --text: #dde4ee;
-  --muted: #9ba1a9;
-  --accent: #5b8def;
+  --bg: #0c0c0e;
+  --surface: #171719;
+  --raised: #222224;
+  --border: #323233;
+  --text: #ebe9ea;
+  --muted: #969596;
+  --accent: #ff2e43;
   --on-accent: #0b0b0d;
-  --accent-soft: #28344c;
-  --link: #749ef1;
+  --accent-soft: #411b21;
+  --link: #ff4d5f;
   --success: #6cc28a;
   --on-success: #0b0b0d;
-  --danger: #ee7d7d;
-  --warning: #e3b566;
-  --track: #395282;
-  --now-line: #6e737c;
+  --danger: #ff9f43;
+  --warning: #f4e06a;
+  --track: #7f212c;
+  --now-line: #706f71;
   --glow-mark: none;
   --glow-text: none;
   --glow-button: none;

@@ -2,7 +2,7 @@ import { DOCUMENT, Injectable, computed, effect, inject, signal, untracked } fro
 import { EMPTY, Observable, catchError, of, tap } from 'rxjs';
 import { UsersApi } from '../api/users-api';
 import { AuthStore } from '../auth/auth-store';
-import { DARK, LIGHT, Theme, cssVariables, isDark, isTheme } from './theme-colors';
+import { DARK, DEFAULT, LIGHT, Theme, cssVariables, isDark, isTheme } from './theme-colors';
 
 // Also read by the inline script in index.html, which applies the colours before Angular starts.
 export const THEME_STORAGE_KEY = 'pwnlabs-theme';
@@ -14,7 +14,7 @@ export class ThemeStore {
   private readonly authStore = inject(AuthStore);
   private readonly usersApi = inject(UsersApi);
 
-  private readonly saved = signal<Theme>(this.fromBrowser() ?? this.fromDevice());
+  private readonly saved = signal<Theme>(this.fromBrowser() ?? DEFAULT);
   private readonly tried = signal<Theme | null>(null);
 
   // What the page shows: the saved theme, or the one being tried.
@@ -63,7 +63,7 @@ export class ThemeStore {
         } else if (this.keptFromAccount()) {
           // This account never picked a theme, so the one in the browser is of somebody who used it before.
           localStorage.removeItem(THEME_STORAGE_KEY);
-          this.saved.set(this.fromDevice());
+          this.saved.set(DEFAULT);
         }
         this.apply(this.theme());
       });
@@ -97,10 +97,6 @@ export class ThemeStore {
     } catch {
       return null;
     }
-  }
-
-  private fromDevice(): Theme {
-    return this.document.defaultView?.matchMedia?.('(prefers-color-scheme: light)').matches ? LIGHT : DARK;
   }
 
   private apply(theme: Theme): void {

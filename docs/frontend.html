@@ -142,17 +142,17 @@ cssVariables(theme)           <span class="c">// { '--bg': ..., '--surface': ...
     <li>Every color in the app is a <b>CSS custom property</b> (<code>var(--accent)</code>), never a fixed value. A theme is four choices; <code>cssVariables</code> works out all the others, so a new component needs nothing for themes.</li>
     <li><b>Text stays readable.</b> A color that holds text is moved towards white or black until its contrast is at least 4.5 to 1 (WCAG AA). That is why <code>--accent</code> fills things and <code>--link</code> is the accent as text.</li>
     <li><b>Warnings stay visible.</b> With a red accent, <code>--danger</code> becomes orange; amber and green accents move the other signals in the same way.</li>
-    <li><code>ThemeStore</code> (<a data-src="client/src/app/core/theme/theme-store.ts">theme-store.ts</a>) writes the variables on <code>&lt;html&gt;</code>. <code>preview</code> shows a theme without keeping it, <code>save</code> sends it to the <a href="api.html#theme">account</a>. The colours stay after signing out; an account that never picked a theme gets the usual ones, not those of the person before.</li>
+    <li><code>ThemeStore</code> (<a data-src="client/src/app/core/theme/theme-store.ts">theme-store.ts</a>) writes the variables on <code>&lt;html&gt;</code>. <code>preview</code> shows a theme without keeping it, <code>save</code> sends it to the <a href="api.html#theme">account</a>. The colours stay after signing out; an account that never picked a theme gets <code>DEFAULT</code>, the red one without glow, and not the colours of the person before.</li>
     <li>The browser keeps a copy in <code>localStorage</code>, and a small inline script in <a data-src="client/src/index.html">index.html</a> applies it before Angular starts. Without it, the page would flash in the wrong colours on every load.</li>
-    <li><code>Appearance</code> (<a data-src="client/src/app/shared/appearance/appearance.ts">appearance.ts</a>) is the panel with the eight themes and the colour pickers, opened from the top bar on any page. It lies over the page, so nothing on it moves.</li>
+    <li><code>Appearance</code> (<a data-src="client/src/app/shared/appearance/appearance.ts">appearance.ts</a>) is the panel with the nine themes and the colour pickers, opened from the top bar on any page. It lies over the page, so nothing on it moves.</li>
   </ul>
   <ul lang="ro">
     <li>Fiecare culoare din aplicatie e o <b>proprietate CSS custom</b> (<code>var(--accent)</code>), niciodata o valoare fixa. O tema inseamna patru alegeri; <code>cssVariables</code> le calculeaza pe toate celelalte, deci o componenta noua nu are nevoie de nimic pentru teme.</li>
     <li><b>Textul ramane citibil.</b> O culoare folosita la text e dusa spre alb sau spre negru pana cand contrastul e cel putin 4.5 la 1 (WCAG AA). De aceea <code>--accent</code> umple suprafete, iar <code>--link</code> e accentul folosit ca text.</li>
     <li><b>Avertismentele raman vizibile.</b> Cu accent rosu, <code>--danger</code> devine portocaliu; accentele portocalii si verzi muta la fel celelalte semnale.</li>
-    <li><code>ThemeStore</code> (<a data-src="client/src/app/core/theme/theme-store.ts">theme-store.ts</a>) scrie variabilele pe <code>&lt;html&gt;</code>. <code>preview</code> arata o tema fara s-o pastreze, <code>save</code> o trimite in <a href="api.html#theme">cont</a>. Culorile raman si dupa delogare; un cont care nu si-a ales nicio tema le primeste pe cele obisnuite, nu pe ale persoanei dinainte.</li>
+    <li><code>ThemeStore</code> (<a data-src="client/src/app/core/theme/theme-store.ts">theme-store.ts</a>) scrie variabilele pe <code>&lt;html&gt;</code>. <code>preview</code> arata o tema fara s-o pastreze, <code>save</code> o trimite in <a href="api.html#theme">cont</a>. Culorile raman si dupa delogare; un cont care nu si-a ales nicio tema primeste <code>DEFAULT</code>, cea rosie fara neon, nu culorile persoanei dinainte.</li>
     <li>Browserul tine o copie in <code>localStorage</code>, iar un mic script inline in <a data-src="client/src/index.html">index.html</a> o aplica inainte sa porneasca Angular. Fara el, pagina ar clipi in culorile gresite la fiecare incarcare.</li>
-    <li><code>Appearance</code> (<a data-src="client/src/app/shared/appearance/appearance.ts">appearance.ts</a>) e panoul cu cele opt teme si alegerea culorilor, deschis din bara de sus pe orice pagina. Sta peste pagina, deci nimic din ea nu se misca.</li>
+    <li><code>Appearance</code> (<a data-src="client/src/app/shared/appearance/appearance.ts">appearance.ts</a>) e panoul cu cele noua teme si alegerea culorilor, deschis din bara de sus pe orice pagina. Sta peste pagina, deci nimic din ea nu se misca.</li>
   </ul>
 
   <h3 id="board"><span lang="en">The board of a session</span><span lang="ro">Tabla sesiunii</span></h3>
@@ -195,7 +195,6 @@ cssVariables(theme)           <span class="c">// { '--bg': ..., '--surface': ...
   </ul>
   <div class="refs"><ul>
     <li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Using_CSS_custom_properties">MDN: using CSS custom properties</a></li>
-    <li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-color-scheme">MDN: prefers-color-scheme</a></li>
     <li><a href="https://angular.dev/ecosystem/rxjs-interop">Angular: RxJS interop (toSignal, toObservable)</a></li>
     <li><a href="https://rxjs.dev/api/operators/switchMap">RxJS: switchMap</a></li>
     <li><a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Roles/switch_role">MDN: ARIA switch role</a></li>

@@ -42,6 +42,15 @@ describe('Appearance', () => {
     expect(background()).toBe('#13171e');
   });
 
+  it('goes back to the red of the platform, without glow', async () => {
+    button('Red neon').click();
+    button('Back to Red').click();
+    await fixture.whenStable();
+    expect(button('Red').getAttribute('aria-pressed')).toBe('true');
+    expect(button('Red neon').getAttribute('aria-pressed')).toBe('false');
+    expect(document.documentElement.style.getPropertyValue('--glow-mark')).toBe('none');
+  });
+
   it('says so when the colours could not be saved', async () => {
     const http = TestBed.inject(HttpTestingController);
     TestBed.inject(AuthStore).setToken(fakeToken({ sub: 'ana', role: 'Student' }));

@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { AuthStore } from '../auth/auth-store';
 import { fakeToken } from '../auth/token-claims';
-import { DARK, LIGHT, PRESETS } from './theme-colors';
+import { DARK, DEFAULT, LIGHT, PRESETS } from './theme-colors';
 import { THEME_STORAGE_KEY, ThemeStore } from './theme-store';
 
 const URL = '/api/v1/users/me/theme';
@@ -28,6 +28,14 @@ describe('ThemeStore', () => {
     TestBed.tick();
   }
 
+  it('starts in red, also on a device that asks for light pages', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    expect(TestBed.inject(ThemeStore).theme()).toEqual(DEFAULT);
+    expect(root.style.getPropertyValue('--accent')).toBe('#ff2e43');
+    expect(root.style.getPropertyValue('--glow-mark')).toBe('none');
+    vi.unstubAllGlobals();
+  });
+
   it('starts with the theme kept in the browser and applies it to <html>', () => {
     localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify({ theme: RED }));
 
@@ -45,7 +53,7 @@ describe('ThemeStore', () => {
 
   it('falls back when the browser holds something that is not a theme', () => {
     localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify({ theme: { ...RED, accent: 'red;' } }));
-    expect([DARK, LIGHT]).toContain(TestBed.inject(ThemeStore).theme());
+    expect(TestBed.inject(ThemeStore).theme()).toEqual(DEFAULT);
   });
 
   it('a preview changes the page, and cancelling it brings the saved theme back', () => {
@@ -110,7 +118,7 @@ describe('ThemeStore', () => {
     signIn({ sub: 'dan' });
     http.expectOne(URL).flush(null);
 
-    expect([DARK, LIGHT]).toContain(store.theme());
+    expect(store.theme()).toEqual(DEFAULT);
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
   });
 
