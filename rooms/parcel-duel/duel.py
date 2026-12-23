@@ -8,7 +8,7 @@ from collections import deque
 from visitors import visit
 
 # The platform adds a line here when the teacher changes the session:
-# "pause", "resume" or "add <seconds> <seconds until the lab stops>".
+# "pause", "resume" or "add <seconds> <seconds until the lab stops>"; the seconds are below zero when time is taken away.
 CLOCK_FILE = "/tmp/pwnlabs-clock"
 SPARE_SECONDS = 90  # between the end of the duel and the end of the lab, to copy the last flag
 
@@ -111,11 +111,13 @@ class Duel:
             if self.phase == "over":
                 return
             left = self.phase_ends - self.now() + (0 if self.phase == "fight" else self.length)
-            extra = max(0, min(seconds, lab_left - SPARE_SECONDS - left))
+            fits = lab_left - SPARE_SECONDS - left
+            # Less time: the duel gets shorter only when it would outlive the lab.
+            extra = max(0, min(seconds, fits)) if seconds > 0 else max(-left, min(0, fits))
             if self.phase == "fight":
                 self.phase_ends += extra
             else:
-                self.length += extra
+                self.length = max(0, self.length + extra)
 
     def follow_session(self) -> None:
         """Does what the platform wrote since the last time."""
@@ -131,7 +133,7 @@ class Duel:
                     self.pause()
                 case ["resume"]:
                     self.resume()
-                case ["add", seconds, lab_left] if seconds.isdigit() and lab_left.isdigit():
+                case ["add", seconds, lab_left] if seconds.removeprefix("-").isdigit() and lab_left.isdigit():
                     self.add_time(int(seconds), int(lab_left))
 
     def give_point(self, side: Side, reason: str) -> None:
