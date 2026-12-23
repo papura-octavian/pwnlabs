@@ -7,7 +7,7 @@ import { DARK, LIGHT, Theme, cssVariables, isDark, isTheme } from './theme-color
 // Also read by the inline script in index.html, which applies the colours before Angular starts.
 export const THEME_STORAGE_KEY = 'pwnlabs-theme';
 
-// The theme belongs to the account. The browser keeps a copy, so the page opens in the right colours.
+// The theme belongs to the account. The browser keeps a copy, also after signing out, so the page opens in the right colours.
 @Injectable({ providedIn: 'root' })
 export class ThemeStore {
   private readonly document = inject(DOCUMENT);
@@ -22,7 +22,6 @@ export class ThemeStore {
 
   // An account that still has the generated password may not load anything yet.
   private readonly account = computed(() => (this.authStore.mustChangePassword() ? null : (this.authStore.claims()?.sub ?? null)));
-  private lastAccount: string | null = null;
 
   constructor() {
     this.apply(this.theme());
@@ -48,7 +47,7 @@ export class ThemeStore {
     const theme = this.theme();
     const request = this.account() ? this.usersApi.saveTheme(theme) : of(undefined);
     return request.pipe(tap(() => {
-      this.keep(theme);
+      this.keep(theme, !!this.account());
       this.tried.set(null);
     }));
   }
@@ -56,24 +55,34 @@ export class ThemeStore {
   private follow(account: string | null): void {
     if (account) {
       this.usersApi.getTheme().pipe(catchError(() => EMPTY)).subscribe((theme) => {
-        if (isTheme(theme) && this.account() === account) {
-          this.keep(theme);
-          this.apply(this.theme());
+        if (this.account() !== account) {
+          return;
         }
+        if (isTheme(theme)) {
+          this.keep(theme, true);
+        } else if (this.keptFromAccount()) {
+          // This account never picked a theme, so the one in the browser is of somebody who used it before.
+          localStorage.removeItem(THEME_STORAGE_KEY);
+          this.saved.set(this.fromDevice());
+        }
+        this.apply(this.theme());
       });
-    } else if (this.lastAccount) {
-      // Signed out: the next person at this computer starts with the usual colours.
-      localStorage.removeItem(THEME_STORAGE_KEY);
-      this.tried.set(null);
-      this.saved.set(this.fromDevice());
-      this.apply(this.theme());
+    } else {
+      this.cancelPreview();
     }
-    this.lastAccount = account;
   }
 
-  private keep(theme: Theme): void {
+  private keep(theme: Theme, fromAccount: boolean): void {
     this.saved.set(theme);
-    localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify({ theme, scheme: scheme(theme), css: cssVariables(theme) }));
+    localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify({ theme, scheme: scheme(theme), css: cssVariables(theme), fromAccount }));
+  }
+
+  private keptFromAccount(): boolean {
+    try {
+      return JSON.parse(localStorage.getItem(THEME_STORAGE_KEY) ?? 'null')?.fromAccount === true;
+    } catch {
+      return false;
+    }
   }
 
   private fromBrowser(): Theme | null {

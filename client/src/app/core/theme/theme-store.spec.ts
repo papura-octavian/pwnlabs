@@ -86,16 +86,32 @@ describe('ThemeStore', () => {
     expect(store.theme()).toEqual(RED);
   });
 
-  it('signing out forgets the theme, for the next person at this computer', () => {
+  it('signing out keeps the theme, without the one being tried', () => {
     const store = TestBed.inject(ThemeStore);
     signIn();
     http.expectOne(URL).flush(RED);
+    store.preview(LIGHT);
 
     TestBed.inject(AuthStore).clear();
     TestBed.tick();
 
-    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
+    expect(store.theme()).toEqual(RED);
+    expect(root.style.getPropertyValue('--bg')).toBe(RED.background);
+    expect(JSON.parse(localStorage.getItem(THEME_STORAGE_KEY)!).theme).toEqual(RED);
+  });
+
+  it('an account without a theme does not get the one of the person before', () => {
+    const store = TestBed.inject(ThemeStore);
+    signIn();
+    http.expectOne(URL).flush(RED);
+    TestBed.inject(AuthStore).clear();
+    TestBed.tick();
+
+    signIn({ sub: 'dan' });
+    http.expectOne(URL).flush(null);
+
     expect([DARK, LIGHT]).toContain(store.theme());
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
   });
 
   it('asks for nothing while the generated password is not changed', () => {
