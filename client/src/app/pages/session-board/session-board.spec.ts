@@ -1,0 +1,140 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { SessionsApi } from '../../core/api/sessions-api';
+import { LiveSessions } from '../../core/live/live-sessions';
+import { SessionBoard } from './session-board';
+
+const from = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
+const student = (id: string, visits: unknown[] = [], found: unknown[] = []) => ({
+  studentId: id, runningRoom: null, lastActivityAt: null, isIdle: false, wrongFlags: 0, flagsFrom: [], extraMinutes: 0, startedAt: null,
+  found, labStopsAt: null, hasScreen: false, visits,
+});
+
+function board(status = 'Open') {
+  return {
+    session: {
+      id: 's', name: 'Lesson', groupId: 'g', groupName: '12B', status, isExam: false, durationMinutes: 90, roomCount: 2, studentCount: 2,
+      openedAt: status === 'Draft' ? null : from(-30), endsAt: status === 'Draft' ? null : from(60), closedAt: null, solved: [1, 0],
+    },
+    pausedAt: null, closedAt: null, hints: [],
+    rooms: [
+      { slug: 'a', title: 'Alpha', difficulty: 'Easy', points: 20, needsKali: false, flags: ['One'] },
+      { slug: 'b', title: 'Beta', difficulty: 'Medium', points: 40, needsKali: true, flags: ['One', 'Two'] },
+    ],
+    rows: [{ studentId: 'ana', name: 'Ana', points: 20, found: [1, 0] }, { studentId: 'radu', name: 'Radu', points: 0, found: [0, 0] }],
+    students: [
+      student('ana', [
+        { room: 0, startedAt: from(-29), endedAt: from(-20), wrongAt: [from(-25)], copied: [] },
+        { room: 1, startedAt: from(-3), endedAt: null, wrongAt: [], copied: [] },
+      ], [{ room: 0, flag: 0, at: from(-21) }]),
+      student('radu'),
+    ],
+  };
+}
+
+describe('SessionBoard', () => {
+  let fixture: ComponentFixture<SessionBoard>;
+  let page: HTMLElement;
+  const api = {
+    getBoard: vi.fn(), getLog: vi.fn(() => of([])), extend: vi.fn(() => of(undefined)), change: vi.fn(() => of(undefined)),
+    delete: vi.fn(() => of(undefined)), checkServer: vi.fn(),
+  };
+
+  async function open(data = board()) {
+    vi.clearAllMocks();
+    api.getBoard.mockReturnValue(of(data));
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: SessionsApi, useValue: api },
+        { provide: LiveSessions, useValue: { watch: (load: () => unknown) => load() } },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: 's' }) } } },
+      ],
+    });
+    fixture = TestBed.createComponent(SessionBoard);
+    page = fixture.nativeElement;
+    await fixture.whenStable();
+  }
+
+  const button = (text: string, inside: Element = page) =>
+    [...inside.querySelectorAll('button')].find((b) => b.textContent!.trim() === text)!;
+  const press = async (element: HTMLElement) => {
+    element.click();
+    await fixture.whenStable();
+  };
+  const type = async (selector: string, value: string) => {
+    const input = page.querySelector<HTMLInputElement>(selector)!;
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+  };
+
+  it('adds or takes away exactly the time that was typed', async () => {
+    await open();
+    await press(button('Change time'));
+    await type('#group-hours', '1');
+    await type('#group-minutes', '17');
+    expect(button('Take away').disabled).toBe(true);
+    expect(page.textContent).toContain('there is not enough time left to take it away');
+    await press(button('Add'));
+    expect(api.extend).toHaveBeenLastCalledWith('s', 77);
+    expect(page.querySelector('app-time-change')).toBeNull();
+
+    await press(button('Change time'));
+    await type('#group-minutes', '23');
+    await press(button('Take away'));
+    expect(api.extend).toHaveBeenLastCalledWith('s', -23);
+  });
+
+  it('changes the time of one student from the panel of that student', async () => {
+    await open();
+    await press(page.querySelector<HTMLElement>('.who button')!);
+    const panel = page.querySelector('app-board-panel')!;
+    expect(panel.querySelector('h2')?.textContent).toBe('Ana');
+    expect(panel.textContent).toContain('1 of 2 rooms, 20 points. 12 min in labs, 1 wrong flag.');
+    expect([...panel.querySelectorAll('.item strong')].map((s) => s.textContent)).toEqual(['Beta', 'Alpha']);
+    expect(panel.querySelector('.break')?.textContent).toBe('Break of 17 min');
+
+    await press(button('Change time', panel));
+    await type('#student-minutes', '12');
+    await press(button('Add', panel));
+    expect(api.extend).toHaveBeenLastCalledWith('s', 12, 'ana');
+    expect(panel.querySelector('.fold.open')).toBeNull();
+  });
+
+  it('opens the room that was pressed in the line of a student, and a room from its bar', async () => {
+    await open();
+    await press(page.querySelector<HTMLElement>('.line .cell[data-room="0"]')!);
+    expect(page.querySelector('.item .fold.open')?.textContent).toContain('Found One');
+    expect(page.querySelector('.item.lit strong')?.textContent).toBe('Alpha');
+
+    await press(page.querySelector<HTMLElement>('.bars button')!);
+    const panel = page.querySelector('app-board-panel')!;
+    expect(panel.textContent).toContain('Room 1, easy, 20 points. Solved by 1 of 2.');
+    expect(panel.textContent).toContain('Not tried by Radu.');
+  });
+
+  it('shows who needs a look, and asks before it closes the session', async () => {
+    await open();
+    expect([...page.querySelectorAll('.alert strong')].map((a) => a.textContent)).toEqual(['Radu']);
+
+    await press(button('Close session'));
+    expect(api.change).not.toHaveBeenCalled();
+    await press(button('Keep it open'));
+    await press(button('Close session'));
+    await press(button('Close session'));
+    expect(api.change).toHaveBeenCalledWith('s', 'close');
+  });
+
+  it('says before the lesson what the server cannot do', async () => {
+    api.checkServer.mockReturnValue(of({
+      studentCount: 14, labLimit: 10, labsRunning: 0, memoryNeededMb: 2048, memoryTotalMb: 8192, missingRooms: [], desktopLimit: null,
+    }));
+    await open(board('Draft'));
+    const checks = [...page.querySelectorAll('.check')].map((c) => [c.querySelector('strong')?.textContent, c.classList.contains('error')]);
+    expect(checks).toEqual([['10 labs at once, for 14 students', true], ['Enough memory', false], ['All rooms are installed', false]]);
+    expect(page.textContent).toContain('4 students cannot start a lab');
+    expect(page.querySelector('app-board-lines')).toBeNull();
+  });
+});

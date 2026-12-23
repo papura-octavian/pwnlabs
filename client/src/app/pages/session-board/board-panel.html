@@ -1,0 +1,84 @@
+<header>
+  <h2>{{ title() }}</h2>
+  <button type="button" class="icon-btn" aria-label="Close" (click)="closed.emit()"><app-icon name="x" /></button>
+</header>
+<p class="muted">{{ about() }}</p>
+
+@if (student(); as student) {
+  <div class="links">
+    @if (running()) {
+      @if (student.state?.hasScreen) {
+        <a class="text-btn" [routerLink]="['/sessions', board().session.id, 'watch', student.id]" target="_blank"><app-icon name="screen" [size]="17" /> Watch the screen</a>
+      } @else {
+        <span class="muted">Kali is not open</span>
+      }
+      <button type="button" class="text-btn" [attr.aria-expanded]="changingTime()" (click)="toggleTime()">Change time</button>
+    }
+    <button type="button" class="text-btn" (click)="saveLog.emit()">Save log</button>
+  </div>
+  <div class="fold" [class.open]="changingTime()" (transitionend)="timeForm.set(changingTime())">
+    <div>
+      @if (changingTime() || timeForm()) {
+        <app-time-change id="student" [name]="student.name" [endsAt]="endsAt()" [now]="now()" [busy]="busy()"
+          (changed)="timeChanged.emit($event)" (cancelled)="changingTime.set(false)" />
+      }
+    </div>
+  </div>
+} @else {
+  @for (flag of flags(); track $index) {
+    <p class="flag"><span>{{ flag.title }}</span><span class="muted">found by {{ flag.found }}</span></p>
+  }
+}
+
+<div class="tabs" role="group" aria-label="Filter">
+  @for (tab of tabs(); track tab.id) {
+    <button type="button" [attr.aria-pressed]="filter() === tab.id" (click)="filter.set(tab.id)">{{ tab.name }}</button>
+  }
+</div>
+
+@if (filter() === 'log') {
+  <div class="list" tabindex="0" role="region" aria-label="Log">
+    @for (entry of log(); track $index) {
+      <p class="entry">
+        <span class="muted">{{ clockOf(entry.at) }}</span><span [class]="logTone(entry.type)">{{ logText(entry) }}</span>
+        @if (entry.room) { <span class="muted small in">{{ entry.room }}</span> }
+      </p>
+    } @empty {
+      <p class="entry muted">Nothing yet.</p>
+    }
+  </div>
+} @else {
+  @if (rows().length) {
+    <p class="marks muted"><span><i class="success-mark"></i>Flag found</span><span><i></i>Wrong flag</span></p>
+    <div #list class="list" tabindex="0" role="region" [attr.aria-label]="student() ? 'Rooms, the last one first' : 'Students in this room'">
+      @for (row of rows(); track row.key) {
+        <div class="item" [class.lit]="open() === row.key" [attr.data-key]="row.key">
+          <button type="button" [attr.aria-expanded]="open() === row.key" (click)="open.set(open() === row.key ? null : row.key)">
+            <span class="muted">{{ row.time }}</span>
+            <span class="what">
+              <span class="top"><strong>{{ row.name }}</strong>
+                <span class="flags-found">@for (css of row.flags; track $index) { <i [class]="css"></i> }</span></span>
+              <span class="under muted">
+                <span class="time" [class.live]="row.live" [style.width.px]="row.width">
+                  @for (mark of row.marks; track $index) { <i [class]="mark.css" [style.left.%]="mark.left"></i> }
+                </span>
+                <span>{{ row.text }}</span>
+              </span>
+            </span>
+          </button>
+          <div class="fold" [class.open]="open() === row.key">
+            <div>
+              <div class="events">
+                @for (event of row.events; track $index) {
+                  <p><span class="muted">{{ clock(event.at) }}</span><span [class]="event.css">{{ event.text }}</span></p>
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+        @if (row.breakAfter) { <p class="break muted">Break of {{ row.breakAfter }}</p> }
+      }
+    </div>
+  }
+  @if (rest(); as text) { <p class="rest muted small">{{ text }}</p> }
+}
