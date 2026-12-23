@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
 import { RoomDetail } from './pages/room-detail/room-detail';
 import { Login } from './pages/login/login';
-import { MyLabs } from './pages/my-labs/my-labs';
 import { MySessions } from './pages/my-sessions/my-sessions';
 import { MySession } from './pages/my-session/my-session';
 import { authGuard, roleGuard } from './core/auth/auth-guard';
@@ -27,5 +26,5 @@ export const routes: Routes = [
     { path: 'my-rooms', loadComponent: () => import('./pages/my-rooms/my-rooms').then((m) => m.MyRooms), canActivate: [roleGuard('Teacher')] },
     { path: 'register', data: { bare: true }, loadComponent: () => import('./pages/register/register').then((m) => m.Register) },
     { path: 'login', data: { bare: true }, component: Login },
-    { path: 'labs', component: MyLabs, canActivate: [authGuard] },
+    { path: 'labs', loadComponent: () => import('./pages/my-labs/my-labs').then((m) => m.MyLabs), canActivate: [authGuard] },
 ];
