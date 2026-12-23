@@ -100,6 +100,10 @@
                 @if (state.extraMinutes) { <span class="muted">+{{ state.extraMinutes }} min</span> }
               </td>
               <td class="row-actions">
+                @if (state.hasScreen) {
+                  <a class="text-btn" [routerLink]="['/sessions', board.session.id, 'watch', row.studentId]"
+                    [attr.aria-label]="'Watch the screen of ' + row.name">Watch</a>
+                }
                 @if (running()) {
                   <button type="button" class="text-btn" [disabled]="busy()" (click)="extend(5, row.studentId)"
                     [attr.aria-label]="'Give ' + row.name + ' 5 more minutes'">+5 min</button>

@@ -1,0 +1,18 @@
+{
+  "policies": {
+    "DisableTelemetry": true,
+    "DisableFirefoxStudies": true,
+    "DisableAppUpdate": true,
+    "DontCheckDefaultBrowser": true,
+    "OverrideFirstRunPage": "",
+    "OverridePostUpdatePage": "",
+    "NoDefaultBookmarks": true,
+    "Homepage": { "URL": "about:blank", "StartPage": "homepage" },
+    "NewTabPage": false,
+    "HttpsOnlyMode": "disallowed",
+    "Preferences": {
+      "browser.fixup.domainsuffixwhitelist.pwnlabs": { "Value": true, "Status": "default" },
+      "browser.fixup.dns_first_for_single_words": { "Value": true, "Status": "default" }
+    }
+  }
+}

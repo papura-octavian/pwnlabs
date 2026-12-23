@@ -117,6 +117,9 @@
       @if (activeLab(); as lab) {
         <app-lab-panel [lab]="lab" (stopped)="onLabEnded($event)" (gone)="onLabEnded($event, true)"
           (flagFound)="onFlagFound($event)" />
+        @if (hasDesktop()) {
+          <p class="muted in-kali">In <a [routerLink]="['/my-sessions', sessionId, 'kali']">Kali</a> this lab is at <code>http://{{ r.slug }}</code></p>
+        }
       } @else {
         <section class="panel start" aria-labelledby="lab-title">
           <h2 id="lab-title">Your lab</h2>

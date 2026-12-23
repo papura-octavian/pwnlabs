@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, catchError, finalize, map, of, shareReplay, tap } from 'rxjs';
+import { firstValueFrom, Observable, catchError, finalize, map, of, shareReplay, tap } from 'rxjs';
 import { AuthApi } from '../api/auth-api';
 import { readClaims } from './token-claims';
 
@@ -51,4 +51,9 @@ export class AuthStore {
     return this.refreshInFlight;
   }
 
+  // For connections that stay open: the access token lives 15 minutes, a lesson lives longer.
+  async freshAccessToken(): Promise<string> {
+    const expires = (this.claims() as { exp?: number } | null)?.exp ?? 0;
+    return expires * 1000 > Date.now() + 5000 ? this.accessToken()! : firstValueFrom(this.refreshAccessToken());
+  }
 }

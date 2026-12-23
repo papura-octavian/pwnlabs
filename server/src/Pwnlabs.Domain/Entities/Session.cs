@@ -15,6 +15,9 @@ public class Session
     // An exam hides the hints of the rooms and the leaderboard, and allows one sign-in per student.
     public bool IsExam { get; set; }
 
+    // Each student may open a Kali desktop in the browser.
+    public bool HasDesktop { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? OpenedAt { get; set; }
 

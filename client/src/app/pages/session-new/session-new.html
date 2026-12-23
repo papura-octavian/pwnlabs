@@ -55,6 +55,11 @@
       <span>Exam<span class="muted">No hints, no leaderboard for students, one sign-in for each student.</span></span>
     </label>
 
+    <label class="exam">
+      <input type="checkbox" formControlName="hasDesktop" />
+      <span>Kali in the browser<span class="muted">Each student can open a Linux desktop with tools. You can watch their screens.</span></span>
+    </label>
+
     @if (errorMessage(); as message) {
       <p class="error">{{ message }}</p>
     }

@@ -1,3 +1,4 @@
+using Pwnlabs.Application.Desktops;
 using Pwnlabs.Application.Labs;
 using Pwnlabs.Application.Sessions;
 
@@ -25,6 +26,7 @@ public class LabExpirationWorker : BackgroundService
             var labService = scope.ServiceProvider.GetRequiredService<ILabService>();
 
             await labService.ReconcileAsync();
+            await scope.ServiceProvider.GetRequiredService<IDesktopService>().ReconcileAsync();
 
             _logger.LogInformation("Lab reconciliation completed");
         }
@@ -45,6 +47,12 @@ public class LabExpirationWorker : BackgroundService
                 var count = await labService.ExpireLabsAsync();
 
                 var closed = await scope.ServiceProvider.GetRequiredService<ISessionService>().CloseFinishedAsync();
+                var idle = await scope.ServiceProvider.GetRequiredService<IDesktopService>().StopIdleAsync();
+                if (idle > 0)
+                {
+                    _logger.LogInformation("Stopped {Count} desktops nobody used", idle);
+                }
+
                 if (closed > 0)
                 {
                     _logger.LogInformation("Closed {Count} finished sessions", closed);

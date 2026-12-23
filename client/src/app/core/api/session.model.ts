@@ -21,6 +21,7 @@ export interface SessionRequest {
   name: string;
   durationMinutes: number;
   isExam: boolean;
+  hasDesktop: boolean;
   rooms: string[];
 }
 
@@ -53,6 +54,8 @@ export interface StudentState {
   // Names of the students whose flags this student sent.
   flagsFrom: string[];
   extraMinutes: number;
+  // The student has Kali running, and the teacher can watch it.
+  hasScreen: boolean;
 }
 
 export interface SessionBoard {
@@ -66,7 +69,7 @@ export interface SessionBoard {
 
 export interface LogEntry {
   at: string;
-  type: 'LabStarted' | 'LabStopped' | 'WrongFlag' | 'FlagFound' | 'RoomCompleted' | 'ForeignFlag';
+  type: 'LabStarted' | 'LabStopped' | 'WrongFlag' | 'FlagFound' | 'RoomCompleted' | 'ForeignFlag' | 'DesktopStarted' | 'ScreenWatched';
   room: string | null;
   detail: string | null;
 }
@@ -78,6 +81,8 @@ export interface ServerCheck {
   memoryNeededMb: number;
   memoryTotalMb: number;
   missingRooms: string[];
+  // Null when the session has no Kali desktops.
+  desktopLimit: number | null;
 }
 
 export interface StudentRoom {
@@ -95,6 +100,7 @@ export interface StudentSession {
   name: string;
   status: SessionStatus;
   isExam: boolean;
+  hasDesktop: boolean;
   endsAt: string | null;
   pausedAt: string | null;
   rooms: StudentRoom[];
@@ -107,6 +113,7 @@ export interface StudentSessionRoom {
   sessionId: string;
   sessionName: string;
   status: SessionStatus;
+  hasDesktop: boolean;
   room: Room;
   progress: RoomProgress;
 }

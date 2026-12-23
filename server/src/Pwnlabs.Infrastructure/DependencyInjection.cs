@@ -7,6 +7,7 @@ using Pwnlabs.Infrastructure.Persistence.Repositories;
 using Pwnlabs.Infrastructure.Security;
 using Pwnlabs.Application.Auth;
 using Pwnlabs.Application.Labs;
+using Pwnlabs.Application.Desktops;
 using Pwnlabs.Application.Rooms.Teacher;
 using Pwnlabs.Application.Sessions;
 using Pwnlabs.Infrastructure.Labs;
@@ -52,6 +53,10 @@ public static class DependencyInjection
         services.AddSingleton<IFlagGenerator, FlagGenerator>();
         services.AddSingleton<ILabOrchestrator, DockerLabOrchestrator>();
         services.AddSingleton<ILabGateway, TcpLabGateway>();
+
+        services.Configure<DesktopOptions>(configuration.GetSection("Desktops"));
+        services.AddScoped<IDesktopRepository, DesktopRepository>();
+        services.AddSingleton<IDesktopOrchestrator, DockerDesktopOrchestrator>();
 
         services.Configure<TeacherRoomOptions>(configuration.GetSection("TeacherRooms"));
         services.Configure<RoomStoreOptions>(configuration.GetSection("RoomStore"));

@@ -17,7 +17,7 @@ public interface ILabService
     /// removed after this returns, because Docker needs about half a second for each lab.</summary>
     Task StopManyAsync(IReadOnlyList<LabInstance> labs);
 
-    /// <summary>Stops every running lab of the user, for example before the account is deleted.</summary>
+    /// <summary>Stops every running lab and the desktop of the user, for example before the account is deleted.</summary>
     Task StopAllAsync(Guid userId);
     Task<int> ExpireLabsAsync();
     Task ReconcileAsync();

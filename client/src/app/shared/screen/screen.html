@@ -1,0 +1,9 @@
+<div #target class="target"></div>
+@if (state() === 'connecting') {
+  <p class="over muted" role="status">Connecting to the screen...</p>
+} @else if (state() === 'closed') {
+  <div class="over" role="status">
+    <p>The screen is not connected.</p>
+    <button type="button" class="btn btn-secondary" (click)="connect()">Connect again</button>
+  </div>
+}

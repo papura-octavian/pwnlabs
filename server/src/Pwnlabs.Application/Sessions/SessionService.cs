@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Options;
 using Pwnlabs.Application.Abstractions;
 using Pwnlabs.Application.Common.Exceptions;
+using Pwnlabs.Application.Desktops;
 using Pwnlabs.Application.Labs;
 using Pwnlabs.Application.Labs.Dtos;
 using Pwnlabs.Application.Rooms;
@@ -39,9 +40,12 @@ public class SessionService(
     ILabRepository labRepository,
     ILabOrchestrator orchestrator,
     ILabService labs,
+    IDesktopRepository desktopRepository,
+    IDesktopService desktops,
     ISessionNotifier notifier,
     IOptions<SessionOptions> options,
-    IOptions<LabOptions> labOptions) : ISessionService
+    IOptions<LabOptions> labOptions,
+    IOptions<DesktopOptions> desktopOptions) : ISessionService
 {
     // ---------- Teacher ----------
 
@@ -62,8 +66,11 @@ public class SessionService(
             GroupId = group.Id,
             Name = request.Name.Trim(),
             DurationMinutes = request.DurationMinutes,
-            IsExam = request.IsExam
+            IsExam = request.IsExam,
+            HasDesktop = request.HasDesktop
         };
+
+        if (request.HasDesktop && desktopOptions.Value.Max == 0) throw new ConflictException("This server has no Kali desktops (Desktops:Max is 0).");
 
         foreach (var slug in request.Rooms.Distinct())
         {
@@ -171,6 +178,7 @@ public class SessionService(
         var session = await FindAsync(teacherId, sessionId);
         var running = await sessions.GetRunningLabsAsync(session.Id);
         var events = (await sessions.GetEventsAsync(session.Id)).ToLookup(e => e.StudentId);
+        var withScreen = (await desktopRepository.GetAllAsync(session.Id)).Where(d => d.ScreenPort != 0).Select(d => d.UserId).ToHashSet();
         var idleSince = DateTime.UtcNow.AddMinutes(-options.Value.IdleMinutes);
 
         var states = session.Group!.Students.Select(student =>
@@ -184,7 +192,8 @@ public class SessionService(
                 session.Status == SessionStatus.Open && (last ?? session.OpenedAt) < idleSince,
                 own.Count(e => e.Type == SessionEventType.WrongFlag),
                 own.Where(e => e.Type == SessionEventType.ForeignFlag).Select(e => e.Detail!).Distinct().ToList(),
-                session.Extensions.FirstOrDefault(e => e.StudentId == student.Id)?.Minutes ?? 0);
+                session.Extensions.FirstOrDefault(e => e.StudentId == student.Id)?.Minutes ?? 0,
+                withScreen.Contains(student.Id));
         }).ToList();
 
         return new SessionBoard(ToSummary(session), session.PausedAt, BoardRooms(session),
@@ -220,8 +229,16 @@ public class SessionService(
         var containers = sessionRooms.Select(r => r.Companions.Count + 1).DefaultIfEmpty(1).Max();
         var memory = (long)students * limits.MaxActiveLabsPerUser * containers * limits.MemoryLimitMb;
 
+        int? desktopLimit = null;
+        if (session.HasDesktop)
+        {
+            desktopLimit = desktopOptions.Value.Max;
+            memory += (long)Math.Min(students, desktopOptions.Value.Max) * desktopOptions.Value.MemoryMb;
+            if (!await orchestrator.ImageExistsAsync(desktopOptions.Value.Image)) missing.Add("Kali desktop");
+        }
+
         return new ServerCheck(students, limits.MaxActiveLabsServer, await labRepository.CountAllRunningAsync(),
-            memory, await orchestrator.GetTotalMemoryMbAsync(), missing);
+            memory, await orchestrator.GetTotalMemoryMbAsync(), missing, desktopLimit);
     }
 
     public async Task<int> CloseFinishedAsync()
@@ -266,7 +283,7 @@ public class SessionService(
         }
 
         var foundKeys = room.Flags.OrderBy(f => f.Order).Where(f => found.Contains(f.Id)).Select(f => f.Key).ToList();
-        return new StudentSessionRoom(session.Id, session.Name, session.Status.ToString(), response, new RoomProgressResponse
+        return new StudentSessionRoom(session.Id, session.Name, session.Status.ToString(), session.HasDesktop, response, new RoomProgressResponse
         {
             FoundFlags = foundKeys,
             TotalFlags = room.Flags.Count,
@@ -282,7 +299,7 @@ public class SessionService(
         var studentRooms = Ordered(session).Select((room, i) => new StudentRoom(room.Slug, room.Title, room.Category.ToString(),
             room.Difficulty.ToString(), room.Points, own.Found[i], room.Flags.Count)).ToList();
 
-        return new StudentSession(session.Id, session.Name, session.Status.ToString(), session.IsExam,
+        return new StudentSession(session.Id, session.Name, session.Status.ToString(), session.IsExam, session.HasDesktop,
             SessionRules.EndFor(session, studentId), session.PausedAt, studentRooms, Hints(session),
             withLeaderboard && !session.IsExam ? rows : null);
     }
@@ -305,7 +322,11 @@ public class SessionService(
         session.ClosedAt = DateTime.UtcNow;
     }
 
-    private async Task StopLabsAsync(Session session) => await labs.StopManyAsync(await sessions.GetRunningLabsAsync(session.Id));
+    private async Task StopLabsAsync(Session session)
+    {
+        await labs.StopManyAsync(await sessions.GetRunningLabsAsync(session.Id));
+        await desktops.StopSessionAsync(session.Id);
+    }
 
     private async Task ChangeAsync(Guid teacherId, Guid sessionId, Func<Session, Task> change)
     {

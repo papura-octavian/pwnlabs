@@ -17,5 +17,9 @@ public enum SessionEventType
     RoomCompleted = 4,
 
     // The student sent a flag that belongs to another student's lab.
-    ForeignFlag = 5
+    ForeignFlag = 5,
+    DesktopStarted = 6,
+
+    // The teacher opened the student's screen.
+    ScreenWatched = 7
 }

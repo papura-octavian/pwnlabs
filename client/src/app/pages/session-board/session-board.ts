@@ -17,6 +17,8 @@ const LOG_TEXT: Record<LogEntry['type'], string> = {
   FlagFound: 'Found',
   RoomCompleted: 'Completed the room',
   ForeignFlag: 'Sent a flag that belongs to',
+  DesktopStarted: 'Started Kali',
+  ScreenWatched: 'You watched the screen',
 };
 
 @Component({
@@ -56,6 +58,9 @@ export class SessionBoard {
     }
     if (check.memoryNeededMb > check.memoryTotalMb) {
       problems.push(`The labs may need ${gigabytes(check.memoryNeededMb)}, and the server has ${gigabytes(check.memoryTotalMb)}.`);
+    }
+    if (check.desktopLimit !== null && check.desktopLimit < check.studentCount) {
+      problems.push(`Only ${check.desktopLimit} students can have Kali in the browser at once. The others need their own tools.`);
     }
     if (check.missingRooms.length) {
       problems.push(`Not installed on this server: ${check.missingRooms.join(', ')}.`);

@@ -1,6 +1,6 @@
 import { Injectable, effect, inject, untracked } from '@angular/core';
 import { HubConnection, HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
-import { Observable, Subject, filter, firstValueFrom, map, merge, startWith, switchMap, timer } from 'rxjs';
+import { Observable, Subject, filter, map, merge, startWith, switchMap, timer } from 'rxjs';
 import { AuthStore } from '../auth/auth-store';
 
 // The live connection only says which session changed; pages then load it through the normal API.
@@ -33,7 +33,7 @@ export class LiveSessions {
     }
 
     const connection = new HubConnectionBuilder()
-      .withUrl('/hubs/sessions', { accessTokenFactory: () => this.freshToken() })
+      .withUrl('/hubs/sessions', { accessTokenFactory: () => this.authStore.freshAccessToken() })
       .withAutomaticReconnect({ nextRetryDelayInMilliseconds: () => 5000 })
       .configureLogging(LogLevel.None)
       .build();
@@ -42,13 +42,5 @@ export class LiveSessions {
     connection.onreconnected(() => this.changed.next(''));
     this.connection = connection;
     connection.start().catch(() => (this.connection = null));
-  }
-
-  // The access token lives 15 minutes, a lesson lives longer.
-  private async freshToken(): Promise<string> {
-    const expires = (this.authStore.claims() as { exp?: number } | null)?.exp ?? 0;
-    return expires * 1000 > Date.now() + 5000
-      ? this.authStore.accessToken()!
-      : firstValueFrom(this.authStore.refreshAccessToken());
   }
 }

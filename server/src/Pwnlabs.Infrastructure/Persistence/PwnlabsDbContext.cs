@@ -11,6 +11,7 @@ public class PwnlabsDbContext : DbContext
     public DbSet<SessionEvent> SessionEvents => Set<SessionEvent>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<LabInstance> LabInstances => Set<LabInstance>();
+    public DbSet<Desktop> Desktops => Set<Desktop>();
     public DbSet<Room> Rooms => Set<Room>();
     public DbSet<Solve> Solves => Set<Solve>();
     public DbSet<RoomFlag> RoomFlags => Set<RoomFlag>();
