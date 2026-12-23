@@ -72,7 +72,18 @@
     <span class="track" aria-hidden="true"><span class="bar" [style.width.%]="percentLeft()"></span></span>
     <span class="mono">{{ timeLeft() }}</span>
   </div>
-  <button type="button" class="stop" (click)="stop()" [disabled]="stopping()">
-    <app-icon name="stop" [size]="15" /> {{ stopping() ? 'Stopping...' : 'Stop lab' }}
-  </button>
+  @if (!confirming()) {
+    <button type="button" class="stop" (click)="askToStop()" [disabled]="stopping()">
+      <app-icon name="stop" [size]="15" /> {{ stopping() ? 'Stopping...' : 'Stop lab' }}
+    </button>
+  }
 </div>
+@if (confirming()) {
+  <div class="confirm" role="alertdialog" [attr.aria-labelledby]="'stop-' + lab().id" (keydown.escape)="keep()">
+    <p [id]="'stop-' + lab().id">Did you submit every flag you found? The ones you did not are lost: a new lab starts from zero, with new flags.</p>
+    <div class="choices">
+      <button type="button" class="btn btn-secondary keep" [disabled]="stopping()" (click)="keep()">Keep working</button>
+      <button type="button" class="btn btn-danger" [disabled]="stopping()" (click)="stop()">{{ stopping() ? 'Stopping...' : 'Stop lab' }}</button>
+    </div>
+  </div>
+}

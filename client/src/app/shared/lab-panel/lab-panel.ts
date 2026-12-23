@@ -1,4 +1,4 @@
-import { Component, DestroyRef, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { LabsApi } from '../../core/api/labs-api';
 import { Lab, SubmitFlagResponse } from '../../core/api/lab.model';
@@ -17,6 +17,7 @@ import { formatClock, formatTimeLeft } from './time-left';
 })
 export class LabPanel {
   private readonly labsApi = inject(LabsApi);
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly lab = input.required<Lab>();
   // The room cannot be solved with a browser alone.
@@ -25,6 +26,8 @@ export class LabPanel {
   readonly hasKali = input(false);
   // The session whose Kali in the browser can be used for this lab; null when there is none.
   readonly kaliSessionId = input<string | null>(null);
+  // Every flag of the room was found, so stopping the lab loses nothing.
+  readonly completed = input(false);
   // The user stopped the lab.
   readonly stopped = output<string>();
   // The server no longer knows this lab (404), for example because it expired.
@@ -39,6 +42,8 @@ export class LabPanel {
 
   protected readonly submitting = signal(false);
   protected readonly stopping = signal(false);
+  // Asked to stop, not confirmed yet.
+  protected readonly confirming = signal(false);
   protected readonly copied = signal(false);
   // Result of the last submission: true = correct, false = wrong, null = nothing sent yet.
   protected readonly flagResult = signal<boolean | null>(null);
@@ -137,6 +142,25 @@ export class LabPanel {
         }
       },
     });
+  }
+
+  // A flag that was found but not submitted is gone with the lab, so one wrong click must not be enough.
+  protected askToStop(): void {
+    if (this.completed() || this.lastCorrect()?.roomCompleted) {
+      this.stop();
+    } else {
+      this.confirming.set(true);
+      this.focus('.keep');
+    }
+  }
+
+  protected keep(): void {
+    this.confirming.set(false);
+    this.focus('.stop');
+  }
+
+  private focus(selector: string): void {
+    setTimeout(() => this.element.nativeElement.querySelector<HTMLElement>(selector)?.focus());
   }
 
   protected stop(): void {

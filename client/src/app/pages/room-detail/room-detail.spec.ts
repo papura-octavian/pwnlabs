@@ -62,6 +62,8 @@ describe('RoomDetail', () => {
     expect(element.querySelector('.flag-list')).toBeNull();
 
     element.querySelector<HTMLButtonElement>('app-lab-panel .stop')!.click();
+    await f.whenStable();
+    element.querySelector<HTMLButtonElement>('app-lab-panel .confirm .btn-danger')!.click();
     http.expectOne('/api/v1/labs/lab-1').flush(null);
     await f.whenStable();
 
@@ -183,6 +185,8 @@ describe('RoomDetail', () => {
     answer('Paused');
     const old = http.expectOne('/api/v1/labs');
     element.querySelector<HTMLButtonElement>('app-lab-panel .stop')!.click();
+    await f.whenStable();
+    element.querySelector<HTMLButtonElement>('app-lab-panel .confirm .btn-danger')!.click();
     http.expectOne('/api/v1/labs/lab-1').flush(null);
     old.flush([lab]);
     await f.whenStable();
