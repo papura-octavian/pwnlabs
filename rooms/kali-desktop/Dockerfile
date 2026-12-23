@@ -35,10 +35,29 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && pip install --no-cache-dir --break-system-packages git-dumper \
     && rm -rf /var/lib/apt/lists/*
 
+# VS Code from Microsoft's own package source, with Python: run and debug with F5, and completion.
+# Its extensions stand outside the home folder, because that one is memory of the student.
+# The variable: on Docker Desktop the kernel looks like WSL, and there VS Code asks before it starts.
+ENV DONT_PROMPT_WSL_INSTALL=1
+RUN curl -fsSL https://packages.microsoft.com/keys/microsoft.asc -o /usr/share/keyrings/microsoft.asc \
+    && echo 'deb [arch=amd64 signed-by=/usr/share/keyrings/microsoft.asc] https://packages.microsoft.com/repos/code stable main' > /etc/apt/sources.list.d/vscode.list \
+    && echo 'code code/add-microsoft-repo boolean false' | debconf-set-selections \
+    && apt-get update && apt-get install -y --no-install-recommends code \
+    && rm -rf /var/lib/apt/lists/* \
+    && for step in '--install-extension ms-python.python' '--uninstall-extension ms-python.vscode-pylance'; do \
+        /usr/bin/code --no-sandbox --user-data-dir /tmp/code --extensions-dir /usr/share/code-extensions $step || exit 1; done \
+    && rm -rf /tmp/code /usr/share/code-extensions/ms-python.vscode-pylance-* /usr/share/code-extensions/.obsolete
+# Its own sandbox needs rights that this container does not have; the container is the sandbox.
+RUN printf '#!/bin/sh\nexec /usr/bin/code --no-sandbox --password-store=basic --extensions-dir /usr/share/code-extensions "$@"\n' > /usr/local/bin/code && chmod 755 /usr/local/bin/code
+
+# Programs of the student's own: C++ (32-bit too, with -m32), and Python also under the name "python".
+RUN apt-get update && apt-get install -y --no-install-recommends g++ g++-multilib python-is-python3 \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY policies.json /usr/share/firefox-esr/distribution/policies.json
 COPY start.sh /usr/local/bin/start-desktop
 COPY home /opt/home
-# Ghidra and CyberChef come without a menu entry.
+# Ghidra and CyberChef come without a menu entry; the one of VS Code starts it without our settings.
 COPY applications /usr/share/applications
 
 # Kali's own nmap command insists on the scans that need root. Without sudo, ask for the others.
