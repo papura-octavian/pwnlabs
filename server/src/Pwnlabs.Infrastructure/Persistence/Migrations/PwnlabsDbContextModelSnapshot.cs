@@ -286,6 +286,9 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsPublished")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("NeedsKali")
+                        .HasColumnType("boolean");
+
                     b.Property<Guid?>("OwnerId")
                         .HasColumnType("uuid");
 
@@ -355,6 +358,7 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                             Difficulty = "Easy",
                             Image = "nginxinc/nginx-unprivileged:alpine",
                             IsPublished = false,
+                            NeedsKali = false,
                             Players = 1,
                             Points = 10,
                             Slug = "nginx-welcome",

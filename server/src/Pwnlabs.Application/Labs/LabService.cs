@@ -343,6 +343,19 @@ public class LabService : ILabService
             }
         });
 
+    public Task TellRoomsAsync(IReadOnlyDictionary<string, string> lines) =>
+        Parallel.ForEachAsync(lines, new ParallelOptions { MaxDegreeOfParallelism = 8 }, async (line, _) =>
+        {
+            try
+            {
+                await _orchestrator.TellRoomAsync(line.Key, line.Value);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Could not tell container {ContainerId}: {Line}", line.Key, line.Value);
+            }
+        });
+
     public async Task StopAllAsync(Guid userId)
     {
         await _desktops.StopAsync(userId);

@@ -42,7 +42,7 @@ pwnlabs/
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)
 - Node.js and npm
 - Angular CLI: `npm install -g @angular/cli`
-- Docker Desktop
+- Docker Desktop, with Docker 28 or newer
 - EF Core CLI: `dotnet tool install --global dotnet-ef`
 
 ### 1. Start the database
@@ -109,7 +109,7 @@ docker exec -it pwnlabs-db psql -U pwnlabs -d pwnlabs
 powershell -ExecutionPolicy Bypass -File .\rooms\build-all.ps1
 ```
 
-The orchestrator does not pull images, so a lab starts only if its image is on the Docker host. Run the script again after pulling changes or editing a room. The first run downloads about 1.5 GB for the Kali desktop.
+The orchestrator does not pull images, so a lab starts only if its image is on the Docker host. Run the script again after pulling changes or editing a room. The first run downloads about 2.5 GB for the Kali desktop.
 
 To fill the room store of this server with the rooms of this repository: `powershell -ExecutionPolicy Bypass -Command .\rooms\pack-store.ps1`.
 

@@ -44,6 +44,7 @@
         <label class="room">
           <input type="checkbox" [disabled]="room.verification === 'NotTested'" [checked]="chosen().includes(room.slug)" (change)="toggle(room.slug)" />
           <span>{{ room.title }}</span>
+          <span>@if (room.needsKali) { <span class="kali-mark"><app-icon name="terminal" [size]="15" /> Kali</span> }</span>
           <span class="muted">{{ room.verification === 'NotTested' ? 'Solve it once to use it' : room.category + ', ' + room.difficulty }}</span>
           <span class="muted number">{{ room.points }} points</span>
         </label>
@@ -59,6 +60,9 @@
       <input type="checkbox" formControlName="hasDesktop" />
       <span>Kali in the browser<span class="muted">Each student can open a Linux desktop with tools. You can watch their screens.</span></span>
     </label>
+    @if (kaliRooms().length && !form.controls.hasDesktop.value) {
+      <p class="note">{{ kaliRooms().join(', ') }}: students need Kali here. Turn it on, or they use their own machine.</p>
+    }
 
     @if (errorMessage(); as message) {
       <p class="error">{{ message }}</p>

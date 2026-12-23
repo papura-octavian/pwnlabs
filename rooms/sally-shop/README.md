@@ -29,7 +29,8 @@ The fix (not applied here, on purpose) is a parameterised query:
 ## Flag
 
 The flag comes from the `PWNLABS_FLAG_MAIN` environment variable (the room declares one flag, key `main`, in `room.json`), injected by the platform
-(one value per lab). It is never stored in the database and never shown before login.
+(one value per lab). It is never stored in the database and never shown before login. After it, the bar at the bottom of every
+page shows the flag until the visitor signs out.
 
 ## Runtime notes
 
@@ -39,6 +40,9 @@ dropped, no new privileges, a memory and PID limit, and an isolated network. To 
 - the SQLite database is created at startup in `/tmp` (the only writable path);
 - the app runs as a non-root user and listens on port `8349` (capabilities are dropped,
   so a port below 1024 could not be bound).
+
+The pages (`templates/`) are built on [room-base](../room-base), so build that image first
+(`rooms/build-all.ps1` does).
 
 ## Build
 

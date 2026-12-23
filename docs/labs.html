@@ -202,6 +202,7 @@ docker port pwnlabs-&lt;labId&gt; 8349          <span class="c"># -&gt; 127.0.0.
     MemorySwap = memoryBytes,                              <span class="c">// = Memory: no extra swap</span>
     CapDrop = ["ALL"],
     SecurityOpt = ["no-new-privileges"],
+    Sysctls = LabNetworks.NoForwarding,                    <span class="c">// net.ipv4.ip_forward = 0</span>
     PidsLimit = _options.PidsLimit,
     NanoCPUs = (long)(_options.CpuLimit * 1000000000),    <span class="c">// 0.5 CPU = 500,000,000 nano-CPUs</span>
     ReadonlyRootfs = true,
@@ -217,6 +218,7 @@ hostConfig.PortBindings = portKeys.ToDictionary(key =&gt; key,
     <tbody>
       <tr><td><code>CapDrop</code></td><td>ALL</td><td><span lang="en">privileged kernel operations (raw sockets, mounting, changing file owners...), even as root inside</span><span lang="ro">operatii privilegiate in kernel (socket-uri raw, mount, schimbarea proprietarului fisierelor...), chiar ca root in container</span></td></tr>
       <tr><td><code>SecurityOpt</code></td><td>no-new-privileges</td><td><span lang="en">gaining privileges through setuid binaries (like <code>sudo</code>)</span><span lang="ro">castigarea de privilegii prin binare setuid (ca <code>sudo</code>)</span></td></tr>
+      <tr><td><code>Sysctls</code></td><td>ip_forward = 0</td><td><span lang="en">using a container that stands in two networks as a router from one to the other</span><span lang="ro">folosirea unui container care sta in doua retele drept router intre ele</span></td></tr>
       <tr><td><code>Memory</code>, <code>MemorySwap</code></td><td>128 MB</td><td><span lang="en">one lab using all the host's memory, swap included</span><span lang="ro">un lab care ia toata memoria gazdei, inclusiv swap</span></td></tr>
       <tr><td><code>NanoCPUs</code></td><td>0.5 CPU</td><td><span lang="en">one lab taking the whole processor</span><span lang="ro">un lab care ocupa tot procesorul</span></td></tr>
       <tr><td><code>PidsLimit</code></td><td>100</td><td><span lang="en">fork bombs</span><span lang="ro">fork bomb</span></td></tr>
@@ -230,8 +232,8 @@ hostConfig.PortBindings = portKeys.ToDictionary(key =&gt; key,
     <p lang="ro">Toate containerele impart kernel-ul gazdei. Un exploit de kernel ar trece de toate limitele de mai sus. Camerele care au nevoie de izolare mai puternica sau de kernel propriu (pwn, Windows, Active Directory) ar folosi gVisor sau masini virtuale printr-o alta implementare a <code>ILabOrchestrator</code>.</p>
   </div>
   <h3><span lang="en">The way in: a gateway</span><span lang="ro">Intrarea: un gateway</span></h3>
-  <p lang="en">The lab network is <code>Internal</code>: a container on it cannot reach the internet or this machine, and Docker cannot publish its port. A second, very small container (<code>rooms/lab-gateway</code>) is on both sides and passes connections to the room, published only on <code>127.0.0.1</code>. The address students open belongs to the API (<code>TcpLabGateway</code>), which first checks <code>LabAccessList</code>: a lab accepts only addresses from which its owner uses pwnlabs. An address is used instead of a cookie, so <code>curl</code>, <code>sqlmap</code> and <code>nmap</code> work too. Two people behind one shared address are not told apart.</p>
-  <p lang="ro">Reteaua lab-ului e <code>Internal</code>: un container din ea nu ajunge la internet sau la aceasta masina, iar Docker nu ii poate publica portul. Un al doilea container, foarte mic (<code>rooms/lab-gateway</code>), sta in ambele parti si trece conexiunile catre camera, publicat doar pe <code>127.0.0.1</code>. Adresa deschisa de elevi apartine API-ului (<code>TcpLabGateway</code>), care verifica intai <code>LabAccessList</code>: un lab accepta doar adresele de pe care proprietarul lui foloseste pwnlabs. Se foloseste adresa in loc de cookie, ca sa mearga si <code>curl</code>, <code>sqlmap</code> si <code>nmap</code>. Doi oameni din spatele aceleiasi adrese nu pot fi deosebiti.</p>
+  <p lang="en">The lab network is <code>Internal</code>: a container on it cannot reach the internet or this machine, and Docker cannot publish its port. The mode <code>isolated</code> (Docker 28 or newer) also leaves the host without an address in it. A second, very small container (<code>rooms/lab-gateway</code>) is on both sides and passes connections to the room, published only on <code>127.0.0.1</code>. The address students open belongs to the API (<code>TcpLabGateway</code>), which first checks <code>LabAccessList</code>: a lab accepts only addresses from which its owner uses pwnlabs. An address is used instead of a cookie, so <code>curl</code>, <code>sqlmap</code> and <code>nmap</code> work too. Two people behind one shared address are not told apart.</p>
+  <p lang="ro">Reteaua lab-ului e <code>Internal</code>: un container din ea nu ajunge la internet sau la aceasta masina, iar Docker nu ii poate publica portul. Modul <code>isolated</code> (Docker 28 sau mai nou) lasa si gazda fara adresa in ea. Un al doilea container, foarte mic (<code>rooms/lab-gateway</code>), sta in ambele parti si trece conexiunile catre camera, publicat doar pe <code>127.0.0.1</code>. Adresa deschisa de elevi apartine API-ului (<code>TcpLabGateway</code>), care verifica intai <code>LabAccessList</code>: un lab accepta doar adresele de pe care proprietarul lui foloseste pwnlabs. Se foloseste adresa in loc de cookie, ca sa mearga si <code>curl</code>, <code>sqlmap</code> si <code>nmap</code>. Doi oameni din spatele aceleiasi adrese nu pot fi deosebiti.</p>
   <div class="refs"><ul>
     <li><a href="https://docs.docker.com/engine/containers/resource_constraints/">Docker: resource constraints</a></li>
     <li><a href="https://docs.docker.com/engine/security/">Docker Engine security (capabilities, namespaces)</a></li>
@@ -443,8 +445,8 @@ if (completed &amp;&amp; !alreadySolved)
 <!-- ===================== LIMITS ===================== -->
 <section id="room" data-nav="The first room|Prima camera">
   <h2><span lang="en">The first room: Sally's Shop</span><span lang="ro">Prima camera: Sally's Shop</span></h2>
-  <p lang="en">A small Flask shop with a staff login, in <a data-src="rooms/sally-shop/app.py"></a>. It is vulnerable on purpose: the login query is built by pasting the username and password into the SQL text, so the input can change what the query means (SQL injection). A successful login shows the lab's flag.</p>
-  <p lang="ro">Un mic magazin Flask cu login pentru personal, in <a data-src="rooms/sally-shop/app.py"></a>. E vulnerabil intentionat: query-ul de login e construit lipind username-ul si parola in textul SQL, deci input-ul poate schimba sensul query-ului (SQL injection). Un login reusit arata flag-ul lab-ului.</p>
+  <p lang="en">A small Flask shop with a staff login, in <a data-src="rooms/sally-shop/app.py"></a>. It is vulnerable on purpose: the login query is built by pasting the username and password into the SQL text, so the input can change what the query means (SQL injection). A successful login opens the staff page, and the lab's flag appears in the bar at the bottom.</p>
+  <p lang="ro">Un mic magazin Flask cu login pentru personal, in <a data-src="rooms/sally-shop/app.py"></a>. E vulnerabil intentionat: query-ul de login e construit lipind username-ul si parola in textul SQL, deci input-ul poate schimba sensul query-ului (SQL injection). Un login reusit deschide pagina personalului, iar flag-ul lab-ului apare in bara de jos.</p>
 <pre data-file="rooms/sally-shop/app.py">FLAG = os.environ.get("PWNLABS_FLAG_MAIN", "pwnlabs{local_test_flag}")   <span class="c"># key "main" in room.json, set per lab</span>
 DB_PATH = "/tmp/sally.db"                                            <span class="c"># the only writable place</span>
 
@@ -465,7 +467,8 @@ query = (
   </table></div>
   <p lang="en">The orchestrator does not pull images, so the image is built locally once:</p>
   <p lang="ro">Orchestratorul nu descarca imagini, deci imaginea se construieste local o data:</p>
-<pre data-label="PowerShell, from the repository root">docker build -t pwnlabs/sally-shop:latest rooms/sally-shop</pre>
+<pre data-label="PowerShell, from the repository root">docker build -t pwnlabs/room-base:latest rooms/room-base   <span class="c"># the shared look of the rooms, needed first</span>
+docker build -t pwnlabs/sally-shop:latest rooms/sally-shop</pre>
   <p lang="en">The old test room, <code>nginx-welcome</code>, has no flag to find, so it is unpublished (see <a href="database.html">Database</a>, migration <code>UnpublishNginxTestRoom</code>).</p>
   <p lang="ro">Vechea camera de test, <code>nginx-welcome</code>, nu are niciun flag de gasit, asa ca e nepublicata (vezi <a href="database.html">Baza de date</a>, migrarea <code>UnpublishNginxTestRoom</code>).</p>
   <div class="refs"><ul>
@@ -522,7 +525,7 @@ write_server_flag()                                   <span class="c"># /tmp/fla
 <pre data-file="rooms/pwnpad/Dockerfile">FROM debian:bookworm-slim AS build                    <span class="c"># stage 1: gcc compiles the program</span>
 RUN gcc -O0 -s -Wall -Wextra -o pwnpad pwnpad.c       <span class="c"># -O0: readable; -s: no function names</span>
 
-FROM python:3.12-alpine                               <span class="c"># stage 2: only the portal + the binary</span>
+FROM pwnlabs/room-base:latest                         <span class="c"># stage 2: only the portal + the binary</span>
 COPY --from=build /src/pwnpad ./pwnpad</pre>
   <p lang="en">Limit: the key algorithm is the same for every lab, so a student who writes the key generator can give it to a classmate. A stronger version would generate a different program per lab (different constants or operations), built when the lab starts. The rules and the intended solution are in the room's <a data-src="rooms/pwnpad/README.md"></a>.</p>
   <p lang="ro">Limita: algoritmul cheii e acelasi in toate lab-urile, deci un student care scrie keygen-ul il poate da unui coleg. O varianta mai puternica ar genera un program diferit per lab (alte constante sau alte operatii), construit la pornirea lab-ului. Regulile si solutia intentionata sunt in <a data-src="rooms/pwnpad/README.md"></a> al camerei.</p>
@@ -546,8 +549,8 @@ COPY --from=build /src/pwnpad ./pwnpad</pre>
       <tr><td><a data-src="rooms/pattern-match/"></a></td><td><span lang="en">writes YARA rules for two families of harmless "infected" files</span><span lang="ro">scrie reguli YARA pentru doua familii de fisiere "infectate", inofensive</span></td><td>1</td><td>-</td></tr>
     </tbody>
   </table></div>
-  <p lang="en">The pages of these rooms share one base image, <a data-src="rooms/room-base/"></a>: the style of the client, a bar at the bottom of the window with the flags found so far, each with a Copy button, and a code editor (CodeMirror). It is all served by the room, so a lab also works on a network without internet.</p>
-  <p lang="ro">Paginile acestor camere au aceeasi imagine de baza, <a data-src="rooms/room-base/"></a>: stilul clientului, o bara in josul ferestrei cu flag-urile gasite, fiecare cu buton de copiere, si un editor de cod (CodeMirror). Totul e servit de camera, deci un lab merge si intr-o retea fara internet.</p>
+  <p lang="en">The pages of these rooms, of Sally's Shop and of PwnPad Pro share one base image, <a data-src="rooms/room-base/"></a>: the style of the client, a bar at the bottom of the window with the flags found so far, each with a Copy button, and a code editor (CodeMirror). It is all served by the room, so a lab also works on a network without internet.</p>
+  <p lang="ro">Paginile acestor camere, ale lui Sally's Shop si ale lui PwnPad Pro au aceeasi imagine de baza, <a data-src="rooms/room-base/"></a>: stilul clientului, o bara in josul ferestrei cu flag-urile gasite, fiecare cu buton de copiere, si un editor de cod (CodeMirror). Totul e servit de camera, deci un lab merge si intr-o retea fara internet.</p>
   <h3><span lang="en">Why the player's code gets its own container</span><span lang="ro">De ce codul jucatorului are containerul lui</span></h3>
   <p lang="en">In two rooms the player writes Python that runs on the server. In the main container that code could read the flag from the room's own process. So <code>room.json</code> can declare <code>companions</code>, and the orchestrator starts them on a second network, created with <code>Internal = true</code>:</p>
   <p lang="ro">In doua camere jucatorul scrie Python care ruleaza pe server. In containerul principal, codul acela ar putea citi flag-ul din procesul camerei. De aceea <code>room.json</code> poate declara <code>companions</code>, iar orchestratorul le porneste pe o a doua retea, creata cu <code>Internal = true</code>:</p>

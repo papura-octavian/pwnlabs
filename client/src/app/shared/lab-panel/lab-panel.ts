@@ -1,15 +1,16 @@
-import { Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { LabsApi } from '../../core/api/labs-api';
 import { Lab, SubmitFlagResponse } from '../../core/api/lab.model';
 import { DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { Icon } from '../icon/icon';
 import { formatClock, formatTimeLeft } from './time-left';
 
 // Everything a user does with one running lab: open it, submit its flag, stop it.
 // Used on the room page and on the my labs page.
 @Component({
-  imports: [Icon, DatePipe],
+  imports: [Icon, DatePipe, RouterLink],
   selector: 'app-lab-panel',
   styleUrl: './lab-panel.scss',
   templateUrl: './lab-panel.html',
@@ -18,12 +19,23 @@ export class LabPanel {
   private readonly labsApi = inject(LabsApi);
 
   readonly lab = input.required<Lab>();
+  // The room cannot be solved with a browser alone.
+  readonly needsKali = input(false);
+  // The session has Kali in the browser, but this room does not need it.
+  readonly hasKali = input(false);
+  // The session whose Kali in the browser can be used for this lab; null when there is none.
+  readonly kaliSessionId = input<string | null>(null);
   // The user stopped the lab.
   readonly stopped = output<string>();
   // The server no longer knows this lab (404), for example because it expired.
   readonly gone = output<string>();
   // A correct flag was submitted. The response says which flag and the progress in the room.
   readonly flagFound = output<SubmitFlagResponse>();
+
+  private readonly prefersBrowser = signal(false);
+  protected readonly inKali = computed(() => this.kaliSessionId() !== null && !this.prefersBrowser());
+  // Kali in the browser reaches a lab by the name of its room, and only so.
+  protected readonly address = computed(() => (this.inKali() ? `http://${this.lab().roomSlug}` : this.lab().url));
 
   protected readonly submitting = signal(false);
   protected readonly stopping = signal(false);
@@ -57,9 +69,9 @@ export class LabPanel {
   });
 
   // Finding the last flag shortens the lab. The new end comes with the answer to that flag.
-  private readonly shortenedTo = signal<string | null>(null);
-  protected readonly expiresAt = computed(() => this.shortenedTo() ?? this.lab().expiresAt);
-  protected readonly stopsSoon = computed(() => this.shortenedTo() !== null);
+  // A lab loaded again, after the teacher added time, brings its own end.
+  protected readonly expiresAt = linkedSignal(() => this.lab().expiresAt);
+  protected readonly stopsSoon = signal(false);
 
   // Ticks once a second so the time left counts down.
   private readonly now = signal(Date.now());
@@ -76,8 +88,13 @@ export class LabPanel {
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
   }
 
+  protected choosePlace(kali: boolean): void {
+    this.prefersBrowser.set(!kali);
+    this.copied.set(false);
+  }
+
   protected copyAddress(): void {
-    navigator.clipboard?.writeText(this.lab().url).then(() => {
+    navigator.clipboard?.writeText(this.address()).then(() => {
       this.copied.set(true);
       setTimeout(() => this.copied.set(false), 1500);
     });
@@ -103,7 +120,8 @@ export class LabPanel {
           input.value = '';
           this.lastCorrect.set(response);
           if (response.labExpiresAt) {
-            this.shortenedTo.set(response.labExpiresAt);
+            this.expiresAt.set(response.labExpiresAt);
+            this.stopsSoon.set(true);
           }
           this.flagFound.emit(response);
         }

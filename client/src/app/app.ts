@@ -1,5 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { RouterOutlet, RouterLink, RouterLinkActive, Router } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRouteSnapshot, RouterOutlet, RouterLink, RouterLinkActive, Router, RoutesRecognized } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { AuthStore } from './core/auth/auth-store';
 import { ThemeStore } from './core/theme/theme-store';
 import { Icon } from './shared/icon/icon';
@@ -16,6 +18,21 @@ export class App {
   protected readonly authStore = inject(AuthStore);
   protected readonly themeStore = inject(ThemeStore);
   private readonly router = inject(Router);
+
+  // Pages that fill the whole tab, such as Kali, have no sidebar. Their route says so.
+  protected readonly bare = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof RoutesRecognized),
+      map((event) => {
+        let route: ActivatedRouteSnapshot = event.state.root;
+        while (route.firstChild) {
+          route = route.firstChild;
+        }
+        return route.data['bare'] === true;
+      }),
+    ),
+    { initialValue: false },
+  );
 
   protected readonly collapsed = signal(this.initialCollapsed());
 

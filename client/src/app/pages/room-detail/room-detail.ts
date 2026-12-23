@@ -4,10 +4,13 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { LabsApi } from '../../core/api/labs-api';
 import { SessionsApi } from '../../core/api/sessions-api';
 import { UsersApi } from '../../core/api/users-api';
+import { LiveSessions } from '../../core/live/live-sessions';
 import { AuthStore } from '../../core/auth/auth-store';
 import { Lab, SubmitFlagResponse } from '../../core/api/lab.model';
 import { Room, RoomProgress } from '../../core/api/room.model';
 import { HttpErrorResponse } from '@angular/common/http';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { EMPTY, catchError } from 'rxjs';
 import { LabPanel } from '../../shared/lab-panel/lab-panel';
 import { Icon } from '../../shared/icon/icon';
 
@@ -71,7 +74,11 @@ export class RoomDetail {
     const failed = () => this.notFound.set(true);
 
     if (this.sessionId) {
-      this.loadMyLabs();
+      // Again after every change in the session: the teacher may have given the labs more time.
+      inject(LiveSessions)
+        .watch(() => this.labsApi.getMine().pipe(catchError(() => EMPTY)), this.sessionId)
+        .pipe(takeUntilDestroyed())
+        .subscribe((labs) => this.showLabs(labs));
       this.sessionsApi.getMyRoom(this.sessionId, this.slug).subscribe({
         next: (response) => {
           this.room.set(response.room);
@@ -171,6 +178,11 @@ export class RoomDetail {
   }
 
   private loadMyLabs(): void {
-    this.labsApi.getMine().subscribe((list) => this.myLabs.set(list));
+    this.labsApi.getMine().subscribe((labs) => this.showLabs(labs));
+  }
+
+  private showLabs(labs: Lab[]): void {
+    this.myLabs.set(labs);
+    this.startedLab.update((started) => labs.find((lab) => lab.id === started?.id) ?? started);
   }
 }

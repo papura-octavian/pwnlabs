@@ -3,6 +3,8 @@ import { RoomDetail } from './room-detail';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Subject, startWith, switchMap } from 'rxjs';
+import { LiveSessions } from '../../core/live/live-sessions';
 import { AuthStore } from '../../core/auth/auth-store';
 
 describe('RoomDetail', () => {
@@ -92,6 +94,46 @@ describe('RoomDetail', () => {
     expect(account?.textContent).toContain('player');
     expect(account?.textContent).toContain('secret123');
     http.verify();
+  });
+
+  it('shows the new end of a lab when the teacher adds time', async () => {
+    const changed = new Subject<number>();
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [RoomDetail],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: LiveSessions,
+          useValue: { watch: (load: () => never) => changed.pipe(startWith(0), switchMap(load)) },
+        },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { paramMap: convertToParamMap({ slug: 'parcel-duel', sessionId: 's1' }) } },
+        },
+      ],
+    }).compileComponents();
+
+    const http = TestBed.inject(HttpTestingController);
+    const f = TestBed.createComponent(RoomDetail);
+    const lab = (minutes: number) => ({
+      id: 'lab-1', url: 'http://127.0.0.1:25321', status: 'Running', roomSlug: 'parcel-duel', roomTitle: 'Parcel Duel',
+      sessionId: 's1', createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + minutes * 60_000).toISOString(),
+    });
+    http.expectOne('/api/v1/labs').flush([lab(10)]);
+    http.expectOne((r) => r.url.includes('s1')).flush({
+      room: { slug: 'parcel-duel', title: 'Parcel Duel', description: 'd', category: 'Web', difficulty: 'Medium', points: 40, players: 2, flags: [] },
+      progress: { foundFlags: [], totalFlags: 0, completed: false }, sessionName: 'Lesson', status: 'Open', hasDesktop: false,
+    });
+    await f.whenStable();
+    expect(f.nativeElement.querySelector('.time-left').textContent).toMatch(/(9:5\d|10:00) left/);
+
+    changed.next(0);
+    http.expectOne('/api/v1/labs').flush([lab(15)]);
+    await f.whenStable();
+    expect(f.nativeElement.querySelector('.time-left').textContent).toMatch(/(14:5\d|15:00) left/);
   });
 
   describe('a room with several flags', () => {

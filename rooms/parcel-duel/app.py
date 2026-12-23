@@ -15,9 +15,11 @@ PORTS = (8360, 8361)
 HOSTS = (os.environ.get("SITE1_HOST", "site1"), os.environ.get("SITE2_HOST", "site2"))
 MAX_CODE_BYTES = 200_000
 MAX_ANSWER = 1_000_000
+PAUSED = "The session is paused. Wait for your teacher to continue it."
 DEPLOY_PAUSE = 10  # seconds between two deploys: a deploy empties the database, so it could hide the parcels
 
 # The platform says how long the lab lives; the duel ends early enough to copy the last flag.
+# Minutes the teacher adds later come through Duel.follow_session.
 MINUTES = max(1, min(20, int(os.environ.get("PWNLABS_MINUTES", "60")) - 4))
 
 with open("target_app.py", encoding="utf-8") as file:
@@ -68,7 +70,7 @@ def home():
 def get_state():
     me, rival = player(), duel.rival_of(player())
     return jsonify(
-        phase=duel.phase, secondsLeft=max(0, round(duel.phase_ends - time.time())),
+        phase=duel.phase, paused=duel.paused, secondsLeft=max(0, round(duel.phase_ends - duel.now())),
         me={"points": me.points, "problem": me.problem, "warning": me.warning, "robbed": me.robbed},
         rival={"points": rival.points, "works": rival.problem is None, "robbed": rival.robbed},
         won=None if duel.phase != "over" or duel.winner is None else duel.winner is me,
@@ -108,6 +110,8 @@ def post_deploy():
         return jsonify(error="Send the code of app.py (at most 200 KB)."), 400
     if duel.phase not in ("prepare", "fight"):
         return jsonify(error="The duel is over." if duel.phase == "over" else "The duel is about to start."), 409
+    if duel.paused:
+        return jsonify(error=PAUSED), 409
     wait = round(last_deploy[me] + DEPLOY_PAUSE - time.time())
     if wait > 0:
         return jsonify(error=f"You can deploy again in {wait} s."), 429
@@ -122,6 +126,8 @@ def post_deploy():
 @app.post("/api/claim")
 def post_claim():
     """For attacks that find the code out piece by piece, so it never appears in an answer."""
+    if duel.paused:
+        return jsonify(error=PAUSED), 409
     code = (request.get_json(silent=True) or {}).get("code")
     if not isinstance(code, str) or len(code) > 100 or not duel.rob(player(), code):
         return jsonify(error="This is not a pickup code of this round."), 400
@@ -138,6 +144,8 @@ def rival_site(path):
     if duel.phase != "fight":
         text = "The duel is over." if duel.phase == "over" else "Your rival's website opens when the preparation is over."
         return Response(text + "\n", 403, mimetype="text/plain")
+    if duel.paused:
+        return Response(PAUSED + "\n", 403, mimetype="text/plain")
 
     # As it was sent: some attacks depend on how the address is written.
     target = request.environ["REQUEST_URI"].partition("/rival")[2] or "/"

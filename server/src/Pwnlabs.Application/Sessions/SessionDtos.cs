@@ -58,7 +58,8 @@ public record StudentState(Guid StudentId, string? RunningRoom, DateTime? LastAc
 public record SessionBoard(SessionSummary Session, DateTime? PausedAt, List<BoardRoom> Rooms, List<BoardRow> Rows,
     List<StudentState> Students, List<HintResponse> Hints);
 
-public record StudentRoom(string Slug, string Title, string Category, string Difficulty, int Points, int FoundFlags, int TotalFlags);
+public record StudentRoom(string Slug, string Title, string Category, string Difficulty, int Points, int FoundFlags, int TotalFlags,
+    bool NeedsKali);
 
 /// <param name="Leaderboard">Null during an exam.</param>
 public record StudentSession(Guid Id, string Name, string Status, bool IsExam, bool HasDesktop, DateTime? EndsAt, DateTime? PausedAt,

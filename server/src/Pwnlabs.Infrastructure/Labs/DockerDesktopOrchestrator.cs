@@ -41,14 +41,20 @@ public sealed class DockerDesktopOrchestrator(IOptions<LabOptions> labOptions, I
                     NanoCPUs = (long)(limits.CpuLimit * 1_000_000_000),
                     PidsLimit = 1024,
                     ShmSize = 256 * 1024 * 1024,
+                    // Root with sudo, but only with the rights that stay inside this container. Among those
+                    // left out: SYS_ADMIN (mounts), NET_ADMIN (routes), SYS_PTRACE, SYS_MODULE, MKNOD.
                     CapDrop = ["ALL"],
-                    SecurityOpt = ["no-new-privileges"],
+                    CapAdd = ["CHOWN", "DAC_OVERRIDE", "FOWNER", "SETUID", "SETGID", "KILL", "NET_RAW", "NET_BIND_SERVICE", "AUDIT_WRITE"],
+                    Sysctls = LabNetworks.NoForwarding,
                     // Nothing a student saves reaches the server's disk, and it is gone with the desktop.
                     ReadonlyRootfs = true,
                     Tmpfs = new Dictionary<string, string>
                     {
-                        ["/tmp"] = "size=256m,mode=1777",
-                        ["/home/kali"] = $"size={limits.HomeMb}m,uid=1000,gid=1000,mode=700"
+                        // exec: a student has to run the programs they download or build.
+                        ["/tmp"] = "exec,size=256m,mode=1777",
+                        ["/home/kali"] = $"exec,size={limits.HomeMb}m,uid=1000,gid=1000,mode=700",
+                        ["/root"] = "exec,size=64m,mode=700",
+                        ["/run"] = "size=16m,mode=755"
                     }
                 }
             });
@@ -131,6 +137,7 @@ public sealed class DockerDesktopOrchestrator(IOptions<LabOptions> labOptions, I
         PidsLimit = 100,
         CapDrop = ["ALL"],
         SecurityOpt = ["no-new-privileges"],
+        Sysctls = LabNetworks.NoForwarding,
         ReadonlyRootfs = true
     };
 

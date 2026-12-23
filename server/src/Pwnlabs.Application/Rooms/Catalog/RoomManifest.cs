@@ -20,7 +20,8 @@ public record RoomManifest(
     RoomAccount? StartingAccount = null,
     IReadOnlyList<RoomCompanionManifest>? Companions = null,
     bool UsesAi = false,
-    int Players = 1
+    int Players = 1,
+    bool NeedsKali = false
 );
 
 /// <summary>

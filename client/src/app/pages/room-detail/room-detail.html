@@ -15,6 +15,16 @@
       <div><dt>Category</dt><dd>{{ r.category }}</dd></div>
       <div><dt>Difficulty</dt><dd>{{ r.difficulty }}</dd></div>
       <div><dt>Points</dt><dd>{{ r.points }}</dd></div>
+      <div>
+        <dt>Work in</dt>
+        <dd>
+          @if (r.needsKali) {
+            <span class="kali-mark"><app-icon name="terminal" [size]="16" /> Kali</span>
+          } @else {
+            Browser
+          }
+        </dd>
+      </div>
       @if (authStore.isLoggedIn()) {
         @if (hasSeveralFlags()) {
           <div>
@@ -115,11 +125,9 @@
       }
 
       @if (activeLab(); as lab) {
-        <app-lab-panel [lab]="lab" (stopped)="onLabEnded($event)" (gone)="onLabEnded($event, true)"
-          (flagFound)="onFlagFound($event)" />
-        @if (hasDesktop()) {
-          <p class="muted in-kali">In <a [routerLink]="['/my-sessions', sessionId, 'kali']">Kali</a> this lab is at <code>http://{{ r.slug }}</code></p>
-        }
+        <app-lab-panel [lab]="lab" [needsKali]="r.needsKali ?? false" [hasKali]="hasDesktop()"
+          [kaliSessionId]="r.needsKali && hasDesktop() && canStart() ? sessionId : null"
+          (stopped)="onLabEnded($event)" (gone)="onLabEnded($event, true)" (flagFound)="onFlagFound($event)" />
       } @else {
         <section class="panel start" aria-labelledby="lab-title">
           <h2 id="lab-title">Your lab</h2>
@@ -127,6 +135,11 @@
             <p class="muted">This room is for two. You play against the next classmate who looks for a rival.</p>
           } @else {
             <p class="muted">Start a private copy of this room. It gets its own address and its own flags.</p>
+          }
+          @if (r.needsKali && canStart()) {
+            <p class="muted">
+              This room needs Kali. {{ hasDesktop() ? 'You can open it from here once the lab runs.' : 'Use your own Kali machine.' }}
+            </p>
           }
           @if (!canStart()) {
             <p>Labs can be started only while the session is open.</p>

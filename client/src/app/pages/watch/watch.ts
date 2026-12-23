@@ -8,13 +8,13 @@ import { Screen } from '../../shared/screen/screen';
 @Component({
   imports: [RouterLink, Screen],
   selector: 'app-watch',
-  styleUrl: '../kali/kali.scss',
+  styleUrl: './watch.scss',
   template: `
     <header>
       <a class="back" [routerLink]="['/sessions', sessionId]">{{ board()?.session?.name ?? 'Session' }}</a>
       <h1>{{ name() }}</h1>
     </header>
-    <p class="targets muted">You only see the screen. The student is told that you are watching, and it is written in their log.</p>
+    <p class="note muted">You only see the screen. The student is told that you are watching, and it is written in their log.</p>
     <div class="area"><app-screen [path]="path" [viewOnly]="true" /></div>
   `,
 })

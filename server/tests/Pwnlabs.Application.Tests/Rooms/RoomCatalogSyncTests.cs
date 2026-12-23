@@ -74,6 +74,36 @@ public class RoomCatalogSyncTests
         _roomRepository.GetAllAsync().Returns(rooms.ToList());
     }
 
+    // ---------- Kali ----------
+
+    [Fact]
+    public async Task SyncAsync_StoresThatANewRoomNeedsKali()
+    {
+        GivenManifests(Manifest() with { NeedsKali = true });
+        GivenRoomsInDatabase();
+
+        await _sut.SyncAsync(CancellationToken.None);
+
+        _roomRepository.Received(1).Add(Arg.Is<Room>(r => r.NeedsKali));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SyncAsync_UpdatesAnExistingRoom_WhenOnlyNeedsKaliChanged(bool needsKali)
+    {
+        var room = RoomFrom(Manifest());
+        room.NeedsKali = !needsKali;
+        GivenManifests(Manifest() with { NeedsKali = needsKali });
+        GivenRoomsInDatabase(room);
+
+        await _sut.SyncAsync(CancellationToken.None);
+
+        Assert.Equal(needsKali, room.NeedsKali);
+        Assert.Equal(needsKali, Pwnlabs.Application.Rooms.RoomService.ToResponse(room).NeedsKali);
+        await _roomRepository.Received(1).SaveChangesAsync();
+    }
+
     // ---------- Adding ----------
 
     [Fact]

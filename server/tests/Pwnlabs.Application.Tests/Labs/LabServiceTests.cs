@@ -727,6 +727,18 @@ public class LabServiceTests
         await _labRepository.Received(1).SaveChangesAsync();
     }
 
+    // ---------- TellRoomsAsync ----------
+
+    [Fact]
+    public async Task TellRoomsAsync_OneRoomDoesNotAnswer_StillTellsTheOthers()
+    {
+        _orchestrator.TellRoomAsync("broken-container", "pause").Returns(Task.FromException(new Exception("Docker error")));
+
+        await _sut.TellRoomsAsync(new Dictionary<string, string> { ["broken-container"] = "pause", ["ok"] = "pause" });
+
+        await _orchestrator.Received(1).TellRoomAsync("ok", "pause");
+    }
+
     // ---------- ReconcileAsync ----------
 
     [Fact]

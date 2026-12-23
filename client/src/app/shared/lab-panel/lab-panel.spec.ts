@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
 import { LabPanel } from './lab-panel';
 import { Lab, SubmitFlagResponse } from '../../core/api/lab.model';
 
@@ -23,7 +24,7 @@ describe('LabPanel', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [LabPanel],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
 
     http = TestBed.inject(HttpTestingController);
@@ -42,6 +43,43 @@ describe('LabPanel', () => {
 
   it('shows the lab url', () => {
     expect(fixture.nativeElement.querySelector('.lab-link a').getAttribute('href')).toBe(lab.url);
+  });
+
+  it('starts with the address for Kali and opens Kali in a new tab', async () => {
+    fixture.componentRef.setInput('needsKali', true);
+    fixture.componentRef.setInput('kaliSessionId', 's1');
+    await fixture.whenStable();
+    const element: HTMLElement = fixture.nativeElement;
+
+    expect(element.querySelector('.address code')?.textContent).toBe('http://sally-shop');
+    const link = element.querySelector<HTMLAnchorElement>('.open-kali')!;
+    expect(link.getAttribute('href')).toBe('/my-sessions/s1/kali');
+    expect(link.target).toBe('_blank');
+
+    element.querySelectorAll<HTMLButtonElement>('.where button')[1].click();
+    await fixture.whenStable();
+
+    expect(element.querySelector('.address code')?.textContent).toBe(lab.url);
+    expect(element.querySelector('.open-kali')).toBeNull();
+  });
+
+  it('points to your own Kali when the session has none in the browser', async () => {
+    fixture.componentRef.setInput('needsKali', true);
+    await fixture.whenStable();
+    const element: HTMLElement = fixture.nativeElement;
+
+    expect(element.querySelector('.where')).toBeNull();
+    expect(element.textContent).toContain('your own Kali machine');
+    expect(element.querySelector('.address code')?.textContent).toBe(lab.url);
+  });
+
+  it('says that the address is for outside Kali when the session also has Kali', async () => {
+    fixture.componentRef.setInput('hasKali', true);
+    await fixture.whenStable();
+    const element: HTMLElement = fixture.nativeElement;
+
+    expect(element.querySelector('.where')).toBeNull();
+    expect(element.querySelector('.block .label')?.textContent).toBe('Address outside Kali');
   });
 
   it('shows the time left as text and as a bar', () => {

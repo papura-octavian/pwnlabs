@@ -35,6 +35,26 @@ hr {
   gap: 6px;
 }
 
+.where {
+  margin-bottom: 4px;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+  }
+
+  button[aria-pressed='true'] {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+}
+
+.open-kali {
+  margin-top: 4px;
+}
+
 .lab-link {
   display: flex;
   gap: 8px;
@@ -89,14 +109,18 @@ hr {
 .time-left {
   display: flex;
   align-items: center;
+  flex: 1;
   gap: 10px;
+  min-width: 0;
   color: var(--muted);
   font-size: 13px;
+  white-space: nowrap;
 }
 
 .track {
   display: block;
-  width: 140px;
+  flex: 0 1 140px;
+  min-width: 0;
   height: 4px;
   overflow: hidden;
   border-radius: 2px;
@@ -112,6 +136,7 @@ hr {
 
 .stop {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 6px;
   padding: 4px 0;

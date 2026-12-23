@@ -106,6 +106,7 @@
                 }
                 @if (running()) {
                   <button type="button" class="text-btn" [disabled]="busy()" (click)="extend(5, row.studentId)"
+                    title="Only for this student. A duel gets longer once the rival has the time too."
                     [attr.aria-label]="'Give ' + row.name + ' 5 more minutes'">+5 min</button>
                 }
                 <button type="button" class="text-btn" (click)="toggleLog(row)"

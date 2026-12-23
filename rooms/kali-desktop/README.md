@@ -1,16 +1,19 @@
 # kali-desktop
 
-The Kali desktop a student opens in the browser (sessions with "Kali in the browser"). It is not a room: there is no `room.json`. The first build downloads about 1.5 GB of packages.
+The Kali desktop a student opens in the browser (sessions with "Kali in the browser"). It is not a room: there is no `room.json`. The first build downloads about 2.5 GB of packages.
 
 | File | What it is |
 |---|---|
-| `Dockerfile` | Kali with XFCE, Firefox, Burp Suite and command line tools |
+| `Dockerfile` | Kali with XFCE, Firefox, Burp Suite, Ghidra, Wireshark, CyberChef and command line tools |
+| `applications/` | menu entries for the tools that come without one |
 | `start.sh` | starts one screen with two servers: 5901 to work, 5902 only to watch |
 | `home/` | the settings every student starts with, copied to `/home/kali` |
 | `policies.json` | Firefox without telemetry and first-run pages |
 
-- It runs without root, without special rights and without internet. A lab of the student is at `http://<slug of the room>`.
-- The file system is read-only. `/home/kali` and `/tmp` are in memory and are gone when the desktop stops.
+- `sudo` gives root without a password, so `sudo nmap -sS` and `sudo tcpdump` work. What root may do is limited by the platform (`DockerDesktopOrchestrator`): no mounts, no change of routes, no devices, no access to other containers.
+- There is no internet. A lab of the student is at `http://<slug of the room>`; the address shown outside Kali does not work here.
+- The file system is read-only, for root too, so nothing can be installed. `/home/kali`, `/root` and `/tmp` are in memory and are gone when the desktop stops.
+- Copy and paste go straight to the student's own clipboard. The page sends every paste as Ctrl+V, so `accels.scm` makes the terminal paste with Ctrl+V. Copy in the terminal is Ctrl+Shift+C.
 - The view for teachers is enforced here, not in the page: the server on port 5902 ignores keys, mouse and clipboard.
 - There is no VNC password. The ports are published on 127.0.0.1 only, and the API connects a screen after it checked who asks.
 - To add a tool, add its package to the Dockerfile and build again: `docker build -t pwnlabs/kali-desktop rooms/kali-desktop`.

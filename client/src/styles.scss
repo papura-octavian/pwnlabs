@@ -199,6 +199,15 @@ code,
   white-space: nowrap;
 }
 
+// Marks a room that needs Kali, in lists and in the facts of the room.
+.kali-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font-weight: 600;
+}
+
 // ==== Pages with lists ====
 .page-header {
   display: flex;

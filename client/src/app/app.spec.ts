@@ -1,10 +1,14 @@
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { App } from './app';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { AuthStore } from './core/auth/auth-store';
 import { fakeToken } from './core/auth/token-claims';
+
+@Component({ template: 'page' })
+class Page {}
 
 describe('App', () => {
   beforeEach(async () => {
@@ -12,7 +16,7 @@ describe('App', () => {
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [
-        provideRouter([]),
+        provideRouter([{ path: 'normal', component: Page }, { path: 'kali', component: Page, data: { bare: true } }]),
         provideHttpClient(),
         provideHttpClientTesting(),
       ],
@@ -34,6 +38,20 @@ describe('App', () => {
     await fixture.whenStable();
 
     expect(fixture.nativeElement.querySelector('.user .name').textContent).toContain('alice');
+  });
+
+  it('shows only the page on a route marked as bare', async () => {
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+
+    await router.navigateByUrl('/kali');
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('.sidebar')).toBeNull();
+    expect(fixture.nativeElement.textContent.trim()).toBe('page');
+
+    await router.navigateByUrl('/normal');
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('.sidebar')).not.toBeNull();
   });
 
   it('collapses the sidebar and remembers it', async () => {

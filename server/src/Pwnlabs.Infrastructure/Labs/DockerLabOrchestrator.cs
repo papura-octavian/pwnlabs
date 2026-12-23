@@ -175,6 +175,7 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
             MemorySwap = memoryBytes,
             CapDrop = ["ALL"],
             SecurityOpt = ["no-new-privileges"],
+            Sysctls = LabNetworks.NoForwarding,
             PidsLimit = _options.PidsLimit,
             NanoCPUs = (long)(_options.CpuLimit * 1000000000),
             ReadonlyRootfs = true,
@@ -215,6 +216,24 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
         catch (DockerContainerNotFoundException)
         {
             // Already removed (e.g. manually) - the desired state is reached.
+        }
+    }
+
+    public async Task TellRoomAsync(string containerId, string line)
+    {
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        // The line is an argument, not a part of the script.
+        var exec = await _docker.Exec.CreateContainerExecAsync(containerId, new ContainerExecCreateParameters
+        {
+            Cmd = ["sh", "-c", "echo \"$0\" >> /tmp/pwnlabs-clock", line],
+            AttachStderr = true
+        }, limit.Token);
+
+        using var stream = await _docker.Exec.StartContainerExecAsync(exec.ID, new ContainerExecStartParameters(), limit.Token);
+        var (_, error) = await stream.ReadOutputToEndAsync(limit.Token);
+        if ((await _docker.Exec.InspectContainerExecAsync(exec.ID, limit.Token)).ExitCode != 0)
+        {
+            throw new InvalidOperationException($"The room did not take the line: {error.Trim()}");
         }
     }
 

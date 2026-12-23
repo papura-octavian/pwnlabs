@@ -93,6 +93,7 @@ export interface StudentRoom {
   points: number;
   foundFlags: number;
   totalFlags: number;
+  needsKali: boolean;
 }
 
 export interface StudentSession {

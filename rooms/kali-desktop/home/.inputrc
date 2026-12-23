@@ -1,0 +1,5 @@
+set enable-bracketed-paste on
+# Pasted text looks like typed text.
+set enable-active-region off
+"\e[A": history-search-backward
+"\e[B": history-search-forward
