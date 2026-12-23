@@ -13,6 +13,13 @@ public interface IRoomRepository
 
     /// <summary>Every room that comes with the server, published or not (used by the catalogue sync).</summary>
     Task<List<Room>> GetAllAsync();
+
+    Task<List<string>> GetStarredSlugsAsync(Guid userId);
+
+    /// <summary>Saved at once. A second star for the same room changes nothing.</summary>
+    Task StarAsync(Guid userId, Guid roomId);
+    Task UnstarAsync(Guid userId, Guid roomId);
+
     void Add(Room room);
     void Remove(Room room);
     Task SaveChangesAsync();

@@ -61,6 +61,29 @@ public class RoomServiceTests
         Assert.Equal("basic-crypto", result[1].Slug);
     }
 
+    // ---------- SetStarAsync ----------
+
+    [Fact]
+    public async Task SetStarAsync_GivesAndTakesTheStarOfThisTeacher()
+    {
+        var teacherId = Guid.NewGuid();
+        var room = new Room { Slug = "shop", Title = "Shop", Description = "d", Image = "i" };
+        _roomRepository.GetPublishedBySlugAsync("shop", teacherId).Returns(room);
+
+        await _sut.SetStarAsync("shop", teacherId, starred: true);
+        await _roomRepository.Received(1).StarAsync(teacherId, room.Id);
+
+        await _sut.SetStarAsync("shop", teacherId, starred: false);
+        await _roomRepository.Received(1).UnstarAsync(teacherId, room.Id);
+    }
+
+    [Fact]
+    public async Task SetStarAsync_RoomTheTeacherCannotSee_IsNotFound()
+    {
+        await Assert.ThrowsAsync<NotFoundException>(() => _sut.SetStarAsync("room-of-a-colleague", Guid.NewGuid(), starred: true));
+        await _roomRepository.DidNotReceive().StarAsync(Arg.Any<Guid>(), Arg.Any<Guid>());
+    }
+
     // ---------- GetBySlugAsync ----------
 
     [Fact]

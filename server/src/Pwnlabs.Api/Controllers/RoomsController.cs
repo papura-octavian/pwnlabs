@@ -33,4 +33,20 @@ public class RoomsController : ApiController
 
         return Ok(response);
     }
+
+    /// <summary>The slugs of the rooms this teacher gave a star.</summary>
+    [HttpGet("starred")]
+    public Task<List<string>> GetStarred() => _roomService.GetStarredAsync(CurrentUserId);
+
+    [HttpPut("{slug}/star")]
+    public Task<IActionResult> Star(string slug) => SetStar(slug, true);
+
+    [HttpDelete("{slug}/star")]
+    public Task<IActionResult> Unstar(string slug) => SetStar(slug, false);
+
+    private async Task<IActionResult> SetStar(string slug, bool starred)
+    {
+        await _roomService.SetStarAsync(slug, CurrentUserId, starred);
+        return NoContent();
+    }
 }

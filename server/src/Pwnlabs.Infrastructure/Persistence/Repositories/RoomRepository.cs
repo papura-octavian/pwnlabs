@@ -47,6 +47,16 @@ public class RoomRepository : IRoomRepository
 
     public Task<List<Room>> GetBuildingAsync() => _db.Rooms.Where(r => r.BuildStatus == RoomBuildStatus.Building).ToListAsync();
 
+    public Task<List<string>> GetStarredSlugsAsync(Guid userId) =>
+        _db.StarredRooms.Where(s => s.UserId == userId).Select(s => s.Room!.Slug).ToListAsync();
+
+    // In one statement, so two clicks at the same moment cannot meet on the key.
+    public Task StarAsync(Guid userId, Guid roomId) => _db.Database.ExecuteSqlAsync(
+        $"""INSERT INTO "StarredRooms" ("UserId", "RoomId") VALUES ({userId}, {roomId}) ON CONFLICT DO NOTHING""");
+
+    public Task UnstarAsync(Guid userId, Guid roomId) =>
+        _db.StarredRooms.Where(s => s.UserId == userId && s.RoomId == roomId).ExecuteDeleteAsync();
+
     public void Remove(Room room) => _db.Rooms.Remove(room);
 
     public void Add(Room room)
