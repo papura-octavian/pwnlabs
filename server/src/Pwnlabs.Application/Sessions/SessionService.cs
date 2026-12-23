@@ -188,11 +188,21 @@ public class SessionService(
         });
     }
 
-    public Task SendHintAsync(Guid teacherId, Guid sessionId, string text) => ChangeAsync(teacherId, sessionId, session =>
+    public async Task SendHintAsync(Guid teacherId, Guid sessionId, string text)
     {
-        session.Hints.Add(new SessionHint { SessionId = session.Id, Text = text.Trim() });
-        return Task.CompletedTask;
-    });
+        var hint = new SessionHint { SessionId = sessionId, Text = text.Trim() };
+        var session = await ChangeAsync(teacherId, sessionId, session =>
+        {
+            session.Hints.Add(hint);
+            return Task.CompletedTask;
+        });
+
+        // Before and after the session the message only waits on its page.
+        if (session.Status is SessionStatus.Open or SessionStatus.Paused)
+        {
+            await notifier.MessageAsync(session, hint);
+        }
+    }
 
     public async Task<SessionBoard> GetBoardAsync(Guid teacherId, Guid sessionId)
     {

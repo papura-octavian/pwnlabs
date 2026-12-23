@@ -8,8 +8,9 @@ using Pwnlabs.Domain.Enums;
 namespace Pwnlabs.Api.Live;
 
 /// <summary>
-/// Sends one message, "changed", with the id of the session. The page then loads the session through
-/// the normal API, so the rules about who may see what stay in one place.
+/// Sends "changed" with the id of the session. The page then loads the session through the normal API,
+/// so the rules about who may see what stay in one place. A message from the teacher is the exception:
+/// the whole class may read it and it is shown at once, so "message" carries its text.
 /// </summary>
 [Authorize]
 public class SessionHub(IUserRepository users) : Hub
@@ -34,4 +35,8 @@ public class SessionNotifier(IHubContext<SessionHub> hub) : ISessionNotifier
     public Task ChangedAsync(Session session) =>
         hub.Clients.Groups(SessionHub.Teacher(session.Group!.TeacherId), SessionHub.Class(session.GroupId))
             .SendAsync("changed", session.Id);
+
+    public Task MessageAsync(Session session, SessionHint hint) =>
+        hub.Clients.Group(SessionHub.Class(session.GroupId))
+            .SendAsync("message", new { hint.Id, SessionName = session.Name, hint.Text });
 }

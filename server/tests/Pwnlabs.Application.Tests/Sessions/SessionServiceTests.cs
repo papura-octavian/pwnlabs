@@ -266,6 +266,30 @@ public class SessionServiceTests
     }
 
     [Fact]
+    public async Task SendHintAsync_SavesTheMessageAndSendsItToTheClass()
+    {
+        var session = GivenSession(SessionStatus.Open);
+
+        await _sut.SendHintAsync(_teacherId, session.Id, "  Look at the cookies.  ");
+
+        var hint = Assert.Single(session.Hints);
+        Assert.Equal("Look at the cookies.", hint.Text);
+        await _notifier.Received(1).MessageAsync(session, hint);
+    }
+
+    [Theory]
+    [InlineData(SessionStatus.Draft)]
+    [InlineData(SessionStatus.Closed)]
+    public async Task SendHintAsync_SessionNotRunning_DoesNotInterruptTheClass(SessionStatus status)
+    {
+        var session = GivenSession(status);
+
+        await _sut.SendHintAsync(_teacherId, session.Id, "Later.");
+
+        await _notifier.DidNotReceive().MessageAsync(Arg.Any<Session>(), Arg.Any<SessionHint>());
+    }
+
+    [Fact]
     public async Task Exam_HidesTheLeaderboardAndTheHints()
     {
         var session = GivenSession(SessionStatus.Open);
