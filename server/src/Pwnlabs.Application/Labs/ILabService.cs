@@ -17,6 +17,10 @@ public interface ILabService
     /// removed after this returns, because Docker needs about half a second for each lab.</summary>
     Task StopManyAsync(IReadOnlyList<LabInstance> labs);
 
+    /// <summary>Passes a line to the rooms that keep a clock of their own, by container id. A room that
+    /// cannot be reached is logged: the session itself has already changed.</summary>
+    Task TellRoomsAsync(IReadOnlyDictionary<string, string> lines);
+
     /// <summary>Stops every running lab and the desktop of the user, for example before the account is deleted.</summary>
     Task StopAllAsync(Guid userId);
     Task<int> ExpireLabsAsync();

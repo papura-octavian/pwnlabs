@@ -102,6 +102,73 @@ public class SessionServiceTests
     }
 
     [Fact]
+    public async Task PauseAndResume_ReachTheDuel_OnceForBothPlayers()
+    {
+        var session = GivenSession(SessionStatus.Open);
+        GivenDuel(session);
+
+        await _sut.PauseAsync(_teacherId, session.Id);
+        await _labs.Received(1).TellRoomsAsync(Told("arena", "pause"));
+
+        await _sut.ResumeAsync(_teacherId, session.Id);
+        await _labs.Received(1).TellRoomsAsync(Told("arena", "resume"));
+    }
+
+    [Fact]
+    public async Task PauseAsync_RoomForOnePlayer_IsNotTold()
+    {
+        var session = GivenSession(SessionStatus.Open);
+        GivenLab(session, _ana).Room = _room;
+
+        await _sut.PauseAsync(_teacherId, session.Id);
+
+        await _labs.DidNotReceiveWithAnyArgs().TellRoomsAsync(default!);
+    }
+
+    [Fact]
+    public async Task ExtendAsync_Everyone_TheDuelGetsTheMinutesAndTheNewEndOfTheLab()
+    {
+        var session = GivenSession(SessionStatus.Open);
+        GivenDuel(session);
+        IReadOnlyDictionary<string, string>? told = null;
+        await _labs.TellRoomsAsync(Arg.Do<IReadOnlyDictionary<string, string>>(t => told = t));
+
+        await _sut.ExtendAsync(_teacherId, session.Id, new ExtendRequest { Minutes = 5 });
+
+        var words = told!["arena"].Split(' ');
+        Assert.Equal(["add", "300"], words[..2]);
+        Assert.InRange(int.Parse(words[2]), 55 * 60 - 5, 55 * 60);
+    }
+
+    [Fact]
+    public async Task ExtendAsync_OnePlayer_TheDuelWaitsUntilTheRivalHasTheTimeToo()
+    {
+        var session = GivenSession(SessionStatus.Open);
+        GivenDuel(session);
+
+        await _sut.ExtendAsync(_teacherId, session.Id, new ExtendRequest { Minutes = 5, StudentId = _ana.Id });
+        await _labs.DidNotReceiveWithAnyArgs().TellRoomsAsync(default!);
+
+        await _sut.ExtendAsync(_teacherId, session.Id, new ExtendRequest { Minutes = 5, StudentId = _dan.Id });
+        await _labs.Received(1).TellRoomsAsync(Arg.Is<IReadOnlyDictionary<string, string>>(t => t["arena"].StartsWith("add 300 ")));
+    }
+
+    [Fact]
+    public async Task ExtendAsync_WhilePaused_CountsTheLabTimeFromThePause()
+    {
+        var session = GivenSession(SessionStatus.Paused);
+        session.PausedAt = DateTime.UtcNow.AddMinutes(-10);
+        GivenDuel(session);
+        IReadOnlyDictionary<string, string>? told = null;
+        await _labs.TellRoomsAsync(Arg.Do<IReadOnlyDictionary<string, string>>(t => told = t));
+
+        await _sut.ExtendAsync(_teacherId, session.Id, new ExtendRequest { Minutes = 5 });
+
+        // 55 minutes until the end, and the 10 of the pause so far, which are given back later.
+        Assert.InRange(int.Parse(told!["arena"].Split(' ')[2]), 65 * 60 - 5, 65 * 60);
+    }
+
+    [Fact]
     public async Task CloseFinishedAsync_WaitsForTheStudentWithExtraTime()
     {
         var session = GivenSession(SessionStatus.Open);
@@ -166,6 +233,22 @@ public class SessionServiceTests
         _sessions.GetRunningLabsAsync(session.Id).Returns([lab]);
         return lab;
     }
+
+    private void GivenDuel(Session session)
+    {
+        var room = new Room
+        {
+            Slug = "duel", Title = "Duel", Description = "d", Points = 40, Image = "i", ContainerPort = 80, IsPublished = true, Players = 2
+        };
+        _sessions.GetRunningLabsAsync(session.Id).Returns(new[] { _ana, _dan }.Select(student => new LabInstance
+        {
+            UserId = student.Id, ContainerId = "arena", Image = "i", RoomId = room.Id, Room = room, SessionId = session.Id,
+            CreatedAt = DateTime.UtcNow, ExpiresAt = session.EndsAt!.Value
+        }).ToList());
+    }
+
+    private static IReadOnlyDictionary<string, string> Told(string containerId, string line) =>
+        Arg.Is<IReadOnlyDictionary<string, string>>(t => t.Count == 1 && t[containerId] == line);
 
     private FlagCapture Capture(User student, int flag, DateTime at) =>
         new() { UserId = student.Id, RoomFlagId = _room.Flags[flag].Id, CapturedAt = at };

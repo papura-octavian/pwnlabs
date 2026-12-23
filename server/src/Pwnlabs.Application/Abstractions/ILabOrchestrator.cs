@@ -4,6 +4,10 @@ public interface ILabOrchestrator
 {
     Task<StartedLab> StartLabAsync(LabSpec spec);
     Task StopLabAsync(string containerId);
+
+    /// <summary>Adds a line to /tmp/pwnlabs-clock in the main container of a lab. A duel reads there that the
+    /// session is paused ("pause", "resume") or longer ("add [seconds] [seconds until the lab stops]").</summary>
+    Task TellRoomAsync(string containerId, string line);
     Task<List<ManagedContainer>> ListManagedContainersAsync();
     Task RemoveOrphanNetworksAsync();
     /// <summary>What the container printed, for the log of a room that does not start.</summary>

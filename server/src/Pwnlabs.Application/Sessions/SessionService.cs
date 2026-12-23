@@ -107,25 +107,33 @@ public class SessionService(
         return Task.CompletedTask;
     });
 
-    public Task PauseAsync(Guid teacherId, Guid sessionId) => ChangeAsync(teacherId, sessionId, session =>
+    public async Task PauseAsync(Guid teacherId, Guid sessionId)
     {
-        Require(session, SessionStatus.Open);
-        session.Status = SessionStatus.Paused;
-        session.PausedAt = DateTime.UtcNow;
-        return Task.CompletedTask;
-    });
+        await ChangeAsync(teacherId, sessionId, session =>
+        {
+            Require(session, SessionStatus.Open);
+            session.Status = SessionStatus.Paused;
+            session.PausedAt = DateTime.UtcNow;
+            return Task.CompletedTask;
+        });
+        await TellDuelsAsync(sessionId, _ => "pause");
+    }
 
     // The pause is given back: the session and the running labs end later by as much as it lasted.
-    public Task ResumeAsync(Guid teacherId, Guid sessionId) => ChangeAsync(teacherId, sessionId, async session =>
+    public async Task ResumeAsync(Guid teacherId, Guid sessionId)
     {
-        Require(session, SessionStatus.Paused);
-        var paused = DateTime.UtcNow - session.PausedAt!.Value;
-        session.Status = SessionStatus.Open;
-        session.PausedAt = null;
-        session.EndsAt += paused;
+        await ChangeAsync(teacherId, sessionId, async session =>
+        {
+            Require(session, SessionStatus.Paused);
+            var paused = DateTime.UtcNow - session.PausedAt!.Value;
+            session.Status = SessionStatus.Open;
+            session.PausedAt = null;
+            session.EndsAt += paused;
 
-        foreach (var lab in await sessions.GetRunningLabsAsync(session.Id)) lab.ExpiresAt += paused;
-    });
+            foreach (var lab in await sessions.GetRunningLabsAsync(session.Id)) lab.ExpiresAt += paused;
+        });
+        await TellDuelsAsync(sessionId, _ => "resume");
+    }
 
     public Task CloseAsync(Guid teacherId, Guid sessionId) => ChangeAsync(teacherId, sessionId, async session =>
     {
@@ -133,12 +141,14 @@ public class SessionService(
         await EndAsync(session);
     });
 
-    public Task ExtendAsync(Guid teacherId, Guid sessionId, ExtendRequest request) =>
-        ChangeAsync(teacherId, sessionId, async session =>
+    public async Task ExtendAsync(Guid teacherId, Guid sessionId, ExtendRequest request)
+    {
+        Dictionary<Guid, DateTime?> before = [];
+        var session = await ChangeAsync(teacherId, sessionId, async session =>
         {
             if (session.Status is not (SessionStatus.Open or SessionStatus.Paused)) Require(session, SessionStatus.Open);
 
-            var before = session.Group!.Students.ToDictionary(s => s.Id, s => SessionRules.EndFor(session, s.Id));
+            before = session.Group!.Students.ToDictionary(s => s.Id, s => SessionRules.EndFor(session, s.Id));
 
             if (request.StudentId is null)
             {
@@ -166,6 +176,17 @@ public class SessionService(
                 }
             }
         });
+
+        // The players of a duel share one clock, so it follows the one whose time is over first.
+        await TellDuelsAsync(sessionId, duel =>
+        {
+            var added = duel.Min(l => SessionRules.EndFor(session, l.UserId)) - duel.Min(l => before.GetValueOrDefault(l.UserId));
+            var labLeft = duel.Min(l => l.ExpiresAt) - (session.PausedAt ?? DateTime.UtcNow);
+            return added > TimeSpan.Zero && labLeft > TimeSpan.Zero
+                ? $"add {(int)added.Value.TotalSeconds} {(int)labLeft.TotalSeconds}"
+                : null;
+        });
+    }
 
     public Task SendHintAsync(Guid teacherId, Guid sessionId, string text) => ChangeAsync(teacherId, sessionId, session =>
     {
@@ -328,12 +349,26 @@ public class SessionService(
         await desktops.StopSessionAsync(session.Id);
     }
 
-    private async Task ChangeAsync(Guid teacherId, Guid sessionId, Func<Session, Task> change)
+    /// <summary>A duel keeps its own clock, so it has to hear about a change. Null: nothing to say to this one.</summary>
+    private async Task TellDuelsAsync(Guid sessionId, Func<List<LabInstance>, string?> lineFor)
+    {
+        var lines = (await sessions.GetRunningLabsAsync(sessionId))
+            .Where(l => l.Room is { Players: > 1 })
+            .GroupBy(l => l.ContainerId)
+            .Select(duel => (ContainerId: duel.Key, Line: lineFor(duel.ToList())))
+            .Where(d => d.Line is not null)
+            .ToDictionary(d => d.ContainerId, d => d.Line!);
+
+        if (lines.Count > 0) await labs.TellRoomsAsync(lines);
+    }
+
+    private async Task<Session> ChangeAsync(Guid teacherId, Guid sessionId, Func<Session, Task> change)
     {
         var session = await FindAsync(teacherId, sessionId);
         await change(session);
         await sessions.SaveChangesAsync();
         await notifier.ChangedAsync(session);
+        return session;
     }
 
     private static void Require(Session session, SessionStatus status)
