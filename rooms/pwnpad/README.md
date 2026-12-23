@@ -11,7 +11,7 @@ This image is a lab target. The program is deliberately simple to reverse.
 | Part | File | What it does |
 |---|---|---|
 | Program | `pwnpad.c` | Asks for a user name and a key, says "License activated" or "Activation failed". Built stripped (`-s`) and without optimisation (`-O0`). It never contains the flag. |
-| Portal | `app.py` | Shows a user name generated at startup (`operator-xxxx`), serves the program at `/download` and gives the flag at `/activate` for a valid key. |
+| Portal | `app.py` | Shows a user name generated at startup (`operator-xxxx`), serves the program at `/download` and checks the key sent to `/activate`. After a valid key the page unlocks and shows the flag, also after a reload. |
 
 The binary is **the same for every player**; the **user name** (new each time the container
 starts) and the **flag** (`PWNLABS_FLAG_MAIN`, new for every lab) are not. A key built for
@@ -49,6 +49,9 @@ dropped, no new privileges, a memory and PID limit, and an isolated network. To 
 
 - the program is compiled in a separate build stage, so `gcc` never reaches the lab image;
 - the portal writes nothing to disk, runs as a non-root user and listens on port `8351`.
+
+The page (`templates/index.html`) is built on [room-base](../room-base), so build that image first
+(`rooms/build-all.ps1` does).
 
 ## Build
 
