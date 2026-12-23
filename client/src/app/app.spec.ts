@@ -6,6 +6,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { AuthStore } from './core/auth/auth-store';
 import { fakeToken } from './core/auth/token-claims';
+import { LiveSessions } from './core/live/live-sessions';
+import { EMPTY } from 'rxjs';
 
 @Component({ template: 'page' })
 class Page {}
@@ -19,6 +21,8 @@ describe('App', () => {
         provideRouter([{ path: 'normal', component: Page }, { path: 'kali', component: Page, data: { bare: true } }]),
         provideHttpClient(),
         provideHttpClientTesting(),
+        // Jsdom has no server to connect to.
+        { provide: LiveSessions, useValue: { messages: EMPTY } },
       ],
     })
       .compileComponents();

@@ -3,6 +3,7 @@ import { HubConnection, HubConnectionBuilder, LogLevel } from '@microsoft/signal
 import { EMPTY, Observable, Subject, auditTime, catchError, filter, map, merge, retry, startWith, switchMap, throwError, timer } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthStore } from '../auth/auth-store';
+import { TeacherMessage } from '../api/session.model';
 
 const RETRY_MS = 3000;
 
@@ -12,14 +13,22 @@ function retryLater(err: unknown): Observable<unknown> {
   return refused ? throwError(() => err) : timer(RETRY_MS);
 }
 
-// The live connection only says which session changed; pages then load it through the normal API.
+// The live connection says which session changed; pages then load it through the normal API.
+// Only a message from the teacher comes with its text, because it is shown at once.
 @Injectable({ providedIn: 'root' })
 export class LiveSessions {
   private readonly authStore = inject(AuthStore);
   private readonly changed = new Subject<string>();
+  private readonly message = new Subject<TeacherMessage>();
   private connection: HubConnection | null = null;
 
+  readonly messages = this.message.asObservable();
+
   constructor() {
+    // A student can spend an hour in the tab of a lab. Browsers put the other tabs to sleep, which would
+    // cut this connection, but not a tab that holds a lock.
+    navigator.locks?.request('pwnlabs-awake', { mode: 'shared' }, () => new Promise(() => undefined)).catch(() => undefined);
+
     effect(() => {
       if (this.authStore.isLoggedIn()) {
         untracked(() => this.connect());
@@ -53,8 +62,15 @@ export class LiveSessions {
       .build();
 
     connection.on('changed', (id: string) => this.changed.next(id));
+    connection.on('message', (message: TeacherMessage) => this.message.next(message));
     connection.onreconnected(() => this.changed.next(''));
     this.connection = connection;
-    connection.start().catch(() => (this.connection = null));
+    // The automatic reconnect starts only after a first connection, so that one is tried again here.
+    connection.start().catch(() => {
+      if (this.connection === connection) {
+        this.connection = null;
+        setTimeout(() => this.authStore.isLoggedIn() && this.connect(), RETRY_MS);
+      }
+    });
   }
 }

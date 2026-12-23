@@ -4,5 +4,7 @@ public class SessionOptions
 {
     // A student who did nothing for this long is shown as inactive to the teacher.
     public int IdleMinutes { get; set; } = 20;
-    public int MaxDurationMinutes { get; set; } = 480;
+
+    // The longest session a teacher can make; 0 means any length.
+    public int MaxDurationMinutes { get; set; }
 }

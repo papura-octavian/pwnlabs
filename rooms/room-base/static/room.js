@@ -69,3 +69,26 @@ function showFlags(flags) {
     cell.classList.add("found");
   }
 }
+
+/** Asks which flags were earned, after something that happened without a new page. */
+async function refreshFlags() { showFlags(await ask("/api/flags")); }
+
+// ---- written answers: <form data-answer="key"> with fields, a button and <p class="message" role="status"> ----
+for (const form of document.querySelectorAll("form[data-answer]")) form.onsubmit = async event => {
+  event.preventDefault();
+  const message = form.querySelector(".message"), button = form.querySelector("button");
+  button.disabled = true;
+  message.className = "message";
+  message.textContent = "Checking...";
+  try {
+    const fields = [...form.querySelectorAll("input, select, textarea")];
+    const answer = await ask("/api/answer", { key: form.dataset.answer, answers: fields.map(field => field.value) });
+    message.textContent = answer.correct ? "Correct." : answer.message;
+    message.classList.add(answer.correct ? "good" : "bad");
+    if (answer.correct) showFlags(answer.flags);
+  } catch (error) {
+    message.textContent = error.message;
+    message.classList.add("bad");
+  }
+  button.disabled = false;
+};

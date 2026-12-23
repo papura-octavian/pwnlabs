@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=VS Code
+Comment=Write and run Python
+Exec=/usr/local/bin/code %F
+Icon=vscode
+Terminal=false
+Categories=Development;
+MimeType=text/plain;text/x-python;application/json;
+StartupWMClass=code

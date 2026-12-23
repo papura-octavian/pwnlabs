@@ -4,6 +4,18 @@
 @font-face { font-family:"IBM Plex Mono"; font-weight:400; font-display:swap; src:url(vendor/ibm-plex-mono-latin-400-normal.woff2) format("woff2"); }
 @font-face { font-family:"IBM Plex Mono"; font-weight:600; font-display:swap; src:url(vendor/ibm-plex-mono-latin-600-normal.woff2) format("woff2"); }
 
+/* For the worlds of the rooms: signs, typed pages, notes by hand, old screens. Loaded only where they are used. */
+@font-face { font-family:"Oswald"; font-weight:500; font-display:swap; src:url(vendor/oswald-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family:"Courier Prime"; font-weight:400; font-display:swap; src:url(vendor/courier-prime-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family:"Courier Prime"; font-weight:700; font-display:swap; src:url(vendor/courier-prime-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family:"Caveat"; font-weight:600; font-display:swap; src:url(vendor/caveat-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family:"Newsreader"; font-weight:400; font-display:swap; src:url(vendor/newsreader-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family:"Newsreader"; font-weight:600; font-display:swap; src:url(vendor/newsreader-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family:"VT323"; font-weight:400; font-display:swap; src:url(vendor/vt323-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family:"Barlow Condensed"; font-weight:500; font-display:swap; src:url(vendor/barlow-condensed-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family:"Barlow Condensed"; font-weight:600; font-display:swap; src:url(vendor/barlow-condensed-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family:"Fredoka"; font-weight:500; font-display:swap; src:url(vendor/fredoka-latin-500-normal.woff2) format("woff2"); }
+
 :root {
   color-scheme:dark;
   --bg:#13171e; --surface:#191f28; --raised:#232b37; --border:#2a3442;
@@ -70,6 +82,10 @@ ul, ol { padding-left:20px; }
 }
 @media (prefers-reduced-motion:reduce) { .flags > div { transition:none; } }
 
+/* ---- a written answer: <form data-answer="key"> ---- */
+form[data-answer] { display:grid; gap:12px; align-content:start; }
+form[data-answer] .message:empty { display:none; }
+
 /* ---- controls ---- */
 button, .button { display:inline-block; padding:8px 15px; border:1px solid transparent; border-radius:var(--radius); background:var(--accent); color:var(--on-accent); font:600 14px/1.45 var(--sans); text-decoration:none; cursor:pointer; }
 button.quiet, .button.quiet { background:transparent; border-color:var(--border); color:var(--text); font-weight:400; }
@@ -79,7 +95,9 @@ button.copy { flex:none; padding:1px 9px; font-size:13px; }
 .actions { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
 label, legend { font-weight:600; font-size:14px; padding:0; }
 label .muted { font-weight:400; }
-input, textarea { width:100%; padding:9px 11px; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface); color:var(--text); font:13px/1.55 var(--mono); }
+select { padding:8px 10px; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface); color:var(--text); font:14px/1.45 var(--sans); }
+input[type="checkbox"], input[type="radio"] { width:16px; height:16px; margin:0; accent-color:var(--accent); }
+input:not([type="checkbox"], [type="radio"]), textarea { width:100%; padding:9px 11px; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface); color:var(--text); font:13px/1.55 var(--mono); }
 textarea { resize:vertical; }
 input::placeholder, textarea::placeholder { color:var(--muted); opacity:.8; }
 .field > * + * { margin-top:5px; }

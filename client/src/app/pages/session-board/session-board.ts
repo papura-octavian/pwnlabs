@@ -8,6 +8,8 @@ import { SessionsApi } from '../../core/api/sessions-api';
 import { BoardRow, LogEntry, ServerCheck, SessionBoard as Board } from '../../core/api/session.model';
 import { LiveSessions } from '../../core/live/live-sessions';
 import { downloadCsv } from '../../shared/csv';
+import { formatDuration } from '../../shared/duration';
+import { MessageList } from '../../shared/message-list/message-list';
 import { SessionTimeline } from './session-timeline';
 
 const LOG_TEXT: Record<LogEntry['type'], string> = {
@@ -22,7 +24,7 @@ const LOG_TEXT: Record<LogEntry['type'], string> = {
 };
 
 @Component({
-  imports: [RouterLink, DatePipe, SessionTimeline],
+  imports: [RouterLink, DatePipe, SessionTimeline, MessageList],
   selector: 'app-session-board',
   styleUrl: './session-board.scss',
   templateUrl: './session-board.html',
@@ -32,6 +34,7 @@ export class SessionBoard {
   private readonly router = inject(Router);
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id')!;
 
+  protected readonly formatDuration = formatDuration;
   protected readonly board = signal<Board | null>(null);
   protected readonly check = signal<ServerCheck | null>(null);
   protected readonly busy = signal(false);

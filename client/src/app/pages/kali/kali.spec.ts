@@ -30,10 +30,10 @@ describe('Kali', () => {
     expect(element.querySelector('app-screen')).not.toBeNull();
   });
 
-  it('goes to full screen, and offers the way back', async () => {
+  it('takes the whole document to full screen, messages included, and offers the way back', async () => {
     const { fixture, element } = await render(true);
     const request = vi.fn();
-    element.requestFullscreen = request;
+    document.documentElement.requestFullscreen = request;
     element.querySelector<HTMLButtonElement>('.controls button')!.click();
     expect(request).toHaveBeenCalledTimes(1);
 

@@ -1,0 +1,18 @@
+:host {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+button {
+  display: inline-flex;
+  padding: 7px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+
+  &:hover,
+  &.on {
+    color: var(--warning);
+  }
+}

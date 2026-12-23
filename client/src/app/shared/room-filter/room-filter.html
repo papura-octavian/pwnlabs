@@ -1,0 +1,34 @@
+<div class="top">
+  <ng-content />
+  <p class="count">
+    @if (line()) {
+      <button type="button" class="clear" (click)="line.set('')">Clear</button>
+    }
+    <span aria-live="polite"><b>{{ count() }}</b> of {{ rooms().length }}</span>
+  </p>
+</div>
+
+<div class="line">
+  <!-- The same text behind the input, because an input cannot mark single words. -->
+  <div #marked class="marked" aria-hidden="true">@for (part of read().parts; track $index) {<span
+      [class.yes]="part.word && !part.not" [class.no]="part.word && part.not">{{ part.text }}</span>}<span class="ghost">{{ ghost() }}</span></div>
+  <input #field type="text" aria-label="Filter rooms with words" placeholder="web easy -solved, or part of a title"
+    autocomplete="off" autocapitalize="off" spellcheck="false" [value]="line()" (input)="line.set(field.value)"
+    (scroll)="marked.scrollLeft = field.scrollLeft" (keydown.tab)="finish($event)" (keydown.enter)="finish($event)" />
+</div>
+
+<div class="words">
+  @for (row of rows(); track row.name) {
+    <span class="name" aria-hidden="true">{{ row.name }}</span>
+    <div role="group" [attr.aria-label]="row.name">
+      @for (word of row.words; track word.slug) {
+        <button type="button" [class]="word.state" [class.faint]="word.faint" [attr.aria-pressed]="!!word.state" (click)="put(word.slug)">
+          {{ word.slug }} <small>{{ word.count }}</small>
+        </button>
+      }
+      @if (row.more) {
+        <span class="name">{{ row.more }} more, start typing one</span>
+      }
+    </div>
+  }
+</div>

@@ -38,6 +38,16 @@ public class RoomService : IRoomService
         return ToResponse(room);
     }
 
+    public Task<List<string>> GetStarredAsync(Guid teacherId) => _roomRepository.GetStarredSlugsAsync(teacherId);
+
+    public async Task SetStarAsync(string slug, Guid teacherId, bool starred)
+    {
+        // Only rooms this teacher can see: the room of a colleague is not found here either.
+        var room = await _roomRepository.GetPublishedBySlugAsync(slug, teacherId) ?? throw new NotFoundException("Room not found.");
+
+        await (starred ? _roomRepository.StarAsync(teacherId, room.Id) : _roomRepository.UnstarAsync(teacherId, room.Id));
+    }
+
     public static RoomResponse ToResponse(Room room)
     {
         return new RoomResponse
@@ -46,10 +56,12 @@ public class RoomService : IRoomService
             Title = room.Title,
             Description = room.Description,
             Category = room.Category.ToString(),
+            Topic = room.Topic,
             Difficulty = room.Difficulty.ToString(),
             Points = room.Points,
             Players = room.Players,
             NeedsKali = room.NeedsKali,
+            UsesAi = room.UsesAi,
             Verification = room.OwnerId is null ? null : room.Verification.ToString(),
             StartingAccount = room.StartingUsername is not null && room.StartingPassword is not null
                 ? new RoomAccountResponse(room.StartingUsername, room.StartingPassword)

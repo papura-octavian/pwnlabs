@@ -13,7 +13,7 @@
           <span class="now"></span>
         }
         @for (tick of ticks(); track tick.at) {
-          <time class="tick mono" [class.first]="$first" [class.last]="$last" [style.left.%]="tick.left">{{ tick.at | date: 'HH:mm' }}</time>
+          <time class="tick mono" [class.first]="$first" [class.last]="$last" [style.left.%]="tick.left">{{ tick.at | date: tickFormat() }}</time>
         }
       </div>
       <span class="actions">
@@ -37,11 +37,11 @@
               <span class="work" [style.left.%]="line.start" [style.width.%]="now() - line.start"></span>
             }
             @for (mark of line.marks; track mark.number) {
-              <span class="mark" role="img" [class.square]="mark.room % 2 === 1" [class.second]="mark.room % 4 === 1 || mark.room % 4 === 2"
+              <span class="mark" role="img" [class.small]="mark.small" [class.square]="mark.room % 2 === 1" [class.second]="mark.room % 4 === 1 || mark.room % 4 === 2"
                 [style.left.%]="mark.left" [title]="mark.flag + ', ' + (mark.at | date: 'HH:mm')"
                 [attr.aria-label]="'Found ' + mark.flag + ' at ' + (mark.at | date: 'HH:mm')">{{ mark.number }}</span>
             }
-            @if (!late()) { <ng-container [ngTemplateOutlet]="notes" [ngTemplateOutletContext]="{ $implicit: line.notes }" /> }
+            @if (!late()) { <ng-container [ngTemplateOutlet]="notes" [ngTemplateOutletContext]="{ $implicit: line.notes, from: line.notesFrom }" /> }
           </div>
           <span class="actions">
             @if (line.state.hasScreen) {
@@ -62,7 +62,9 @@
   </div>
 </div>
 
-<div class="legend">
+<!-- With many rooms the list is folded, so the log and the messages stay near the board. -->
+<details class="legend" [class.many]="many()" [open]="!many()">
+  <summary>The {{ legend().length }} rooms and their flags</summary>
   @for (room of legend(); track $index) {
     @let index = $index;
     <p>
@@ -75,15 +77,15 @@
       }
     </p>
   }
-</div>
+</details>
 
 <ng-template #time>
   <span class="time"><app-countdown [until]="board().session.endsAt!" [pausedAt]="board().pausedAt" /></span>
   <span class="muted">{{ board().session.status === 'Paused' ? 'paused' : 'left' }}</span>
 </ng-template>
 
-<ng-template #notes let-list>
-  <span class="notes">
+<ng-template #notes let-list let-from="from">
+  <span class="notes" [style.--from.%]="from">
     @for (note of list; track note.text) {
       <span [class]="note.tone">{{ note.text }}@if (note.until) {&nbsp;<app-countdown [until]="note.until" [pausedAt]="board().pausedAt" /> }</span>
     }

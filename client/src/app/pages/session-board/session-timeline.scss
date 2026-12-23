@@ -142,6 +142,17 @@ li {
   }
 }
 
+// Too many flags for numbers: thin marks, with the name of the flag as their tooltip.
+.track .mark.small {
+  top: calc(50% - 8px);
+  width: 6px;
+  height: 16px;
+  margin-left: -3px;
+  border-width: 1px;
+  border-radius: 2px;
+  font-size: 0;
+}
+
 // ---- Time ----
 .clock {
   position: absolute;
@@ -190,6 +201,8 @@ li {
   position: absolute;
   bottom: 0;
   transform: translateX(-50%);
+  // The line of the current moment passes behind the hour, not through it.
+  background: var(--surface);
   color: var(--muted);
   font-size: 13px;
   line-height: 20px;
@@ -215,7 +228,7 @@ li {
   position: absolute;
   top: 50%;
   right: 0;
-  left: calc(var(--now) + 18px);
+  left: calc(var(--from) + 20px);
   max-height: 100%;
   overflow: hidden;
   transform: translateY(-50%);
@@ -236,8 +249,6 @@ li {
 }
 
 .legend {
-  display: grid;
-  gap: 8px;
   margin-top: 16px;
   font-size: 14px;
 
@@ -246,10 +257,49 @@ li {
     flex-wrap: wrap;
     align-items: center;
     gap: 6px 20px;
+    margin-bottom: 8px;
+  }
+
+  summary {
+    display: none;
+    margin-bottom: 14px;
+    color: var(--muted);
+    cursor: pointer;
+  }
+
+  .mark {
+    width: auto;
+    min-width: 20px;
+    padding: 0 4px;
+    border-radius: 10px;
+
+    &.square {
+      border-radius: 5px;
+    }
   }
 
   strong {
     font-weight: 500;
+  }
+
+  // Many rooms stand in columns, each with its flags under it.
+  &.many {
+    columns: 260px;
+    column-gap: 32px;
+
+    summary {
+      display: list-item;
+      column-span: all;
+    }
+
+    p {
+      margin-bottom: 10px;
+      break-inside: avoid;
+    }
+
+    strong {
+      width: 100%;
+    }
   }
 }
 

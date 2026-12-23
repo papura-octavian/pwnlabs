@@ -73,6 +73,8 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
             .HasConversion<string>()
             .HasMaxLength(16);
         
+        builder.Property(r => r.Topic).HasMaxLength(40);
+
         // Difficulty Configuration
         builder.Property(r => r.Difficulty)
             .HasConversion<string>()

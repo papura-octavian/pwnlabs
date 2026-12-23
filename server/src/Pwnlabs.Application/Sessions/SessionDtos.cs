@@ -13,14 +13,14 @@ public record SessionRequest
     [StringLength(80, MinimumLength = 1)]
     public string Name { get; init; } = string.Empty;
 
-    [Range(5, 1440)]
+    // The longest one is a setting: SessionOptions.MaxDurationMinutes.
+    [Range(5, int.MaxValue)]
     public int DurationMinutes { get; init; }
     public bool IsExam { get; init; }
     public bool HasDesktop { get; init; }
 
     [Required]
     [MinLength(1)]
-    [MaxLength(20)]
     public List<string> Rooms { get; init; } = [];
 }
 

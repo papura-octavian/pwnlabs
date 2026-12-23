@@ -91,7 +91,7 @@
       ['Id', 'uuid', 'pk'], ['Slug', 'varchar(64)', 'u'], ['Title', 'varchar(128)'], ['Description', 'varchar(4000)'],
       ['Category', 'varchar(16)'], ['Difficulty', 'varchar(16)'], ['Points', 'integer'], ['Image', 'varchar(256)'],
       ['ContainerPort', 'integer'], ['IsPublished', 'boolean'], ['StartingUsername', 'varchar(64)', 'n'],
-      ['StartingPassword', 'varchar(128)', 'n'], ['Companions', 'jsonb'], ['UsesAi', 'boolean'], ['CreatedAt', 'timestamptz']] },
+      ['StartingPassword', 'varchar(128)', 'n'], ['Companions', 'jsonb'], ['UsesAi', 'boolean'], ['Topic', 'varchar(40)', 'n'], ['CreatedAt', 'timestamptz']] },
     LabFlags: { x: 360, y: 300, cols: [
       ['Id', 'uuid', 'pk'], ['LabInstanceId', 'uuid', 'fk'], ['RoomFlagId', 'uuid', 'fk'], ['FlagHash', 'varchar(64)']] },
     RoomFlags: { x: 690, y: 400, cols: [

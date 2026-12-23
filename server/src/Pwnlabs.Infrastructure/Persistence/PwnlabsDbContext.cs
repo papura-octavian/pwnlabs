@@ -13,6 +13,7 @@ public class PwnlabsDbContext : DbContext
     public DbSet<LabInstance> LabInstances => Set<LabInstance>();
     public DbSet<Desktop> Desktops => Set<Desktop>();
     public DbSet<Room> Rooms => Set<Room>();
+    public DbSet<StarredRoom> StarredRooms => Set<StarredRoom>();
     public DbSet<Solve> Solves => Set<Solve>();
     public DbSet<RoomFlag> RoomFlags => Set<RoomFlag>();
     public DbSet<LabFlag> LabFlags => Set<LabFlag>();

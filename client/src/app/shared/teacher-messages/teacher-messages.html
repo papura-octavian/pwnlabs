@@ -1,0 +1,11 @@
+@for (message of shown(); track message.id) {
+  <div class="message">
+    <p class="from"><strong>Message from your teacher</strong> <span class="muted">{{ message.sessionName }}</span></p>
+    <!-- mousedown would take the keyboard away from Kali. -->
+    <button type="button" class="icon-btn" aria-label="Close message" title="Close"
+      (mousedown)="$event.preventDefault()" (click)="dismiss(message)">
+      <app-icon name="x" [size]="16" />
+    </button>
+    <p class="text">{{ message.text }}</p>
+  </div>
+}

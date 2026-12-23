@@ -9,6 +9,9 @@ public class Room
     public required string Title { get; set; }
     public required string Description { get; set; }
     public RoomCategory Category { get; set; }
+    // What the room is about inside its category, for example "SQL injection". It gives the weakness away,
+    // so teachers see it and students do not.
+    public string? Topic { get; set; }
     public RoomDifficulty Difficulty { get; set; }
     public int Points { get; set; }
     public required string Image { get; set; }

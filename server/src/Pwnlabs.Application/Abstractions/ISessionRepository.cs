@@ -34,4 +34,7 @@ public interface ISessionRepository
 public interface ISessionNotifier
 {
     Task ChangedAsync(Session session);
+
+    /// <summary>Shows a message from the teacher to the class at once, wherever the students are.</summary>
+    Task MessageAsync(Session session, SessionHint hint);
 }

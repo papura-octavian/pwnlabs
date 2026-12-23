@@ -56,9 +56,9 @@ public class SessionService(
     {
         var group = await groups.GetAsync(teacherId, request.GroupId) ?? throw new NotFoundException("Group not found.");
 
-        if (request.DurationMinutes > options.Value.MaxDurationMinutes)
+        if (options.Value.MaxDurationMinutes is > 0 and var longest && request.DurationMinutes > longest)
         {
-            throw new ConflictException($"A session can last at most {options.Value.MaxDurationMinutes} minutes.");
+            throw new ConflictException($"A session can last at most {longest} minutes.");
         }
 
         var session = new Session
@@ -188,11 +188,21 @@ public class SessionService(
         });
     }
 
-    public Task SendHintAsync(Guid teacherId, Guid sessionId, string text) => ChangeAsync(teacherId, sessionId, session =>
+    public async Task SendHintAsync(Guid teacherId, Guid sessionId, string text)
     {
-        session.Hints.Add(new SessionHint { SessionId = session.Id, Text = text.Trim() });
-        return Task.CompletedTask;
-    });
+        var hint = new SessionHint { SessionId = sessionId, Text = text.Trim() };
+        var session = await ChangeAsync(teacherId, sessionId, session =>
+        {
+            session.Hints.Add(hint);
+            return Task.CompletedTask;
+        });
+
+        // Before and after the session the message only waits on its page.
+        if (session.Status is SessionStatus.Open or SessionStatus.Paused)
+        {
+            await notifier.MessageAsync(session, hint);
+        }
+    }
 
     public async Task<SessionBoard> GetBoardAsync(Guid teacherId, Guid sessionId)
     {
@@ -255,9 +265,10 @@ public class SessionService(
             }
         }
 
-        // The worst case: every student at once in the room with the most containers.
-        var containers = sessionRooms.Select(r => r.Companions.Count + 1).DefaultIfEmpty(1).Max();
-        var memory = (long)students * limits.MaxActiveLabsPerUser * containers * limits.MemoryLimitMb;
+        // The worst case: every student at once in the room that needs the most memory.
+        var labMemory = sessionRooms.Select(r => limits.MemoryLimitMb + r.Companions.Sum(c => limits.CompanionMemoryMb(c.MemoryMb)))
+            .DefaultIfEmpty(limits.MemoryLimitMb).Max();
+        var memory = (long)students * limits.MaxActiveLabsPerUser * labMemory;
 
         int? desktopLimit = null;
         if (session.HasDesktop)
@@ -306,7 +317,8 @@ public class SessionService(
         var room = session.Rooms.Select(r => r.Room!).FirstOrDefault(r => r.Slug == slug) ?? throw new NotFoundException("Room not found.");
         var found = (await sessions.GetCapturesAsync(session.Id)).Where(c => c.UserId == studentId).Select(c => c.RoomFlagId).ToHashSet();
 
-        var response = RoomService.ToResponse(room);
+        // The topic names the weakness, so it is for teachers only.
+        var response = RoomService.ToResponse(room) with { Topic = null };
         if (session.IsExam)
         {
             response = response with { Flags = response.Flags.Select(f => f with { Hint = "" }).ToList() };

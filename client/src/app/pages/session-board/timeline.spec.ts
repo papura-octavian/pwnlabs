@@ -31,7 +31,10 @@ describe('timeline', () => {
     expect(minutes(50)).toEqual([0, 10, 20, 30, 40, 50]);
     expect(minutes(55)).toEqual([0, 10, 20, 30, 40, 55]);
     expect(minutes(5)).toEqual([0, 1, 2, 3, 4, 5]);
-    expect(minutes(1440).length).toBeLessThanOrEqual(7);
+    expect(minutes(1440)).toEqual([0, 240, 480, 720, 960, 1200, 1440]);
+    for (const days of [3, 10, 45]) {
+      expect(minutes(days * 1440).length).toBeLessThanOrEqual(7);
+    }
   });
 
   it('numbers the flags through all the rooms', () => {
@@ -41,6 +44,19 @@ describe('timeline', () => {
   it('places each flag at the time it was found', () => {
     const result = marks(axis, [{ room: 0, flag: 1, at: at(10) }, { room: 1, flag: 0, at: at(30) }], rooms);
     expect(result.map((m) => [m.number, m.left, m.flag])).toEqual([[2, 20, 'Behind the counter'], [4, 60, 'The note']]);
+  });
+
+  it('makes the flags small when there are too many, and none passes the moment of the last one', () => {
+    const many = legend(Array.from({ length: 52 }, (_, i) => ({ slug: `r${i}`, title: `Room ${i}`, points: 10, flags: ['a', 'b'] })));
+    const found = many.flatMap((_, room) => [0, 1].map((flag) => ({ room, flag, at: at(2 + room * 0.3) })));
+
+    const result = marks(axis, found, many);
+
+    expect(result.length).toBe(104);
+    expect(result.every((m) => m.small)).toBe(true);
+    expect(result[0].left).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...result.map((m) => m.left))).toBeCloseTo(position(axis, Date.parse(found[103].at)), 5);
+    expect(marks(axis, found.slice(0, 5), many).some((m) => m.small)).toBe(false);
   });
 
   it('moves apart flags found together, keeping the last in place and all on the axis', () => {

@@ -104,6 +104,46 @@ public class RoomCatalogSyncTests
         await _roomRepository.Received(1).SaveChangesAsync();
     }
 
+    // ---------- Topic ----------
+
+    [Fact]
+    public async Task SyncAsync_StoresTheTopicOfANewRoom()
+    {
+        GivenManifests(Manifest() with { Topic = "SQL injection" });
+        GivenRoomsInDatabase();
+
+        await _sut.SyncAsync(CancellationToken.None);
+
+        _roomRepository.Received(1).Add(Arg.Is<Room>(r => r.Topic == "SQL injection"));
+    }
+
+    [Fact]
+    public async Task SyncAsync_UpdatesAnExistingRoom_WhenOnlyTheTopicChanged()
+    {
+        var room = RoomFrom(Manifest());
+        GivenManifests(Manifest() with { Topic = "XSS" });
+        GivenRoomsInDatabase(room);
+
+        await _sut.SyncAsync(CancellationToken.None);
+
+        Assert.Equal("XSS", room.Topic);
+        Assert.Equal("XSS", Pwnlabs.Application.Rooms.RoomService.ToResponse(room).Topic);
+        await _roomRepository.Received(1).SaveChangesAsync();
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("-")]
+    [InlineData("SQL injection, XSS")]
+    [InlineData("A topic that goes on and on, far past forty letters")]
+    public async Task SyncAsync_Throws_WhenTheTopicIsNotAShortName(string topic)
+    {
+        GivenManifests(Manifest() with { Topic = topic });
+        GivenRoomsInDatabase();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _sut.SyncAsync(CancellationToken.None));
+    }
+
     // ---------- Adding ----------
 
     [Fact]
@@ -447,6 +487,33 @@ public class RoomCatalogSyncTests
         var result = await _sut.SyncAsync(CancellationToken.None);
 
         Assert.Equal(1, result.Updated);
+    }
+
+    [Fact]
+    public async Task SyncAsync_StoresAChainOfMachines_WithTheirFlags()
+    {
+        var plain = Manifest() with { Companions = [new("web", "i"), new("db", "i")] };
+        var manifest = plain with { Companions = [new("web", "i"), new("db", "i", "web", [plain.Flags[0].Key])] };
+        var room = RoomFrom(plain);
+        GivenManifests(manifest);
+        GivenRoomsInDatabase(room);
+
+        Assert.Equal(1, (await _sut.SyncAsync(CancellationToken.None)).Updated);
+        Assert.Equal("web", room.Companions[1].Behind);
+        Assert.Equal([plain.Flags[0].Key], room.Companions[1].Flags);
+        Assert.Equal(0, (await _sut.SyncAsync(CancellationToken.None)).Updated);
+    }
+
+    [Theory]
+    [InlineData("nobody", null)]
+    [InlineData("db", null)]
+    [InlineData(null, "no_such_flag")]
+    public async Task SyncAsync_Throws_WhenAMachineIsOutOfReachOrItsFlagIsUnknown(string? behind, string? flag)
+    {
+        GivenManifests(Manifest() with { Companions = [new("db", "i", behind, flag is null ? null : [flag])] });
+        GivenRoomsInDatabase();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _sut.SyncAsync(CancellationToken.None));
     }
 
     [Theory]

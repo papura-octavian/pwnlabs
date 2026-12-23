@@ -1,8 +1,10 @@
 namespace Pwnlabs.Domain.Enums;
 
+// The levels of a category, from the first one. Stored by name.
 public enum RoomDifficulty
 {
-    Easy = 0,
-    Medium = 1,
-    Hard = 2
+    Intro,
+    Easy,
+    Medium,
+    Hard
 }

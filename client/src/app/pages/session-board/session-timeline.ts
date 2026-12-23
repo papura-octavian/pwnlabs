@@ -5,6 +5,8 @@ import { BoardRow, SessionBoard, StudentState } from '../../core/api/session.mod
 import { Countdown } from '../../shared/countdown/countdown';
 import { Axis, axisOf, legend, marks, position, ticks } from './timeline';
 
+const DAY = 24 * 60 * 60_000;
+
 interface Note {
   text: string;
   tone: 'muted' | 'good' | 'warning' | 'danger';
@@ -33,7 +35,10 @@ export class SessionTimeline {
   protected readonly running = computed(() => ['Open', 'Paused'].includes(this.board().session.status));
   protected readonly axis = computed<Axis>(() => axisOf(this.board()) ?? { start: 0, end: 1 });
   protected readonly ticks = computed(() => ticks(this.axis()));
+  // Past one day, the hour alone does not say which day it is.
+  protected readonly tickFormat = computed(() => (this.axis().end - this.axis().start > DAY ? 'd MMM, HH:mm' : 'HH:mm'));
   protected readonly legend = computed(() => legend(this.board().rooms));
+  protected readonly many = computed(() => this.board().rooms.length > 6);
 
   // Where the line of the current moment stands, in percent. It does not move during a pause.
   protected readonly now = computed(() => {
@@ -50,11 +55,14 @@ export class SessionTimeline {
     const states = new Map(board.students.map((s) => [s.studentId, s]));
     return board.rows.map((row) => {
       const state = states.get(row.studentId)!;
+      const found = marks(this.axis(), state.found, this.legend());
       return {
         row,
         state,
         start: state.startedAt ? position(this.axis(), Date.parse(state.startedAt)) : null,
-        marks: marks(this.axis(), state.found, this.legend()),
+        marks: found,
+        // Early in a long session the flags reach past the current moment; the notes start after them.
+        notesFrom: Math.max(this.now(), found.at(-1)?.left ?? 0),
         notes: this.notes(state),
       };
     });

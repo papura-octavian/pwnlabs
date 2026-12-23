@@ -174,11 +174,31 @@ describe('LabPanel', () => {
     expect(fixture.nativeElement.querySelector('.error')?.textContent).toContain('Wrong flag');
   });
 
-  it('emits stopped after the lab is stopped', () => {
+  it('asks before a stop that could lose flags', async () => {
+    fixture.nativeElement.querySelector('.stop').click();
+    await fixture.whenStable();
+    http.expectNone('/api/v1/labs/lab-1');
+    expect(fixture.nativeElement.querySelector('.confirm').textContent).toContain('Did you submit every flag you found?');
+
+    fixture.nativeElement.querySelector('.keep').click();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('.confirm')).toBeNull();
+    http.expectNone('/api/v1/labs/lab-1');
+  });
+
+  it('stops at once when every flag was found', () => {
+    fixture.componentRef.setInput('completed', true);
+    fixture.nativeElement.querySelector('.stop').click();
+    http.expectOne('/api/v1/labs/lab-1').flush(null);
+  });
+
+  it('emits stopped after the lab is stopped', async () => {
     let stoppedId: string | undefined;
     fixture.componentInstance.stopped.subscribe((id) => (stoppedId = id));
 
     fixture.nativeElement.querySelector('.stop').click();
+    await fixture.whenStable();
+    fixture.nativeElement.querySelector('.confirm .btn-danger').click();
     const req = http.expectOne('/api/v1/labs/lab-1');
     expect(req.request.method).toBe('DELETE');
     req.flush(null);

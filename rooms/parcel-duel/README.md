@@ -33,6 +33,31 @@ Everything goes through `/rival/`, which counts the robberies and shows the riva
 - The page of the rival is shown without scripts (`Content-Security-Policy: sandbox`), so it cannot act for the player who opens it.
 - Both players' requests reach the website with the same headers as the visitors' requests.
 
+## Walkthrough (spoilers)
+
+### First robbery
+
+**What you see.** Two players, two copies of the ParcelBox website (from *Patch Under Fire*), each with the same four holes. You repair your own copy and attack the rival's through `/rival/`. Each round, stealing the newest pickup code is a point.
+
+**What it tells you.** Your rival started with the same code you did, so a mistake you find at home is probably open next door. The four holes and their attacks are exactly those of `patch-under-fire/solve.py`: SQL injection in the login and the search, a missing owner check on a parcel, and a receipt reader that escapes its folder.
+
+**What to do.** Use the form (or your own tools) against `/rival/`. For example, after signing in on the rival: `/rival/receipt?file=../parcelbox.db`, or the search `UNION` injection to dump the pickup codes. Any one stolen code gives the first flag.
+
+From the terminal in Kali it is two commands. The first signs in on the rival's site, the second downloads its database, with the newest codes in it:
+
+```bash
+curl -c jar.txt --data-urlencode "username=' OR 1=1 -- " -d password=x http://parcel-duel/rival/login
+curl -b jar.txt "http://parcel-duel/rival/receipt?file=../parcelbox.db" -o rival.db
+```
+
+The arena sees the code in the answer and counts the point by itself. New parcels come every 30 seconds, so repeat the second command.
+
+### Winner
+
+**What it tells you.** Close first what you would attack first: patch your own four holes in the editor and deploy, while you keep stealing from the rival who has not. The list of requests to your own site shows what your rival is trying, so fix exactly that. A site that breaks for ordinary visitors gives the rival a point, so keep yours working.
+
+**What to do.** Repair your copy (the four fixes from *Patch Under Fire*), deploy, and reach 10 points before the rival. The rival's page is shown without scripts and your attacks arrive with the same headers as visitors, so the only real defence is fixing the code.
+
 ## Try it without the platform
 
 `PREPARE_SECONDS`, `DUEL_SECONDS` and `ROUND_SECONDS` shorten a duel, and `SITE1_HOST` and `SITE2_HOST` point the arena at the two runners. `python -m unittest test_duel` checks the clock.

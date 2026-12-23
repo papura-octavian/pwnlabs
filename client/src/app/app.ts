@@ -4,13 +4,15 @@ import { ActivatedRouteSnapshot, RouterOutlet, RouterLink, RouterLinkActive, Rou
 import { filter, map } from 'rxjs';
 import { AuthStore } from './core/auth/auth-store';
 import { ThemeStore } from './core/theme/theme-store';
+import { Places } from './core/places';
 import { Appearance } from './shared/appearance/appearance';
 import { Icon } from './shared/icon/icon';
+import { TeacherMessages } from './shared/teacher-messages/teacher-messages';
 
 const SIDEBAR_STORAGE_KEY = 'pwnlabs-sidebar';
 
 @Component({
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Appearance],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Appearance, TeacherMessages],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',
@@ -18,6 +20,7 @@ const SIDEBAR_STORAGE_KEY = 'pwnlabs-sidebar';
 export class App {
   protected readonly authStore = inject(AuthStore);
   private readonly themeStore = inject(ThemeStore);
+  protected readonly places = inject(Places);
   private readonly router = inject(Router);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
 

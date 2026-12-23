@@ -326,6 +326,10 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");
 
+                    b.Property<string>("Topic")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
                     b.Property<bool>("UsesAi")
                         .HasColumnType("boolean");
 
@@ -579,6 +583,21 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                     NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("UserId", "RoomId", "SessionId"), false);
 
                     b.ToTable("Solves");
+                });
+
+            modelBuilder.Entity("Pwnlabs.Domain.Entities.StarredRoom", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RoomId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("UserId", "RoomId");
+
+                    b.HasIndex("RoomId");
+
+                    b.ToTable("StarredRooms");
                 });
 
             modelBuilder.Entity("Pwnlabs.Domain.Entities.User", b =>
@@ -877,6 +896,25 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                     b.Navigation("Room");
 
                     b.Navigation("Session");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Pwnlabs.Domain.Entities.StarredRoom", b =>
+                {
+                    b.HasOne("Pwnlabs.Domain.Entities.Room", "Room")
+                        .WithMany()
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Pwnlabs.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Room");
 
                     b.Navigation("User");
                 });

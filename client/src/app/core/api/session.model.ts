@@ -30,6 +30,13 @@ export interface Hint {
   sentAt: string;
 }
 
+// A message at the moment the teacher sends it, from the live connection.
+export interface TeacherMessage {
+  id: string;
+  sessionName: string;
+  text: string;
+}
+
 export interface BoardRoom {
   slug: string;
   title: string;

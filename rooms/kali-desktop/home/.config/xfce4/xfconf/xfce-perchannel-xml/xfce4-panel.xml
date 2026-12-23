@@ -15,6 +15,7 @@
       <value type="int" value="3"/>
       <value type="int" value="4"/>
       <value type="int" value="6"/>
+      <value type="int" value="15"/>
       <value type="int" value="5"/>
       <!-- Free room for the two buttons that the page puts here: full screen and stop. -->
       <value type="int" value="7"/>
@@ -43,6 +44,9 @@
     </property>
     <property name="plugin-6" type="string" value="launcher">
       <property name="items" type="array"><value type="string" value="ghidra.desktop"/></property>
+    </property>
+    <property name="plugin-15" type="string" value="launcher">
+      <property name="items" type="array"><value type="string" value="code.desktop"/></property>
     </property>
     <property name="plugin-5" type="string" value="tasklist"/>
     <property name="plugin-7" type="string" value="separator"><property name="style" type="uint" value="0"/></property>

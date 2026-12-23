@@ -1,0 +1,13 @@
+:host {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+time {
+  margin-right: 6px;
+}
+
+.text {
+  overflow-wrap: anywhere;
+}

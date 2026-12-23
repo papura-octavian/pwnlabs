@@ -1,11 +1,15 @@
 namespace Pwnlabs.Domain.Enums;
 
+// Stored by name, so the order here is only the order of the catalogue.
 public enum RoomCategory
 {
-    Web = 0,
-    Pwn = 1,
-    Reverse = 2,
-    Forensics = 3,
-    Osint = 4,
-    Crypto = 5
+    Web,
+    Ai,
+    Pivoting,
+    Defense,
+    Forensics,
+    Crypto,
+    Reverse,
+    Pwn,
+    Osint
 }

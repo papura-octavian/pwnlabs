@@ -8,6 +8,8 @@
 
   // Category: Web, Pwn, Reverse, Forensics, Osint, Crypto. Difficulty: Easy, Medium, Hard.
   "category": "Web",
+  // Optional: one short name for what the room is about. Only teachers see it, because it gives the weakness away.
+  "topic": "Access control",
   "difficulty": "Easy",
   "points": 20,
 

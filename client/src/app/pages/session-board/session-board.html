@@ -34,10 +34,8 @@
 
   @if (board.session.status === 'Draft') {
     <section class="draft">
-      <p>
-        {{ board.session.durationMinutes }} minutes, with
-        @for (room of board.rooms; track room.slug) {<strong>{{ room.title }}</strong>{{ $last ? '.' : ', ' }}}
-      </p>
+      <p><strong>{{ formatDuration(board.session.durationMinutes) }}, {{ board.rooms.length }} {{ board.rooms.length === 1 ? 'room' : 'rooms' }}</strong></p>
+      <p class="names">@for (room of board.rooms; track room.slug) {{{ room.title }}{{ $last ? '' : ', ' }}}</p>
       @if (check(); as check) {
         @for (problem of problems(); track problem) {
           <p class="error">{{ problem }}</p>
@@ -83,9 +81,7 @@
               <button type="submit" class="btn btn-primary" [disabled]="busy()">Send</button>
             </form>
           }
-          @for (hint of board.hints; track hint.sentAt) {
-            <p><time class="mono muted">{{ hint.sentAt | date: 'HH:mm' }}</time> {{ hint.text }}</p>
-          }
+          <app-message-list [messages]="board.hints" />
         </section>
       }
     </div>

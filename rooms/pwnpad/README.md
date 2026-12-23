@@ -53,6 +53,24 @@ dropped, no new privileges, a memory and PID limit, and an isolated network. To 
 The page (`templates/index.html`) is built on [room-base](../room-base), so build that image first
 (`rooms/build-all.ps1` does).
 
+## Walkthrough (spoilers)
+
+### Activated
+
+**What you see.** "PwnPad Pro", a text editor that opens only with a license key. You have the program and a user name, but no key. It works offline, so it decides on its own whether a key fits your name. The page says: "Whatever it checks is inside the file."
+
+**What it tells you.** The program never stores a valid key and never compares strings, so `strings` and `ltrace` give nothing. It checks a few *relations* between your name and the key. Read them in a decompiler (Ghidra), then run each one backwards to build the key. The key is `PWN-AAAA-BBBB-CCCC`, each group a 16-bit hex number, and the three checks are the ones in the table above:
+
+1. `(A XOR 0x1337) == sum of the name's bytes` -> so `A = sum XOR 0x1337` (XOR undoes itself).
+2. `rotl16(B, 3) == len(name) * 0x101 + name[0]` -> so `B = rotr16(target, 3)` (rotate the other way).
+3. `A + B + C == 0xBEEF` (mod 16 bits) -> so `C = 0xBEEF - A - B`.
+
+**What to do.**
+
+1. Download the program and open it in Ghidra. Follow the cross-references to the "Activation failed." message to find `check_license`, and read the three checks.
+2. Copy your user name from the page and compute A, B, C with the formulas above (a few lines of Python). The key is new for each name, so a classmate's key will not work for you.
+3. Run the key on the program to confirm (`chmod +x pwnpad; ./pwnpad`), then enter it on the page. The editor unlocks and shows the flag.
+
 ## Build
 
 ```powershell
