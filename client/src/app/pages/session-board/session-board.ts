@@ -7,8 +7,8 @@ import { EMPTY, Observable, catchError } from 'rxjs';
 import { SessionsApi } from '../../core/api/sessions-api';
 import { BoardRow, LogEntry, ServerCheck, SessionBoard as Board } from '../../core/api/session.model';
 import { LiveSessions } from '../../core/live/live-sessions';
-import { Countdown } from '../../shared/countdown/countdown';
 import { downloadCsv } from '../../shared/csv';
+import { SessionTimeline } from './session-timeline';
 
 const LOG_TEXT: Record<LogEntry['type'], string> = {
   LabStarted: 'Started the lab',
@@ -22,7 +22,7 @@ const LOG_TEXT: Record<LogEntry['type'], string> = {
 };
 
 @Component({
-  imports: [RouterLink, DatePipe, Countdown],
+  imports: [RouterLink, DatePipe, SessionTimeline],
   selector: 'app-session-board',
   styleUrl: './session-board.scss',
   templateUrl: './session-board.html',
@@ -125,7 +125,7 @@ export class SessionBoard {
 
   protected saveResults(board: Board): void {
     downloadCsv(`${board.session.groupName} - ${board.session.name}.csv`, [
-      ['Name', 'Points', ...board.rooms.map((r) => `${r.title} (of ${r.flagCount})`), 'Wrong flags', 'Flags from colleagues'],
+      ['Name', 'Points', ...board.rooms.map((r) => `${r.title} (of ${r.flags.length})`), 'Wrong flags', 'Flags from colleagues'],
       ...board.rows.map((row) => {
         const state = this.states().get(row.studentId);
         return [row.name, row.points, ...row.found, state?.wrongFlags ?? 0, state?.flagsFrom.join('; ') ?? ''];
