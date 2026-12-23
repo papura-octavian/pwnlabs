@@ -201,6 +201,44 @@ public class SessionServiceTests
     }
 
     [Fact]
+    public async Task Board_TellsWhenEachFlagWasFound_AndWhenTheStudentStarted()
+    {
+        var session = GivenSession(SessionStatus.Open);
+        var start = DateTime.UtcNow;
+        _sessions.GetCapturesAsync(session.Id).Returns([Capture(_ana, 2, start.AddMinutes(9)), Capture(_ana, 0, start.AddMinutes(5))]);
+        _sessions.GetEventsAsync(session.Id, Arg.Any<Guid?>()).Returns([
+            Event(session, _ana, SessionEventType.LabStarted, start.AddMinutes(1)),
+            Event(session, _ana, SessionEventType.LabStarted, start.AddMinutes(7))]);
+
+        var board = await _sut.GetBoardAsync(_teacherId, session.Id);
+
+        Assert.Equal(["Flag 0", "Flag 1", "Flag 2"], board.Rooms.Single().Flags);
+        var ana = board.Students.Single(s => s.StudentId == _ana.Id);
+        Assert.Equal([new FoundFlag(0, 0, start.AddMinutes(5)), new FoundFlag(0, 2, start.AddMinutes(9))], ana.Found);
+        Assert.Equal(start.AddMinutes(1), ana.StartedAt);
+        var dan = board.Students.Single(s => s.StudentId == _dan.Id);
+        Assert.Empty(dan.Found);
+        Assert.Null(dan.StartedAt);
+    }
+
+    [Fact]
+    public async Task Board_TellsWhenTheLabStops_OnlyOnceItsRoomIsSolved()
+    {
+        var session = GivenSession(SessionStatus.Open);
+        var lab = GivenLab(session, _ana);
+        var now = DateTime.UtcNow;
+
+        _sessions.GetCapturesAsync(session.Id).Returns([Capture(_ana, 0, now), Capture(_ana, 1, now)]);
+        Assert.Null(await LabStopsAtAsync());
+
+        _sessions.GetCapturesAsync(session.Id).Returns([Capture(_ana, 0, now), Capture(_ana, 1, now), Capture(_ana, 2, now)]);
+        Assert.Equal(lab.ExpiresAt, await LabStopsAtAsync());
+
+        async Task<DateTime?> LabStopsAtAsync() =>
+            (await _sut.GetBoardAsync(_teacherId, session.Id)).Students.Single(s => s.StudentId == _ana.Id).LabStopsAt;
+    }
+
+    [Fact]
     public async Task Exam_HidesTheLeaderboardAndTheHints()
     {
         var session = GivenSession(SessionStatus.Open);
@@ -252,6 +290,9 @@ public class SessionServiceTests
 
     private FlagCapture Capture(User student, int flag, DateTime at) =>
         new() { UserId = student.Id, RoomFlagId = _room.Flags[flag].Id, CapturedAt = at };
+
+    private static SessionEvent Event(Session session, User student, SessionEventType type, DateTime at) =>
+        new() { SessionId = session.Id, StudentId = student.Id, Type = type, At = at };
 
     private static User Student(string name) => new()
     {

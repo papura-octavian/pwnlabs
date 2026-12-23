@@ -1,34 +1,52 @@
 // ==== Theme tokens ====
-// Components use only these variables, so switching data-theme on <html> recolors everything.
+// Components use only these variables. ThemeStore sets them on <html> for the theme of the user;
+// the values here are its Dark and Light themes (theme-colors.ts), for the moment before it starts.
+//   --accent fills things, --link is the accent as text: always readable, so not always the same.
 :root,
 [data-theme='dark'] {
   color-scheme: dark;
   --bg: #13171e;
-  --surface: #191f28;
-  --raised: #232b37;
-  --border: #2a3442;
+  --surface: #1d2128;
+  --raised: #272c33;
+  --border: #353a41;
   --text: #dde4ee;
-  --muted: #8794a7;
+  --muted: #9ba1a9;
   --accent: #5b8def;
-  --on-accent: #0d1420;
-  --accent-soft: #1c2a44;
+  --on-accent: #0b0b0d;
+  --accent-soft: #28344c;
+  --link: #749ef1;
   --success: #6cc28a;
+  --on-success: #0b0b0d;
   --danger: #ee7d7d;
+  --warning: #e3b566;
+  --track: #395282;
+  --now-line: #6e737c;
+  --glow-mark: none;
+  --glow-text: none;
+  --glow-button: none;
 }
 
 [data-theme='light'] {
   color-scheme: light;
   --bg: #f4f6f9;
-  --surface: #ffffff;
-  --raised: #e3e8ef;
-  --border: #d9e0e8;
+  --surface: #fcfdfe;
+  --raised: #dee1e4;
+  --border: #ced2d6;
   --text: #17202b;
-  --muted: #5a6677;
+  --muted: #5b6067;
   --accent: #2b5fcf;
   --on-accent: #ffffff;
-  --accent-soft: #e3ecfb;
-  --success: #1d7a43;
+  --accent-soft: #d6e1f6;
+  --link: #295ac5;
+  --success: #1a6e3c;
+  --on-success: #ffffff;
   --danger: #b4332f;
+  --warning: #8a5a00;
+  --track: #9eb6e9;
+  --now-line: #91969c;
+  --glow-mark: none;
+  --glow-text: none;
+  --glow-button: none;
 }
 
 :root {
@@ -72,7 +90,7 @@ p {
 }
 
 a {
-  color: var(--accent);
+  color: var(--link);
   text-decoration: none;
 }
 
@@ -86,7 +104,7 @@ code,
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--link);
   outline-offset: 2px;
 }
 
@@ -142,6 +160,7 @@ code,
 }
 
 .btn-primary {
+  box-shadow: var(--glow-button);
   background: var(--accent);
   color: var(--on-accent);
 }
@@ -154,6 +173,17 @@ code,
 }
 
 .btn-secondary:hover:not(:disabled) {
+  background: var(--raised);
+}
+
+.btn-danger {
+  border-color: var(--border);
+  background: transparent;
+  color: var(--danger);
+  font-weight: 500;
+}
+
+.btn-danger:hover:not(:disabled) {
   background: var(--raised);
 }
 
@@ -204,7 +234,7 @@ code,
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--accent);
+  color: var(--link);
   font-weight: 600;
 }
 
@@ -275,7 +305,7 @@ code,
   padding: 0;
   border: 0;
   background: none;
-  color: var(--accent);
+  color: var(--link);
   font: inherit;
   font-size: 14px;
   cursor: pointer;

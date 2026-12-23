@@ -1,23 +1,13 @@
 .top {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   gap: 16px 32px;
   margin-bottom: 24px;
 
   > :first-child {
     flex: 1;
     min-width: 220px;
-  }
-}
-
-.clock {
-  font-size: 26px;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-
-  .muted {
-    font-size: 14px;
   }
 }
 
@@ -31,46 +21,23 @@
   gap: 8px;
 }
 
-.inline-form {
-  margin-bottom: 20px;
-}
-
-.scroll {
-  overflow-x: auto;
-}
-
-.data-table th.number,
-.data-table td.number {
-  padding-right: 24px;
-}
-
-.done {
-  color: var(--success);
-  font-weight: 600;
-}
-
-.current td {
-  background: var(--surface);
-}
-
-.idle,
-.copied {
-  color: var(--danger);
-}
-
-td .copied {
-  display: block;
-  font-size: 13px;
+.below {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 32px 48px;
+  margin-top: 28px;
 }
 
 .log,
 .sent {
   display: grid;
-  gap: 8px;
-  margin-top: 28px;
+  gap: 10px;
 }
 
 .log {
+  flex: 2 1 420px;
+
   header {
     display: flex;
     align-items: baseline;
@@ -86,10 +53,18 @@ td .copied {
 
   li {
     display: grid;
-    grid-template-columns: 80px minmax(200px, auto) 1fr;
+    grid-template-columns: 80px minmax(160px, auto) 1fr;
     gap: 12px;
     padding: 4px 0;
   }
+}
+
+.sent {
+  flex: 1 1 340px;
+}
+
+.copied {
+  color: var(--danger);
 }
 
 .end {

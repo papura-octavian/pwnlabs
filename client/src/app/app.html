@@ -1,4 +1,4 @@
-<div class="shell" [class.collapsed]="collapsed()" [class.bare]="bare()">
+<div class="shell" [class.collapsed]="collapsed()" [class.bare]="bare()" [class.with-appearance]="appearanceOpen() && !bare()">
   @if (!bare()) {
   <aside class="sidebar">
     <div class="brand-row">
@@ -44,11 +44,9 @@
     </nav>
 
     <div class="bottom">
-      <button type="button" class="nav-item theme" role="switch" [attr.aria-checked]="themeStore.theme() === 'dark'"
-        (click)="themeStore.toggle()" title="Dark theme">
-        <app-icon [name]="themeStore.theme() === 'dark' ? 'moon' : 'sun'" />
-        <span class="label-text">Dark theme</span>
-        <span class="switch" aria-hidden="true"><span class="knob"></span></span>
+      <button type="button" class="nav-item" [class.active]="appearanceOpen()" [attr.aria-expanded]="appearanceOpen()"
+        (click)="toggleAppearance()" title="Appearance">
+        <app-icon name="palette" /><span class="label-text">Appearance</span>
       </button>
 
       @if (authStore.isLoggedIn()) {
@@ -67,4 +65,8 @@
   <main class="content">
     <router-outlet />
   </main>
+
+  @if (appearanceOpen() && !bare()) {
+    <app-appearance class="appearance no-print" (closed)="closeAppearance()" />
+  }
 </div>

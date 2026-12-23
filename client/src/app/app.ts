@@ -1,23 +1,25 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRouteSnapshot, RouterOutlet, RouterLink, RouterLinkActive, Router, RoutesRecognized } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { AuthStore } from './core/auth/auth-store';
 import { ThemeStore } from './core/theme/theme-store';
+import { Appearance } from './shared/appearance/appearance';
 import { Icon } from './shared/icon/icon';
 
 const SIDEBAR_STORAGE_KEY = 'pwnlabs-sidebar';
 
 @Component({
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Appearance],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',
 })
 export class App {
   protected readonly authStore = inject(AuthStore);
-  protected readonly themeStore = inject(ThemeStore);
+  private readonly themeStore = inject(ThemeStore);
   private readonly router = inject(Router);
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
 
   // Pages that fill the whole tab, such as Kali, have no sidebar. Their route says so.
   protected readonly bare = toSignal(
@@ -36,6 +38,8 @@ export class App {
 
   protected readonly collapsed = signal(this.initialCollapsed());
 
+  protected readonly appearanceOpen = signal(false);
+
   protected readonly userName = computed(() => {
     const claims = this.authStore.claims();
     return claims?.fullName ?? claims?.username ?? '';
@@ -44,6 +48,21 @@ export class App {
   protected toggleSidebar(): void {
     this.collapsed.update((value) => !value);
     localStorage.setItem(SIDEBAR_STORAGE_KEY, this.collapsed() ? 'collapsed' : 'expanded');
+  }
+
+  protected toggleAppearance(): void {
+    if (this.appearanceOpen()) {
+      this.closeAppearance();
+    } else {
+      this.appearanceOpen.set(true);
+    }
+  }
+
+  // Colours that were tried but not saved go away with the panel.
+  protected closeAppearance(): void {
+    this.themeStore.cancelPreview();
+    this.appearanceOpen.set(false);
+    this.element.nativeElement.querySelector<HTMLElement>('[title="Appearance"]')?.focus();
   }
 
   protected logout(): void {

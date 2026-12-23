@@ -34,7 +34,8 @@ export interface BoardRoom {
   slug: string;
   title: string;
   points: number;
-  flagCount: number;
+  // The titles of the flags, in order.
+  flags: string[];
 }
 
 // `found` holds the flags found in each room, in the order of the rooms.
@@ -43,6 +44,13 @@ export interface BoardRow {
   name: string;
   points: number;
   found: number[];
+}
+
+// One flag on the timeline; `room` and `flag` are positions in the rooms of the board and their flags.
+export interface FoundFlag {
+  room: number;
+  flag: number;
+  at: string;
 }
 
 export interface StudentState {
@@ -54,6 +62,11 @@ export interface StudentState {
   // Names of the students whose flags this student sent.
   flagsFrom: string[];
   extraMinutes: number;
+  // When the student started a first lab.
+  startedAt: string | null;
+  found: FoundFlag[];
+  // Set once the room of the running lab is solved: such a lab stops early.
+  labStopsAt: string | null;
   // The student has Kali running, and the teacher can watch it.
   hasScreen: boolean;
 }
@@ -61,6 +74,7 @@ export interface StudentState {
 export interface SessionBoard {
   session: SessionSummary;
   pausedAt: string | null;
+  closedAt: string | null;
   rooms: BoardRoom[];
   rows: BoardRow[];
   students: StudentState[];

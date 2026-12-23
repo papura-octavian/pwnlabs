@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { CurrentUser } from './auth.model';
 import { RoomProgress } from './room.model';
+import { Theme } from '../theme/theme-colors';
 
 @Injectable({ providedIn: 'root' })
 export class UsersApi {
@@ -10,6 +11,15 @@ export class UsersApi {
 
   getMe(): Observable<CurrentUser> {
     return this.http.get<CurrentUser>('/api/v1/users/me');
+  }
+
+  // Null while the user has not picked one.
+  getTheme(): Observable<Theme | null> {
+    return this.http.get<Theme | null>('/api/v1/users/me/theme');
+  }
+
+  saveTheme(theme: Theme): Observable<void> {
+    return this.http.put<void>('/api/v1/users/me/theme', theme);
   }
 
   getMySolves(): Observable<string[]> {

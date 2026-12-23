@@ -8,6 +8,26 @@
   grid-template-columns: 64px 1fr;
 }
 
+// Next to the page when there is room for it, over the page otherwise.
+@media (min-width: 1100px) {
+  .shell.with-appearance {
+    grid-template-columns: 240px 1fr 340px;
+  }
+
+  .shell.with-appearance.collapsed {
+    grid-template-columns: 64px 1fr 340px;
+  }
+}
+
+@media (max-width: 1099px) {
+  .appearance {
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 10;
+    width: min(340px, calc(100vw - 64px));
+  }
+}
+
 // ---- Sidebar ----
 .sidebar {
   position: sticky;
@@ -71,42 +91,12 @@ nav {
   color: var(--text);
 
   app-icon {
-    color: var(--accent);
+    color: var(--link);
   }
 }
 
 .bottom {
   margin-top: auto;
-}
-
-.theme .label-text {
-  flex: 1;
-}
-
-.switch {
-  display: inline-flex;
-  width: 32px;
-  height: 18px;
-  padding: 2px;
-  border-radius: 9px;
-  background: var(--raised);
-}
-
-.knob {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #ffffff;
-  transition: transform 0.15s ease;
-}
-
-[aria-checked='true'] .switch {
-  background: var(--accent);
-}
-
-[aria-checked='true'] .knob {
-  background: var(--on-accent);
-  transform: translateX(14px);
 }
 
 .user {
@@ -157,8 +147,7 @@ nav {
     padding: 9px;
   }
 
-  .label-text,
-  .switch {
+  .label-text {
     position: absolute;
     width: 1px;
     height: 1px;

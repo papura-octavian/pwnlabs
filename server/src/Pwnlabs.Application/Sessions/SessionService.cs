@@ -199,6 +199,8 @@ public class SessionService(
         var session = await FindAsync(teacherId, sessionId);
         var running = await sessions.GetRunningLabsAsync(session.Id);
         var events = (await sessions.GetEventsAsync(session.Id)).ToLookup(e => e.StudentId);
+        var captures = (await sessions.GetCapturesAsync(session.Id)).ToLookup(c => c.UserId);
+        var ordered = Ordered(session);
         var withScreen = (await desktopRepository.GetAllAsync(session.Id)).Where(d => d.ScreenPort != 0).Select(d => d.UserId).ToHashSet();
         var idleSince = DateTime.UtcNow.AddMinutes(-options.Value.IdleMinutes);
 
@@ -206,19 +208,26 @@ public class SessionService(
         {
             var own = events[student.Id].ToList();
             var last = own.LastOrDefault()?.At;
+            var lab = running.FirstOrDefault(l => l.UserId == student.Id);
+            var found = FoundFlags(ordered, captures[student.Id]);
+            var solved = ordered.FindIndex(r => r.Id == lab?.RoomId) is >= 0 and var room
+                && found.Count(f => f.Room == room) == ordered[room].Flags.Count;
             return new StudentState(
                 student.Id,
-                running.FirstOrDefault(l => l.UserId == student.Id)?.Room?.Title,
+                lab?.Room?.Title,
                 last,
                 session.Status == SessionStatus.Open && (last ?? session.OpenedAt) < idleSince,
                 own.Count(e => e.Type == SessionEventType.WrongFlag),
                 own.Where(e => e.Type == SessionEventType.ForeignFlag).Select(e => e.Detail!).Distinct().ToList(),
                 session.Extensions.FirstOrDefault(e => e.StudentId == student.Id)?.Minutes ?? 0,
+                own.FirstOrDefault(e => e.Type == SessionEventType.LabStarted)?.At,
+                found,
+                solved ? lab!.ExpiresAt : null,
                 withScreen.Contains(student.Id));
         }).ToList();
 
-        return new SessionBoard(ToSummary(session), session.PausedAt, BoardRooms(session),
-            await RowsAsync(session), states, Hints(session));
+        return new SessionBoard(ToSummary(session), session.PausedAt, session.ClosedAt, BoardRooms(session),
+            Rows(session, captures), states, Hints(session));
     }
 
     public async Task<List<LogEntry>> GetLogAsync(Guid teacherId, Guid sessionId, Guid studentId)
@@ -384,9 +393,11 @@ public class SessionService(
     }
 
     // A room gives its points in proportion to the flags found. With equal points, who got there first is ahead.
-    private async Task<List<BoardRow>> RowsAsync(Session session)
+    private async Task<List<BoardRow>> RowsAsync(Session session) =>
+        Rows(session, (await sessions.GetCapturesAsync(session.Id)).ToLookup(c => c.UserId));
+
+    private static List<BoardRow> Rows(Session session, ILookup<Guid, FlagCapture> captures)
     {
-        var captures = (await sessions.GetCapturesAsync(session.Id)).ToLookup(c => c.UserId);
         var ordered = Ordered(session);
 
         return session.Group!.Students.Select(student =>
@@ -399,10 +410,20 @@ public class SessionService(
         }).OrderByDescending(x => x.Row.Points).ThenBy(x => x.Last).ThenBy(x => x.Row.Name).Select(x => x.Row).ToList();
     }
 
+    private static List<FoundFlag> FoundFlags(List<Room> ordered, IEnumerable<FlagCapture> captures)
+    {
+        var places = ordered.SelectMany((room, r) => FlagsOf(room).Select((flag, f) => (flag.Id, Room: r, Flag: f)))
+            .ToDictionary(x => x.Id);
+        return captures.Where(c => places.ContainsKey(c.RoomFlagId)).OrderBy(c => c.CapturedAt)
+            .Select(c => new FoundFlag(places[c.RoomFlagId].Room, places[c.RoomFlagId].Flag, c.CapturedAt)).ToList();
+    }
+
+    private static IEnumerable<RoomFlag> FlagsOf(Room room) => room.Flags.OrderBy(f => f.Order);
+
     private static List<Room> Ordered(Session session) => session.Rooms.OrderBy(r => r.Order).Select(r => r.Room!).ToList();
 
     private static List<BoardRoom> BoardRooms(Session session) =>
-        Ordered(session).Select(r => new BoardRoom(r.Slug, r.Title, r.Points, r.Flags.Count)).ToList();
+        Ordered(session).Select(r => new BoardRoom(r.Slug, r.Title, r.Points, FlagsOf(r).Select(f => f.Title).ToList())).ToList();
 
     private static List<HintResponse> Hints(Session session) =>
         session.Hints.OrderByDescending(h => h.SentAt).Select(h => new HintResponse(h.Text, h.SentAt)).ToList();

@@ -15,9 +15,17 @@
     // Apply the saved theme before Angular starts, so the page does not flash in the wrong colors.
     (function () {
       try {
-        var saved = localStorage.getItem('pwnlabs-theme');
+        var root = document.documentElement;
         var light = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
-        document.documentElement.dataset.theme = saved === 'light' || saved === 'dark' ? saved : (light ? 'light' : 'dark');
+        root.dataset.theme = light ? 'light' : 'dark';
+        var saved = localStorage.getItem('pwnlabs-theme');
+        if (saved === 'light' || saved === 'dark') {
+          root.dataset.theme = saved;
+        } else if (saved) {
+          saved = JSON.parse(saved);
+          root.dataset.theme = saved.scheme;
+          for (var name in saved.css) root.style.setProperty(name, saved.css[name]);
+        }
       } catch (e) {}
     })();
   </script>

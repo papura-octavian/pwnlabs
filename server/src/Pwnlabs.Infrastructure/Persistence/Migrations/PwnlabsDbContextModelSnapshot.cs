@@ -893,7 +893,36 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                         .HasForeignKey("TeacherId")
                         .OnDelete(DeleteBehavior.Cascade);
 
+                    b.OwnsOne("Pwnlabs.Domain.Entities.UserTheme", "Theme", b1 =>
+                        {
+                            b1.Property<Guid>("UserId");
+
+                            b1.Property<string>("Accent")
+                                .IsRequired();
+
+                            b1.Property<string>("Background")
+                                .IsRequired();
+
+                            b1.Property<int>("Glow");
+
+                            b1.Property<string>("Text")
+                                .IsRequired();
+
+                            b1.HasKey("UserId");
+
+                            b1.ToTable("Users");
+
+                            b1
+                                .ToJson("Theme")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("UserId");
+                        });
+
                     b.Navigation("Group");
+
+                    b.Navigation("Theme");
                 });
 
             modelBuilder.Entity("Pwnlabs.Domain.Entities.Group", b =>

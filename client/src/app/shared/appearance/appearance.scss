@@ -1,0 +1,146 @@
+.panel-side {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  height: 100vh;
+  padding: 28px 24px;
+  overflow-y: auto;
+  border-left: 1px solid var(--border);
+  background: var(--surface);
+}
+
+header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+h2 {
+  font-size: 22px;
+}
+
+h3 {
+  font-size: 16px;
+}
+
+header p,
+.note {
+  font-size: 14px;
+}
+
+.note {
+  margin-top: 4px;
+}
+
+section {
+  display: grid;
+  gap: 10px;
+}
+
+.presets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.preset {
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sample {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  height: 58px;
+  padding: 0 12px 0 32px;
+  border-radius: var(--radius);
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.preset:hover .sample {
+  box-shadow: 0 0 0 1px var(--muted);
+}
+
+.preset[aria-pressed='true'] {
+  font-weight: 600;
+
+  .sample {
+    box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--link);
+  }
+}
+
+.line {
+  position: absolute;
+  left: 14px;
+  right: 40px;
+  height: 4px;
+  border-radius: 2px;
+}
+
+.dot {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+
+.word {
+  width: 18px;
+  height: 6px;
+  margin-left: auto;
+  border-radius: 3px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+
+  label {
+    flex: 1;
+  }
+
+  .mono {
+    font-size: 13px;
+  }
+}
+
+input[type='color'] {
+  width: 52px;
+  height: 36px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  cursor: pointer;
+}
+
+input[type='range'] {
+  flex: 1.6;
+  min-width: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+
+  .btn-primary {
+    flex: 1;
+  }
+}

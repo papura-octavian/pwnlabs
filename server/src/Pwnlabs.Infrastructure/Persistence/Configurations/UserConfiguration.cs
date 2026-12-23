@@ -49,6 +49,9 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.PasswordHash)
             .IsRequired();
 
+        // One json column: always read and written as a whole.
+        builder.OwnsOne(u => u.Theme, theme => theme.ToJson());
+
         // enum settings
         builder.Property(u => u.Role)
             .HasConversion<string>()

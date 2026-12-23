@@ -7,6 +7,7 @@ using Pwnlabs.Application.Sessions;
 using Pwnlabs.Application.Rooms.Catalog;
 using Pwnlabs.Application.Desktops;
 using Pwnlabs.Application.Rooms.Teacher;
+using Pwnlabs.Application.Themes;
 
 namespace Pwnlabs.Application;
 
@@ -15,6 +16,7 @@ public static class DependencyInjection
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IThemeService, ThemeService>();
         services.AddScoped<IGroupService, GroupService>();
         services.AddScoped<ISessionService, SessionService>();
         services.AddScoped<ILabService, LabService>();
