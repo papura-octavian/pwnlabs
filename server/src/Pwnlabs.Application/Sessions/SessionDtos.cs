@@ -45,17 +45,23 @@ public record SessionSummary(Guid Id, string Name, Guid GroupId, string GroupNam
 
 public record HintResponse(string Text, DateTime SentAt);
 
-public record BoardRoom(string Slug, string Title, int Points, int FlagCount);
+/// <param name="Flags">The titles of the flags, in order.</param>
+public record BoardRoom(string Slug, string Title, int Points, List<string> Flags);
 
 /// <param name="Found">Flags found in each room, in the order of the rooms.</param>
 public record BoardRow(Guid StudentId, string Name, int Points, List<int> Found);
 
+/// <summary>One flag on the timeline. Room and Flag are positions in <see cref="SessionBoard.Rooms"/> and <see cref="BoardRoom.Flags"/>.</summary>
+public record FoundFlag(int Room, int Flag, DateTime At);
+
 /// <summary>What the teacher sees next to a student, on top of the leaderboard.</summary>
+/// <param name="StartedAt">When the student started a first lab.</param>
+/// <param name="LabStopsAt">Set once the room of the running lab is solved: such a lab stops early.</param>
 /// <param name="HasScreen">The student has a Kali desktop running, which the teacher can watch.</param>
 public record StudentState(Guid StudentId, string? RunningRoom, DateTime? LastActivityAt, bool IsIdle, int WrongFlags,
-    List<string> FlagsFrom, int ExtraMinutes, bool HasScreen);
+    List<string> FlagsFrom, int ExtraMinutes, DateTime? StartedAt, List<FoundFlag> Found, DateTime? LabStopsAt, bool HasScreen);
 
-public record SessionBoard(SessionSummary Session, DateTime? PausedAt, List<BoardRoom> Rooms, List<BoardRow> Rows,
+public record SessionBoard(SessionSummary Session, DateTime? PausedAt, DateTime? ClosedAt, List<BoardRoom> Rooms, List<BoardRow> Rows,
     List<StudentState> Students, List<HintResponse> Hints);
 
 public record StudentRoom(string Slug, string Title, string Category, string Difficulty, int Points, int FoundFlags, int TotalFlags,
