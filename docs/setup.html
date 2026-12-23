@@ -51,12 +51,14 @@ docker compose up -d</pre>
   <h3>2. <span lang="en">Secrets for the API</span><span lang="ro">Secretele pentru API</span></h3>
   <p lang="en">The connection string and the JWT signing key live in <b>user secrets</b>: a JSON file in your Windows profile, outside the repository, linked to the project through <code>UserSecretsId</code> in <code>Pwnlabs.Api.csproj</code>. Use the same values as in <code>.env</code>.</p>
   <p lang="ro">Connection string-ul si cheia de semnare JWT stau in <b>user secrets</b>: un fisier JSON din profilul tau Windows, in afara repo-ului, legat de proiect prin <code>UserSecretsId</code> din <code>Pwnlabs.Api.csproj</code>. Folosesti aceleasi valori ca in <code>.env</code>.</p>
-<pre data-label="PowerShell">dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5433;Database=&lt;POSTGRES_DB&gt;;Username=&lt;POSTGRES_USER&gt;;Password=&lt;POSTGRES_PASSWORD&gt;" --project server/src/Pwnlabs.Api
+<pre data-label="PowerShell">dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=127.0.0.1;Port=5433;Database=&lt;POSTGRES_DB&gt;;Username=&lt;POSTGRES_USER&gt;;Password=&lt;POSTGRES_PASSWORD&gt;" --project server/src/Pwnlabs.Api
 
 $bytes = New-Object byte[] 64
 [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
 $key = [Convert]::ToBase64String($bytes)
 dotnet user-secrets set "Jwt:Key" $key --project server/src/Pwnlabs.Api</pre>
+  <p lang="en"><code>127.0.0.1</code>, not <code>localhost</code>: Windows tries <code>localhost</code> as the IPv6 address <code>::1</code> first, where the database does not listen, and loses 2 seconds on every new connection. The API corrects an older setting by itself.</p>
+  <p lang="ro"><code>127.0.0.1</code>, nu <code>localhost</code>: Windows incearca <code>localhost</code> intai ca adresa IPv6 <code>::1</code>, unde baza de date nu asculta, si pierde 2 secunde la fiecare conexiune noua. API-ul corecteaza singur o setare mai veche.</p>
   <h3>3. <span lang="en">Create the tables</span><span lang="ro">Creezi tabelele</span></h3>
 <pre data-label="PowerShell">dotnet ef database update --project server/src/Pwnlabs.Infrastructure --startup-project server/src/Pwnlabs.Api</pre>
   <p lang="en"><code>--project</code> is where the migrations live (Infrastructure); <code>--startup-project</code> is the app whose configuration (user secrets) is used to connect.</p>
@@ -213,8 +215,8 @@ cd client; npm run start:vm</pre>
 
 <section id="lan" data-nav="Local network|Reteaua locala">
   <h2><span lang="en">Testing with a laptop and a VM</span><span lang="ro">Testare cu un laptop si un VM</span></h2>
-  <p lang="en">Everything runs on one PC; the other devices only need a browser. <code>scripts/start-lan.ps1</code> finds the PC's address in the local network, sets the three <code>Labs</code> settings above for the API process, and starts the database, the API and the client.</p>
-  <p lang="ro">Totul ruleaza pe un singur PC; celelalte dispozitive au nevoie doar de browser. <code>scripts/start-lan.ps1</code> gaseste adresa PC-ului in reteaua locala, seteaza cele trei setari <code>Labs</code> de mai sus pentru procesul API si porneste baza de date, API-ul si clientul.</p>
+  <p lang="en">Everything runs on one PC; the other devices only need a browser. <code>scripts/start-lan.ps1</code> finds the PC's address in the local network, sets the three <code>Labs</code> settings above for the API process, and starts the database, the API and the client. The client uses the <code>lan</code> configuration from <code>angular.json</code>: minified files, because a whole class downloads them.</p>
+  <p lang="ro">Totul ruleaza pe un singur PC; celelalte dispozitive au nevoie doar de browser. <code>scripts/start-lan.ps1</code> gaseste adresa PC-ului in reteaua locala, seteaza cele trei setari <code>Labs</code> de mai sus pentru procesul API si porneste baza de date, API-ul si clientul. Clientul foloseste configuratia <code>lan</code> din <code>angular.json</code>: fisiere minificate, pentru ca le descarca o clasa intreaga.</p>
 <pre data-label="PowerShell (Administrator), once">New-NetFirewallRule -DisplayName 'pwnlabs from LAN' -Direction Inbound -Protocol TCP -LocalPort 4200,20000-20999 -RemoteAddress LocalSubnet -Profile Private -Action Allow</pre>
 <pre data-label="PowerShell">./scripts/start-lan.ps1</pre>
   <p lang="en">Open the address it prints on every device, the PC included. A VM needs a NAT or Bridged network card. <kbd>Ctrl+C</kbd> stops the client and the API.</p>
