@@ -10,7 +10,7 @@ import { Lab, SubmitFlagResponse } from '../../core/api/lab.model';
 import { Room, RoomProgress } from '../../core/api/room.model';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { EMPTY, catchError } from 'rxjs';
+import { MonoTypeOperatorFunction, Observable, catchError, defer, filter, merge, of, tap } from 'rxjs';
 import { LabPanel } from '../../shared/lab-panel/lab-panel';
 import { Icon } from '../../shared/icon/icon';
 
@@ -38,7 +38,12 @@ export class RoomDetail {
   private readonly usersApi = inject(UsersApi);
   protected readonly authStore = inject(AuthStore);
 
-  private readonly myLabs = signal<Lab[]>([]);
+  // Null until the server answered. Before that the page cannot know whether to offer a new lab.
+  private readonly myLabs = signal<Lab[] | null>(null);
+  protected readonly labsLoaded = computed(() => this.myLabs() !== null || !this.authStore.isLoggedIn());
+  // What the user did here so far: labs started or stopped, flags found. An answer asked for before
+  // the last one is old and would undo it on the screen.
+  private changes = 0;
   protected readonly room = signal<Room | null>(null);
   protected readonly notFound = signal(false);
   // The user's progress in this room; null when logged out or not loaded yet.
@@ -49,9 +54,8 @@ export class RoomDetail {
   protected readonly isDuel = computed(() => (this.room()?.players ?? 1) > 1 && this.sessionId !== null);
   private duelTimer?: ReturnType<typeof setTimeout>;
   protected readonly startError = signal<string | null>(null);
-  protected readonly startedLab = signal<Lab | null>(null);
   protected readonly activeLab = computed(() =>
-    this.startedLab() ?? this.myLabs().find((lab) => lab.roomSlug === this.slug && (lab.sessionId ?? null) === this.sessionId)
+    this.myLabs()?.find((lab) => lab.roomSlug === this.slug && (lab.sessionId ?? null) === this.sessionId)
   );
 
   protected readonly flags = computed(() => this.room()?.flags ?? []);
@@ -74,27 +78,17 @@ export class RoomDetail {
     const failed = () => this.notFound.set(true);
 
     if (this.sessionId) {
-      // Again after every change in the session: the teacher may have given the labs more time.
+      // Again after every change in the session: the teacher may have paused it, or given the labs more time.
       inject(LiveSessions)
-        .watch(() => this.labsApi.getMine().pipe(catchError(() => EMPTY)), this.sessionId)
+        .watch(() => merge(this.loadMyLabs(), this.loadSessionRoom(this.sessionId!)), this.sessionId)
         .pipe(takeUntilDestroyed())
-        .subscribe((labs) => this.showLabs(labs));
-      this.sessionsApi.getMyRoom(this.sessionId, this.slug).subscribe({
-        next: (response) => {
-          this.room.set(response.room);
-          this.progress.set(response.progress);
-          this.sessionName.set(response.sessionName);
-          this.canStart.set(response.status === 'Open');
-          this.hasDesktop.set(response.hasDesktop);
-        },
-        error: failed,
-      });
+        .subscribe();
       return;
     }
 
     this.roomsApi.getBySlug(this.slug).subscribe({ next: (room) => this.room.set(room), error: failed });
     if (this.authStore.isLoggedIn()) {
-      this.loadMyLabs();
+      this.loadMyLabs().subscribe();
       this.usersApi.getMyRoomProgress(this.slug).subscribe((progress) => this.progress.set(progress));
     }
   }
@@ -107,7 +101,7 @@ export class RoomDetail {
       next: (lab) => {
         if (lab) {
           this.waiting.set(false);
-          this.startedLab.set(lab);
+          this.addLab(lab);
         } else if (this.waiting()) {
           this.duelTimer = setTimeout(() => this.lookForRival(), DUEL_POLL_MS);
         }
@@ -134,7 +128,7 @@ export class RoomDetail {
     this.labsApi.start(this.slug, this.sessionId).subscribe({
       next: (lab) => {
         this.starting.set(false);
-        this.startedLab.set(lab);
+        this.addLab(lab);
       },
       error: (err: HttpErrorResponse) => {
         this.starting.set(false);
@@ -150,6 +144,7 @@ export class RoomDetail {
 
   // A correct flag in the lab panel: mark it found without asking the server again.
   protected onFlagFound(response: SubmitFlagResponse): void {
+    this.changes++;
     this.progress.update((current) => {
       const found = new Set(current?.foundFlags ?? []);
       if (response.flagKey) {
@@ -172,17 +167,47 @@ export class RoomDetail {
 
   // The lab was stopped here, or the server no longer knows it: show the start button again.
   protected onLabEnded(labId: string, gone = false): void {
-    this.startedLab.set(null);
-    this.myLabs.update((list) => list.filter((lab) => lab.id !== labId));
+    this.changes++;
+    this.myLabs.update((list) => list?.filter((lab) => lab.id !== labId) ?? null);
     this.startError.set(gone ? 'This lab no longer exists.' : null);
   }
 
-  private loadMyLabs(): void {
-    this.labsApi.getMine().subscribe((labs) => this.showLabs(labs));
+  private addLab(lab: Lab): void {
+    this.changes++;
+    this.myLabs.update((list) => [lab, ...(list ?? []).filter((other) => other.id !== lab.id)]);
   }
 
-  private showLabs(labs: Lab[]): void {
-    this.myLabs.set(labs);
-    this.startedLab.update((started) => labs.find((lab) => lab.id === started?.id) ?? started);
+  private loadMyLabs(): Observable<unknown> {
+    return this.labsApi.getMine().pipe(
+      // Without an answer the start button is still offered; the server refuses a second lab anyway.
+      catchError(() => of(this.myLabs() ?? [])),
+      this.ifStillCurrent(),
+      tap((labs) => this.myLabs.set(labs)),
+    );
+  }
+
+  private loadSessionRoom(sessionId: string): Observable<unknown> {
+    return this.sessionsApi.getMyRoom(sessionId, this.slug).pipe(
+      this.ifStillCurrent(),
+      tap({
+        next: (response) => {
+          this.room.set(response.room);
+          this.progress.set(response.progress);
+          this.sessionName.set(response.sessionName);
+          this.canStart.set(response.status === 'Open');
+          this.hasDesktop.set(response.hasDesktop);
+        },
+        error: (err: HttpErrorResponse) => this.notFound.set(err.status >= 400 && err.status < 500),
+      }),
+    );
+  }
+
+  // Drops an answer when the user did something after the question.
+  private ifStillCurrent<T>(): MonoTypeOperatorFunction<T> {
+    return (source) =>
+      defer(() => {
+        const before = this.changes;
+        return source.pipe(filter(() => before === this.changes));
+      });
   }
 }

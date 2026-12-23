@@ -3,7 +3,7 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { EMPTY, Observable, catchError } from 'rxjs';
+import { Observable, catchError, throwError } from 'rxjs';
 import { SessionsApi } from '../../core/api/sessions-api';
 import { BoardRow, LogEntry, ServerCheck, SessionBoard as Board } from '../../core/api/session.model';
 import { LiveSessions } from '../../core/live/live-sessions';
@@ -164,7 +164,7 @@ export class SessionBoard {
       this.board.set(null);
       this.errorMessage.set('This session does not exist.');
     }
-    return EMPTY;
+    return throwError(() => err);
   }
 }
 

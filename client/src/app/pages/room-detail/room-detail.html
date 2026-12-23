@@ -141,7 +141,9 @@
               This room needs Kali. {{ hasDesktop() ? 'You can open it from here once the lab runs.' : 'Use your own Kali machine.' }}
             </p>
           }
-          @if (!canStart()) {
+          @if (!labsLoaded()) {
+            <p class="loading">Loading...</p>
+          } @else if (!canStart()) {
             <p>Labs can be started only while the session is open.</p>
           } @else if (waiting()) {
             <p role="status">Waiting for a classmate. Keep this page open.</p>
@@ -165,5 +167,5 @@
 } @else if (notFound()) {
   <p class="error">This room does not exist, or you do not have access to it.</p>
 } @else {
-  <p class="muted">Loading...</p>
+  <p class="loading">Loading...</p>
 }

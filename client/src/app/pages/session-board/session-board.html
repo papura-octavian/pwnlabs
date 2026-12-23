@@ -97,4 +97,6 @@
     }
     <button type="button" class="text-btn danger" [disabled]="busy()" (click)="remove()">Delete session</button>
   </footer>
+} @else if (!errorMessage()) {
+  <p class="loading">Loading...</p>
 }

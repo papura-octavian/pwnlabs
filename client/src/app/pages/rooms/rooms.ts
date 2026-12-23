@@ -17,7 +17,7 @@ export class Rooms {
   private readonly usersApi = inject(UsersApi);
   private readonly authStore = inject(AuthStore);
 
-  protected readonly rooms = toSignal(this.roomsApi.getAll(), { initialValue: [] });
+  protected readonly rooms = toSignal(this.roomsApi.getAll());
   // Slugs of the rooms the current user has solved; empty when logged out.
   protected readonly solvedSlugs = signal<Set<string>>(new Set());
 

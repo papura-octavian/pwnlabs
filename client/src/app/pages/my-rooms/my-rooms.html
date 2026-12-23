@@ -48,6 +48,8 @@
   } @else {
     <p class="muted">You have no rooms yet. The template is a small working room you can change.</p>
   }
+} @else if (!error()) {
+  <p class="loading">Loading...</p>
 }
 
 @if (openRoom(); as room) {

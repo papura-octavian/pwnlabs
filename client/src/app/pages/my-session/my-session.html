@@ -70,4 +70,8 @@
       </section>
     }
   </div>
+} @else if (session() === null) {
+  <p class="error">This session does not exist.</p>
+} @else {
+  <p class="loading">Loading...</p>
 }

@@ -113,6 +113,16 @@ code,
   color: var(--muted);
 }
 
+/* Shown only when loading takes long enough to notice; a quick answer would make it flicker. */
+.loading {
+  color: var(--muted);
+  animation: appear 0s 400ms both;
+}
+
+@keyframes appear {
+  from { visibility: hidden; }
+}
+
 .label {
   display: block;
   color: var(--muted);
