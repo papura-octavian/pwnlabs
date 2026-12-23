@@ -22,8 +22,8 @@
   <p class="lead" lang="en">Unit tests for the backend logic (written test-first), unit tests for the Angular client, and a Postman collection that drives the real API, the real database and real Docker.</p>
   <p class="lead" lang="ro">Teste unitare pentru logica din backend (scrise test-first), teste unitare pentru clientul Angular si o colectie Postman care foloseste API-ul real, baza de date reala si Docker real.</p>
   <ul class="facts">
-    <li><b>154</b><span lang="en">backend unit tests</span><span lang="ro">teste unitare backend</span></li>
-    <li><b>112</b><span lang="en">client tests</span><span lang="ro">teste client</span></li>
+    <li><b>172</b><span lang="en">backend unit tests</span><span lang="ro">teste unitare backend</span></li>
+    <li><b>157</b><span lang="en">client tests</span><span lang="ro">teste client</span></li>
     <li><b>44</b><span lang="en">Postman requests</span><span lang="ro">cereri Postman</span></li>
     <li><b>80</b><span lang="en">Postman checks</span><span lang="ro">verificari Postman</span></li>
   </ul>
@@ -80,13 +80,14 @@ public async Task StartAsync_ActiveLabExists_ThrowsConflictException()
       </ul>
     </div>
     <div>
-      <h3>RoomCatalogSync (28), GroupService (11), SessionService (13), DesktopService (7), AuthService (5), RoomService (5), RoomVerifier (4)</h3>
+      <h3>RoomCatalogSync (28), GroupService (11), SessionService (16), DesktopService (7), AuthService (5), RoomService (7), RoomVerifier (4)</h3>
       <ul class="soft">
         <li>RoomCatalogSync.SyncAsync: new slug added; changed manifest updates the room; nothing changed → no save; room without manifest unpublished (an unpublished one left alone); duplicate slug, invalid port or missing image → error; starting account stored, or refused without a password; flags added in manifest order, a new flag added, title and hint updated with the same id, a removed flag deleted; no flags, duplicate key, invalid key (several cases) or flag without title → error</li>
+        <li>SetStarAsync: gives and takes the star of this teacher; a room they cannot see → 404</li>
         <li>GetBySlugAsync: unknown slug → 404; existing room mapped to the response; the starting account; the flags' titles and hints in order</li>
         <li>GetAllAsync: keeps the repository's order</li>
         <li>GroupService: generated usernames and passwords, another teacher's group → 404, labs and desktops stopped before a delete</li>
-        <li>SessionService: the clock, pause and extra time, what a duel is told about them, the order of the leaderboard, what students may see</li>
+        <li>SessionService: the clock, pause and extra time, what a duel is told about them, the order of the leaderboard, what students may see, a message sent to the class only while the session runs</li>
         <li>DesktopService: every place taken → 409, a failed start gives the place back, only the own teacher may watch and it is logged, idle ones stop</li>
         <li>RoomVerifier: both runs must find every flag of that lab</li>
         <li>RegisterAsync: existing email → 409</li>

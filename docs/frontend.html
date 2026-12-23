@@ -29,7 +29,7 @@
   <div class="tbl"><table class="stack">
     <thead><tr><th>URL</th><th><span lang="en">Component</span><span lang="ro">Componenta</span></th><th><span lang="en">Does</span><span lang="ro">Face</span></th><th>API</th></tr></thead>
     <tbody>
-      <tr><td><code>/rooms</code></td><td><code>Rooms</code></td><td><span lang="en">teacher: the catalog as a table (category, difficulty, points, Kali or browser); marks solved rooms as "Solved"</span><span lang="ro">profesor: catalogul ca tabel (categorie, dificultate, puncte, Kali sau browser); marcheaza camerele rezolvate cu "Solved"</span></td><td><code>GET /rooms</code>, <code>GET /users/me/solves</code></td></tr>
+      <tr><td><code>/rooms</code></td><td><code>Rooms</code></td><td><span lang="en">teacher: the catalog as a table, filtered by <a href="#room-words">a line of words</a>; marks solved rooms as "Solved"</span><span lang="ro">profesor: catalogul ca tabel, filtrat cu <a href="#room-words">un rand de cuvinte</a>; marcheaza camerele rezolvate cu "Solved"</span></td><td><code>GET /rooms</code>, <code>GET /users/me/solves</code></td></tr>
       <tr><td><code>/rooms/:slug</code></td><td><code>RoomDetail</code></td><td><span lang="en">two columns: the room, its flags (title, hint, found or not) and the progress on the left; the starting account with copy buttons and "Start lab" or a <a href="#lab-panel"><code>LabPanel</code></a> for the running lab on the right</span><span lang="ro">doua coloane: camera, flag-urile ei (titlu, indiciu, gasit sau nu) si progresul in stanga; contul de start cu butoane de copiere si "Start lab" sau un <a href="#lab-panel"><code>LabPanel</code></a> pentru lab-ul pornit in dreapta</span></td><td><code>GET /rooms/{slug}</code>, <code>GET /users/me/rooms/{slug}/progress</code>, <code>GET /labs</code>, <code>POST /labs</code>, <code>POST /labs/{id}/flag</code>, <code>DELETE /labs/{id}</code></td></tr>
       <tr><td><code>/register</code></td><td><code>Register</code></td><td><span lang="en">form in a centered card (password typed twice, eye buttons to show it), then go to login</span><span lang="ro">formular intr-un card centrat (parola scrisa de doua ori, butoane ochi ca sa o vezi), apoi mergi la login</span></td><td><code>POST /auth/register</code></td></tr>
       <tr><td><code>/login</code></td><td><code>Login</code></td><td><span lang="en">two forms, for students and for teachers; stores the token</span><span lang="ro">doua formulare, pentru elevi si pentru profesori; salveaza token-ul</span></td><td><code>POST /auth/login</code></td></tr>
@@ -148,7 +148,7 @@ cssVariables(theme)           <span class="c">// { '--bg': ..., '--surface': ...
     <li>Every color in the app is a <b>CSS custom property</b> (<code>var(--accent)</code>), never a fixed value. A theme is four choices; <code>cssVariables</code> works out all the others, so a new component needs nothing for themes.</li>
     <li><b>Text stays readable.</b> A color that holds text is moved towards white or black until its contrast is at least 4.5 to 1 (WCAG AA). That is why <code>--accent</code> fills things and <code>--link</code> is the accent as text.</li>
     <li><b>Warnings stay visible.</b> With a red accent, <code>--danger</code> becomes orange; amber and green accents move the other signals in the same way.</li>
-    <li><code>ThemeStore</code> (<a data-src="client/src/app/core/theme/theme-store.ts">theme-store.ts</a>) writes the variables on <code>&lt;html&gt;</code>. <code>preview</code> shows a theme without keeping it, <code>save</code> sends it to the <a href="api.html#theme">account</a>. Signing out goes back to the usual colours, for the next person at that computer.</li>
+    <li><code>ThemeStore</code> (<a data-src="client/src/app/core/theme/theme-store.ts">theme-store.ts</a>) writes the variables on <code>&lt;html&gt;</code>. <code>preview</code> shows a theme without keeping it, <code>save</code> sends it to the <a href="api.html#theme">account</a>. The colours stay after signing out; an account that never picked a theme gets the usual ones, not those of the person before.</li>
     <li>The browser keeps a copy in <code>localStorage</code>, and a small inline script in <a data-src="client/src/index.html">index.html</a> applies it before Angular starts. Without it, the page would flash in the wrong colours on every load.</li>
     <li><code>Appearance</code> (<a data-src="client/src/app/shared/appearance/appearance.ts">appearance.ts</a>) is the panel with the eight themes and the colour pickers, opened from the sidebar on any page.</li>
   </ul>
@@ -156,7 +156,7 @@ cssVariables(theme)           <span class="c">// { '--bg': ..., '--surface': ...
     <li>Fiecare culoare din aplicatie e o <b>proprietate CSS custom</b> (<code>var(--accent)</code>), niciodata o valoare fixa. O tema inseamna patru alegeri; <code>cssVariables</code> le calculeaza pe toate celelalte, deci o componenta noua nu are nevoie de nimic pentru teme.</li>
     <li><b>Textul ramane citibil.</b> O culoare folosita la text e dusa spre alb sau spre negru pana cand contrastul e cel putin 4.5 la 1 (WCAG AA). De aceea <code>--accent</code> umple suprafete, iar <code>--link</code> e accentul folosit ca text.</li>
     <li><b>Avertismentele raman vizibile.</b> Cu accent rosu, <code>--danger</code> devine portocaliu; accentele portocalii si verzi muta la fel celelalte semnale.</li>
-    <li><code>ThemeStore</code> (<a data-src="client/src/app/core/theme/theme-store.ts">theme-store.ts</a>) scrie variabilele pe <code>&lt;html&gt;</code>. <code>preview</code> arata o tema fara s-o pastreze, <code>save</code> o trimite in <a href="api.html#theme">cont</a>. La delogare se revine la culorile obisnuite, pentru urmatoarea persoana de la acel calculator.</li>
+    <li><code>ThemeStore</code> (<a data-src="client/src/app/core/theme/theme-store.ts">theme-store.ts</a>) scrie variabilele pe <code>&lt;html&gt;</code>. <code>preview</code> arata o tema fara s-o pastreze, <code>save</code> o trimite in <a href="api.html#theme">cont</a>. Culorile raman si dupa delogare; un cont care nu si-a ales nicio tema le primeste pe cele obisnuite, nu pe ale persoanei dinainte.</li>
     <li>Browserul tine o copie in <code>localStorage</code>, iar un mic script inline in <a data-src="client/src/index.html">index.html</a> o aplica inainte sa porneasca Angular. Fara el, pagina ar clipi in culorile gresite la fiecare incarcare.</li>
     <li><code>Appearance</code> (<a data-src="client/src/app/shared/appearance/appearance.ts">appearance.ts</a>) e panoul cu cele opt teme si alegerea culorilor, deschis din sidebar pe orice pagina.</li>
   </ul>
@@ -164,14 +164,14 @@ cssVariables(theme)           <span class="c">// { '--bg': ..., '--surface': ...
   <h3 id="timeline"><span lang="en">The session board as a timeline</span><span lang="ro">Tabla sesiunii ca o linie de timp</span></h3>
   <ul lang="en">
     <li>Each student has a line from the first lab until now, with every flag at the minute it was found. A line that goes on without flags shows who is stuck.</li>
-    <li>The calculations are plain functions in <a data-src="client/src/app/pages/session-board/timeline.ts">timeline.ts</a>, tested without a page: the axis (it reaches the end of the student with the most extra time), the ticks, and the flags found together, which are moved apart so they do not cover each other.</li>
-    <li>Flags are numbered through all the rooms of the session; the list under the board gives their names.</li>
+    <li>The calculations are plain functions in <a data-src="client/src/app/pages/session-board/timeline.ts">timeline.ts</a>, tested without a page: the axis (it reaches the end of the student with the most extra time), the ticks, and the flags found together, which are moved apart so they do not cover each other. When there are too many for the space, they become thin marks without a number.</li>
+    <li>Flags are numbered through all the rooms of the session; the list under the board gives their names, and is folded when there are more than six rooms.</li>
     <li>What a student does now stands after the line of the current moment. Past the middle of the lesson there is no room for it there, so it moves under the name.</li>
   </ul>
   <ul lang="ro">
     <li>Fiecare elev are o linie de la primul lab pana acum, cu fiecare flag la minutul in care a fost gasit. O linie care continua fara flag-uri arata cine s-a blocat.</li>
-    <li>Calculele sunt functii simple in <a data-src="client/src/app/pages/session-board/timeline.ts">timeline.ts</a>, testate fara pagina: axa (ajunge pana la sfarsitul elevului cu cel mai mult timp in plus), gradatiile si flag-urile gasite deodata, care sunt departate ca sa nu se acopere.</li>
-    <li>Flag-urile sunt numerotate prin toate camerele sesiunii; lista de sub tabla le da numele.</li>
+    <li>Calculele sunt functii simple in <a data-src="client/src/app/pages/session-board/timeline.ts">timeline.ts</a>, testate fara pagina: axa (ajunge pana la sfarsitul elevului cu cel mai mult timp in plus), gradatiile si flag-urile gasite deodata, care sunt departate ca sa nu se acopere. Cand sunt prea multe pentru spatiul lor, devin marcaje subtiri, fara numar.</li>
+    <li>Flag-urile sunt numerotate prin toate camerele sesiunii; lista de sub tabla le da numele si e pliata cand sunt mai mult de sase camere.</li>
     <li>Ce face un elev acum apare dupa linia momentului curent. Dupa jumatatea orei nu mai e loc acolo, deci trece sub nume.</li>
   </ul>
 
@@ -204,32 +204,48 @@ cssVariables(theme)           <span class="c">// { '--bg': ..., '--surface': ...
   </ul></div>
 </section>
 
+<!-- ===================== ROOM WORDS ===================== -->
+<section id="room-words" data-nav="Room filter|Filtrul de camere">
+  <h2><span lang="en">The room filter: a line of words</span><span lang="ro">Filtrul de camere: un rand de cuvinte</span></h2>
+  <p lang="en">Rooms and New session filter their list with one line of text, for example <code>web easy medium -solved</code>. What stands in the line is what is chosen, and it takes the same place for 60 rooms or for 1000. The words under it only help to write it: a click puts a word in the line or takes it out.</p>
+  <p lang="ro">Rooms si New session isi filtreaza lista cu un singur rand de text, de exemplu <code>web easy medium -solved</code>. Ce scrie in rand e ce ai ales, iar randul ocupa la fel de mult loc la 60 sau la 1000 de camere. Cuvintele de sub el doar ajuta la scris: un click pune un cuvant in rand sau il scoate.</p>
+  <ul>
+    <li><span lang="en"><b>Words of one kind add up, kinds narrow down.</b> <code>web easy medium</code> means Web, and easy or medium. A minus leaves a word out.</span><span lang="ro"><b>Cuvintele de acelasi fel se aduna, felurile diferite restrang.</b> <code>web easy medium</code> inseamna Web, si easy sau medium. Un minus exclude cuvantul.</span></li>
+    <li><span lang="en"><b>The words come from the rooms.</b> <code>vocabulary()</code> collects the categories and topics that exist, so a new topic in a <code>room.json</code> is a new word without a change in the client.</span><span lang="ro"><b>Cuvintele vin din camere.</b> <code>vocabulary()</code> aduna categoriile si subiectele care exista, deci un subiect nou intr-un <code>room.json</code> e un cuvant nou, fara nicio schimbare in client.</span></li>
+    <li><span lang="en"><b>A half typed word does not filter yet.</b> After <code>sq</code> the rest of <code>sql-injection</code> shows in grey, and Tab or Enter finishes it. Any other text is looked for in the title, topic and category.</span><span lang="ro"><b>Un cuvant scris pe jumatate nu filtreaza inca.</b> Dupa <code>sq</code> restul din <code>sql-injection</code> apare cu gri, iar Tab sau Enter il termina. Orice alt text e cautat in titlu, subiect si categorie.</span></li>
+    <li><span lang="en"><b>Stars.</b> A teacher marks the rooms they like, and <code>starred</code> finds them, for example <code>web starred</code>. <code>RoomStars</code> keeps them for every page and saves them in the account; the star changes at once, and back if the server did not save it.</span><span lang="ro"><b>Stelute.</b> Un profesor marcheaza camerele care ii plac, iar <code>starred</code> le gaseste, de exemplu <code>web starred</code>. <code>RoomStars</code> le tine pentru toate paginile si le salveaza in cont; steluta se schimba imediat, si inapoi daca serverul nu a salvat-o.</span></li>
+    <li><span lang="en"><b>The line is in the address</b> (<code>/rooms?q=web easy</code>), so it survives Back and can be sent to a colleague.</span><span lang="ro"><b>Randul e in adresa</b> (<code>/rooms?q=web easy</code>), deci ramane dupa Back si poate fi trimis unui coleg.</span></li>
+  </ul>
+  <p lang="en">The logic is plain functions in <a data-src="client/src/app/shared/room-filter/room-catalog.ts"></a>, tested without a page. <code>RoomTable</code> draws the first 60 rows and adds 60 more when an <code>IntersectionObserver</code> sees that the end of the list is near.</p>
+  <p lang="ro">Logica e formata din functii simple in <a data-src="client/src/app/shared/room-filter/room-catalog.ts"></a>, testate fara pagina. <code>RoomTable</code> deseneaza primele 60 de randuri si adauga inca 60 cand un <code>IntersectionObserver</code> vede ca se apropie sfarsitul listei.</p>
+  <div class="refs"><ul>
+    <li><a href="https://developer.mozilla.org/docs/Web/API/Intersection_Observer_API">MDN: Intersection Observer API</a></li>
+    <li><a href="https://angular.dev/guide/signals/linked-signal">Angular: linkedSignal</a></li>
+  </ul></div>
+</section>
+
 <!-- ===================== COMPONENTS ===================== -->
 <section id="components" data-nav="Components and templates|Componente si template-uri">
   <h2><span lang="en">Components and templates</span><span lang="ro">Componente si template-uri</span></h2>
   <p lang="en">A component is a TypeScript class with the <code>@Component</code> decorator, plus an HTML template and a style file. All components are <b>standalone</b>: each one lists in <code>imports</code> what its template uses (<code>RouterLink</code>, <code>ReactiveFormsModule</code>, <code>DatePipe</code>).</p>
   <p lang="ro">O componenta e o clasa TypeScript cu decoratorul <code>@Component</code>, plus un template HTML si un fisier de stil. Toate componentele sunt <b>standalone</b>: fiecare listeaza in <code>imports</code> ce foloseste template-ul ei (<code>RouterLink</code>, <code>ReactiveFormsModule</code>, <code>DatePipe</code>).</p>
 <pre data-file="client/src/app/pages/rooms/rooms.ts">@Component({
-  imports: [RouterLink, Icon],         <span class="c">// what the template may use</span>
+  imports: [RoomFilter, RoomTable],    <span class="c">// what the template may use</span>
   selector: 'app-rooms',               <span class="c">// the HTML tag name of this component</span>
   styleUrl: './rooms.scss',
   templateUrl: './rooms.html',
 })
 export class Rooms {
   private readonly roomsApi = inject(RoomsApi);                                 <span class="c">// dependency injection</span>
-  protected readonly rooms = toSignal(this.roomsApi.getAll(), { initialValue: [] });  <span class="c">// Observable -&gt; signal</span>
+  protected readonly rooms = toSignal(this.roomsApi.getAll());  <span class="c">// Observable -&gt; signal</span>
 }</pre>
-<pre data-file="client/src/app/pages/rooms/rooms.html">@for (room of rooms(); track room.slug) {                     <span class="c">&lt;!-- loop; track = identity for efficient updates --&gt;</span>
-  &lt;a class="row room" role="row" [routerLink]="['/rooms', room.slug]"&gt;   <span class="c">&lt;!-- [x]="expr": property binding --&gt;</span>
-    &lt;span class="main" role="cell"&gt;
-      &lt;span class="title"&gt;{{ room.title }}&lt;/span&gt;              <span class="c">&lt;!-- {{ }}: text interpolation, HTML-escaped --&gt;</span>
-      &lt;span class="desc"&gt;{{ room.description }}&lt;/span&gt;
-    &lt;/span&gt;
-    &lt;span role="cell"&gt;{{ room.category }}&lt;/span&gt;
+<pre data-file="client/src/app/shared/room-table/room-table.html">@for (row of rows(); track row.room.slug) {                   <span class="c">&lt;!-- loop; track = identity for efficient updates --&gt;</span>
+  &lt;tr [class.solved]="solved().has(row.room.slug)"&gt;           <span class="c">&lt;!-- [x]="expr": property binding --&gt;</span>
+    &lt;th scope="row"&gt;
+      &lt;a [routerLink]="['/rooms', row.room.slug]"&gt;{{ row.room.title }}&lt;/a&gt;   <span class="c">&lt;!-- {{ }}: text interpolation, HTML-escaped --&gt;</span>
+    &lt;/th&gt;
     ...
-  &lt;/a&gt;
-} @empty {
-  &lt;p class="empty muted"&gt;No rooms available.&lt;/p&gt;
+  &lt;/tr&gt;
 }</pre>
   <div class="tbl"><table class="stack">
     <thead><tr><th><span lang="en">Syntax</span><span lang="ro">Sintaxa</span></th><th><span lang="en">Meaning</span><span lang="ro">Inseamna</span></th><th><span lang="en">Example</span><span lang="ro">Exemplu</span></th></tr></thead>
@@ -558,7 +574,27 @@ this.authApi.register(request).subscribe(...);</pre>
     <li><b>Raspunsurile vechi se ignora:</b> <code>RoomDetail</code> si <code>MyLabs</code> numara ce a facut utilizatorul. Un raspuns cerut inaintea ultimei actiuni ar readuce pe ecran un lab oprit, deci e ignorat.</li>
     <li><b>Pagini in fundal:</b> <code>PreloadAllModules</code> aduce celelalte pagini dupa ce prima e afisata, deci primul click pe ele nu asteapta.</li>
   </ul>
+  <h3 id="messages"><span lang="en">Messages from the teacher, on every screen</span><span lang="ro">Mesajele profesorului, pe orice ecran</span></h3>
+  <p lang="en">A message is shown at once, with a short sound, and goes away after 5 seconds. It stays on the page of the session, where <code>MessageList</code> shows the newest three and opens the rest with "Show more"; the board of the teacher uses the same list. Where it appears depends on what the student is looking at:</p>
+  <p lang="ro">Un mesaj apare imediat, cu un sunet scurt, si dispare dupa 5 secunde. Ramane pe pagina sesiunii, unde <code>MessageList</code> arata ultimele trei si le deschide pe celelalte cu "Show more"; tabla profesorului foloseste aceeasi lista. Unde apare depinde de ce are elevul in fata:</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th><span lang="en">The student is in</span><span lang="ro">Elevul e in</span></th><th><span lang="en">What appears</span><span lang="ro">Ce apare</span></th></tr></thead>
+    <tbody>
+      <tr><td><span lang="en">pwnlabs, or Kali in the browser</span><span lang="ro">pwnlabs, sau Kali in browser</span></td><td><span lang="en">the popup of <code>TeacherMessages</code>, placed once in <code>App</code>, so it is on every page. Kali goes to full screen with the whole document, because a browser draws nothing outside the element that is in full screen</span><span lang="ro">popup-ul din <code>TeacherMessages</code>, pus o singura data in <code>App</code>, deci e pe orice pagina. Kali trece pe tot ecranul cu tot documentul, pentru ca un browser nu deseneaza nimic in afara elementului care e pe tot ecranul</span></td></tr>
+      <tr><td><span lang="en">the site of a lab, or another program</span><span lang="ro">site-ul unui lab, sau alt program</span></td><td><span lang="en">a notification of the operating system, if the student allowed it on the page of the session. Nothing is added to the site of the lab: that would change the answers the student is studying</span><span lang="ro">o notificare a sistemului de operare, daca elevul a permis asta pe pagina sesiunii. In site-ul lab-ului nu se adauga nimic: ar schimba raspunsurile pe care le studiaza elevul</span></td></tr>
+    </tbody>
+  </table></div>
+  <ul lang="en">
+    <li><b>One sound for many tabs:</b> every open tab gets the message. In <code>MessageAlert</code> the first tab to take a browser lock named after the message makes the sound. Hidden tabs wait 300 ms before they ask, so when one of them wins, no tab is on the screen, and it shows the notification.</li>
+    <li><b>Awake:</b> browsers put unused tabs to sleep, which would cut the live connection. <code>LiveSessions</code> holds a lock, and a tab that holds one is left awake.</li>
+  </ul>
+  <ul lang="ro">
+    <li><b>Un sunet pentru mai multe taburi:</b> fiecare tab deschis primeste mesajul. In <code>MessageAlert</code>, primul tab care ia un lock al browserului cu numele mesajului face sunetul. Taburile ascunse asteapta 300 ms inainte sa il ceara, deci cand castiga unul dintre ele, niciun tab nu e pe ecran, iar el arata notificarea.</li>
+    <li><b>Treaz:</b> browserele adorm taburile nefolosite, ceea ce ar taia conexiunea live. <code>LiveSessions</code> tine un lock, iar un tab care are unul e lasat treaz.</li>
+  </ul>
   <div class="refs"><ul>
+    <li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API">MDN: Web Locks API</a></li>
+    <li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Notifications_API">MDN: Notifications API</a></li>
     <li><a href="https://rxjs.dev/api/operators/auditTime">RxJS: auditTime</a></li>
     <li><a href="https://rxjs.dev/api/operators/retry">RxJS: retry</a></li>
   </ul></div>
@@ -571,14 +607,14 @@ this.authApi.register(request).subscribe(...);</pre>
     <li><code>RoomDetail</code> reads the slug from <code>snapshot</code> once; navigating from one room directly to another would keep the old slug (not possible from the current UI).</li>
     <li>The flag message ("Correct" / "Wrong flag") lives in the panel and is gone after a page reload. The progress and the "Solved" status stay, because they come from the server.</li>
     <li>The countdown uses the browser's clock; if the computer's clock is wrong, the bar is wrong too (the server still stops the lab on time).</li>
-    <li>The theme and the collapsed sidebar are saved per browser (<code>localStorage</code>), not per account.</li>
+    <li>The collapsed sidebar is saved per browser (<code>localStorage</code>), not per account.</li>
     <li>Icons are SVG paths copied by hand; a new icon means a new <code>@case</code> in <code>icon.html</code>.</li>
   </ul>
   <ul lang="ro">
     <li><code>RoomDetail</code> citeste slug-ul din <code>snapshot</code> o singura data; navigarea dintr-o camera direct in alta ar pastra slug-ul vechi (nu e posibil din interfata actuala).</li>
     <li>Mesajul flag-ului ("Correct" / "Wrong flag") sta in panou si dispare la reincarcarea paginii. Progresul si statusul "Solved" raman, pentru ca vin de la server.</li>
     <li>Numaratoarea foloseste ceasul browserului; daca ceasul calculatorului e gresit, si bara e gresita (serverul tot opreste lab-ul la timp).</li>
-    <li>Tema si sidebar-ul strans sunt salvate per browser (<code>localStorage</code>), nu per cont.</li>
+    <li>Sidebar-ul strans e salvat per browser (<code>localStorage</code>), nu per cont.</li>
     <li>Iconitele sunt path-uri SVG copiate de mana; o iconita noua inseamna un <code>@case</code> nou in <code>icon.html</code>.</li>
   </ul>
 </section>

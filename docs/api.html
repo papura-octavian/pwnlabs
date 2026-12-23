@@ -39,6 +39,8 @@
       <tr><td><a href="#progress"><code>GET /api/v1/users/me/rooms/{slug}/progress</code></a></td><td>JWT</td><td>200</td><td><code>UsersController</code></td></tr>
       <tr><td><a href="#rooms"><code>GET /api/v1/rooms</code></a></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>200</td><td><code>RoomsController</code></td></tr>
       <tr><td><a href="#rooms"><code>GET /api/v1/rooms/{slug}</code></a></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>200</td><td><code>RoomsController</code></td></tr>
+      <tr><td><code>GET /api/v1/rooms/starred</code></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>200</td><td><code>RoomsController</code></td></tr>
+      <tr><td><code>PUT, DELETE /api/v1/rooms/{slug}/star</code></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>204</td><td><code>RoomsController</code></td></tr>
       <tr><td><a href="#labs"><code>POST /api/v1/labs</code></a></td><td>JWT</td><td>201</td><td><code>LabsController</code></td></tr>
       <tr><td><a href="#labs"><code>GET /api/v1/labs</code></a></td><td>JWT</td><td>200</td><td><code>LabsController</code></td></tr>
       <tr><td><a href="#labs"><code>DELETE /api/v1/labs/{labId}</code></a></td><td>JWT</td><td>204</td><td><code>LabsController</code></td></tr>
@@ -201,11 +203,11 @@ public async Task&lt;ActionResult&lt;List&lt;string&gt;&gt;&gt; GetMySolves()
 <pre data-label="200 OK (RoomResponse[])">[
   { "slug": "sally-shop", "title": "Sally's Shop",
     "description": "A small online shop with a staff login. The login form trusts what you type a little too much.",
-    "category": "Web", "difficulty": "Easy", "points": 20, "needsKali": false, "startingAccount": null,
+    "category": "Web", "topic": "SQL injection", "difficulty": "Easy", "points": 20, "needsKali": false, "startingAccount": null,
     "flags": [ { "key": "main", "title": "Staff only", "hint": "The staff area keeps the flag. Get past its login." } ] }
 ]</pre>
-  <p lang="en"><code>flags</code> lists the flags hidden in the room, in order, with their title and hint only; a flag value never leaves the lab. <code>startingAccount</code> is the account the room gives the player (<code>{ "username", "password" }</code>), or <code>null</code>. <code>needsKali</code> comes from <code>room.json</code> and is <code>false</code> when a browser is enough.</p>
-  <p lang="ro"><code>flags</code> listeaza flag-urile ascunse in camera, in ordine, doar cu titlul si indiciul; valoarea unui flag nu iese niciodata din lab. <code>startingAccount</code> e contul pe care camera il da jucatorului (<code>{ "username", "password" }</code>) sau <code>null</code>. <code>needsKali</code> vine din <code>room.json</code> si e <code>false</code> cand ajunge un browser.</p>
+  <p lang="en"><code>flags</code> lists the flags hidden in the room, in order, with their title and hint only; a flag value never leaves the lab. <code>startingAccount</code> is the account the room gives the player (<code>{ "username", "password" }</code>), or <code>null</code>. <code>needsKali</code> comes from <code>room.json</code> and is <code>false</code> when a browser is enough. <code>topic</code> names the weakness, so only a teacher gets it: in the room of a session (<code>GET /my-sessions/...</code>) it is always <code>null</code>.</p>
+  <p lang="ro"><code>flags</code> listeaza flag-urile ascunse in camera, in ordine, doar cu titlul si indiciul; valoarea unui flag nu iese niciodata din lab. <code>startingAccount</code> e contul pe care camera il da jucatorului (<code>{ "username", "password" }</code>) sau <code>null</code>. <code>needsKali</code> vine din <code>room.json</code> si e <code>false</code> cand ajunge un browser. <code>topic</code> numeste vulnerabilitatea, deci il primeste doar profesorul: in camera unei sesiuni (<code>GET /my-sessions/...</code>) e mereu <code>null</code>.</p>
   <p lang="en">The response leaves out <code>Id</code>, <code>Image</code>, <code>ContainerPort</code> and <code>IsPublished</code>: the DTO exposes only what the client needs. <b>Errors:</b> 404 <code>Room not found.</code> for an unknown or unpublished slug.</p>
   <p lang="ro">Raspunsul nu contine <code>Id</code>, <code>Image</code>, <code>ContainerPort</code> si <code>IsPublished</code>: DTO-ul expune doar ce ii trebuie clientului. <b>Erori:</b> 404 <code>Room not found.</code> pentru un slug necunoscut sau nepublicat.</p>
 </section>

@@ -4,7 +4,7 @@ A framework for teachers who evaluate cybersecurity students in practice. The te
 
 - **Classes:** student accounts generated from a list of names, sessions with a clock, a leaderboard, a log for each student, exam mode
 - **Labs:** one closed network per lab, opened only to its owner, removed when the time is up
-- **Rooms:** eight rooms and a duel between two students; teachers add their own from a template, built and tested by the server
+- **Rooms:** a catalogue of rooms across eight categories (Web, AI, Pivoting, Defense, Forensics, Cryptography, Reverse, Pwn), each on four levels (Intro, Easy, Medium, Hard), plus duels between two students; teachers add their own, built and tested by the server
 - **Kali in the browser:** a desktop with tools for students who have none; the teacher can watch it, and the student is told so before starting it
 
 > Bachelor's thesis project — work in progress.
