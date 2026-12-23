@@ -1,0 +1,52 @@
+<aside class="panel-side" aria-labelledby="appearance-title">
+  <header>
+    <div>
+      <h2 id="appearance-title">Appearance</h2>
+      <p class="muted">Only you see these colours.</p>
+    </div>
+    <button #closeButton type="button" class="text-btn" (click)="close()">Close</button>
+  </header>
+
+  <section>
+    <h3>Themes</h3>
+    <div class="presets">
+      @for (item of presets(); track item.preset.name) {
+        <button type="button" class="preset" [attr.aria-pressed]="item.current" (click)="pick(item.preset)">
+          <span class="sample" aria-hidden="true" [style.background]="item.css['--bg']">
+            <span class="line" [style.background]="item.css['--track']"></span>
+            <span class="dot" [style.background]="item.css['--accent']" [style.box-shadow]="item.css['--glow-mark']"></span>
+            <span class="dot" [style.background]="item.css['--accent']" [style.box-shadow]="item.css['--glow-mark']"></span>
+            <span class="word" [style.background]="item.css['--text']"></span>
+          </span>
+          {{ item.preset.name }}
+        </button>
+      }
+    </div>
+  </section>
+
+  <section>
+    <h3>Your own colours</h3>
+    @for (color of colors; track color.key) {
+      <div class="row">
+        <label [for]="'theme-' + color.key">{{ color.label }}</label>
+        <span class="mono muted">{{ theme()[color.key] }}</span>
+        <input type="color" [id]="'theme-' + color.key" [value]="theme()[color.key]" (input)="change(color.key, $event)" />
+      </div>
+    }
+    <div class="row">
+      <label for="theme-glow">Neon glow</label>
+      <input type="range" id="theme-glow" min="0" max="100" step="5" [value]="theme().glow" (input)="change('glow', $event)" />
+    </div>
+    <p class="note muted">Panels, lines and warnings follow these colours. If a text would be hard to read, it is made lighter or darker.</p>
+  </section>
+
+  <div class="actions">
+    <button type="button" class="btn btn-primary" [disabled]="state() === 'saving'" (click)="save()">
+      {{ state() === 'saved' ? 'Saved' : 'Save' }}
+    </button>
+    <button type="button" class="btn btn-secondary" (click)="backToDark()">Back to Dark</button>
+  </div>
+  @if (state() === 'failed') {
+    <p class="error" role="alert">The colours were not saved. Please try again.</p>
+  }
+</aside>
