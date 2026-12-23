@@ -42,16 +42,14 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
     private async Task<StartedLab> CreateAndStartAsync(LabSpec spec)
     {
         // The room's network is "internal" for Docker: no way out to the internet or to the host.
-        var networkName = NetworkName(spec.LabId);
-        await CreateNetworkAsync(networkName, spec.LabId, isInternal: true);
-
         // Each companion has a closed network of its own, shared only with the main container:
         // in a duel, the code of one player must not reach the website of the other.
-        foreach (var companion in spec.Companions)
-        {
-            await CreateNetworkAsync(InnerNetworkName(spec.LabId, companion.Name), spec.LabId, isInternal: true);
-            await StartCompanionAsync(spec, companion);
-        }
+        // Task.WhenAll waits for every step even when one fails, so the cleanup after it misses nothing.
+        await Task.WhenAll([
+            CreateNetworkAsync(NetworkName(spec.LabId), spec.LabId, isInternal: true),
+            CreateNetworkAsync(EdgeNetworkName(spec.LabId), spec.LabId, isInternal: false),
+            .. spec.Companions.Select(c => CreateNetworkAsync(InnerNetworkName(spec.LabId, c.Name), spec.LabId, isInternal: true))
+        ]);
 
         // One variable per room flag: key "history" -> PWNLABS_FLAG_HISTORY.
         var env = spec.Flags
@@ -73,7 +71,26 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
             env.Add($"PWNLABS_AI_MODEL={spec.Ai.Model}");
         }
 
+        var room = StartRoomAsync(spec, env);
+        var gateway = StartGatewayAsync(spec, routes);
+        await Task.WhenAll(room, gateway);
+
+        var ports = await gateway;
+        return new StartedLab
+        {
+            ContainerId = await room,
+            ContainerPort = ports[0],
+            RivalPort = ports.ElementAtOrDefault(1)
+        };
+    }
+
+    private async Task<string> StartRoomAsync(LabSpec spec, List<string> env)
+    {
+        // The companions first: the room may call them as soon as it runs.
+        await Task.WhenAll(spec.Companions.Select(c => StartCompanionAsync(spec, c)));
+
         // 1. "docker create"
+        var networkName = NetworkName(spec.LabId);
         var created = await _docker.Containers.CreateContainerAsync(new CreateContainerParameters
         {
             Image = spec.Image,
@@ -92,22 +109,13 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
 
         // 2. "docker start"
         await _docker.Containers.StartContainerAsync(created.ID, new ContainerStartParameters());
-
-        var ports = await StartGatewayAsync(spec, routes);
-        return new StartedLab
-        {
-            ContainerId = created.ID,
-            ContainerPort = ports[0],
-            RivalPort = ports.ElementAtOrDefault(1)
-        };
+        return created.ID;
     }
 
     // The gateway is on the closed network and on one of its own, where Docker can publish a port.
     private async Task<List<int>> StartGatewayAsync(LabSpec spec, List<string> routes)
     {
         var edgeNetwork = EdgeNetworkName(spec.LabId);
-        await CreateNetworkAsync(edgeNetwork, spec.LabId, isInternal: false);
-
         var portKeys = Enumerable.Range(0, spec.Players).Select(i => $"{GatewayPort + i}/tcp").ToList();
         var hostConfig = HardenedHostConfig(edgeNetwork);
         // This machine only, any free port: students come in through ILabGateway.
@@ -248,23 +256,21 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
         var containers = await _docker.Containers.ListContainersAsync(
             new ContainersListParameters { All = true, Filters = filters });
 
-        foreach (var container in containers)
-        {
-            await RemoveContainerAsync(container.ID);
-        }
+        await Task.WhenAll(containers.Select(c => RemoveContainerAsync(c.ID)));
 
         var networks = await _docker.Networks.ListNetworksAsync(new NetworksListParameters { Filters = filters });
+        await Task.WhenAll(networks.Select(n => RemoveNetworkAsync(n.ID)));
+    }
 
-        foreach (var network in networks)
+    private async Task RemoveNetworkAsync(string networkId)
+    {
+        try
         {
-            try
-            {
-                await _docker.Networks.DeleteNetworkAsync(network.ID);
-            }
-            catch (DockerNetworkNotFoundException)
-            {
-                // Already removed - the desired state is reached.
-            }
+            await _docker.Networks.DeleteNetworkAsync(networkId);
+        }
+        catch (DockerNetworkNotFoundException)
+        {
+            // Already removed - the desired state is reached.
         }
     }
 

@@ -304,44 +304,56 @@ public class LabService : ILabService
             return;
         }
 
-        await StopContainersAsync(lab);
-        await _labRepository.SaveChangesAsync();
+        // The student does not wait for Docker: the lab is closed at once, its containers go after that.
+        _gateway.Close(lab.Id);
+        var containersAreFree = true;
+        if (lab.Room is { Players: > 1 })
+        {
+            containersAreFree = await LeaveDuelAsync(lab);
+        }
+        else
+        {
+            MarkStopped(lab);
+            await _labRepository.SaveChangesAsync();
+        }
+
+        if (containersAreFree) _ = RemoveContainersAsync(lab.ContainerId);
+
+        if (lab.SessionId is not null && await _sessions.GetForStudentAsync(userId, lab.SessionId.Value) is { } session)
+        {
+            await _notifier.ChangedAsync(session);
+        }
     }
 
     public async Task StopManyAsync(IReadOnlyList<LabInstance> labs)
     {
         foreach (var lab in labs) _gateway.Close(lab.Id);
 
-        foreach (var lab in labs)
-        {
-            lab.Status = LabStatus.Stopped;
-            lab.StoppedAt = DateTime.UtcNow;
-            Log(lab, SessionEventType.LabStopped);
-        }
+        foreach (var lab in labs) MarkStopped(lab);
 
         await _labRepository.SaveChangesAsync();
-        _ = RemoveContainersAsync(labs.Select(l => l.ContainerId).Distinct().ToList());
+        _ = Parallel.ForEachAsync(labs.Select(l => l.ContainerId).Distinct().ToList(), new ParallelOptions { MaxDegreeOfParallelism = 8 },
+            async (containerId, _) => await RemoveContainersAsync(containerId));
     }
 
     // Uses only the orchestrator and the logger, which outlive the request.
-    private Task RemoveContainersAsync(List<string> containerIds) =>
-        Parallel.ForEachAsync(containerIds, new ParallelOptions { MaxDegreeOfParallelism = 8 }, async (containerId, _) =>
+    private async Task RemoveContainersAsync(string containerId)
+    {
+        for (var attempt = 1; attempt <= 3; attempt++)
         {
-            for (var attempt = 1; attempt <= 3; attempt++)
+            try
             {
-                try
-                {
-                    await _orchestrator.StopLabAsync(containerId);
-                    return;
-                }
-                catch (Exception ex)
-                {
-                    // After the last try it stays until the API starts again and cleans up.
-                    _logger.LogError(ex, "Could not stop container {ContainerId}, attempt {Attempt}", containerId, attempt);
-                    await Task.Delay(TimeSpan.FromSeconds(2 * attempt), CancellationToken.None);
-                }
+                await _orchestrator.StopLabAsync(containerId);
+                return;
             }
-        });
+            catch (Exception ex)
+            {
+                // After the last try it stays until the API starts again and cleans up.
+                _logger.LogError(ex, "Could not stop container {ContainerId}, attempt {Attempt}", containerId, attempt);
+                await Task.Delay(TimeSpan.FromSeconds(2 * attempt), CancellationToken.None);
+            }
+        }
+    }
 
     public Task TellRoomsAsync(IReadOnlyDictionary<string, string> lines) =>
         Parallel.ForEachAsync(lines, new ParallelOptions { MaxDegreeOfParallelism = 8 }, async (line, _) =>
@@ -371,28 +383,35 @@ public class LabService : ILabService
     {
         _gateway.Close(lab.Id);
 
-        // A duel is shared: its containers stay until the second player leaves too. One at a time,
-        // or two players leaving together would each see the other one still there.
         if (lab.Room is { Players: > 1 })
         {
-            using (await _startGate.EnterAsync())
-            {
-                lab.Status = LabStatus.Stopped;
-                lab.StoppedAt = DateTime.UtcNow;
-                Log(lab, SessionEventType.LabStopped);
-                await _labRepository.SaveChangesAsync();
-                if (await _labRepository.AnyOtherRunningAsync(lab.ContainerId, lab.Id))
-                {
-                    await _desktops.UnlinkLabAsync(lab.Id);
-                    return;
-                }
-            }
-
-            await _orchestrator.StopLabAsync(lab.ContainerId);
+            if (await LeaveDuelAsync(lab)) await _orchestrator.StopLabAsync(lab.ContainerId);
             return;
         }
 
         await _orchestrator.StopLabAsync(lab.ContainerId);
+        MarkStopped(lab);
+    }
+
+    /// <summary>
+    /// A duel is shared: its containers stay until the second player leaves too. One at a time, or two
+    /// players leaving together would each see the other one still there. True for the last player.
+    /// </summary>
+    private async Task<bool> LeaveDuelAsync(LabInstance lab)
+    {
+        using (await _startGate.EnterAsync())
+        {
+            MarkStopped(lab);
+            await _labRepository.SaveChangesAsync();
+            if (!await _labRepository.AnyOtherRunningAsync(lab.ContainerId, lab.Id)) return true;
+
+            await _desktops.UnlinkLabAsync(lab.Id);
+            return false;
+        }
+    }
+
+    private void MarkStopped(LabInstance lab)
+    {
         lab.Status = LabStatus.Stopped;
         lab.StoppedAt = DateTime.UtcNow;
         Log(lab, SessionEventType.LabStopped);
