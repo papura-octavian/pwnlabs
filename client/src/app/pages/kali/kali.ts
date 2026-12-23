@@ -13,6 +13,8 @@ import { Screen } from '../../shared/screen/screen';
   selector: 'app-kali',
   styleUrl: './kali.scss',
   templateUrl: './kali.html',
+  // Also when the student leaves with Esc.
+  host: { '(document:fullscreenchange)': 'onFullScreenChange()' },
 })
 export class Kali {
   private readonly api = inject(DesktopApi);
@@ -22,7 +24,7 @@ export class Kali {
   protected readonly message = signal('');
   private readonly screen = viewChild(Screen);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  protected readonly toolsOpen = signal(false);
+  protected readonly isFullScreen = signal(false);
 
   constructor() {
     inject(LiveSessions).watch(() => this.api.get(this.sessionId), this.sessionId).pipe(takeUntilDestroyed())
@@ -44,40 +46,22 @@ export class Kali {
     });
   }
 
-  protected toggleTools(): void {
-    this.message.set('');
-    this.toolsOpen.update((open) => !open);
-    if (!this.toolsOpen()) {
-      this.screen()?.focus();
-    }
+  protected onFullScreenChange(): void {
+    this.isFullScreen.set(document.fullscreenElement !== null);
   }
 
   protected stop(): void {
     if (confirm('Stop Kali? The files you saved in it are lost.')) {
-      this.api.stop(this.sessionId).subscribe(() => {
-        this.toolsOpen.set(false);
-        this.desktop.set({ isRunning: false, isWatched: false, targets: [] });
-      });
+      this.api.stop(this.sessionId).subscribe(() => this.desktop.set({ isRunning: false }));
     }
   }
 
-  protected async paste(): Promise<void> {
-    try {
-      this.screen()?.paste(await navigator.clipboard.readText());
-      this.message.set('Sent. You can paste it with the right mouse button in Kali.');
-    } catch {
-      this.message.set('The browser did not allow reading the clipboard.');
-    }
-  }
-
-  protected fullScreen(): void {
-    // The second press leaves full screen.
+  protected toggleFullScreen(): void {
     if (document.fullscreenElement) {
       document.exitFullscreen();
     } else {
       this.host.nativeElement.requestFullscreen();
     }
-    this.toolsOpen.set(false);
     this.screen()?.focus();
   }
 }

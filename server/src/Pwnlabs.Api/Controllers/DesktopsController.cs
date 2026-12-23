@@ -46,7 +46,7 @@ public class ScreensController(IDesktopService desktops, DesktopScreens screens,
     {
         if (!HttpContext.WebSockets.IsWebSocketRequest) return BadRequest();
         var screen = await desktops.GetScreenAsync(CurrentUserId);
-        using (screens.Open(screen.DesktopId, watching: false)) await ConnectAsync(screen.Port);
+        using (screens.Open(screen.DesktopId)) await ConnectAsync(screen.Port);
         return new EmptyResult();
     }
 
@@ -56,14 +56,7 @@ public class ScreensController(IDesktopService desktops, DesktopScreens screens,
     {
         if (!HttpContext.WebSockets.IsWebSocketRequest) return BadRequest();
         var screen = await desktops.WatchAsync(CurrentUserId, sessionId, studentId);
-        using (screens.Open(screen.DesktopId, watching: true))
-        {
-            // The student is told before the first picture is sent.
-            await desktops.WatchersChangedAsync(CurrentUserId, sessionId);
-            await ConnectAsync(screen.Port);
-        }
-
-        await desktops.WatchersChangedAsync(CurrentUserId, sessionId);
+        await ConnectAsync(screen.Port);
         return new EmptyResult();
     }
 

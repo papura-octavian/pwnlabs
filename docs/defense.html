@@ -80,7 +80,7 @@
     <li>Try to start a second lab with the same account: 409, the limit from config.</li>
     <li>In Postman, as the second user, <code>DELETE</code> the first user's lab id: 404, and the lab keeps running (IDOR).</li>
     <li>Stop the lab from the room page; show it disappeared from <code>docker ps</code>.</li>
-    <li>The class: with a session open in the teacher's window, start Kali as a student, solve a room from it, then press <b>Watch</b> on the board. The board, the log and the bar on the student's screen change at once.</li>
+    <li>The class: with a session open in the teacher's window, start Kali as a student, solve a room from it, then press <b>Watch</b> on the board. The board changes at once, and the log keeps that you watched.</li>
     <li>Optional: <code>docker rm -f</code> a lab by hand, restart the API, show the row became <code>Failed</code> (reconciliation).</li>
   </ol>
   <ol class="steps" lang="ro">
@@ -91,7 +91,7 @@
     <li>Incerci un al doilea lab cu acelasi cont: 409, limita din configurare.</li>
     <li>In Postman, ca al doilea utilizator, dai <code>DELETE</code> pe id-ul lab-ului primului utilizator: 404, iar lab-ul continua sa ruleze (IDOR).</li>
     <li>Opresti lab-ul din pagina camerei; arati ca a disparut din <code>docker ps</code>.</li>
-    <li>Clasa: cu o sesiune deschisa in fereastra profesorului, pornesti Kali ca elev, rezolvi o camera din el, apoi apesi <b>Watch</b> pe tabla. Tabla, log-ul si bara de pe ecranul elevului se schimba imediat.</li>
+    <li>Clasa: cu o sesiune deschisa in fereastra profesorului, pornesti Kali ca elev, rezolvi o camera din el, apoi apesi <b>Watch</b> pe tabla. Tabla se schimba imediat, iar log-ul pastreaza faptul ca ai privit.</li>
     <li>Optional: <code>docker rm -f</code> pe un lab de mana, repornesti API-ul, arati ca randul a devenit <code>Failed</code> (reconciliere).</li>
   </ol>
 <pre data-label="PowerShell, for step 2">docker ps --filter "label=pwnlabs.managed=true" --format "table {{.Names}}\t{{.Ports}}\t{{.Status}}"

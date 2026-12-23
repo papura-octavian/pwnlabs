@@ -181,6 +181,9 @@ docker port pwnlabs-&lt;labId&gt; 8349          <span class="c"># -&gt; 127.0.0.
   <p class="soft" lang="en">One <code>-e PWNLABS_FLAG_&lt;KEY&gt;=...</code> per flag of the room (Sally's Shop has one, key <code>main</code>; see <a href="#flags">Per-lab flags</a>). <code>-p 127.0.0.1::8349</code> (empty host port) asks Docker for a free random port, bound only to the loopback interface. In code both parts come from config: <code>HostIP = Labs:BindAddress</code>, <code>HostPort = Labs:HostPortRange</code> (empty by default). With the <code>https-vm</code> profile it becomes <code>-p 192.168.56.1:20000-20999:8349</code>: Docker picks a free port in that range, on the host-only adapter (see <a href="setup.html#vm">Using a VM</a>).</p>
   <p class="soft" lang="ro">Cate un <code>-e PWNLABS_FLAG_&lt;KEY&gt;=...</code> pentru fiecare flag al camerei (Sally's Shop are unul, cheia <code>main</code>; vezi <a href="#flags">Flag-uri per lab</a>). <code>-p 127.0.0.1::8349</code> (port de gazda gol) ii cere lui Docker un port liber aleator, legat doar de interfata loopback. In cod ambele parti vin din configurare: <code>HostIP = Labs:BindAddress</code>, <code>HostPort = Labs:HostPortRange</code> (gol implicit). Cu profilul <code>https-vm</code> devine <code>-p 192.168.56.1:20000-20999:8349</code>: Docker alege un port liber din acel interval, pe adaptorul host-only (vezi <a href="setup.html#vm">Folosirea unui VM</a>).</p>
 
+  <p lang="en">The networks are created at the same time, then the room and its gateway start at the same time (companions before the room). The gateway waits up to 5 seconds for the room's app, so a visitor who opens the address at once gets the page a second later, not an error.</p>
+  <p lang="ro">Retelele se creeaza in acelasi timp, apoi camera si gateway-ul ei pornesc in acelasi timp (containerele insotitoare inaintea camerei). Gateway-ul asteapta pana la 5 secunde aplicatia din camera, deci cine deschide adresa imediat primeste pagina o secunda mai tarziu, nu o eroare.</p>
+
   <div class="warn">
     <p lang="en">If a Docker step fails (a missing image, no free port), <code>StartLabAsync</code> removes everything that carries the lab's label and throws the error again. Only a failure of the final <code>INSERT</code> still leaves the lab behind until the next API start, when <a href="#reconcile">reconciliation</a> removes it.</p>
     <p lang="ro">Daca un pas Docker esueaza (imagine lipsa, niciun port liber), <code>StartLabAsync</code> sterge tot ce poarta eticheta lab-ului si arunca eroarea mai departe. Doar un esec la <code>INSERT</code>-ul final mai lasa lab-ul in urma pana la urmatoarea pornire a API-ului, cand <a href="#reconcile">reconcilierea</a> il sterge.</p>
@@ -250,18 +253,20 @@ if (lab is null || lab.UserId != userId)              <span class="c">// someone
     throw new NotFoundException("Lab not found.");
 if (lab.Status != LabStatus.Running) return;          <span class="c">// already stopped: nothing to do (idempotent)</span>
 
-await _orchestrator.StopLabAsync(lab.ContainerId);    <span class="c">// docker rm -f, then remove the lab's networks</span>
-lab.Status = LabStatus.Stopped;
-lab.StoppedAt = DateTime.UtcNow;
-await _labRepository.SaveChangesAsync();</pre>
+_gateway.Close(lab.Id);                               <span class="c">// nobody reaches the lab from here on</span>
+MarkStopped(lab);
+await _labRepository.SaveChangesAsync();
+_ = RemoveContainersAsync(lab.ContainerId);           <span class="c">// docker rm -f and the networks, after the answer; 3 attempts</span></pre>
   <ul lang="en">
     <li><b>IDOR protection:</b> the user id comes from the token, and the ownership check answers 404, not 403, so nobody can probe which lab ids exist.</li>
-    <li><b>Docker first, database second:</b> if Docker fails, the row stays <code>Running</code> and the user can try again; the opposite order could leave a running container marked as stopped.</li>
+    <li><b>The user does not wait for Docker:</b> removing the containers and networks takes about a second, so it happens after the answer. If all three attempts fail, the containers stay, closed to everyone, until the API starts again and <a href="#reconcile">reconciliation</a> removes them. Expired labs are stopped the other way round, Docker first, because the worker can simply try again 30 seconds later.</li>
+    <li>In a session, the open pages are told at once, so the teacher's board shows the stop without waiting for its next refresh.</li>
     <li><code>StopLabAsync</code> inspects the container to read its <code>pwnlabs.lab-id</code> label, then force-removes every container with that label (<code>Force = true</code> = stop + remove) and deletes the lab's networks. "Not found" errors are ignored: if it is already gone, the goal is reached.</li>
   </ul>
   <ul lang="ro">
     <li><b>Protectie IDOR:</b> id-ul utilizatorului vine din token, iar verificarea proprietarului raspunde 404, nu 403, ca nimeni sa nu poata testa ce id-uri de lab exista.</li>
-    <li><b>Intai Docker, apoi baza de date:</b> daca Docker esueaza, randul ramane <code>Running</code> si utilizatorul poate incerca din nou; ordinea inversa ar putea lasa un container pornit marcat ca oprit.</li>
+    <li><b>Utilizatorul nu asteapta dupa Docker:</b> stergerea containerelor si a retelelor dureaza cam o secunda, deci se face dupa raspuns. Daca esueaza toate cele trei incercari, containerele raman, inchise pentru toata lumea, pana cand API-ul porneste din nou si <a href="#reconcile">reconcilierea</a> le sterge. Lab-urile expirate se opresc invers, intai Docker, pentru ca worker-ul poate incerca din nou peste 30 de secunde.</li>
+    <li>Intr-o sesiune, paginile deschise sunt anuntate imediat, deci tabloul profesorului arata oprirea fara sa astepte urmatoarea actualizare.</li>
     <li><code>StopLabAsync</code> inspecteaza containerul ca sa citeasca eticheta <code>pwnlabs.lab-id</code>, apoi sterge fortat toate containerele cu acea eticheta (<code>Force = true</code> = stop + remove) si retelele lab-ului. Erorile "not found" sunt ignorate: daca a disparut deja, scopul e atins.</li>
   </ul>
   <div class="refs"><ul>

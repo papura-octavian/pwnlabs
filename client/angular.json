@@ -49,6 +49,13 @@
               ],
               "outputHashing": "all"
             },
+            "lan": {
+              "optimization": {
+                "scripts": true,
+                "styles": true,
+                "fonts": false
+              }
+            },
             "development": {
               "optimization": false,
               "extractLicenses": false,
@@ -62,6 +69,9 @@
           "configurations": {
             "production": {
               "buildTarget": "pwnlabs-client:build:production"
+            },
+            "lan": {
+              "buildTarget": "pwnlabs-client:build:lan"
             },
             "development": {
               "buildTarget": "pwnlabs-client:build:development"

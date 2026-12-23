@@ -1,7 +1,16 @@
 import { Injectable, effect, inject, untracked } from '@angular/core';
 import { HubConnection, HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
-import { Observable, Subject, filter, map, merge, startWith, switchMap, timer } from 'rxjs';
+import { EMPTY, Observable, Subject, auditTime, catchError, filter, map, merge, retry, startWith, switchMap, throwError, timer } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
 import { AuthStore } from '../auth/auth-store';
+
+const RETRY_MS = 3000;
+
+// The server did not answer: ask again soon. It refused (404, 403): asking again changes nothing.
+function retryLater(err: unknown): Observable<unknown> {
+  const refused = err instanceof HttpErrorResponse && err.status >= 400 && err.status < 500;
+  return refused ? throwError(() => err) : timer(RETRY_MS);
+}
 
 // The live connection only says which session changed; pages then load it through the normal API.
 @Injectable({ providedIn: 'root' })
@@ -22,9 +31,14 @@ export class LiveSessions {
   }
 
   // Loads now, after every change, and every 30 seconds in case the live connection is down.
+  // A failed load never ends the updates: the page keeps what it shows and asks again.
   watch<T>(load: () => Observable<T>, sessionId?: string): Observable<T> {
-    const changes = this.changed.pipe(filter((id) => !sessionId || id === sessionId), map(() => 0));
-    return merge(changes, timer(30_000, 30_000)).pipe(startWith(0), switchMap(() => load()));
+    // A whole class starting its labs sends many changes at once: one load answers all of them.
+    const changes = this.changed.pipe(filter((id) => !sessionId || !id || id === sessionId), auditTime(200), map(() => 0));
+    return merge(changes, timer(30_000, 30_000)).pipe(
+      startWith(0),
+      switchMap(() => load().pipe(retry({ delay: retryLater }), catchError(() => EMPTY))),
+    );
   }
 
   private connect(): void {

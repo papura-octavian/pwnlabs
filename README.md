@@ -5,7 +5,7 @@ A framework for teachers who evaluate cybersecurity students in practice. The te
 - **Classes:** student accounts generated from a list of names, sessions with a clock, a leaderboard, a log for each student, exam mode
 - **Labs:** one closed network per lab, opened only to its owner, removed when the time is up
 - **Rooms:** eight rooms and a duel between two students; teachers add their own from a template, built and tested by the server
-- **Kali in the browser:** a desktop with tools for students who have none; the teacher can watch it, and the student is told
+- **Kali in the browser:** a desktop with tools for students who have none; the teacher can watch it, and the student is told so before starting it
 
 > Bachelor's thesis project — work in progress.
 
@@ -64,7 +64,7 @@ PostgreSQL is exposed on `localhost:5433` (only to your machine).
 The API reads the connection string from [user secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets), so it never ends up in the repository. Use the same values you set in `.env`:
 
 ```powershell
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5433;Database=<POSTGRES_DB>;Username=<POSTGRES_USER>;Password=<POSTGRES_PASSWORD>" --project server/src/Pwnlabs.Api
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=127.0.0.1;Port=5433;Database=<POSTGRES_DB>;Username=<POSTGRES_USER>;Password=<POSTGRES_PASSWORD>" --project server/src/Pwnlabs.Api
 ```
 
 ### 3. Configure the JWT signing key

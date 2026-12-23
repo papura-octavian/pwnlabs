@@ -49,11 +49,6 @@ export class Screen {
     });
   }
 
-  paste(text: string): void {
-    this.rfb?.clipboardPasteFrom(text);
-    this.rfb?.focus();
-  }
-
   // Ctrl+V and Ctrl+Shift+V paste what is on this computer's clipboard. The keys are kept from noVNC and
   // left to the browser, which then hands over the text in a paste event, without asking for permission.
   private onKeyDown(event: KeyboardEvent): void {

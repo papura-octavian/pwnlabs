@@ -37,6 +37,16 @@ describe('Rooms', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
+  it('says that there are no rooms only after the answer', async () => {
+    fixture = TestBed.createComponent(Rooms);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('No rooms available');
+
+    http.expectOne('/api/v1/rooms').flush([]);
+    await fixture.whenStable();
+    expect(fixture.nativeElement.textContent).toContain('No rooms available');
+  });
+
   it('does not ask for solves when logged out', async () => {
     fixture = TestBed.createComponent(Rooms);
     http.expectOne('/api/v1/rooms').flush([room]);

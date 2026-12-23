@@ -36,6 +36,10 @@
       </span>
     </a>
   } @empty {
-    <p class="empty muted">No rooms available.</p>
+    @if (rooms()) {
+      <p class="empty muted">No rooms available.</p>
+    } @else {
+      <p class="empty loading">Loading...</p>
+    }
   }
 </div>

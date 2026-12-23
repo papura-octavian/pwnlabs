@@ -1,6 +1,6 @@
 namespace Pwnlabs.Application.Desktops;
 
-/// <summary>Who has which screen open right now: the student who works on it and the teacher who watches.</summary>
+/// <summary>Which students have their screen open right now. A teacher who watches does not keep a desktop running.</summary>
 public class DesktopScreens
 {
     private readonly Dictionary<Guid, State> _screens = [];
@@ -8,13 +8,12 @@ public class DesktopScreens
     // Held while the free places are counted and one is taken.
     public SemaphoreSlim Places { get; } = new(1, 1);
 
-    public IDisposable Open(Guid desktopId, bool watching)
+    public IDisposable Open(Guid desktopId)
     {
         lock (_screens)
         {
             if (!_screens.TryGetValue(desktopId, out var state)) _screens[desktopId] = state = new State();
-            if (watching) state.Watching++;
-            else state.Working++;
+            state.Working++;
         }
 
         return new Visit(() =>
@@ -22,16 +21,10 @@ public class DesktopScreens
             lock (_screens)
             {
                 if (!_screens.TryGetValue(desktopId, out var state)) return;
-                if (watching) state.Watching--;
-                else state.Working--;
+                state.Working--;
                 state.LastSeen = DateTime.UtcNow;
             }
         });
-    }
-
-    public bool IsWatched(Guid desktopId)
-    {
-        lock (_screens) return _screens.TryGetValue(desktopId, out var state) && state.Watching > 0;
     }
 
     /// <summary>True when the student's screen has been closed for this long.</summary>
@@ -53,7 +46,6 @@ public class DesktopScreens
     private sealed class State
     {
         public int Working;
-        public int Watching;
         public DateTime LastSeen;
     }
 

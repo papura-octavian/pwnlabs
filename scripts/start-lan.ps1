@@ -61,7 +61,8 @@ try {
     Write-Host "`nOpen on every device:  https://${Address}:4200" -ForegroundColor Green
     Write-Host "The browser warns about the certificate the first time. Accept it.`n"
     Push-Location (Join-Path $root 'client')
-    npx ng serve --host $Address
+    # Small files: a whole class downloads them over the network. Works without internet too.
+    npx ng serve --host $Address --configuration lan
 }
 finally {
     Pop-Location

@@ -1,39 +1,24 @@
 @if (desktop(); as kali) {
   @if (kali.isRunning) {
     <app-screen path="/api/v1/screens/mine" />
-    @if (kali.isWatched) {
-      <p class="watched" role="status">Your teacher is watching this screen.</p>
-    }
-
-    <div class="tools" [class.open]="toolsOpen()">
-      @if (toolsOpen()) {
-        <div class="menu" id="tools">
-          <button type="button" (click)="paste()">Send clipboard to Kali</button>
-          <button type="button" (click)="fullScreen()">Full screen</button>
-          <button type="button" class="stop" (click)="stop()">Stop Kali</button>
-          <div class="labs">
-            @for (target of kali.targets; track target.url) {
-              <p>{{ target.room }}<code>{{ target.url }}</code></p>
-            } @empty {
-              <p>Start a lab in a room and its address in Kali appears here.</p>
-            }
-          </div>
-          @if (message()) { <p class="message" role="status">{{ message() }}</p> }
-        </div>
-      }
-      <button type="button" class="handle" aria-controls="tools" [attr.aria-expanded]="toolsOpen()"
-        [attr.aria-label]="toolsOpen() ? 'Close Kali tools' : 'Open Kali tools'" [title]="toolsOpen() ? 'Close' : 'Kali tools'"
-        (click)="toggleTools()">
-        <app-icon name="chevron-right" [size]="16" />
+    <div class="controls">
+      <button type="button" (click)="toggleFullScreen()"
+        [attr.aria-label]="isFullScreen() ? 'Leave full screen' : 'Full screen'" [title]="isFullScreen() ? 'Leave full screen' : 'Full screen'">
+        <app-icon [name]="isFullScreen() ? 'minimize' : 'maximize'" [size]="16" />
+      </button>
+      <button type="button" class="stop" (click)="stop()" aria-label="Stop Kali" title="Stop Kali">
+        <app-icon name="power" [size]="16" />
       </button>
     </div>
   } @else {
     <section class="start">
       <h1>Kali</h1>
       <p>A Linux desktop with Firefox, Burp Suite, nmap, sqlmap and other tools. It reaches only your labs, not the internet.</p>
-      <p class="muted">Your teacher can watch this screen. You see a message when that happens. Kali stops 15 minutes after you close this tab, and its files are lost.</p>
+      <p class="muted">Your teacher can watch this screen at any time during the session. Kali stops 15 minutes after you close this tab, and its files are lost.</p>
       <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="start()">{{ busy() ? 'Starting...' : 'Start Kali' }}</button>
       @if (message()) { <p class="error" role="alert">{{ message() }}</p> }
     </section>
   }
+} @else {
+  <p class="loading">Loading...</p>
 }

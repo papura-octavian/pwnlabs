@@ -32,4 +32,6 @@
   } @else {
     <p class="muted">You have no groups yet. Create one, then paste the class list into it.</p>
   }
+} @else if (!errorMessage()) {
+  <p class="loading">Loading...</p>
 }

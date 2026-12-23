@@ -136,6 +136,60 @@ describe('RoomDetail', () => {
     expect(f.nativeElement.querySelector('.time-left').textContent).toMatch(/(14:5\d|15:00) left/);
   });
 
+  it('offers a new lab only when it knows that none runs, follows a pause and ignores old answers', async () => {
+    const changed = new Subject<number>();
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [RoomDetail],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: LiveSessions,
+          useValue: { watch: (load: () => never) => changed.pipe(startWith(0), switchMap(load)) },
+        },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { paramMap: convertToParamMap({ slug: 'pwnpad', sessionId: 's1' }) } },
+        },
+      ],
+    }).compileComponents();
+    TestBed.inject(AuthStore).setToken('token');
+
+    const http = TestBed.inject(HttpTestingController);
+    const f = TestBed.createComponent(RoomDetail);
+    const element: HTMLElement = f.nativeElement;
+    const answer = (status: string) =>
+      http.expectOne((r) => r.url.includes('s1')).flush({
+        room: { slug: 'pwnpad', title: 'PwnPad', description: 'd', category: 'Web', difficulty: 'Easy', points: 20, flags: [] },
+        progress: { foundFlags: [], totalFlags: 0, completed: false }, sessionName: 'Lesson', status, hasDesktop: false,
+      });
+    const lab = {
+      id: 'lab-1', url: 'http://127.0.0.1:25321', status: 'Running', roomSlug: 'pwnpad', roomTitle: 'PwnPad',
+      sessionId: 's1', createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 600_000).toISOString(),
+    };
+
+    answer('Open');
+    await f.whenStable();
+    expect(element.textContent).not.toContain('Start lab');
+
+    http.expectOne('/api/v1/labs').flush([lab]);
+    await f.whenStable();
+    expect(element.querySelector('app-lab-panel')).not.toBeNull();
+
+    // The page asks for the labs, and the student stops the lab before the answer comes.
+    changed.next(0);
+    answer('Paused');
+    const old = http.expectOne('/api/v1/labs');
+    element.querySelector<HTMLButtonElement>('app-lab-panel .stop')!.click();
+    http.expectOne('/api/v1/labs/lab-1').flush(null);
+    old.flush([lab]);
+    await f.whenStable();
+    expect(element.querySelector('app-lab-panel')).toBeNull();
+    expect(element.textContent).toContain('Labs can be started only while the session is open');
+  });
+
   describe('a room with several flags', () => {
     const room = {
       slug: 'sally-shop-advanced', title: "Sally's Shop Advanced", category: 'Web', difficulty: 'Medium', points: 40,

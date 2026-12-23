@@ -14,9 +14,13 @@
       <app-lab-panel [lab]="lab" (stopped)="removeLab($event)" (gone)="onGone($event)" />
     </section>
   } @empty {
-    <div class="panel empty">
-      <p>You have no running labs.</p>
-      <a [routerLink]="isStudent ? '/my-sessions' : '/rooms'">{{ isStudent ? 'Open a session' : 'Pick a room to start one' }}</a>
-    </div>
+    @if (labs()) {
+      <div class="panel empty">
+        <p>You have no running labs.</p>
+        <a [routerLink]="isStudent ? '/my-sessions' : '/rooms'">{{ isStudent ? 'Open a session' : 'Pick a room to start one' }}</a>
+      </div>
+    } @else {
+      <p class="loading">Loading...</p>
+    }
   }
 </div>

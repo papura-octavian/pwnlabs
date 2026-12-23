@@ -8,11 +8,7 @@ using Pwnlabs.Domain.Enums;
 
 namespace Pwnlabs.Application.Desktops;
 
-public record DesktopTarget(string Room, string Url);
-
-/// <param name="IsWatched">The teacher has the screen open right now.</param>
-/// <param name="Targets">The student's running labs and their addresses inside Kali.</param>
-public record DesktopResponse(bool IsRunning, bool IsWatched, List<DesktopTarget> Targets);
+public record DesktopResponse(bool IsRunning);
 
 public record DesktopScreen(Guid DesktopId, int Port);
 
@@ -30,7 +26,6 @@ public interface IDesktopService
 
     /// <summary>The screen of a student, only to watch. It is written in the student's log.</summary>
     Task<DesktopScreen> WatchAsync(Guid teacherId, Guid sessionId, Guid studentId);
-    Task WatchersChangedAsync(Guid teacherId, Guid sessionId);
 
     /// <summary>Called when a lab starts, so a desktop that already runs can reach it.</summary>
     Task LinkLabAsync(LabInstance lab, Room room);
@@ -50,11 +45,7 @@ public class DesktopService(
     public async Task<DesktopResponse> GetAsync(Guid studentId, Guid sessionId)
     {
         var desktop = await desktops.GetByUserAsync(studentId);
-        if (desktop is null || desktop.SessionId != sessionId || desktop.ScreenPort == 0) return new DesktopResponse(false, false, []);
-
-        var running = await labs.GetActiveByUserAsync(studentId);
-        return new DesktopResponse(true, screens.IsWatched(desktop.Id),
-            running.Select(l => new DesktopTarget(l.Room!.Title, $"http://{l.Room.Slug}")).ToList());
+        return new DesktopResponse(desktop is { ScreenPort: > 0 } && desktop.SessionId == sessionId);
     }
 
     public async Task StartAsync(Guid studentId, Guid sessionId)
@@ -146,11 +137,6 @@ public class DesktopService(
         sessions.AddEvent(new SessionEvent { SessionId = sessionId, StudentId = studentId, Type = SessionEventType.ScreenWatched });
         await sessions.SaveChangesAsync();
         return new DesktopScreen(desktop.Id, desktop.WatchPort);
-    }
-
-    public async Task WatchersChangedAsync(Guid teacherId, Guid sessionId)
-    {
-        if (await sessions.GetAsync(teacherId, sessionId) is { } session) await notifier.ChangedAsync(session);
     }
 
     public async Task LinkLabAsync(LabInstance lab, Room room)

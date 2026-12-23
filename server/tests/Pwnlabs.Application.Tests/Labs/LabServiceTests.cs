@@ -628,6 +628,32 @@ public class LabServiceTests
     }
 
     [Fact]
+    public async Task StopAsync_DoesNotWaitForDocker()
+    {
+        var lab = CreateLab(ownerId: _userId);
+        _labRepository.GetByIdAsync(lab.Id).Returns(lab);
+        _orchestrator.StopLabAsync("container-123").Returns(new TaskCompletionSource().Task);
+
+        await _sut.StopAsync(_userId, lab.Id).WaitAsync(TimeSpan.FromSeconds(5));
+
+        _gateway.Received(1).Close(lab.Id);
+        await _labRepository.Received(1).SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task StopAsync_LabOfASession_TellsTheOpenPages()
+    {
+        var (session, student, _) = GivenDuel();
+        var lab = CreateLab(ownerId: student);
+        lab.SessionId = session.Id;
+        _labRepository.GetByIdAsync(lab.Id).Returns(lab);
+
+        await _sut.StopAsync(student, lab.Id);
+
+        await _notifier.Received(1).ChangedAsync(session);
+    }
+
+    [Fact]
     public async Task StopAsync_AlreadyStoppedLab_DoesNothing()
     {
         // Arrange

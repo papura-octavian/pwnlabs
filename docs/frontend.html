@@ -40,7 +40,7 @@
       <tr><td><code>/sessions/:id/watch/:studentId</code></td><td><code>Watch</code></td><td><span lang="en">teacher: the screen of one student, view-only</span><span lang="ro">profesor: ecranul unui elev, doar privit</span></td><td><code>/screens/{id}/{studentId}</code></td></tr>
       <tr><td><code>/my-rooms</code></td><td><code>MyRooms</code></td><td><span lang="en">teacher: own rooms, template, upload, store</span><span lang="ro">profesor: camerele proprii, sablon, incarcare, store</span></td><td><code>/my-rooms</code></td></tr>
       <tr><td><code>/my-sessions, /my-sessions/:id</code></td><td><code>MySessions, MySession</code></td><td><span lang="en">student: the lessons of the group, rooms, time left, leaderboard</span><span lang="ro">elev: orele grupei, camerele, timpul ramas, clasamentul</span></td><td><code>/my-sessions</code></td></tr>
-      <tr><td><code>/my-sessions/:id/kali</code></td><td><code>Kali</code></td><td><span lang="en">student: only the screen of Kali, in a tab of its own; the tools are behind the arrow on the left edge</span><span lang="ro">elev: doar ecranul Kali, intr-un tab separat; uneltele sunt in spatele sagetii din marginea stanga</span></td><td><code>/my-sessions/{id}/desktop</code>, <code>/screens/mine</code></td></tr>
+      <tr><td><code>/my-sessions/:id/kali</code></td><td><code>Kali</code></td><td><span lang="en">student: only the screen of Kali, in a tab of its own; full screen and stop are in Kali's own panel</span><span lang="ro">elev: doar ecranul Kali, intr-un tab separat; ecranul complet si oprirea sunt in panoul din Kali</span></td><td><code>/my-sessions/{id}/desktop</code>, <code>/screens/mine</code></td></tr>
       <tr><td><code>/change-password</code></td><td><code>ChangePassword</code></td><td><span lang="en">also the first page after a generated password; the new one is typed twice</span><span lang="ro">si prima pagina dupa o parola generata; cea noua se scrie de doua ori</span></td><td><code>/auth/change-password</code></td></tr>
     </tbody>
   </table></div>
@@ -543,12 +543,32 @@ this.authApi.register(request).subscribe(...);</pre>
   </div>
 </section>
 
+<!-- ===================== LOADING ===================== -->
+<section id="loading" data-nav="Loading and refreshing|Incarcare si actualizare">
+  <h2><span lang="en">Loading and refreshing</span><span lang="ro">Incarcare si actualizare</span></h2>
+  <ul lang="en">
+    <li><b>Not loaded is not empty:</b> a list starts as <code>null</code> or <code>undefined</code>, so "You have no running labs" or "Start lab" appears only after the server answered. "Loading..." (class <code>loading</code>) shows after 400 ms; a quick answer never makes it flicker.</li>
+    <li><b><code>LiveSessions.watch</code></b> loads at once, after every change and every 30 seconds. Changes that come together are answered by one load (<code>auditTime</code>). When the server does not answer, it asks again after 3 seconds and the page keeps what it shows; a 4xx answer is not repeated.</li>
+    <li><b>Old answers are dropped:</b> <code>RoomDetail</code> and <code>MyLabs</code> count what the user did. An answer asked for before the last action would bring a stopped lab back on the screen, so it is ignored.</li>
+    <li><b>Pages in the background:</b> <code>PreloadAllModules</code> fetches the other pages after the first one is shown, so the first click on them does not wait.</li>
+  </ul>
+  <ul lang="ro">
+    <li><b>Neincarcat nu inseamna gol:</b> o lista porneste ca <code>null</code> sau <code>undefined</code>, deci "You have no running labs" sau "Start lab" apar doar dupa ce a raspuns serverul. "Loading..." (clasa <code>loading</code>) apare dupa 400 ms; un raspuns rapid nu il face sa clipeasca.</li>
+    <li><b><code>LiveSessions.watch</code></b> incarca imediat, dupa fiecare schimbare si la fiecare 30 de secunde. Schimbarile venite impreuna primesc o singura incarcare (<code>auditTime</code>). Cand serverul nu raspunde, intreaba din nou dupa 3 secunde, iar pagina pastreaza ce arata; un raspuns 4xx nu se repeta.</li>
+    <li><b>Raspunsurile vechi se ignora:</b> <code>RoomDetail</code> si <code>MyLabs</code> numara ce a facut utilizatorul. Un raspuns cerut inaintea ultimei actiuni ar readuce pe ecran un lab oprit, deci e ignorat.</li>
+    <li><b>Pagini in fundal:</b> <code>PreloadAllModules</code> aduce celelalte pagini dupa ce prima e afisata, deci primul click pe ele nu asteapta.</li>
+  </ul>
+  <div class="refs"><ul>
+    <li><a href="https://rxjs.dev/api/operators/auditTime">RxJS: auditTime</a></li>
+    <li><a href="https://rxjs.dev/api/operators/retry">RxJS: retry</a></li>
+  </ul></div>
+</section>
+
 <!-- ===================== GAPS ===================== -->
 <section id="gaps" data-nav="Known gaps|Lipsuri cunoscute">
   <h2><span lang="en">Known gaps in the client</span><span lang="ro">Lipsuri cunoscute in client</span></h2>
   <ul lang="en">
     <li><code>RoomDetail</code> reads the slug from <code>snapshot</code> once; navigating from one room directly to another would keep the old slug (not possible from the current UI).</li>
-    <li>The rooms list shows "No rooms available" both while loading and on an error; there is no separate loading or error state.</li>
     <li>The flag message ("Correct" / "Wrong flag") lives in the panel and is gone after a page reload. The progress and the "Solved" status stay, because they come from the server.</li>
     <li>The countdown uses the browser's clock; if the computer's clock is wrong, the bar is wrong too (the server still stops the lab on time).</li>
     <li>The theme and the collapsed sidebar are saved per browser (<code>localStorage</code>), not per account.</li>
@@ -556,7 +576,6 @@ this.authApi.register(request).subscribe(...);</pre>
   </ul>
   <ul lang="ro">
     <li><code>RoomDetail</code> citeste slug-ul din <code>snapshot</code> o singura data; navigarea dintr-o camera direct in alta ar pastra slug-ul vechi (nu e posibil din interfata actuala).</li>
-    <li>Lista de camere arata "No rooms available" si in timpul incarcarii, si la eroare; nu exista stare separata de incarcare sau eroare.</li>
     <li>Mesajul flag-ului ("Correct" / "Wrong flag") sta in panou si dispare la reincarcarea paginii. Progresul si statusul "Solved" raman, pentru ca vin de la server.</li>
     <li>Numaratoarea foloseste ceasul browserului; daca ceasul calculatorului e gresit, si bara e gresita (serverul tot opreste lab-ul la timp).</li>
     <li>Tema si sidebar-ul strans sunt salvate per browser (<code>localStorage</code>), nu per cont.</li>

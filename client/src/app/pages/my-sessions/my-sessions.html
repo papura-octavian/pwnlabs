@@ -14,6 +14,8 @@
 } @empty {
   @if (loaded()) {
     <p class="muted">No session is open. When your teacher opens one, it appears here.</p>
+  } @else {
+    <p class="loading">Loading...</p>
   }
 }
 
