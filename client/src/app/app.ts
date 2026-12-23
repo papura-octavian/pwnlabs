@@ -6,11 +6,12 @@ import { AuthStore } from './core/auth/auth-store';
 import { ThemeStore } from './core/theme/theme-store';
 import { Appearance } from './shared/appearance/appearance';
 import { Icon } from './shared/icon/icon';
+import { TeacherMessages } from './shared/teacher-messages/teacher-messages';
 
 const SIDEBAR_STORAGE_KEY = 'pwnlabs-sidebar';
 
 @Component({
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Appearance],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Appearance, TeacherMessages],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',

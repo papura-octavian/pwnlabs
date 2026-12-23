@@ -18,12 +18,17 @@
     }
   </header>
 
+  @if (alert.permission() === 'default' && session.status !== 'Closed') {
+    <p class="muted alerts">
+      See your teacher's messages on the site of a lab too:
+      <button type="button" class="text-btn" (click)="alert.askPermission()">allow notifications</button>
+    </p>
+  }
+
   @if (session.hints.length) {
-    <section class="messages" aria-live="polite">
+    <section class="messages">
       <h2>From your teacher</h2>
-      @for (hint of session.hints; track hint.sentAt) {
-        <p><time class="mono muted">{{ hint.sentAt | date: 'HH:mm' }}</time> {{ hint.text }}</p>
-      }
+      <app-message-list [messages]="session.hints" />
     </section>
   }
 
@@ -36,7 +41,7 @@
             <tr>
               <td>
                 <a class="row-link" [routerLink]="['/my-sessions', session.id, 'rooms', room.slug]">{{ room.title }}</a>
-                <span class="muted kind">{{ room.category }}, {{ room.difficulty }}</span>
+                <span class="muted kind">{{ categoryName(room.category) }}, {{ room.difficulty }}</span>
               </td>
               <td>
                 @if (room.needsKali) {

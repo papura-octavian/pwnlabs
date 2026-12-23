@@ -1,4 +1,4 @@
-import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Component, inject, signal, viewChild } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
@@ -23,7 +23,6 @@ export class Kali {
   protected readonly busy = signal(false);
   protected readonly message = signal('');
   private readonly screen = viewChild(Screen);
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly isFullScreen = signal(false);
 
   constructor() {
@@ -60,7 +59,8 @@ export class Kali {
     if (document.fullscreenElement) {
       document.exitFullscreen();
     } else {
-      this.host.nativeElement.requestFullscreen();
+      // The whole document, not only this page: a message from the teacher is drawn outside of it.
+      document.documentElement.requestFullscreen();
     }
     this.screen()?.focus();
   }

@@ -8,6 +8,11 @@
   background: var(--accent-soft);
 }
 
+.alerts {
+  margin-bottom: 20px;
+  font-size: 14px;
+}
+
 .columns {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
