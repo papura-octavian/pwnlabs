@@ -5,7 +5,7 @@
   @if (found().length) {
     <app-room-table [rooms]="found()" [solved]="solvedSlugs()" (picked)="pick($event)" />
   } @else {
-    <p class="muted">{{ all.length ? 'Nothing fits all of these words. Take one out of the line.' : 'No rooms available.' }}</p>
+    <p class="none">{{ all.length ? 'Nothing fits all of these words. Take one out of the line.' : 'No rooms available.' }}</p>
   }
 } @else {
   <h1>Rooms</h1>

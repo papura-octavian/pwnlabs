@@ -1,151 +1,112 @@
+.empty {
+  margin-top: 28px;
+}
+
+.columns {
+  margin-top: 16px;
+}
+
+app-room-table {
+  margin-top: 20px;
+}
+
+.none {
+  margin: 28px 0;
+  font-size: 17px;
+}
+
+// The form stays on the screen while the rooms scroll.
 form {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
-  max-width: 960px;
-}
+  position: sticky;
+  top: 20px;
+  max-height: calc(100vh - 40px);
+  padding: 20px;
+  overflow-y: auto;
+  scrollbar-width: thin;
 
-.pair {
-  display: grid;
-  grid-template-columns: 2fr 1fr;
-  gap: 16px;
-}
+  .label:not(:first-child) {
+    margin-top: 16px;
+  }
 
-fieldset {
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
+  .error {
+    margin-top: 6px;
+  }
 
-legend {
-  margin-bottom: 8px;
-  padding: 0;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.catalogue {
-  max-height: 460px;
-  margin-top: 12px;
-  overflow: auto;
+  > .btn {
+    width: 100%;
+    margin-top: 16px;
+  }
 }
 
 .duration {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr auto;
+  display: flex;
   gap: 8px;
   align-items: center;
-  color: var(--muted);
-  font-size: 14px;
-}
 
-.plain {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  font-size: 15px;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  cursor: pointer;
-
-  &:hover {
-    color: var(--text);
+  .field {
+    width: 76px;
   }
 }
 
-// The chosen rooms look like the words of the filter, so fifty of them still fit on the screen.
-.chosen {
-  margin-top: 20px;
-  border-top: 2px solid var(--text);
-
-  p {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px 20px;
-    align-items: baseline;
-    padding: 10px 0 6px;
-    font-size: 17px;
-    font-variant-numeric: tabular-nums;
-  }
-
-  b {
-    font-weight: 600;
-  }
-
-  .muted {
-    flex: 1;
-    font-size: 14px;
-  }
-
-  ol {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 14px;
-    max-height: 300px;
-    margin: 0;
-    padding: 0;
-    overflow-y: auto;
-    list-style: none;
-  }
-
-  li button {
-    height: 30px;
-    margin-left: -5px;
-    padding: 0 5px;
-    border: 0;
-    background: none;
-    color: var(--text);
-    font: inherit;
-    font-size: 15px;
-    white-space: nowrap;
-    cursor: pointer;
-
-    &:hover {
-      background: var(--raised);
-
-      span {
-        text-decoration: line-through;
-      }
-    }
-  }
-
-  small {
-    margin-right: 5px;
-    color: var(--muted);
-    font-size: 13px;
-    font-variant-numeric: tabular-nums;
-  }
-}
-
-.note {
-  margin: -8px 0 0 26px;
-  font-size: 14px;
-}
-
-.exam {
-  display: flex;
-  gap: 10px;
+.option {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: 12px;
+  margin-top: 14px;
   cursor: pointer;
 
   input {
-    margin-top: 6px;
+    margin-top: 1px;
   }
 
   .muted {
     display: block;
-    font-size: 14px;
   }
 }
 
-input[type='checkbox'] {
-  width: 16px;
-  height: 16px;
-  accent-color: var(--accent);
+.note {
+  margin-left: 30px;
 }
 
-.btn {
-  justify-self: start;
+.chosen {
+  margin-top: 20px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+
+  ol {
+    max-height: 216px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+    scrollbar-width: thin;
+  }
+
+  li button {
+    display: grid;
+    grid-template-columns: 24px 1fr auto;
+    gap: 8px;
+    align-items: center;
+    width: 100%;
+    min-height: 36px;
+    padding: 0 6px 0 0;
+    border: 0;
+    background: none;
+    text-align: left;
+
+    &:hover {
+      background: var(--raised);
+    }
+  }
+}
+
+.chosen-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+
+.after {
+  margin-top: 10px;
 }

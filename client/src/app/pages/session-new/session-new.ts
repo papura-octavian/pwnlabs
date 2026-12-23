@@ -2,7 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { tap } from 'rxjs';
 import { GroupsApi } from '../../core/api/groups-api';
 import { RoomsApi } from '../../core/api/rooms-api';
@@ -11,11 +11,13 @@ import { RoomStars } from '../../core/room-stars';
 import { findRooms, putWord, readLine, sameRooms, vocabulary } from '../../shared/room-filter/room-catalog';
 import { RoomFilter } from '../../shared/room-filter/room-filter';
 import { RoomTable } from '../../shared/room-table/room-table';
+import { count } from '../../shared/cells';
+import { Icon } from '../../shared/icon/icon';
 
 const MIN_MINUTES = 5;
 
 @Component({
-  imports: [RoomFilter, RoomTable, ReactiveFormsModule, RouterLink],
+  imports: [RoomFilter, RoomTable, Icon, ReactiveFormsModule, RouterLink],
   selector: 'app-session-new',
   styleUrl: './session-new.scss',
   templateUrl: './session-new.html',
@@ -45,21 +47,24 @@ export class SessionNew {
     { equal: sameRooms },
   );
   // In the order they were chosen, also when the filter hides them.
-  protected readonly chosenRooms = computed(() => this.chosen().map((slug) => this.rooms().find((room) => room.slug === slug)!));
+  protected readonly chosenRooms = computed(() => this.chosen().flatMap((slug) => this.rooms().find((room) => room.slug === slug) ?? []));
 
-  // Slugs in the order they were chosen, which is the order students see.
-  protected readonly chosen = signal<string[]>([]);
+  // Slugs in the order they were chosen, which is the order students see. "Use it in a new session", on the page
+  // of a room, brings the first one in the address.
+  protected readonly chosen = signal<string[]>(inject(ActivatedRoute).snapshot.queryParamMap.getAll('room'));
   protected readonly points = computed(() => this.chosenRooms().reduce((sum, room) => sum + room.points, 0));
-  // The chosen rooms that need Kali: by name while they are few.
   protected readonly kaliRooms = computed(() => {
-    const titles = this.chosenRooms().filter((room) => room.needsKali).map((room) => room.title);
-    return titles.length > 3 ? `${titles.length} of these rooms` : titles.join(', ');
+    const rooms = this.chosenRooms().filter((room) => room.needsKali).length;
+    return rooms ? count(rooms, 'room needs Kali', 'rooms need Kali') : '';
   });
+  protected readonly count = count;
   // The rooms the filter found that a session may have.
   private readonly usable = computed(() => this.found().filter((room) => room.verification !== 'NotTested').map((room) => room.slug));
   protected readonly notChosen = computed(() => this.usable().filter((slug) => !this.chosen().includes(slug)));
   protected readonly submitting = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
+  // Tried to send the form without rooms.
+  protected readonly noRooms = signal(false);
 
   protected toggle(slug: string): void {
     this.chosen.update((list) => (list.includes(slug) ? list.filter((s) => s !== slug) : [...list, slug]));
@@ -75,18 +80,15 @@ export class SessionNew {
 
   protected submit(): void {
     this.form.markAllAsTouched();
-    if (this.form.invalid) {
-      return;
-    }
-    if (!this.chosen().length) {
-      this.errorMessage.set('Choose at least one room.');
+    this.noRooms.set(!this.chosenRooms().length);
+    if (this.form.invalid || this.noRooms()) {
       return;
     }
 
     this.submitting.set(true);
     this.errorMessage.set(null);
     const { hours, minutes, ...rest } = this.form.getRawValue();
-    this.sessionsApi.create({ ...rest, durationMinutes: toMinutes(hours, minutes), rooms: this.chosen() }).subscribe({
+    this.sessionsApi.create({ ...rest, durationMinutes: toMinutes(hours, minutes), rooms: this.chosenRooms().map((room) => room.slug) }).subscribe({
       next: (session) => this.router.navigate(['/sessions', session.id]),
       error: (err: HttpErrorResponse) => {
         this.submitting.set(false);

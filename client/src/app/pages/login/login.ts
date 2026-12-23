@@ -8,11 +8,13 @@ import { catchError, of } from 'rxjs';
 import { AuthApi } from '../../core/api/auth-api';
 import { AuthStore } from '../../core/auth/auth-store';
 import { Role } from '../../core/auth/token-claims';
+import { AuthPage } from '../../shared/auth-page/auth-page';
+import { PasswordField } from '../../shared/password-field/password-field';
 
 const ROLE_STORAGE_KEY = 'pwnlabs-login-role';
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink, NgTemplateOutlet],
+  imports: [ReactiveFormsModule, RouterLink, NgTemplateOutlet, AuthPage, PasswordField],
   selector: 'app-login',
   styleUrl: './login.scss',
   templateUrl: './login.html',
@@ -43,6 +45,13 @@ export class Login {
 
   protected choose(role: Role): void {
     this.role.set(role);
+    this.errorMessage.set(null);
+  }
+
+  // "k7x9qm" becomes "K7X-9QM" while it is typed.
+  protected writeCode(text: string): void {
+    const letters = text.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    this.studentForm.controls.classCode.setValue(letters.length > 3 ? `${letters.slice(0, 3)}-${letters.slice(3)}` : letters);
     this.errorMessage.set(null);
   }
 

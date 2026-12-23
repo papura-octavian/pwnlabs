@@ -2,9 +2,11 @@ import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { GroupsApi } from '../../core/api/groups-api';
 import { GroupSummary } from '../../core/api/group.model';
+import { count } from '../../shared/cells';
+import { Icon } from '../../shared/icon/icon';
 
 @Component({
-  imports: [RouterLink],
+  imports: [RouterLink, Icon],
   selector: 'app-groups',
   styleUrl: './groups.scss',
   templateUrl: './groups.html',
@@ -15,12 +17,22 @@ export class Groups {
 
   protected readonly groups = signal<GroupSummary[] | null>(null);
   protected readonly creating = signal(false);
+  // The group whose code was just copied.
+  protected readonly copied = signal<string | null>(null);
+  protected readonly count = count;
   protected readonly errorMessage = signal<string | null>(null);
 
   constructor() {
     this.groupsApi.getAll().subscribe({
       next: (groups) => this.groups.set(groups),
       error: () => this.errorMessage.set('Could not load the groups. Reload the page to try again.'),
+    });
+  }
+
+  protected copy(group: GroupSummary): void {
+    navigator.clipboard?.writeText(group.classCode).then(() => {
+      this.copied.set(group.id);
+      setTimeout(() => this.copied.update((id) => (id === group.id ? null : id)), 1500);
     });
   }
 

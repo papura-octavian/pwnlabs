@@ -1,34 +1,65 @@
 <a class="back" routerLink="/groups">Groups</a>
 
 @if (errorMessage(); as message) {
-  <p class="error">{{ message }}</p>
+  <p class="error" role="alert">{{ message }}</p>
 }
 
 @if (group(); as group) {
-  <header class="page-header">
-    <h1>{{ group.name }}</h1>
-    <p>Class code <strong class="mono code">{{ group.classCode }}</strong></p>
+  <header class="head">
+    @if (renaming()) {
+      <form class="rename" (submit)="rename($event, name.value)" (keydown.escape)="renaming.set(false)">
+        <input #name class="field" aria-label="Name of the group" [value]="group.name" maxlength="60" autocomplete="off" />
+        <button type="submit" class="btn btn-primary" [disabled]="busy()">Save name</button>
+        <button type="button" class="btn btn-secondary" (click)="renaming.set(false)">Cancel</button>
+      </form>
+    } @else {
+      <div>
+        <h1>{{ group.name }}</h1>
+        <p class="about">
+          <span class="muted">{{ group.students.length ? count(group.students.length, 'student') : 'No students yet' }}</span>
+          <button type="button" class="text-btn" (click)="startRenaming()">Rename</button>
+          <button type="button" class="text-btn danger" (click)="deleting.set(true)">Delete group</button>
+        </p>
+      </div>
+    }
+    <div>
+      <p class="muted">Students sign in with this class code</p>
+      <p class="code">
+        <span>{{ group.classCode }}</span>
+        <button type="button" class="icon-btn" [attr.aria-label]="copied() ? 'Class code copied' : 'Copy the class code'" (click)="copyCode(group)">
+          <app-icon [name]="copied() ? 'check' : 'copy'" />
+        </button>
+      </p>
+    </div>
   </header>
 
+  @if (deleting()) {
+    <div class="ask danger-box drop" role="alertdialog" aria-label="Delete the group">
+      <span>Delete {{ group.name }}, with {{ count(group.students.length, 'student account') }} and all their results? This cannot be undone.</span>
+      <button type="button" class="btn btn-secondary" (click)="deleting.set(false)">Keep it</button>
+      <button type="button" class="btn btn-danger" [disabled]="busy()" (click)="deleteGroup()">Delete group</button>
+    </div>
+  }
+
   @if (credentials().length) {
-    <section class="panel new-accounts printable">
-      <header>
-        <h2>{{ credentials().length === 1 ? 'New password' : credentials().length + ' new accounts' }}</h2>
-        <p class="muted no-print">The passwords are shown only now. Print or save them before you leave this page.</p>
-        <div class="actions no-print">
-          <button type="button" class="btn btn-primary" (click)="print()">Print</button>
-          <button type="button" class="btn btn-secondary" (click)="download(group)">Save as CSV</button>
+    <section class="new-accounts printable drop">
+      <header class="ask no-print">
+        <div>
+          <h2>{{ credentials().length === 1 ? 'New password' : credentials().length + ' new accounts' }}</h2>
+          <p class="muted">The passwords are shown only now. Print or save them before you leave this page.</p>
         </div>
+        <button type="button" class="btn btn-primary" (click)="print()">Print</button>
+        <button type="button" class="btn btn-secondary" (click)="download(group)">Save as CSV</button>
       </header>
-      <ul class="cards">
+      <ul>
         @for (account of credentials(); track account.id) {
           <li>
-            <strong>{{ account.fullName }}</strong>
+            <h3>{{ account.fullName }}</h3>
             <dl>
               <dt>Address</dt><dd>{{ signInAddress }}</dd>
-              <dt>Class code</dt><dd class="mono">{{ group.classCode }}</dd>
-              <dt>Username</dt><dd class="mono">{{ account.username }}</dd>
-              <dt>Password</dt><dd class="mono">{{ account.password }}</dd>
+              <dt>Class code</dt><dd>{{ group.classCode }}</dd>
+              <dt>Username</dt><dd><strong>{{ account.username }}</strong></dd>
+              <dt>Password</dt><dd><strong class="mono">{{ account.password }}</strong></dd>
             </dl>
           </li>
         }
@@ -36,41 +67,51 @@
     </section>
   }
 
-  @if (group.students.length) {
-    <table class="data-table">
-      <thead>
-        <tr><th>Student</th><th>Username</th><th>Last sign-in</th><th><span class="sr-only">Actions</span></th></tr>
-      </thead>
-      <tbody>
+  <div class="columns">
+    <section aria-labelledby="students">
+      <h2 id="students">Students</h2>
+      <div class="list">
         @for (student of group.students; track student.id) {
-          <tr>
-            <td>{{ student.fullName }}</td>
-            <td class="mono">{{ student.username }}</td>
-            <td>{{ student.lastLoginAt ? (student.lastLoginAt | date: 'd MMM, HH:mm') : 'Never' }}</td>
-            <td class="row-actions">
-              <button type="button" class="text-btn" [disabled]="busy()" (click)="resetPassword(student)">New password</button>
-              <button type="button" class="text-btn danger" [disabled]="busy()" (click)="removeStudent(student)">Delete</button>
-            </td>
-          </tr>
+          <div class="student" [class.asked]="asked()?.student?.id === student.id && asking()">
+            <div class="row">
+              <strong>{{ student.fullName }}</strong>
+              <span>{{ student.username }}</span>
+              <span class="muted">{{ student.lastLoginAt ? (student.lastLoginAt | date: 'd MMM, HH:mm') : 'Never signed in' }}</span>
+              <span class="buttons">
+                <button type="button" class="text-btn" (click)="ask(student, 'reset')">New password</button>
+                <button type="button" class="text-btn danger" (click)="ask(student, 'remove')">Delete</button>
+              </span>
+            </div>
+            <div class="fold" [class.open]="asked()?.student?.id === student.id && asking()">
+              <div>
+                @if (asked(); as question) {
+                  <div class="ask" role="alertdialog" (keydown.escape)="asking.set(false)">
+                    <span>{{ question.kind === 'reset'
+                      ? 'Give ' + student.fullName + ' a new password? The current one stops working.'
+                      : 'Delete the account of ' + student.fullName + ', with all their results? This cannot be undone.' }}</span>
+                    <button type="button" class="btn btn-secondary" (click)="asking.set(false)">Keep it</button>
+                    <button type="button" class="btn btn-danger" [disabled]="busy()" (click)="confirm()">{{ question.kind === 'reset' ? 'New password' : 'Delete account' }}</button>
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+        } @empty {
+          <p class="muted none">Paste the class list to make the first accounts.</p>
         }
-      </tbody>
-    </table>
-  }
+      </div>
+    </section>
 
-  <form class="add" (submit)="addStudents($event)">
-    <label for="names"><h2>Add students</h2></label>
-    <p class="muted">Paste the class list, one name on each line. Every student gets a username and a password.</p>
-    <textarea class="field" id="names" rows="6" placeholder="Popescu Ion&#10;Ionescu Maria" [value]="names()"
-      (input)="names.set($any($event.target).value)"></textarea>
-    <button type="submit" class="btn btn-primary" [disabled]="busy() || !nameCount()">
-      {{ nameCount() > 1 ? 'Create ' + nameCount() + ' accounts' : 'Create account' }}
-    </button>
-  </form>
-
-  <footer class="group-actions">
-    <button type="button" class="text-btn" [disabled]="busy()" (click)="rename(group)">Rename group</button>
-    <button type="button" class="text-btn danger" [disabled]="busy()" (click)="deleteGroup(group)">Delete group</button>
-  </footer>
+    <form class="add" (submit)="addStudents($event)">
+      <h2><label for="names">Add students</label></h2>
+      <p class="muted">Paste the class list, one name on each line. Every student gets a username and a password.</p>
+      <textarea class="field" id="names" rows="8" placeholder="One name on each line" [value]="names()"
+        (input)="names.set($any($event.target).value)"></textarea>
+      <button type="submit" class="btn btn-primary" [disabled]="busy() || !nameCount()">
+        {{ nameCount() > 1 ? 'Create ' + nameCount() + ' accounts' : 'Create account' }}
+      </button>
+    </form>
+  </div>
 } @else if (!errorMessage()) {
   <p class="loading">Loading...</p>
 }

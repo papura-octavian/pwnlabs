@@ -3,13 +3,13 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthApi } from '../../core/api/auth-api';
 import { Router, RouterLink } from '@angular/router';
+import { AuthPage } from '../../shared/auth-page/auth-page';
 import { PasswordField } from '../../shared/password-field/password-field';
 import { passwordsMatch } from '../../shared/password-field/passwords-match';
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink, PasswordField],
+  imports: [ReactiveFormsModule, RouterLink, PasswordField, AuthPage],
   selector: 'app-register',
-  styleUrl: './register.scss',
   templateUrl: './register.html',
 })
 export class Register {
@@ -70,7 +70,6 @@ export class Register {
         this.router.navigate(['/login']);
       },
       error: (err: HttpErrorResponse) => {
-        // console.error(err);
         this.submitting.set(false);
 
         if (err.status === 409) {

@@ -1,16 +1,20 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, linkedSignal, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { MyRoomsApi } from '../../core/api/my-rooms-api';
 import { MyRoom, StoreRoom } from '../../core/api/my-room.model';
 import { downloadFile } from '../../shared/csv';
-import { categoryName } from '../../shared/room-filter/room-catalog';
+import { RoomStars } from '../../core/room-stars';
+import { categoryName, findRooms, readLine, vocabulary } from '../../shared/room-filter/room-catalog';
+import { RoomFilter } from '../../shared/room-filter/room-filter';
 
 const REFRESH_MS = 2000;
+// How many rooms of the store stand on the page before "Show more".
+const STORE_STEP = 40;
 
 @Component({
-  imports: [RouterLink],
+  imports: [RouterLink, RoomFilter],
   selector: 'app-my-rooms',
   styleUrl: './my-rooms.scss',
   templateUrl: './my-rooms.html',
@@ -24,8 +28,20 @@ export class MyRooms {
 
   protected readonly rooms = signal<MyRoom[] | undefined>(undefined);
   protected readonly store = signal<StoreRoom[]>([]);
-  protected readonly openSlug = signal<string | null>(null);
-  protected readonly openRoom = computed(() => this.rooms()?.find((room) => room.slug === this.openSlug()));
+  // The rooms whose log is open, and the one that may be deleted.
+  protected readonly open = signal<ReadonlySet<string>>(new Set());
+  protected readonly asked = signal<string | null>(null);
+
+  private readonly stars = inject(RoomStars);
+  protected readonly line = signal('');
+  private readonly found = computed(() => {
+    const slugs = new Set(findRooms(this.store(), readLine(this.line(), vocabulary(this.store(), null, this.stars.slugs()))).map((r) => r.slug));
+    return this.store().filter((room) => slugs.has(room.slug));
+  });
+  // Another line starts again from the top.
+  protected readonly limit = linkedSignal({ source: this.line, computation: () => STORE_STEP });
+  protected readonly shown = computed(() => this.found().slice(0, this.limit()));
+  protected readonly more = computed(() => this.found().length - this.shown().length);
   protected readonly busy = signal(false);
   protected readonly error = signal('');
 
@@ -43,6 +59,14 @@ export class MyRooms {
       return room.usable ? 'Last upload failed, the old version is in use' : 'Failed';
     }
     return { Automatic: 'Verified automatically', Manual: 'Tested by you', NotTested: 'Solve it once to use it' }[room.verification];
+  }
+
+  // The same block as everywhere: full when the room is good, a ring while the server works on it.
+  protected cellOf(room: MyRoom): string {
+    if (room.status === 'Building') {
+      return 'cell tried now';
+    }
+    return `cell ${room.status === 'Failed' ? 'copied' : room.verification === 'NotTested' ? 'tried' : 'solved'}`;
   }
 
   protected chooseFile(input: HTMLInputElement, slug?: string): void {
@@ -64,17 +88,28 @@ export class MyRooms {
   }
 
   protected testAgain(room: MyRoom): void {
-    this.run(this.api.testAgain(room.slug), () => this.openSlug.set(room.slug));
+    this.run(this.api.testAgain(room.slug), () => this.openLog(room.slug));
   }
 
   protected delete(room: MyRoom): void {
-    if (confirm(`Delete ${room.title}? Its results in past sessions are deleted too.`)) {
-      this.run(this.api.delete(room.slug), () => this.loadStore());
-    }
+    this.run(this.api.delete(room.slug), () => {
+      this.asked.set(null);
+      this.loadStore();
+    });
   }
 
-  protected toggleLog(room: MyRoom): void {
-    this.openSlug.update((slug) => (slug === room.slug ? null : room.slug));
+  protected toggleLog(slug: string): void {
+    this.open.update((open) => {
+      const next = new Set(open);
+      if (!next.delete(slug)) {
+        next.add(slug);
+      }
+      return next;
+    });
+  }
+
+  private openLog(slug: string): void {
+    this.open.update((open) => new Set(open).add(slug));
   }
 
   protected downloadTemplate(): void {
@@ -86,7 +121,7 @@ export class MyRooms {
 
   private addRoom(request: Observable<MyRoom>): void {
     this.run(request, (room) => {
-      this.openSlug.set(room.slug);
+      this.openLog(room.slug);
       this.loadStore();
     });
   }

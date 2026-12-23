@@ -1,16 +1,16 @@
 import { Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthApi } from '../../core/api/auth-api';
 import { AuthStore } from '../../core/auth/auth-store';
+import { AuthPage } from '../../shared/auth-page/auth-page';
 import { PasswordField } from '../../shared/password-field/password-field';
 import { passwordsMatch } from '../../shared/password-field/passwords-match';
 
 @Component({
-  imports: [ReactiveFormsModule, PasswordField],
+  imports: [ReactiveFormsModule, RouterLink, AuthPage, PasswordField],
   selector: 'app-change-password',
-  styleUrl: '../login/login.scss',
   templateUrl: './change-password.html',
 })
 export class ChangePassword {

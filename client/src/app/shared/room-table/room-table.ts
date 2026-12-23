@@ -1,7 +1,6 @@
 import { Component, ElementRef, computed, effect, input, linkedSignal, output, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Room } from '../../core/api/room.model';
-import { Icon } from '../icon/icon';
 import { Star } from '../star/star';
 import { categoryName, toSlug } from '../room-filter/room-catalog';
 
@@ -10,7 +9,7 @@ const STEP = 60;
 
 // A list of rooms, long or short: only the rows somebody scrolled to are in the page.
 @Component({
-  imports: [RouterLink, Icon, Star],
+  imports: [RouterLink, Star],
   selector: 'app-room-table',
   styleUrl: './room-table.scss',
   templateUrl: './room-table.html',

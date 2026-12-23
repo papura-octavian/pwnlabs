@@ -1,4 +1,4 @@
-<div class="auth-card panel">
+<app-auth-page>
   <h1>Log in</h1>
 
   <div class="tabs" role="group" aria-label="Account type">
@@ -9,28 +9,30 @@
   @if (role() === 'Student') {
     <form [formGroup]="studentForm" (ngSubmit)="submit()" novalidate>
       <label class="label" for="class-code">Class code</label>
-      <input class="field mono code" id="class-code" formControlName="classCode" placeholder="K7X-9QM" autocomplete="off"
-        autocapitalize="characters" spellcheck="false" />
+      <input class="field code" id="class-code" formControlName="classCode" placeholder="K7X-9QM" autocomplete="off" maxlength="7"
+        autocapitalize="characters" spellcheck="false" (input)="writeCode($any($event.target).value)" />
       @if (studentForm.controls.classCode.touched && studentForm.controls.classCode.invalid) {
         <p class="error">Type the class code from your teacher.</p>
       }
 
       <label class="label" for="username">Username</label>
-      <input class="field" id="username" formControlName="username" autocomplete="username" autocapitalize="none"
-        spellcheck="false" />
+      <input class="field" id="username" formControlName="username" autocomplete="username" autocapitalize="none" spellcheck="false" />
       @if (studentForm.controls.username.touched && studentForm.controls.username.invalid) {
         <p class="error">Type your username.</p>
       }
 
       <label class="label" for="student-password">Password</label>
-      <input class="field" id="student-password" formControlName="password" autocomplete="current-password" type="password" />
+      <app-password-field>
+        <input #password class="field" id="student-password" formControlName="password" autocomplete="current-password" type="password" />
+      </app-password-field>
       @if (studentForm.controls.password.touched && studentForm.controls.password.invalid) {
         <p class="error">Type your password.</p>
       }
 
-      <ng-container [ngTemplateOutlet]="end" />
+      <ng-container [ngTemplateOutlet]="problem" />
+      <button type="submit" class="btn btn-primary" [disabled]="submitting()">{{ submitting() ? 'Logging in...' : 'Log in' }}</button>
     </form>
-    <p class="switch muted">Your teacher gives you the account. If you forgot the password, ask them for a new one.</p>
+    <p class="after muted">Your teacher gives you the account. If you forgot the password, ask them for a new one.</p>
   } @else {
     <form [formGroup]="teacherForm" (ngSubmit)="submit()" novalidate>
       <label class="label" for="email">Email</label>
@@ -40,24 +42,24 @@
       }
 
       <label class="label" for="password">Password</label>
-      <input class="field" id="password" formControlName="password" autocomplete="current-password" type="password" />
+      <app-password-field>
+        <input #password class="field" id="password" formControlName="password" autocomplete="current-password" type="password" />
+      </app-password-field>
       @if (teacherForm.controls.password.touched && teacherForm.controls.password.invalid) {
         <p class="error">Type your password.</p>
       }
 
-      <ng-container [ngTemplateOutlet]="end" />
+      <ng-container [ngTemplateOutlet]="problem" />
+      <button type="submit" class="btn btn-primary" [disabled]="submitting()">{{ submitting() ? 'Logging in...' : 'Log in' }}</button>
     </form>
     @if (canRegister()) {
-      <p class="switch muted">No account yet? <a routerLink="/register">Create a teacher account</a></p>
+      <p class="after muted">No account yet? <a routerLink="/register">Create a teacher account</a></p>
     }
   }
-</div>
+</app-auth-page>
 
-<ng-template #end>
+<ng-template #problem>
   @if (errorMessage(); as message) {
-    <p class="error">{{ message }}</p>
+    <p class="error failed drop" role="alert">{{ message }}</p>
   }
-  <button type="submit" class="btn btn-primary" [disabled]="submitting()">
-    {{ submitting() ? 'Logging in...' : 'Log in' }}
-  </button>
 </ng-template>

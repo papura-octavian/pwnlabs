@@ -1,0 +1,35 @@
+.head {
+  align-items: center;
+
+  .panel & {
+    align-items: flex-end;
+  }
+}
+
+.panel,
+.empty,
+.loading {
+  margin-top: 24px;
+}
+
+.panel app-solved-bars {
+  --height: 52px;
+
+  margin-top: 20px;
+}
+
+.part {
+  margin: 36px 0 10px;
+}
+
+.row {
+  grid-template-columns: minmax(180px, 1.2fr) minmax(100px, 1fr) minmax(120px, 230px) 150px;
+  min-height: 56px;
+}
+
+@media (max-width: 720px) {
+  .row {
+    grid-template-columns: 1fr auto;
+    padding: 12px 8px;
+  }
+}
