@@ -1,8 +1,8 @@
 @for (message of shown(); track message.sentAt) {
-  <p><time class="mono muted">{{ message.sentAt | date: 'HH:mm' }}</time> <span class="text">{{ message.text }}</span></p>
+  <p><time class="muted">{{ message.sentAt | date: 'HH:mm' }}</time><span class="text">{{ message.text }}</span></p>
 }
 @if (hidden()) {
-  <button type="button" class="text-btn" [attr.aria-expanded]="open()" (click)="open.set(!open())">
+  <button type="button" class="text-btn" [attr.aria-label]="open() ? 'Show less' : 'Show ' + hidden() + ' more messages'" (click)="open.set(!open())">
     {{ open() ? 'Show less' : 'Show ' + hidden() + ' more' }}
   </button>
 }

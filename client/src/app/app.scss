@@ -1,184 +1,156 @@
-.shell {
-  display: grid;
-  grid-template-columns: 240px 1fr;
-  min-height: 100vh;
-}
-
-.shell.collapsed {
-  grid-template-columns: 64px 1fr;
-}
-
-// Next to the page when there is room for it, over the page otherwise.
-@media (min-width: 1100px) {
-  .shell.with-appearance {
-    grid-template-columns: 240px 1fr 340px;
-  }
-
-  .shell.with-appearance.collapsed {
-    grid-template-columns: 64px 1fr 340px;
-  }
-}
-
-@media (max-width: 1099px) {
-  .appearance {
-    position: fixed;
-    inset: 0 0 0 auto;
-    z-index: 10;
-    width: min(340px, calc(100vw - 64px));
-  }
-}
-
-// ---- Sidebar ----
-.sidebar {
-  position: sticky;
-  top: 0;
+.top-bar {
   display: flex;
-  flex-direction: column;
-  height: 100vh;
-  padding: 16px 12px;
-  border-right: 1px solid var(--border);
-  background: var(--surface);
-}
-
-.brand-row {
-  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
   align-items: center;
-  justify-content: space-between;
-  padding: 0 4px 18px 10px;
+  min-height: 56px;
+  padding: 0 32px;
+  border-bottom: 1px solid var(--border);
+
+  a,
+  .link {
+    color: var(--muted);
+
+    &:hover {
+      color: var(--text);
+    }
+  }
 }
 
-.brand {
+.brand.brand {
   color: var(--text);
-  font-size: 17px;
-  font-weight: 600;
-}
-
-.brand:hover {
-  text-decoration: none;
+  font-size: 18px;
+  font-stretch: 118%;
+  font-weight: 700;
 }
 
 nav {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 0 24px;
+
+  a {
+    padding: 17px 0 15px;
+    border-bottom: 2px solid transparent;
+  }
+
+  a.active {
+    border-color: var(--accent);
+    color: var(--text);
+    font-weight: 600;
+  }
 }
 
-.nav-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 8px 10px;
+.link {
+  min-height: 44px;
+  padding: 0;
   border: 0;
-  border-radius: var(--radius);
   background: none;
-  color: var(--muted);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  text-align: left;
-  cursor: pointer;
 }
 
-.nav-item:hover {
-  background: var(--raised);
-  color: var(--text);
-  text-decoration: none;
-}
-
-.nav-item.active {
-  background: var(--accent-soft);
-  color: var(--text);
-
-  app-icon {
-    color: var(--link);
-  }
-}
-
-.bottom {
-  margin-top: auto;
-}
-
-.user {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 8px;
-  padding: 12px 8px 0;
-  border-top: 1px solid var(--border);
-}
-
-.avatar {
+a.link {
   display: inline-flex;
-  flex-shrink: 0;
   align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--raised);
-  font-size: 13px;
-  font-weight: 600;
 }
 
-.name {
-  flex: 1;
-  overflow: hidden;
-  font-size: 14px;
+.running.running {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
   color: var(--text);
-  font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-weight: 600;
+
+  .key {
+    width: 9px;
+    height: 15px;
+  }
 }
 
-// ---- Collapsed: icons only; the text stays for screen readers ----
-.collapsed {
-  .sidebar {
-    padding: 16px 10px;
-  }
+.account {
+  position: relative;
 
-  .brand-row {
-    justify-content: center;
-    padding: 0 0 18px;
-  }
-
-  .nav-item {
-    justify-content: center;
-    padding: 9px;
-  }
-
-  .label-text {
-    position: absolute;
-    width: 1px;
-    height: 1px;
+  .name {
+    max-width: 220px;
     overflow: hidden;
-    clip: rect(0 0 0 0);
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
+}
 
-  .user {
-    flex-direction: column;
-    padding: 12px 0 0;
+.menu {
+  position: absolute;
+  top: 48px;
+  right: -8px;
+  z-index: 15;
+  width: 260px;
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 45%);
+
+  p {
+    display: grid;
+    padding: 8px 0 12px;
+  }
+
+  strong {
+    font-size: 17px;
+    overflow-wrap: anywhere;
+  }
+
+  a,
+  button {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    border-top: 1px solid var(--border);
+    background: none;
+    color: var(--text);
+
+    &:hover {
+      color: var(--link);
+    }
   }
 }
 
-// ---- Content ----
+// Over the page, so that nothing on it moves.
+.appearance {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 10;
+  width: min(380px, 100vw);
+}
+
 .content {
   min-width: 0;
-  padding: 36px 56px 48px;
+  padding: 28px 32px 40px;
+}
+
+.bare .content {
+  padding: 0;
 }
 
 @media (max-width: 720px) {
-  .content {
-    padding: 24px 20px 40px;
+  .top-bar {
+    padding: 4px 20px;
   }
-}
 
-// ---- Only the page ----
-.shell.bare {
-  display: block;
+  nav {
+    flex-basis: 100%;
+    order: 1;
+
+    a {
+      padding: 10px 0 8px;
+    }
+  }
 
   .content {
-    padding: 0;
+    padding: 20px 20px 40px;
   }
 }

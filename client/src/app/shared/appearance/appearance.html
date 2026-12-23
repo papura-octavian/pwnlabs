@@ -4,19 +4,21 @@
       <h2 id="appearance-title">Appearance</h2>
       <p class="muted">Only you see these colours.</p>
     </div>
-    <button #closeButton type="button" class="text-btn" (click)="close()">Close</button>
+    <button #closeButton type="button" class="icon-btn" aria-label="Close" title="Close" (click)="close()"><app-icon name="x" /></button>
   </header>
 
   <section>
-    <h3>Themes</h3>
+    <h3 class="sr-only">Themes</h3>
     <div class="presets">
       @for (item of presets(); track item.preset.name) {
         <button type="button" class="preset" [attr.aria-pressed]="item.current" (click)="pick(item.preset)">
           <span class="sample" aria-hidden="true" [style.background]="item.css['--bg']">
-            <span class="line" [style.background]="item.css['--track']"></span>
-            <span class="dot" [style.background]="item.css['--accent']" [style.box-shadow]="item.css['--glow-mark']"></span>
-            <span class="dot" [style.background]="item.css['--accent']" [style.box-shadow]="item.css['--glow-mark']"></span>
-            <span class="word" [style.background]="item.css['--text']"></span>
+            <i [style.background]="item.css['--success']"></i>
+            <i [style.background]="item.css['--success']"></i>
+            <i [style.background]="item.css['--success']"></i>
+            <i [style.box-shadow]="'0 0 0 2px ' + item.css['--accent']"></i>
+            <i [style.box-shadow]="'inset 0 0 0 1px ' + item.css['--muted']"></i>
+            <i [style.background]="item.css['--raised']"></i>
           </span>
           {{ item.preset.name }}
         </button>
@@ -29,7 +31,7 @@
     @for (color of colors; track color.key) {
       <div class="row">
         <label [for]="'theme-' + color.key">{{ color.label }}</label>
-        <span class="mono muted">{{ theme()[color.key] }}</span>
+        <span class="muted">{{ theme()[color.key] }}</span>
         <input type="color" [id]="'theme-' + color.key" [value]="theme()[color.key]" (input)="change(color.key, $event)" />
       </div>
     }
@@ -37,7 +39,7 @@
       <label for="theme-glow">Neon glow</label>
       <input type="range" id="theme-glow" min="0" max="100" step="5" [value]="theme().glow" (input)="change('glow', $event)" />
     </div>
-    <p class="note muted">Panels, lines and warnings follow these colours. If a text would be hard to read, it is made lighter or darker.</p>
+    <p class="note muted">Panels, lines and warnings follow these colours. A text that would be hard to read is made lighter or darker by itself.</p>
   </section>
 
   <div class="actions">

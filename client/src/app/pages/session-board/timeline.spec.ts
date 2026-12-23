@@ -4,8 +4,8 @@ import { Axis, axisOf, legend, marks, position, ticks } from './timeline';
 const at = (minute: number) => new Date(Date.UTC(2026, 11, 23, 4, 18) + minute * 60_000).toISOString();
 const axis: Axis = { start: Date.parse(at(0)), end: Date.parse(at(50)) };
 const rooms = legend([
-  { slug: 'sally', title: 'Sally', points: 40, flags: ['Old history', 'Behind the counter', 'Members only'] },
-  { slug: 'pad', title: 'PwnPad', points: 25, flags: ['The note'] },
+  { slug: 'sally', title: 'Sally', difficulty: 'Medium', needsKali: false, points: 40, flags: ['Old history', 'Behind the counter', 'Members only'] },
+  { slug: 'pad', title: 'PwnPad', difficulty: 'Easy', needsKali: false, points: 25, flags: ['The note'] },
 ]);
 
 function board(changes: Partial<SessionBoard>, extraMinutes = 0): SessionBoard {
@@ -47,7 +47,7 @@ describe('timeline', () => {
   });
 
   it('makes the flags small when there are too many, and none passes the moment of the last one', () => {
-    const many = legend(Array.from({ length: 52 }, (_, i) => ({ slug: `r${i}`, title: `Room ${i}`, points: 10, flags: ['a', 'b'] })));
+    const many = legend(Array.from({ length: 52 }, (_, i) => ({ slug: `r${i}`, difficulty: 'Easy', needsKali: false, title: `Room ${i}`, points: 10, flags: ['a', 'b'] })));
     const found = many.flatMap((_, room) => [0, 1].map((flag) => ({ room, flag, at: at(2 + room * 0.3) })));
 
     const result = marks(axis, found, many);

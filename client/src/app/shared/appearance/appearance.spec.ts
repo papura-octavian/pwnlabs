@@ -38,7 +38,7 @@ describe('Appearance', () => {
     input.dispatchEvent(new Event('input'));
     expect(background()).toBe('#101820');
 
-    button('Close').click();
+    page.querySelector<HTMLButtonElement>('[aria-label="Close"]')!.click();
     expect(background()).toBe('#13171e');
   });
 

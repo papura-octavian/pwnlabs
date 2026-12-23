@@ -49,15 +49,30 @@
   --glow-button: none;
 }
 
+
 :root {
-  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  // Archivo is one font with a width axis: titles are wider, the big clock is narrower.
+  --font-sans: 'Archivo', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  // Only for what is typed or copied: code, addresses, flags, logs.
   --font-mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
-  --radius: 6px;
+  --radius: 4px;
+  // A flag copied from a colleague, or a room that failed.
+  --hatch: repeating-linear-gradient(135deg, var(--danger) 0 3px, var(--bg) 3px 5px);
 }
 
 // ==== Base ====
 * {
   box-sizing: border-box;
+}
+
+html {
+  // The page keeps its width when it becomes long enough to scroll.
+  scrollbar-gutter: stable;
+  scrollbar-color: var(--border) transparent;
+}
+
+html:has(.shell.bare) {
+  scrollbar-gutter: auto;
 }
 
 body {
@@ -66,27 +81,40 @@ body {
   color: var(--text);
   font-family: var(--font-sans);
   font-size: 15px;
-  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
 }
 
 h1,
 h2,
-h3 {
+h3,
+p {
   margin: 0;
-  font-weight: 600;
-  line-height: 1.25;
 }
 
 h1 {
-  font-size: 30px;
+  font-size: 36px;
+  font-stretch: 120%;
+  font-weight: 700;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
 }
 
 h2 {
-  font-size: 16px;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.3;
 }
 
-p {
-  margin: 0;
+h3 {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+strong,
+b {
+  font-weight: 600;
 }
 
 a {
@@ -94,13 +122,27 @@ a {
   text-decoration: none;
 }
 
-a:hover {
-  text-decoration: underline;
+button,
+input,
+select,
+textarea {
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 code,
 .mono {
   font-family: var(--font-mono);
+  font-size: 14px;
 }
 
 :focus-visible {
@@ -108,9 +150,21 @@ code,
   outline-offset: 2px;
 }
 
-// ==== Shared building blocks ====
+// ==== Text ====
 .muted {
   color: var(--muted);
+}
+
+.small {
+  font-size: 14px;
+}
+
+.error {
+  color: var(--danger);
+}
+
+.success {
+  color: var(--success);
 }
 
 /* Shown only when loading takes long enough to notice; a quick answer would make it flicker. */
@@ -123,111 +177,25 @@ code,
   from { visibility: hidden; }
 }
 
-.label {
-  display: block;
-  color: var(--muted);
-  font-size: 13px;
-}
+// The time left, large. What it means stands next to it.
+.clock {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
 
-.field {
-  width: 100%;
-  padding: 9px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--bg);
-  color: var(--text);
-  font: inherit;
-  font-size: 14px;
-}
+  app-countdown,
+  strong {
+    font-size: 52px;
+    font-stretch: 88%;
+    font-weight: 500;
+    line-height: 1;
+    text-shadow: var(--glow-text);
+  }
 
-.field::placeholder {
-  color: var(--muted);
-}
-
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 9px 14px;
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.4;
-  cursor: pointer;
-  text-decoration: none;
-}
-
-.btn:hover {
-  text-decoration: none;
-}
-
-.btn:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-.btn-primary {
-  box-shadow: var(--glow-button);
-  background: var(--accent);
-  color: var(--on-accent);
-}
-
-.btn-secondary {
-  border-color: var(--border);
-  background: transparent;
-  color: var(--text);
-  font-weight: 500;
-}
-
-.btn-secondary:hover:not(:disabled) {
-  background: var(--raised);
-}
-
-.btn-danger {
-  border-color: var(--border);
-  background: transparent;
-  color: var(--danger);
-  font-weight: 500;
-}
-
-.btn-danger:hover:not(:disabled) {
-  background: var(--raised);
-}
-
-.icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 5px;
-  border: 0;
-  border-radius: var(--radius);
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.icon-btn:hover {
-  background: var(--raised);
-  color: var(--text);
-}
-
-.panel {
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
-}
-
-.error {
-  color: var(--danger);
-  font-size: 14px;
-}
-
-.success {
-  color: var(--success);
-  font-size: 14px;
+  &.medium app-countdown {
+    font-size: 36px;
+    text-shadow: none;
+  }
 }
 
 .sr-only {
@@ -239,130 +207,414 @@ code,
   white-space: nowrap;
 }
 
-// Marks a room that needs Kali, in lists and in the facts of the room.
-.kali-mark {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--link);
+// ==== Controls ====
+.label {
+  display: block;
+  margin-bottom: 6px;
   font-weight: 600;
 }
 
-// ==== Pages with lists ====
-.page-header {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 28px;
-}
-
-.back {
-  display: inline-block;
-  margin-bottom: 12px;
-  font-size: 14px;
-}
-
-.inline-form {
-  display: flex;
-  gap: 8px;
-  max-width: 460px;
-}
-
-.inline-form .btn {
-  flex-shrink: 0;
-}
-
-.data-table {
+.field {
   width: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
-}
-
-.data-table th {
-  padding: 8px 12px 8px 0;
-  border-bottom: 1px solid var(--border);
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 500;
-  text-align: left;
-}
-
-.data-table td {
-  padding: 10px 12px 10px 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.data-table .number {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.row-link {
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
   color: var(--text);
-  font-weight: 600;
+
+  &.mono {
+    font-family: var(--font-mono);
+    font-size: 14px;
+  }
+
+  &::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
 }
 
-.row-actions {
-  text-align: right;
+textarea.field {
+  height: auto;
+  padding: 10px 12px;
+  line-height: 1.5;
+}
+
+input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.btn {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font-weight: 600;
   white-space: nowrap;
 }
 
-.row-actions .text-btn + .text-btn {
-  margin-left: 14px;
+.btn-primary {
+  padding: 0 18px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.btn-secondary {
+  border-color: var(--border);
+  background: transparent;
+  color: var(--text);
+  font-weight: 500;
+
+  &:hover:not(:disabled) {
+    background: var(--raised);
+  }
+
+  &.danger {
+    color: var(--danger);
+  }
+}
+
+// The button that really does it, after the question.
+.btn-danger {
+  background: var(--danger);
+  color: var(--bg);
+}
+
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--muted);
+
+  &:hover {
+    background: var(--raised);
+    color: var(--text);
+  }
 }
 
 .text-btn {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
   padding: 0;
   border: 0;
   background: none;
   color: var(--link);
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
+  font-weight: 500;
+  white-space: nowrap;
+
+  &:hover:not(:disabled) {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  &.danger {
+    color: var(--danger);
+  }
+
+  &[aria-expanded='true'] {
+    box-shadow: inset 0 -2px 0 var(--accent);
+  }
 }
 
-.text-btn:hover:not(:disabled) {
-  text-decoration: underline;
-}
-
-.text-btn:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-.text-btn.danger {
-  color: var(--danger);
-}
-
-// Two or three choices next to each other; the pressed one is current.
+// Two or more views of the same thing; the pressed one is current.
 .tabs {
   display: flex;
-  gap: 4px;
-  padding: 3px;
+  flex-wrap: wrap;
+  gap: 0 18px;
+
+  button {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font-weight: 600;
+
+    &:hover {
+      color: var(--text);
+    }
+
+    &[aria-pressed='true'] {
+      box-shadow: inset 0 -2px 0 var(--accent);
+      color: var(--text);
+    }
+  }
+}
+
+// ==== A room as a block that fills with its flags ====
+// Solved, some flags, tried, or untouched when there is no other class. "now" is where a lab runs.
+.cell {
+  display: block;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: var(--raised);
+
+  &.tried {
+    background: var(--bg);
+    box-shadow: inset 0 0 0 1px var(--muted);
+  }
+
+  &.some {
+    background: linear-gradient(to top, var(--success) var(--part, 50%), var(--bg) var(--part, 50%));
+    box-shadow: inset 0 0 0 1px var(--success);
+  }
+
+  &.solved {
+    background: var(--success);
+  }
+
+  &.copied {
+    background: var(--hatch);
+    box-shadow: none;
+  }
+
+  &.now {
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+}
+
+// A row of blocks that shares the width, one for each room.
+.strip {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 2px;
+  height: 30px;
+}
+
+// The flags of one room.
+.flags-found {
+  display: inline-flex;
+  gap: 2px;
+
+  .cell {
+    width: 10px;
+    height: 14px;
+  }
+}
+
+// One small block next to a text.
+.key {
+  display: inline-block;
+  flex: none;
+  width: 11px;
+  height: 18px;
+}
+
+// ==== Parts of a page ====
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 40px;
+  align-items: flex-end;
+
+  > :first-child {
+    flex: 1 1 300px;
+    min-width: 0;
+  }
+
+  h1 + p,
+  h2 + p {
+    margin-top: 6px;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px 40px;
+  align-items: flex-start;
+
+  > :first-child {
+    flex: 999 1 620px;
+    min-width: 0;
+  }
+
+  > :last-child {
+    flex: 1 1 360px;
+    min-width: 0;
+  }
+}
+
+.panel {
+  padding: 24px;
+  border: 1px solid var(--border);
   border-radius: var(--radius);
+  background: var(--surface);
+
+  .field {
+    background: var(--bg);
+  }
+
+  // A session, a lab: the name of the thing the panel is about.
+  > .head h2,
+  .panel-title {
+    font-size: 28px;
+    font-stretch: 118%;
+    font-weight: 700;
+    line-height: 1.15;
+
+    a {
+      color: var(--text);
+    }
+  }
+}
+
+// Nothing to show yet, and what to do about it.
+.empty {
+  padding: 56px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+
+  p {
+    color: var(--muted);
+    max-width: 64ch;
+  }
+
+  > :first-child {
+    color: var(--text);
+    font-size: 22px;
+    font-weight: 600;
+  }
+
+  p + p {
+    margin-top: 6px;
+  }
+
+  .btn {
+    margin-top: 20px;
+  }
+}
+
+.back {
+  display: inline-block;
+  padding: 0 0 8px;
+}
+
+// A list of things with a line above each. As a link, the whole row is pressed.
+.row {
+  display: grid;
+  gap: 4px 24px;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 8px;
+  border-top: 1px solid var(--border);
+  color: var(--text);
+}
+
+a.row:hover,
+button.row:hover {
   background: var(--raised);
 }
 
-.tabs button {
-  flex: 1;
-  padding: 6px 12px;
-  border: 0;
-  border-radius: 4px;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
+// A question before something that cannot be undone, or the way it is done.
+.ask {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+
+  > :first-child {
+    flex: 1 1 260px;
+  }
 }
 
-.tabs button[aria-pressed='true'] {
-  background: var(--surface);
-  color: var(--text);
-  font-weight: 600;
+// ==== Motion ====
+// A part that opens under its own row and closes the same way. Nothing else moves sideways.
+.fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows 0.28s cubic-bezier(0.2, 0, 0, 1), visibility 0.28s;
+
+  > * {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  &.open {
+    grid-template-rows: 1fr;
+    visibility: visible;
+  }
+}
+
+// A message that just came.
+.drop {
+  animation: drop 0.3s ease-out;
+}
+
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+// How far something is, as a line.
+.progress-line {
+  height: 4px;
+  background: var(--raised);
+
+  > * {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+  }
+
+  // Waiting for something that takes a few seconds, nobody knows exactly how many.
+  &.busy {
+    height: 6px;
+    overflow: hidden;
+
+    > * {
+      width: 40%;
+      animation: busy 1.4s ease-in-out infinite;
+    }
+  }
+}
+
+@keyframes busy {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition: none !important;
+  }
 }
 
 @media print {
-  .sidebar,
+  .top-bar,
   .no-print,
   .content > * > :not(.printable) {
     display: none !important;
@@ -377,17 +629,4 @@ code,
   .printable {
     border: 0 !important;
   }
-}
-
-.status[data-status='Open'] {
-  color: var(--success);
-  font-weight: 600;
-}
-
-.status[data-status='Paused'] {
-  color: var(--danger);
-}
-
-.status[data-status='Closed'] {
-  color: var(--muted);
 }

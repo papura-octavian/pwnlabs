@@ -1,30 +1,44 @@
 import { Component, ElementRef, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRouteSnapshot, RouterOutlet, RouterLink, RouterLinkActive, Router, RoutesRecognized } from '@angular/router';
+import { ActivatedRouteSnapshot, NavigationStart, RouterOutlet, RouterLink, Router, RoutesRecognized } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { AuthStore } from './core/auth/auth-store';
 import { ThemeStore } from './core/theme/theme-store';
 import { Places } from './core/places';
+import { RunningLabs } from './core/running-labs';
 import { Appearance } from './shared/appearance/appearance';
-import { Icon } from './shared/icon/icon';
 import { TeacherMessages } from './shared/teacher-messages/teacher-messages';
 
-const SIDEBAR_STORAGE_KEY = 'pwnlabs-sidebar';
+const SECTIONS = {
+  Teacher: [
+    { path: '/sessions', name: 'Sessions' },
+    { path: '/groups', name: 'Groups' },
+    { path: '/rooms', name: 'Rooms' },
+    { path: '/my-rooms', name: 'My rooms' },
+    { path: '/labs', name: 'My labs' },
+  ],
+  Student: [
+    { path: '/my-sessions', name: 'Sessions' },
+    { path: '/labs', name: 'My labs' },
+  ],
+};
 
 @Component({
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Appearance, TeacherMessages],
+  imports: [RouterOutlet, RouterLink, Appearance, TeacherMessages],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',
+  host: { '(document:pointerdown)': 'onPointerDown($event)' },
 })
 export class App {
   protected readonly authStore = inject(AuthStore);
   private readonly themeStore = inject(ThemeStore);
   protected readonly places = inject(Places);
+  protected readonly runningLabs = inject(RunningLabs);
   private readonly router = inject(Router);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  // Pages that fill the whole tab, such as Kali, have no sidebar. Their route says so.
+  // Pages that fill the whole tab, such as Kali or the sign-in, have no bar at the top. Their route says so.
   protected readonly bare = toSignal(
     this.router.events.pipe(
       filter((event) => event instanceof RoutesRecognized),
@@ -39,18 +53,21 @@ export class App {
     { initialValue: false },
   );
 
-  protected readonly collapsed = signal(this.initialCollapsed());
-
+  protected readonly sections = computed(() => {
+    const role = this.authStore.role();
+    return role ? SECTIONS[role] : [];
+  });
   protected readonly appearanceOpen = signal(false);
+  protected readonly menuOpen = signal(false);
 
   protected readonly userName = computed(() => {
     const claims = this.authStore.claims();
     return claims?.fullName ?? claims?.username ?? '';
   });
 
-  protected toggleSidebar(): void {
-    this.collapsed.update((value) => !value);
-    localStorage.setItem(SIDEBAR_STORAGE_KEY, this.collapsed() ? 'collapsed' : 'expanded');
+  constructor() {
+    this.runningLabs.start();
+    this.router.events.subscribe((event) => event instanceof NavigationStart && this.menuOpen.set(false));
   }
 
   protected toggleAppearance(): void {
@@ -65,16 +82,27 @@ export class App {
   protected closeAppearance(): void {
     this.themeStore.cancelPreview();
     this.appearanceOpen.set(false);
-    this.element.nativeElement.querySelector<HTMLElement>('[title="Appearance"]')?.focus();
+    this.focus('.appearance-btn');
+  }
+
+  protected closeMenu(): void {
+    this.menuOpen.set(false);
+    this.focus('.account .name');
+  }
+
+  // A press anywhere else closes the menu of the account.
+  protected onPointerDown(event: Event): void {
+    if (this.menuOpen() && !(event.target as Element).closest?.('.account')) {
+      this.menuOpen.set(false);
+    }
   }
 
   protected logout(): void {
+    this.menuOpen.set(false);
     this.authStore.logout().subscribe(() => this.router.navigate(['/login']));
   }
 
-  // A saved choice wins; on a narrow screen the sidebar starts collapsed.
-  private initialCollapsed(): boolean {
-    const saved = localStorage.getItem(SIDEBAR_STORAGE_KEY);
-    return saved ? saved === 'collapsed' : window.innerWidth < 720;
+  private focus(selector: string): void {
+    this.element.nativeElement.querySelector<HTMLElement>(selector)?.focus();
   }
 }
