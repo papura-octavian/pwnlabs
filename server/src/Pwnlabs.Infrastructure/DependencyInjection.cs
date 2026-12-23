@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using Pwnlabs.Infrastructure.Persistence;
 using Pwnlabs.Application.Abstractions;
 using Pwnlabs.Infrastructure.Persistence.Repositories;
@@ -27,8 +28,13 @@ public static class DependencyInjection
                 "Connection string 'DefaultConnection' is not configured. " +
                 "Set it with: dotnet user-secrets set \"ConnectionStrings:DefaultConnection\" \"<value>\" --project server/src/Pwnlabs.Api");
 
+        // Windows tries "localhost" as ::1 first. Docker publishes the database only on 127.0.0.1, so every
+        // new connection would lose two seconds there.
+        var database = new NpgsqlConnectionStringBuilder(connectionString);
+        if (database.Host == "localhost") database.Host = "127.0.0.1";
+
         services.AddDbContext<PwnlabsDbContext>(options =>
-            options.UseNpgsql(connectionString));
+            options.UseNpgsql(database.ConnectionString));
 
         services.Configure<JwtOptions>(configuration.GetSection("Jwt"));
         services.Configure<FeatureOptions>(configuration.GetSection("Features"));
