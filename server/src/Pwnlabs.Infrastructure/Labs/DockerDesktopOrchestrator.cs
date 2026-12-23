@@ -43,6 +43,7 @@ public sealed class DockerDesktopOrchestrator(IOptions<LabOptions> labOptions, I
                     ShmSize = 256 * 1024 * 1024,
                     CapDrop = ["ALL"],
                     SecurityOpt = ["no-new-privileges"],
+                    Sysctls = LabNetworks.NoForwarding,
                     // Nothing a student saves reaches the server's disk, and it is gone with the desktop.
                     ReadonlyRootfs = true,
                     Tmpfs = new Dictionary<string, string>
@@ -131,6 +132,7 @@ public sealed class DockerDesktopOrchestrator(IOptions<LabOptions> labOptions, I
         PidsLimit = 100,
         CapDrop = ["ALL"],
         SecurityOpt = ["no-new-privileges"],
+        Sysctls = LabNetworks.NoForwarding,
         ReadonlyRootfs = true
     };
 

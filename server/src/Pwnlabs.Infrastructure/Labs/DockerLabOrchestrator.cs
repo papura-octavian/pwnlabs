@@ -175,6 +175,7 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
             MemorySwap = memoryBytes,
             CapDrop = ["ALL"],
             SecurityOpt = ["no-new-privileges"],
+            Sysctls = LabNetworks.NoForwarding,
             PidsLimit = _options.PidsLimit,
             NanoCPUs = (long)(_options.CpuLimit * 1000000000),
             ReadonlyRootfs = true,
