@@ -4,9 +4,11 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { AuthApi } from '../../core/api/auth-api';
 import { AuthStore } from '../../core/auth/auth-store';
+import { PasswordField } from '../../shared/password-field/password-field';
+import { passwordsMatch } from '../../shared/password-field/passwords-match';
 
 @Component({
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, PasswordField],
   selector: 'app-change-password',
   styleUrl: '../login/login.scss',
   templateUrl: './change-password.html',
@@ -22,7 +24,20 @@ export class ChangePassword {
   protected readonly form = inject(NonNullableFormBuilder).group({
     currentPassword: ['', [Validators.required, Validators.maxLength(128)]],
     newPassword: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(128)]],
-  });
+    confirmPassword: ['', Validators.required],
+  }, { validators: passwordsMatch('newPassword', 'confirmPassword') });
+
+  // Shown only once the user has left the last field.
+  protected get confirmError(): string | null {
+    const confirm = this.form.controls.confirmPassword;
+    if (!confirm.touched) {
+      return null;
+    }
+    if (confirm.hasError('required')) {
+      return 'Type the new password again.';
+    }
+    return this.form.hasError('passwordMismatch') ? "Passwords don't match." : null;
+  }
 
   protected submit(): void {
     if (this.form.invalid) {
@@ -32,7 +47,8 @@ export class ChangePassword {
 
     this.submitting.set(true);
     this.errorMessage.set(null);
-    this.authApi.changePassword(this.form.getRawValue()).subscribe({
+    const { currentPassword, newPassword } = this.form.getRawValue();
+    this.authApi.changePassword({ currentPassword, newPassword }).subscribe({
       next: (response) => {
         this.authStore.setToken(response.accessToken);
         this.router.navigate(['/']);

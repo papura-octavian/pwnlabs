@@ -1,20 +1,13 @@
 import { Component, inject, signal } from '@angular/core';
-import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthApi } from '../../core/api/auth-api';
 import { Router, RouterLink } from '@angular/router';
-import { Icon } from '../../shared/icon/icon';
-
-// Form-level check: the two password fields must hold the same text.
-// It runs on the whole group because it needs both values at once.
-function passwordsMatch(group: AbstractControl): ValidationErrors | null {
-  const password = group.get('password')?.value;
-  const confirmPassword = group.get('confirmPassword')?.value;
-  return password === confirmPassword ? null : { passwordMismatch: true };
-}
+import { PasswordField } from '../../shared/password-field/password-field';
+import { passwordsMatch } from '../../shared/password-field/passwords-match';
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink, Icon],
+  imports: [ReactiveFormsModule, RouterLink, PasswordField],
   selector: 'app-register',
   styleUrl: './register.scss',
   templateUrl: './register.html',
@@ -26,9 +19,6 @@ export class Register {
 
   protected readonly submitting = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
-  // Whether each password field shows its text (the eye buttons).
-  protected readonly showPassword = signal(false);
-  protected readonly showConfirmPassword = signal(false);
 
   protected readonly form = this.fb.group({
     username: ['', [
@@ -48,7 +38,7 @@ export class Register {
       Validators.minLength(8),
     ]],
     confirmPassword: ['', Validators.required],
-  }, { validators: passwordsMatch });
+  }, { validators: passwordsMatch('password', 'confirmPassword') });
 
   // Show "Passwords don't match." only once the user has left the second field.
   protected get confirmError(): string | null {

@@ -15,30 +15,17 @@
         }
 
         <label class="label" for="password">Password</label>
-        <div class="password-field">
-            <input class="field" id="password" formControlName="password" autocomplete="new-password"
-                [type]="showPassword() ? 'text' : 'password'" />
-            <button type="button" class="icon-btn reveal" (click)="showPassword.set(!showPassword())"
-                [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
-                [attr.aria-pressed]="showPassword()" [title]="showPassword() ? 'Hide password' : 'Show password'">
-                <app-icon [name]="showPassword() ? 'eye-off' : 'eye'" [size]="16" />
-            </button>
-        </div>
+        <app-password-field>
+            <input #password class="field" id="password" formControlName="password" autocomplete="new-password" type="password" />
+        </app-password-field>
         @if (form.controls.password.touched && form.controls.password.invalid) {
             <p class="error">At least 8 characters.</p>
         }
 
         <label class="label" for="confirmPassword">Confirm password</label>
-        <div class="password-field">
-            <input class="field" id="confirmPassword" formControlName="confirmPassword" autocomplete="new-password"
-                [type]="showConfirmPassword() ? 'text' : 'password'" />
-            <button type="button" class="icon-btn reveal" (click)="showConfirmPassword.set(!showConfirmPassword())"
-                [attr.aria-label]="showConfirmPassword() ? 'Hide password' : 'Show password'"
-                [attr.aria-pressed]="showConfirmPassword()"
-                [title]="showConfirmPassword() ? 'Hide password' : 'Show password'">
-                <app-icon [name]="showConfirmPassword() ? 'eye-off' : 'eye'" [size]="16" />
-            </button>
-        </div>
+        <app-password-field>
+            <input #password class="field" id="confirmPassword" formControlName="confirmPassword" autocomplete="new-password" type="password" />
+        </app-password-field>
         @if (confirmError; as message) {
             <p class="error">{{ message }}</p>
         }
