@@ -19,6 +19,10 @@
 .draft {
   display: grid;
   gap: 8px;
+
+  .names {
+    max-width: 90ch;
+  }
 }
 
 .below {

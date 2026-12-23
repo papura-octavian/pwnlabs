@@ -54,6 +54,18 @@ describe('SessionTimeline', () => {
     expect(text('.name .notes')).toBe('Sally');
   });
 
+  it('starts what the student does after the last flag, also when the flags pass the current moment', async () => {
+    const board = boardAfter(2);
+    board.rooms[0].flags = ['a', 'b', 'c', 'd', 'e'];
+    board.students[0].found = [0, 1, 2, 3, 4].map((flag) => ({ room: 0, flag, at: ago(1) }));
+    await show(board);
+
+    const lefts = [...page.querySelectorAll<HTMLElement>('li .mark')].map((mark) => parseFloat(mark.style.left));
+    const from = parseFloat(page.querySelector<HTMLElement>('.track .notes')!.style.getPropertyValue('--from'));
+    expect(Math.max(...lefts)).toBeGreaterThan(10);
+    expect(from).toBe(Math.max(...lefts));
+  });
+
   it('points at a copied flag and at a student who has not started', async () => {
     await show(boardAfter(20, { runningRoom: null, startedAt: null, found: [], isIdle: true, flagsFrom: ['Rus Dan'] }));
 
@@ -71,6 +83,18 @@ describe('SessionTimeline', () => {
     page.querySelector<HTMLButtonElement>('li .actions button')!.click();
 
     expect(asked).toEqual([undefined, 'ana']);
+  });
+
+  it('folds the list of flags when there are many rooms', async () => {
+    await show(boardAfter(20));
+    expect(page.querySelector('details')!.open).toBe(true);
+    TestBed.resetTestingModule();
+
+    const board = boardAfter(20);
+    board.rooms = Array.from({ length: 52 }, (_, i) => ({ ...board.rooms[0], slug: `r${i}` }));
+    await show(board);
+    expect(page.querySelector('details')!.open).toBe(false);
+    expect(text('summary')).toBe('The 52 rooms and their flags');
   });
 
   it('a closed session keeps the flags, without the time and the extra minutes', async () => {
