@@ -20,7 +20,8 @@ export const routes: Routes = [
     { path: 'sessions/:id/watch/:studentId', loadComponent: () => import('./pages/watch/watch').then((m) => m.Watch), canActivate: [roleGuard('Teacher')] },
     { path: 'my-sessions', component: MySessions, canActivate: [roleGuard('Student')] },
     { path: 'my-sessions/:id', component: MySession, canActivate: [roleGuard('Student')] },
-    { path: 'my-sessions/:id/kali', loadComponent: () => import('./pages/kali/kali').then((m) => m.Kali), canActivate: [roleGuard('Student')] },
+    // bare: only the page, without the sidebar.
+    { path: 'my-sessions/:id/kali', title: 'Kali', data: { bare: true }, loadComponent: () => import('./pages/kali/kali').then((m) => m.Kali), canActivate: [roleGuard('Student')] },
     { path: 'my-sessions/:sessionId/rooms/:slug', component: RoomDetail, canActivate: [roleGuard('Student')] },
     { path: 'change-password', component: ChangePassword },
     { path: 'rooms', component: Rooms, canActivate: [roleGuard('Teacher')] },

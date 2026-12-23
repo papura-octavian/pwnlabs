@@ -1,58 +1,114 @@
+// The whole tab is the screen of Kali. Everything else lies over it and stays out of the way.
 :host {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  height: calc(100vh - 84px);
-}
-
-header {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  align-items: center;
-}
-
-.back {
-  margin: 0;
-}
-
-h1 {
-  font-size: 22px;
-}
-
-.tools {
-  display: flex;
-  gap: 8px;
-  margin-left: auto;
-}
-
-.targets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 24px;
-  margin: 10px 0;
-}
-
-.area {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
+  height: 100dvh;
+  overflow: hidden;
 }
 
 .watched {
-  margin: 0;
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
   padding: 6px 14px;
+  border-radius: var(--radius);
   background: var(--accent);
   color: var(--on-accent);
   font-weight: 600;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+// On the left edge, half way down: Kali has its panel at the top and scroll bars on the right.
+.tools {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  display: flex;
+  align-items: center;
+  transform: translateY(-50%);
+}
+
+.handle {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 56px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-left: 0;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--surface);
+  color: var(--text);
+  opacity: 0.6;
+  cursor: pointer;
+}
+
+.handle:hover,
+.handle:focus-visible,
+.open .handle {
+  opacity: 1;
+}
+
+.open .handle app-icon {
+  transform: rotate(180deg);
+}
+
+.menu {
+  width: 250px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-left: 0;
+  border-radius: 0 8px 8px 0;
+  background: var(--surface);
+  font-size: 14px;
+
+  button {
+    display: block;
+    width: 100%;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  button:hover {
+    background: var(--raised);
+  }
+
+  .stop {
+    color: var(--danger);
+  }
+}
+
+.labs,
+.message {
+  margin-top: 6px;
+  padding: 8px 10px 4px;
+  border-top: 1px solid var(--border);
+}
+
+.labs {
+  color: var(--muted);
+
+  code {
+    display: block;
+    color: var(--text);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
 }
 
 .start {
-  max-width: 600px;
-  margin-top: 20px;
-  padding: 20px;
-}
-
-.start p {
-  margin: 0 0 14px;
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  max-width: 520px;
+  margin: auto;
+  padding: 24px;
 }

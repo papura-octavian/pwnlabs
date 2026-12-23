@@ -1,0 +1,31 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 84px);
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+}
+
+.back {
+  margin: 0;
+}
+
+h1 {
+  font-size: 22px;
+}
+
+.note {
+  margin: 10px 0;
+}
+
+.area {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}

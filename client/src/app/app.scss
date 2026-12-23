@@ -184,3 +184,12 @@ nav {
     padding: 24px 20px 40px;
   }
 }
+
+// ---- Only the page ----
+.shell.bare {
+  display: block;
+
+  .content {
+    padding: 0;
+  }
+}
