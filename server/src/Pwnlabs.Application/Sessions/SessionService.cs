@@ -307,7 +307,8 @@ public class SessionService(
         var room = session.Rooms.Select(r => r.Room!).FirstOrDefault(r => r.Slug == slug) ?? throw new NotFoundException("Room not found.");
         var found = (await sessions.GetCapturesAsync(session.Id)).Where(c => c.UserId == studentId).Select(c => c.RoomFlagId).ToHashSet();
 
-        var response = RoomService.ToResponse(room);
+        // The topic names the weakness, so it is for teachers only.
+        var response = RoomService.ToResponse(room) with { Topic = null };
         if (session.IsExam)
         {
             response = response with { Flags = response.Flags.Select(f => f with { Hint = "" }).ToList() };

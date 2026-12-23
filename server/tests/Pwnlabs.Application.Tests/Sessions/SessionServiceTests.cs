@@ -249,6 +249,16 @@ public class SessionServiceTests
         Assert.All((await _sut.GetRoomForStudentAsync(_ana.Id, session.Id, "web")).Room.Flags, f => Assert.Equal("", f.Hint));
     }
 
+    [Fact]
+    public async Task Student_DoesNotGetTheTopicOfARoom()
+    {
+        var session = GivenSession(SessionStatus.Open);
+        _room.Topic = "SQL injection";
+        _sessions.GetForStudentAsync(_ana.Id, session.Id).Returns(session);
+
+        Assert.Null((await _sut.GetRoomForStudentAsync(_ana.Id, session.Id, "web")).Room.Topic);
+    }
+
     private Session GivenSession(SessionStatus status)
     {
         var group = new Group { Name = "12B", ClassCode = "K7X-9QM", TeacherId = _teacherId, Students = [_ana, _dan] };

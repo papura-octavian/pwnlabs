@@ -104,6 +104,46 @@ public class RoomCatalogSyncTests
         await _roomRepository.Received(1).SaveChangesAsync();
     }
 
+    // ---------- Topic ----------
+
+    [Fact]
+    public async Task SyncAsync_StoresTheTopicOfANewRoom()
+    {
+        GivenManifests(Manifest() with { Topic = "SQL injection" });
+        GivenRoomsInDatabase();
+
+        await _sut.SyncAsync(CancellationToken.None);
+
+        _roomRepository.Received(1).Add(Arg.Is<Room>(r => r.Topic == "SQL injection"));
+    }
+
+    [Fact]
+    public async Task SyncAsync_UpdatesAnExistingRoom_WhenOnlyTheTopicChanged()
+    {
+        var room = RoomFrom(Manifest());
+        GivenManifests(Manifest() with { Topic = "XSS" });
+        GivenRoomsInDatabase(room);
+
+        await _sut.SyncAsync(CancellationToken.None);
+
+        Assert.Equal("XSS", room.Topic);
+        Assert.Equal("XSS", Pwnlabs.Application.Rooms.RoomService.ToResponse(room).Topic);
+        await _roomRepository.Received(1).SaveChangesAsync();
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("-")]
+    [InlineData("SQL injection, XSS")]
+    [InlineData("A topic that goes on and on, far past forty letters")]
+    public async Task SyncAsync_Throws_WhenTheTopicIsNotAShortName(string topic)
+    {
+        GivenManifests(Manifest() with { Topic = topic });
+        GivenRoomsInDatabase();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _sut.SyncAsync(CancellationToken.None));
+    }
+
     // ---------- Adding ----------
 
     [Fact]

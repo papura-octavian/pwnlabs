@@ -21,7 +21,8 @@ public record RoomManifest(
     IReadOnlyList<RoomCompanionManifest>? Companions = null,
     bool UsesAi = false,
     int Players = 1,
-    bool NeedsKali = false
+    bool NeedsKali = false,
+    string? Topic = null
 );
 
 /// <summary>

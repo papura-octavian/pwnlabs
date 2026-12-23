@@ -15,6 +15,10 @@ public partial class RoomCatalogSync : IRoomCatalogSync
     [GeneratedRegex("^[a-z][a-z0-9-]{0,31}$")]
     private static partial Regex CompanionNamePattern();
 
+    // A topic is one short name. Teachers filter by it as one word, so it holds no commas.
+    [GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9 .+-]{0,39}$")]
+    private static partial Regex TopicPattern();
+
     private readonly IRoomManifestSource _manifestSource;
     private readonly IRoomRepository _roomRepository;
 
@@ -118,6 +122,12 @@ public partial class RoomCatalogSync : IRoomCatalogSync
             throw new InvalidOperationException($"Room manifest '{name}' can have 1 or 2 players.");
         }
 
+        if (manifest.Topic is not null && !TopicPattern().IsMatch(manifest.Topic))
+        {
+            throw new InvalidOperationException(
+                $"Room manifest '{name}' has an invalid topic. Use one short name, for example \"SQL injection\".");
+        }
+
         if (manifest.Points < 0)
         {
             throw new InvalidOperationException(
@@ -213,6 +223,7 @@ public partial class RoomCatalogSync : IRoomCatalogSync
             Title = manifest.Title,
             Description = manifest.Description,
             Category = manifest.Category,
+            Topic = manifest.Topic,
             Difficulty = manifest.Difficulty,
             Points = manifest.Points,
             Image = manifest.Image,
@@ -245,6 +256,7 @@ public partial class RoomCatalogSync : IRoomCatalogSync
         var changed = room.Title != manifest.Title
             || room.Description != manifest.Description
             || room.Category != manifest.Category
+            || room.Topic != manifest.Topic
             || room.Difficulty != manifest.Difficulty
             || room.Points != manifest.Points
             || room.Image != manifest.Image
@@ -268,6 +280,7 @@ public partial class RoomCatalogSync : IRoomCatalogSync
         room.Title = manifest.Title;
         room.Description = manifest.Description;
         room.Category = manifest.Category;
+        room.Topic = manifest.Topic;
         room.Difficulty = manifest.Difficulty;
         room.Points = manifest.Points;
         room.Image = manifest.Image;

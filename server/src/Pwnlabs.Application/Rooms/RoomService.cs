@@ -46,10 +46,12 @@ public class RoomService : IRoomService
             Title = room.Title,
             Description = room.Description,
             Category = room.Category.ToString(),
+            Topic = room.Topic,
             Difficulty = room.Difficulty.ToString(),
             Points = room.Points,
             Players = room.Players,
             NeedsKali = room.NeedsKali,
+            UsesAi = room.UsesAi,
             Verification = room.OwnerId is null ? null : room.Verification.ToString(),
             StartingAccount = room.StartingUsername is not null && room.StartingPassword is not null
                 ? new RoomAccountResponse(room.StartingUsername, room.StartingPassword)

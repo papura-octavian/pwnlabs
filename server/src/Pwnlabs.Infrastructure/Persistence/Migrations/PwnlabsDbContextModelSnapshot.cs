@@ -326,6 +326,10 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");
 
+                    b.Property<string>("Topic")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
                     b.Property<bool>("UsesAi")
                         .HasColumnType("boolean");
 
