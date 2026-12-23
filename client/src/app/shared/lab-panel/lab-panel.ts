@@ -1,4 +1,4 @@
-import { Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { LabsApi } from '../../core/api/labs-api';
 import { Lab, SubmitFlagResponse } from '../../core/api/lab.model';
@@ -69,9 +69,9 @@ export class LabPanel {
   });
 
   // Finding the last flag shortens the lab. The new end comes with the answer to that flag.
-  private readonly shortenedTo = signal<string | null>(null);
-  protected readonly expiresAt = computed(() => this.shortenedTo() ?? this.lab().expiresAt);
-  protected readonly stopsSoon = computed(() => this.shortenedTo() !== null);
+  // A lab loaded again, after the teacher added time, brings its own end.
+  protected readonly expiresAt = linkedSignal(() => this.lab().expiresAt);
+  protected readonly stopsSoon = signal(false);
 
   // Ticks once a second so the time left counts down.
   private readonly now = signal(Date.now());
@@ -120,7 +120,8 @@ export class LabPanel {
           input.value = '';
           this.lastCorrect.set(response);
           if (response.labExpiresAt) {
-            this.shortenedTo.set(response.labExpiresAt);
+            this.expiresAt.set(response.labExpiresAt);
+            this.stopsSoon.set(true);
           }
           this.flagFound.emit(response);
         }
