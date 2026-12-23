@@ -1,4 +1,8 @@
 <div #target class="target"></div>
+@if (!viewOnly()) {
+  <!-- Where the browser puts the pasted text; see onKeyDown. -->
+  <textarea #pasteBox class="paste-box" tabindex="-1" aria-hidden="true"></textarea>
+}
 @if (state() === 'connecting') {
   <p class="over muted" role="status">Connecting to the screen...</p>
 } @else if (state() === 'closed') {

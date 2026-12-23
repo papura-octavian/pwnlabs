@@ -47,11 +47,6 @@ export class Kali {
     }
   }
 
-  // What is copied in Kali is ready to paste here, for example a flag.
-  protected copied(text: string): void {
-    navigator.clipboard?.writeText(text).catch(() => undefined);
-  }
-
   protected async paste(): Promise<void> {
     try {
       this.screen()?.paste(await navigator.clipboard.readText());

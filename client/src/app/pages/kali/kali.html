@@ -24,7 +24,7 @@
       @if (kali.isWatched) {
         <p class="watched" role="status">Your teacher is watching this screen.</p>
       }
-      <app-screen path="/api/v1/screens/mine" (copied)="copied($event)" />
+      <app-screen path="/api/v1/screens/mine" />
     </div>
   } @else {
     <section class="panel start">
