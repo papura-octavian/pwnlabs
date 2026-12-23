@@ -19,6 +19,9 @@ RUN mkdir out && cd node_modules/codemirror && cat \
     && cp ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2 ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff2 \
         ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2 \
         ibm-plex-mono/files/ibm-plex-mono-latin-600-normal.woff2 /assets/out/ \
+    && for font in oswald-latin-500 courier-prime-latin-400 courier-prime-latin-700 caveat-latin-600 newsreader-latin-400 \
+        newsreader-latin-600 vt323-latin-400 barlow-condensed-latin-500 barlow-condensed-latin-600 fredoka-latin-500; do \
+        cp "${font%-latin-*}/files/$font-normal.woff2" /assets/out/ || exit 1; done \
     && cp ibm-plex-sans/LICENSE /assets/out/ibm-plex.LICENSE.txt
 
 FROM python:3.12-alpine
@@ -33,4 +36,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # Flask serves this folder as /static. A room adds its own app.py and templates.
 COPY static ./static
+COPY templates ./templates
+COPY kit.py ai.py fat.py ./
 COPY --from=assets /assets/out ./static/vendor

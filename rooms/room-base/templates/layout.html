@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ room.title }}{% endblock %}</title>
+<link rel="stylesheet" href="/static/room.css">
+<style>{% block style %}{% endblock %}</style>
+</head>
+<body>
+{% block body %}{% endblock %}
+<dl id="flags" class="flags" aria-label="Flags" aria-live="polite">
+  {% for key, (title, goal) in room.flags.items() %}<div data-flag="{{ key }}"><dt>{{ title }}</dt><dd>{{ goal }}</dd></div>{% endfor %}
+</dl>
+<script src="/static/room.js"></script>
+<script>showFlags({{ room.found | tojson }});</script>
+{% block script %}{% endblock %}
+</body>
+</html>
