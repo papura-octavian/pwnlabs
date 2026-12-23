@@ -12,6 +12,9 @@ public record RoomResponse
     /// <summary>2 for a duel.</summary>
     public int Players { get; init; }
 
+    /// <summary>False when a browser is enough to solve the room.</summary>
+    public bool NeedsKali { get; init; }
+
     /// <summary>How the room was tested, for a teacher's own room; null for the rooms of the server.</summary>
     public string? Verification { get; init; }
 

@@ -5,10 +5,11 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { SessionsApi } from '../../core/api/sessions-api';
 import { LiveSessions } from '../../core/live/live-sessions';
 import { AuthStore } from '../../core/auth/auth-store';
+import { Icon } from '../../shared/icon/icon';
 import { Countdown } from '../../shared/countdown/countdown';
 
 @Component({
-  imports: [RouterLink, DatePipe, Countdown],
+  imports: [RouterLink, DatePipe, Countdown, Icon],
   selector: 'app-my-session',
   styleUrl: './my-session.scss',
   templateUrl: './my-session.html',

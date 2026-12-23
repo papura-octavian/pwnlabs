@@ -7,6 +7,7 @@
   "points": 40,
   "image": "pwnlabs/sally-shop-advanced:latest",
   "containerPort": 8350,
+  "needsKali": true,
   "isPublished": true,
   "flags": [
     {

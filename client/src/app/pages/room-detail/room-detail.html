@@ -15,6 +15,16 @@
       <div><dt>Category</dt><dd>{{ r.category }}</dd></div>
       <div><dt>Difficulty</dt><dd>{{ r.difficulty }}</dd></div>
       <div><dt>Points</dt><dd>{{ r.points }}</dd></div>
+      <div>
+        <dt>Work in</dt>
+        <dd>
+          @if (r.needsKali) {
+            <span class="kali-mark"><app-icon name="terminal" [size]="16" /> Kali</span>
+          } @else {
+            Browser
+          }
+        </dd>
+      </div>
       @if (authStore.isLoggedIn()) {
         @if (hasSeveralFlags()) {
           <div>

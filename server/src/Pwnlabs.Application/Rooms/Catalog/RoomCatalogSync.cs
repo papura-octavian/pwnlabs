@@ -199,7 +199,8 @@ public partial class RoomCatalogSync : IRoomCatalogSync
             StartingPassword = manifest.StartingAccount?.Password,
             Companions = ToCompanions(manifest),
             UsesAi = manifest.UsesAi,
-            Players = manifest.Players
+            Players = manifest.Players,
+            NeedsKali = manifest.NeedsKali
         };
 
         ApplyFlags(room, manifest.Flags);
@@ -227,6 +228,7 @@ public partial class RoomCatalogSync : IRoomCatalogSync
             || room.StartingPassword != manifest.StartingAccount?.Password
             || room.UsesAi != manifest.UsesAi
             || room.Players != manifest.Players
+            || room.NeedsKali != manifest.NeedsKali
             || !room.Companions.Select(c => (c.Name, c.Image))
                 .SequenceEqual((manifest.Companions ?? []).Select(c => (c.Name, c.Image)));
 
@@ -251,6 +253,7 @@ public partial class RoomCatalogSync : IRoomCatalogSync
         room.Companions = ToCompanions(manifest);
         room.UsesAi = manifest.UsesAi;
         room.Players = manifest.Players;
+        room.NeedsKali = manifest.NeedsKali;
 
         return true;
     }

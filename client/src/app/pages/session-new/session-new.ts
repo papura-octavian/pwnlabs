@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -7,9 +7,10 @@ import { tap } from 'rxjs';
 import { GroupsApi } from '../../core/api/groups-api';
 import { RoomsApi } from '../../core/api/rooms-api';
 import { SessionsApi } from '../../core/api/sessions-api';
+import { Icon } from '../../shared/icon/icon';
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, Icon],
   selector: 'app-session-new',
   styleUrl: './session-new.scss',
   templateUrl: './session-new.html',
@@ -34,6 +35,10 @@ export class SessionNew {
 
   // Slugs in the order they were chosen, which is the order students see.
   protected readonly chosen = signal<string[]>([]);
+  // Titles of the chosen rooms that need Kali.
+  protected readonly kaliRooms = computed(() =>
+    this.rooms().filter((room) => room.needsKali && this.chosen().includes(room.slug)).map((room) => room.title),
+  );
   protected readonly submitting = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
 

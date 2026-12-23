@@ -31,6 +31,9 @@ public class Room
     // 2 for a duel: two students share one lab, each through a port of their own.
     public int Players { get; set; } = 1;
 
+    // True when the room cannot be solved with a browser alone, only with the tools of a Kali machine.
+    public bool NeedsKali { get; set; }
+
     // Rooms added by a teacher; all of this is empty for the rooms that come with the server.
     public Guid? OwnerId { get; set; }
 

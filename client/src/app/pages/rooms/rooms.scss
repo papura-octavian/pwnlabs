@@ -14,7 +14,7 @@
 
 .row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 110px 110px 80px 96px;
+  grid-template-columns: minmax(0, 1fr) 110px 110px 80px 90px 96px;
   gap: 16px;
   align-items: center;
   padding: 14px 20px;
@@ -80,7 +80,8 @@
 
   .row > :nth-child(2),
   .row > :nth-child(3),
-  .row > :nth-child(4) {
+  .row > :nth-child(4),
+  .row > :nth-child(5) {
     display: none;
   }
 }

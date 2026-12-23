@@ -9,6 +9,7 @@
     <span role="columnheader">Category</span>
     <span role="columnheader">Difficulty</span>
     <span role="columnheader">Points</span>
+    <span role="columnheader">Work in</span>
     <span role="columnheader"><span class="sr-only">Status</span></span>
   </div>
 
@@ -21,6 +22,13 @@
       <span role="cell">{{ room.category }}</span>
       <span role="cell">{{ room.difficulty }}</span>
       <span role="cell">{{ room.points }}</span>
+      <span role="cell">
+        @if (room.needsKali) {
+          <span class="kali-mark"><app-icon name="terminal" [size]="15" /> Kali</span>
+        } @else {
+          Browser
+        }
+      </span>
       <span role="cell">
         @if (solvedSlugs().has(room.slug)) {
           <span class="solved"><app-icon name="circle-check" [size]="15" /> Solved</span>

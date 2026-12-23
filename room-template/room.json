@@ -14,6 +14,9 @@
   // The port your application listens on. Use one above 1024.
   "containerPort": 8080,
 
+  // true when a browser is not enough and the student needs the tools of a Kali machine.
+  "needsKali": false,
+
   // The container gets every flag as an environment variable: "invoice" becomes PWNLABS_FLAG_INVOICE.
   "flags": [
     {

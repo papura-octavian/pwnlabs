@@ -297,7 +297,7 @@ public class SessionService(
         var own = rows.First(r => r.StudentId == studentId);
 
         var studentRooms = Ordered(session).Select((room, i) => new StudentRoom(room.Slug, room.Title, room.Category.ToString(),
-            room.Difficulty.ToString(), room.Points, own.Found[i], room.Flags.Count)).ToList();
+            room.Difficulty.ToString(), room.Points, own.Found[i], room.Flags.Count, room.NeedsKali)).ToList();
 
         return new StudentSession(session.Id, session.Name, session.Status.ToString(), session.IsExam, session.HasDesktop,
             SessionRules.EndFor(session, studentId), session.PausedAt, studentRooms, Hints(session),
