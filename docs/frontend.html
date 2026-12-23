@@ -19,8 +19,8 @@
 <header class="hero">
   <div class="kicker">Frontend</div>
   <h1><span lang="en">The Angular client, from the ground up</span><span lang="ro">Clientul Angular, de la zero</span></h1>
-  <p class="lead" lang="en">An Angular 22 app: five pages, four API services, two shared components, a theme store and the auth pieces, in a dark and a light theme. This page explains the Angular ideas the code uses, each with the real code next to it.</p>
-  <p class="lead" lang="ro">O aplicatie Angular 22: cinci pagini, patru servicii pentru API, doua componente comune, un store pentru tema si piesele de autentificare, intr-o tema intunecata si una luminoasa. Pagina explica ideile Angular folosite in cod, fiecare cu codul real alaturi.</p>
+  <p class="lead" lang="en">An Angular 22 app: the pages of a teacher and those of a student, API services, shared components, a theme store and the auth pieces. This page explains the Angular ideas the code uses, each with the real code next to it.</p>
+  <p class="lead" lang="ro">O aplicatie Angular 22: paginile profesorului si cele ale elevului, servicii pentru API, componente comune, un store pentru tema si piesele de autentificare. Pagina explica ideile Angular folosite in cod, fiecare cu codul real alaturi.</p>
 </header>
 
 <!-- ===================== MAP ===================== -->
@@ -30,14 +30,14 @@
     <thead><tr><th>URL</th><th><span lang="en">Component</span><span lang="ro">Componenta</span></th><th><span lang="en">Does</span><span lang="ro">Face</span></th><th>API</th></tr></thead>
     <tbody>
       <tr><td><code>/rooms</code></td><td><code>Rooms</code></td><td><span lang="en">teacher: the catalog as a table, filtered by <a href="#room-words">a line of words</a>; marks solved rooms as "Solved"</span><span lang="ro">profesor: catalogul ca tabel, filtrat cu <a href="#room-words">un rand de cuvinte</a>; marcheaza camerele rezolvate cu "Solved"</span></td><td><code>GET /rooms</code>, <code>GET /users/me/solves</code></td></tr>
-      <tr><td><code>/rooms/:slug</code></td><td><code>RoomDetail</code></td><td><span lang="en">two columns: the room, its flags (title, hint, found or not) and the progress on the left; the starting account with copy buttons and "Start lab" or a <a href="#lab-panel"><code>LabPanel</code></a> for the running lab on the right</span><span lang="ro">doua coloane: camera, flag-urile ei (titlu, indiciu, gasit sau nu) si progresul in stanga; contul de start cu butoane de copiere si "Start lab" sau un <a href="#lab-panel"><code>LabPanel</code></a> pentru lab-ul pornit in dreapta</span></td><td><code>GET /rooms/{slug}</code>, <code>GET /users/me/rooms/{slug}/progress</code>, <code>GET /labs</code>, <code>POST /labs</code>, <code>POST /labs/{id}/flag</code>, <code>DELETE /labs/{id}</code></td></tr>
-      <tr><td><code>/register</code></td><td><code>Register</code></td><td><span lang="en">form in a centered card (password typed twice, eye buttons to show it), then go to login</span><span lang="ro">formular intr-un card centrat (parola scrisa de doua ori, butoane ochi ca sa o vezi), apoi mergi la login</span></td><td><code>POST /auth/register</code></td></tr>
+      <tr><td><code>/rooms/:slug</code></td><td><code>RoomDetail</code></td><td><span lang="en">all rooms of the session in one line, to go from one to another; under it the room and its flags (title, hint, found or not) on the left; the starting account with copy buttons and "Start lab" or a <a href="#lab-panel"><code>LabPanel</code></a> for the running lab on the right</span><span lang="ro">toate camerele sesiunii pe un rand, ca sa treci de la una la alta; sub el, camera si flag-urile ei (titlu, indiciu, gasit sau nu) in stanga; contul de start cu butoane de copiere si "Start lab" sau un <a href="#lab-panel"><code>LabPanel</code></a> pentru lab-ul pornit in dreapta</span></td><td><code>GET /rooms/{slug}</code>, <code>GET /users/me/rooms/{slug}/progress</code>, <code>GET /labs</code>, <code>POST /labs</code>, <code>POST /labs/{id}/flag</code>, <code>DELETE /labs/{id}</code></td></tr>
+      <tr><td><code>/register</code></td><td><code>Register</code></td><td><span lang="en">a form (password typed twice, with a button to show it), then go to login</span><span lang="ro">un formular (parola scrisa de doua ori, cu un buton ca sa o vezi), apoi mergi la login</span></td><td><code>POST /auth/register</code></td></tr>
       <tr><td><code>/login</code></td><td><code>Login</code></td><td><span lang="en">two forms, for students and for teachers; stores the token</span><span lang="ro">doua formulare, pentru elevi si pentru profesori; salveaza token-ul</span></td><td><code>POST /auth/login</code></td></tr>
-      <tr><td><code>/labs</code> 🔒</td><td><code>MyLabs</code></td><td><span lang="en">all running labs as a grid, one <code>LabPanel</code> each</span><span lang="ro">toate lab-urile pornite, intr-o grila, cate un <code>LabPanel</code> pentru fiecare</span></td><td><code>GET /labs</code>, <code>POST /labs/{id}/flag</code>, <code>DELETE /labs/{id}</code></td></tr>
+      <tr><td><code>/labs</code> 🔒</td><td><code>MyLabs</code></td><td><span lang="en">all running labs, one <code>LabCard</code> each: a <code>LabPanel</code> in one line</span><span lang="ro">toate lab-urile pornite, cate un <code>LabCard</code> pentru fiecare: un <code>LabPanel</code> pe un singur rand</span></td><td><code>GET /labs</code>, <code>POST /labs/{id}/flag</code>, <code>DELETE /labs/{id}</code></td></tr>
       <tr><td><code>/groups, /groups/:id</code></td><td><code>Groups, GroupDetail</code></td><td><span lang="en">teacher: classes, students, printing the new accounts</span><span lang="ro">profesor: clase, elevi, tiparirea conturilor noi</span></td><td><code>/groups</code></td></tr>
       <tr><td><code>/sessions, /sessions/new</code></td><td><code>Sessions, SessionNew</code></td><td><span lang="en">teacher: lessons and a new one</span><span lang="ro">profesor: orele si una noua</span></td><td><code>/sessions</code></td></tr>
-      <tr><td><code>/sessions/:id</code></td><td><code>SessionBoard</code></td><td><span lang="en">teacher: live board as a <a href="#timeline">timeline</a>, server check, log, extra time, messages, CSV</span><span lang="ro">profesor: tabla live ca o <a href="#timeline">linie de timp</a>, verificarea serverului, log, timp in plus, mesaje, CSV</span></td><td><code>/sessions/{id}</code>, <code>/hubs/sessions</code></td></tr>
-      <tr><td><code>/sessions/:id/watch/:studentId</code></td><td><code>Watch</code></td><td><span lang="en">teacher: the screen of one student, view-only</span><span lang="ro">profesor: ecranul unui elev, doar privit</span></td><td><code>/screens/{id}/{studentId}</code></td></tr>
+      <tr><td><code>/sessions/:id</code></td><td><code>SessionBoard</code></td><td><span lang="en">teacher: the <a href="#board">live board</a>, server check, log, any change of time, messages, CSV</span><span lang="ro">profesor: <a href="#board">tabla live</a>, verificarea serverului, log, orice schimbare de timp, mesaje, CSV</span></td><td><code>/sessions/{id}</code>, <code>/hubs/sessions</code></td></tr>
+      <tr><td><code>/sessions/:id/watch/:studentId</code></td><td><code>Watch</code></td><td><span lang="en">teacher: the screen of one student, view-only, in a tab of its own; the names at the top go to the other students with Kali open</span><span lang="ro">profesor: ecranul unui elev, doar privit, intr-un tab separat; numele de sus duc la ceilalti elevi cu Kali deschis</span></td><td><code>/screens/{id}/{studentId}</code></td></tr>
       <tr><td><code>/my-rooms</code></td><td><code>MyRooms</code></td><td><span lang="en">teacher: own rooms, template, upload, store</span><span lang="ro">profesor: camerele proprii, sablon, incarcare, store</span></td><td><code>/my-rooms</code></td></tr>
       <tr><td><code>/my-sessions, /my-sessions/:id</code></td><td><code>MySessions, MySession</code></td><td><span lang="en">student: the lessons of the group, rooms, time left, leaderboard</span><span lang="ro">elev: orele grupei, camerele, timpul ramas, clasamentul</span></td><td><code>/my-sessions</code></td></tr>
       <tr><td><code>/my-sessions/:id/kali</code></td><td><code>Kali</code></td><td><span lang="en">student: only the screen of Kali, in a tab of its own; full screen and stop are in Kali's own panel</span><span lang="ro">elev: doar ecranul Kali, intr-un tab separat; ecranul complet si oprirea sunt in panoul din Kali</span></td><td><code>/my-sessions/{id}/desktop</code>, <code>/screens/mine</code></td></tr>
@@ -48,13 +48,13 @@
   { path: 'my-sessions/:id', component: MySession, canActivate: [roleGuard('Student')] },   <span class="c">// :id is a route parameter</span>
   { path: 'sessions/:id', loadComponent: () =&gt; import('./pages/session-board/session-board')
       .then((m) =&gt; m.SessionBoard), canActivate: [roleGuard('Teacher')] },               <span class="c">// downloaded when first opened</span>
-  { path: 'labs', component: MyLabs, canActivate: [authGuard] },                          <span class="c">// both roles</span>
+  { path: 'labs', loadComponent: ..., canActivate: [authGuard] },                         <span class="c">// both roles</span>
   <span class="c">// ...</span>
 ];</pre>
   <p lang="en">The first page after signing in depends on the role: <code>/sessions</code> for a teacher, <code>/my-sessions</code> for a student. <code>roleGuard</code> only keeps people from pages that are not for them; the API checks the role again. The pages of teachers are loaded only when opened, so students download less.</p>
   <p lang="ro">Prima pagina dupa login depinde de rol: <code>/sessions</code> pentru profesor, <code>/my-sessions</code> pentru elev. <code>roleGuard</code> doar tine oamenii departe de paginile care nu sunt ale lor; API-ul verifica din nou rolul. Paginile profesorilor se incarca abia cand sunt deschise, deci elevii descarca mai putin.</p>
-  <p lang="en"><code>App</code> (the root component) holds the <a href="#shell">sidebar</a> and a <code>&lt;router-outlet /&gt;</code>: the router puts the component of the current URL there. Links use <code>routerLink</code> instead of <code>href</code>, so the page is not reloaded (single-page application).</p>
-  <p lang="ro"><code>App</code> (componenta radacina) contine <a href="#shell">sidebar-ul</a> si un <code>&lt;router-outlet /&gt;</code>: router-ul pune acolo componenta URL-ului curent. Link-urile folosesc <code>routerLink</code> in loc de <code>href</code>, deci pagina nu se reincarca (aplicatie single-page).</p>
+  <p lang="en"><code>App</code> (the root component) holds the <a href="#shell">bar at the top</a> and a <code>&lt;router-outlet /&gt;</code>: the router puts the component of the current URL there. Links use <code>routerLink</code> instead of <code>href</code>, so the page is not reloaded (single-page application).</p>
+  <p lang="ro"><code>App</code> (componenta radacina) contine <a href="#shell">bara de sus</a> si un <code>&lt;router-outlet /&gt;</code>: router-ul pune acolo componenta URL-ului curent. Link-urile folosesc <code>routerLink</code> in loc de <code>href</code>, deci pagina nu se reincarca (aplicatie single-page).</p>
   <div class="refs"><ul>
     <li><a href="https://angular.dev/guide/routing">Angular: routing</a></li>
   </ul></div>
@@ -86,35 +86,29 @@
 </section>
 
 <!-- ===================== SHELL ===================== -->
-<section id="shell" data-nav="Sidebar, theme and icons|Sidebar, tema si iconite">
-  <h2><span lang="en">The shell: sidebar, theme and icons</span><span lang="ro">Scheletul: sidebar, tema si iconite</span></h2>
-  <p lang="en">Every page sits inside the same frame from <code>App</code>: a sidebar on the left (pages, theme switch, the logged-in user) and the page on the right. The look was designed in Figma first: IBM Plex Sans and Mono, slate surfaces, one blue accent, in a dark and a light version.</p>
-  <p lang="ro">Fiecare pagina sta in acelasi cadru din <code>App</code>: un sidebar in stanga (pagini, comutatorul de tema, utilizatorul logat) si pagina in dreapta. Aspectul a fost desenat intai in Figma: IBM Plex Sans si Mono, suprafete gri-albastrui, un singur accent albastru, intr-o varianta intunecata si una luminoasa.</p>
+<section id="shell" data-nav="Top bar, theme and icons|Bara de sus, tema si iconite">
+  <h2><span lang="en">The shell: top bar, theme and icons</span><span lang="ro">Scheletul: bara de sus, tema si iconite</span></h2>
+  <p lang="en">Every page sits inside the same frame from <code>App</code>: a bar at the top (the pages, the lab that runs, the colours, the account) and the page under it, on the whole width. Each page was drawn first, in Claude Design, and built after that.</p>
+  <p lang="ro">Fiecare pagina sta in acelasi cadru din <code>App</code>: o bara sus (paginile, lab-ul care ruleaza, culorile, contul) si pagina sub ea, pe toata latimea. Fiecare pagina a fost intai desenata, in Claude Design, si construita dupa aceea.</p>
 
-  <h3><span lang="en">A sidebar that folds into icons</span><span lang="ro">Un sidebar care se strange in iconite</span></h3>
-<pre data-file="client/src/app/app.ts">protected readonly collapsed = signal(this.initialCollapsed());
-
-protected toggleSidebar(): void {
-  this.collapsed.update((value) =&gt; !value);
-  localStorage.setItem(SIDEBAR_STORAGE_KEY, this.collapsed() ? 'collapsed' : 'expanded');
-}
-
-<span class="c">// A saved choice wins; on a narrow screen the sidebar starts collapsed.</span>
-private initialCollapsed(): boolean {
-  const saved = localStorage.getItem(SIDEBAR_STORAGE_KEY);
-  return saved ? saved === 'collapsed' : window.innerWidth &lt; 720;
-}</pre>
+  <h3><span lang="en">One look for all pages</span><span lang="ro">Acelasi aspect pe toate paginile</span></h3>
   <ul lang="en">
-    <li><code>[class.collapsed]="collapsed()"</code> on the outer element adds or removes one CSS class; the grid column goes from 240 px to 64 px and the labels are hidden.</li>
-    <li>The labels are hidden visually but stay in the page, so a screen reader still reads "Rooms" or "My labs". The toggle button has <code>aria-expanded</code>, and the theme switch has <code>role="switch"</code> with <code>aria-checked</code>.</li>
-    <li><code>routerLinkActive="active"</code> adds the class <code>active</code> to the link of the current page, which draws its blue background.</li>
-    <li>A page that fills the whole tab has no sidebar: its route says <code>data: { bare: true }</code> and <code>App</code> leaves the sidebar out. Kali is the only one.</li>
+    <li><b>A room is a block that fills with its flags.</b> Empty: not tried; an outline: tried; half full: some flags; full: solved; a ring: a lab runs there now; stripes: a flag of someone else. The classes are those of <code>.cell</code> in <a data-src="client/src/styles.scss">styles.scss</a>, and <code>cellOf</code> in <a data-src="client/src/app/shared/cells.ts">cells.ts</a> picks them. Fifty rooms fit in one line this way, for a student and on the board of a teacher.</li>
+    <li><b>Opening something never moves other things sideways.</b> It opens under its own row and closes the same way: <code>.fold</code> animates <code>grid-template-rows</code> from <code>0fr</code> to <code>1fr</code>. A button that cannot be used for a moment is hidden with <code>visibility</code>, so it keeps its place.</li>
+    <li>A question before something that cannot be undone stands next to the thing it is about, not in a <code>confirm()</code> window of the browser.</li>
+    <li>The font is Archivo, which has an axis for width: titles are wide, the big clock is narrow. IBM Plex Mono is only for what is typed or copied: addresses, flags, code.</li>
+    <li><code>RunningLabs</code> (<a data-src="client/src/app/core/running-labs.ts">running-labs.ts</a>) knows the lab that runs, so the bar shows it and leads to it from every page.</li>
+    <li>A page that fills the whole tab has no bar: its route says <code>data: { bare: true }</code>. These are Kali, the screen a teacher watches, and the pages for signing in.</li>
+    <li>When only the parameters of an address change, Angular keeps the same component. Here a new one is made (<code>NewPageForNewAddress</code> in <a data-src="client/src/app/app.config.ts">app.config.ts</a>), so a page can read its parameters once.</li>
   </ul>
   <ul lang="ro">
-    <li><code>[class.collapsed]="collapsed()"</code> pe elementul exterior adauga sau scoate o clasa CSS; coloana din grid trece de la 240 px la 64 px, iar etichetele sunt ascunse.</li>
-    <li>Etichetele sunt ascunse vizual, dar raman in pagina, deci un cititor de ecran citeste in continuare "Rooms" sau "My labs". Butonul are <code>aria-expanded</code>, iar comutatorul de tema are <code>role="switch"</code> cu <code>aria-checked</code>.</li>
-    <li><code>routerLinkActive="active"</code> adauga clasa <code>active</code> pe link-ul paginii curente, care ii deseneaza fundalul albastru.</li>
-    <li>O pagina care umple tot tab-ul nu are sidebar: ruta ei spune <code>data: { bare: true }</code>, iar <code>App</code> lasa sidebar-ul deoparte. Kali e singura.</li>
+    <li><b>O camera e un bloc care se umple cu flag-urile ei.</b> Gol: neincercata; contur: incercata; plin pe jumatate: cateva flag-uri; plin: rezolvata; inel: acolo ruleaza un lab acum; dungi: flag-ul altcuiva. Clasele sunt cele de la <code>.cell</code> din <a data-src="client/src/styles.scss">styles.scss</a>, iar <code>cellOf</code> din <a data-src="client/src/app/shared/cells.ts">cells.ts</a> le alege. Asa incap cincizeci de camere pe un rand, la elev si pe tabla profesorului.</li>
+    <li><b>Ce se deschide nu impinge nimic in lateral.</b> Se deschide sub randul lui si se inchide la fel: <code>.fold</code> animeaza <code>grid-template-rows</code> de la <code>0fr</code> la <code>1fr</code>. Un buton care nu poate fi folosit un moment e ascuns cu <code>visibility</code>, deci isi pastreaza locul.</li>
+    <li>Intrebarea dinaintea unui lucru care nu se poate desface sta langa lucrul despre care e vorba, nu intr-o fereastra <code>confirm()</code> a browserului.</li>
+    <li>Fontul e Archivo, care are o axa pentru latime: titlurile sunt late, ceasul mare e ingust. IBM Plex Mono e doar pentru ce se scrie sau se copiaza: adrese, flag-uri, cod.</li>
+    <li><code>RunningLabs</code> (<a data-src="client/src/app/core/running-labs.ts">running-labs.ts</a>) stie lab-ul care ruleaza, deci bara il arata si duce la el din orice pagina.</li>
+    <li>O pagina care umple tot tab-ul nu are bara: ruta ei spune <code>data: { bare: true }</code>. Asa sunt Kali, ecranul privit de profesor si paginile de login.</li>
+    <li>Cand se schimba doar parametrii unei adrese, Angular pastreaza aceeasi componenta. Aici se face una noua (<code>NewPageForNewAddress</code> din <a data-src="client/src/app/app.config.ts">app.config.ts</a>), deci o pagina isi poate citi parametrii o singura data.</li>
   </ul>
 
   <h3><span lang="en">The user's name: from a signal to a request</span><span lang="ro">Numele utilizatorului: de la un signal la o cerere</span></h3>
@@ -150,7 +144,7 @@ cssVariables(theme)           <span class="c">// { '--bg': ..., '--surface': ...
     <li><b>Warnings stay visible.</b> With a red accent, <code>--danger</code> becomes orange; amber and green accents move the other signals in the same way.</li>
     <li><code>ThemeStore</code> (<a data-src="client/src/app/core/theme/theme-store.ts">theme-store.ts</a>) writes the variables on <code>&lt;html&gt;</code>. <code>preview</code> shows a theme without keeping it, <code>save</code> sends it to the <a href="api.html#theme">account</a>. The colours stay after signing out; an account that never picked a theme gets the usual ones, not those of the person before.</li>
     <li>The browser keeps a copy in <code>localStorage</code>, and a small inline script in <a data-src="client/src/index.html">index.html</a> applies it before Angular starts. Without it, the page would flash in the wrong colours on every load.</li>
-    <li><code>Appearance</code> (<a data-src="client/src/app/shared/appearance/appearance.ts">appearance.ts</a>) is the panel with the eight themes and the colour pickers, opened from the sidebar on any page.</li>
+    <li><code>Appearance</code> (<a data-src="client/src/app/shared/appearance/appearance.ts">appearance.ts</a>) is the panel with the eight themes and the colour pickers, opened from the top bar on any page. It lies over the page, so nothing on it moves.</li>
   </ul>
   <ul lang="ro">
     <li>Fiecare culoare din aplicatie e o <b>proprietate CSS custom</b> (<code>var(--accent)</code>), niciodata o valoare fixa. O tema inseamna patru alegeri; <code>cssVariables</code> le calculeaza pe toate celelalte, deci o componenta noua nu are nevoie de nimic pentru teme.</li>
@@ -158,21 +152,25 @@ cssVariables(theme)           <span class="c">// { '--bg': ..., '--surface': ...
     <li><b>Avertismentele raman vizibile.</b> Cu accent rosu, <code>--danger</code> devine portocaliu; accentele portocalii si verzi muta la fel celelalte semnale.</li>
     <li><code>ThemeStore</code> (<a data-src="client/src/app/core/theme/theme-store.ts">theme-store.ts</a>) scrie variabilele pe <code>&lt;html&gt;</code>. <code>preview</code> arata o tema fara s-o pastreze, <code>save</code> o trimite in <a href="api.html#theme">cont</a>. Culorile raman si dupa delogare; un cont care nu si-a ales nicio tema le primeste pe cele obisnuite, nu pe ale persoanei dinainte.</li>
     <li>Browserul tine o copie in <code>localStorage</code>, iar un mic script inline in <a data-src="client/src/index.html">index.html</a> o aplica inainte sa porneasca Angular. Fara el, pagina ar clipi in culorile gresite la fiecare incarcare.</li>
-    <li><code>Appearance</code> (<a data-src="client/src/app/shared/appearance/appearance.ts">appearance.ts</a>) e panoul cu cele opt teme si alegerea culorilor, deschis din sidebar pe orice pagina.</li>
+    <li><code>Appearance</code> (<a data-src="client/src/app/shared/appearance/appearance.ts">appearance.ts</a>) e panoul cu cele opt teme si alegerea culorilor, deschis din bara de sus pe orice pagina. Sta peste pagina, deci nimic din ea nu se misca.</li>
   </ul>
 
-  <h3 id="timeline"><span lang="en">The session board as a timeline</span><span lang="ro">Tabla sesiunii ca o linie de timp</span></h3>
+  <h3 id="board"><span lang="en">The board of a session</span><span lang="ro">Tabla sesiunii</span></h3>
   <ul lang="en">
-    <li>Each student has a line from the first lab until now, with every flag at the minute it was found. A line that goes on without flags shows who is stuck.</li>
-    <li>The calculations are plain functions in <a data-src="client/src/app/pages/session-board/timeline.ts">timeline.ts</a>, tested without a page: the axis (it reaches the end of the student with the most extra time), the ticks, and the flags found together, which are moved apart so they do not cover each other. When there are too many for the space, they become thin marks without a number.</li>
-    <li>Flags are numbered through all the rooms of the session; the list under the board gives their names, and is folded when there are more than six rooms.</li>
-    <li>What a student does now stands after the line of the current moment. Past the middle of the lesson there is no room for it there, so it moves under the name.</li>
+    <li><code>BoardLines</code> draws a line for each student and a block for each room. <b>By time</b>, the same blocks move to the moment the lab started and become as wide as the time spent in it. Above the lines, a bar for each room shows how many tried it and how many solved it.</li>
+    <li>The lines keep their order while the pointer is over them, so a flag that comes in that moment does not put another student under the click.</li>
+    <li><code>BoardPanel</code> opens on the right for a student (every lab, with its flags, wrong flags and breaks, or the full log) or for a room (who solved it, who did not finish, who never tried).</li>
+    <li>"Worth a look" collects what a teacher would have to search for: copied flags, students who do nothing, students who are stuck (twice the usual time of that level and more than two wrong flags) and rooms that many left unfinished.</li>
+    <li><code>TimeChange</code> adds or takes away any number of hours and minutes, for the group or for one student, and says first when the session would end.</li>
+    <li>The calculations are plain functions in <a data-src="client/src/app/pages/session-board/board.ts">board.ts</a>, tested without a page. A class with fifty rooms has about a thousand blocks, so each line has one listener for all its blocks, and only the notes under the names are worked out every second.</li>
   </ul>
   <ul lang="ro">
-    <li>Fiecare elev are o linie de la primul lab pana acum, cu fiecare flag la minutul in care a fost gasit. O linie care continua fara flag-uri arata cine s-a blocat.</li>
-    <li>Calculele sunt functii simple in <a data-src="client/src/app/pages/session-board/timeline.ts">timeline.ts</a>, testate fara pagina: axa (ajunge pana la sfarsitul elevului cu cel mai mult timp in plus), gradatiile si flag-urile gasite deodata, care sunt departate ca sa nu se acopere. Cand sunt prea multe pentru spatiul lor, devin marcaje subtiri, fara numar.</li>
-    <li>Flag-urile sunt numerotate prin toate camerele sesiunii; lista de sub tabla le da numele si e pliata cand sunt mai mult de sase camere.</li>
-    <li>Ce face un elev acum apare dupa linia momentului curent. Dupa jumatatea orei nu mai e loc acolo, deci trece sub nume.</li>
+    <li><code>BoardLines</code> deseneaza o linie pentru fiecare elev si un bloc pentru fiecare camera. La <b>By time</b>, aceleasi blocuri se muta la momentul in care a pornit lab-ul si devin late cat timpul petrecut in el. Deasupra liniilor, o bara pentru fiecare camera arata cati au incercat-o si cati au rezolvat-o.</li>
+    <li>Liniile isi pastreaza ordinea cat timp mouse-ul e peste ele, deci un flag venit chiar atunci nu pune alt elev sub click.</li>
+    <li><code>BoardPanel</code> se deschide in dreapta pentru un elev (fiecare lab, cu flag-urile, flag-urile gresite si pauzele, sau log-ul intreg) sau pentru o camera (cine a rezolvat-o, cine nu a terminat, cine nu a incercat-o).</li>
+    <li>"Worth a look" aduna ce ar trebui sa caute profesorul: flag-uri copiate, elevi care nu fac nimic, elevi blocati (de doua ori timpul obisnuit al nivelului si peste doua flag-uri gresite) si camere lasate neterminate de multi.</li>
+    <li><code>TimeChange</code> adauga sau scade orice numar de ore si minute, pentru grupa sau pentru un elev, si spune dinainte cand s-ar termina sesiunea.</li>
+    <li>Calculele sunt functii simple in <a data-src="client/src/app/pages/session-board/board.ts">board.ts</a>, testate fara pagina. O clasa cu cincizeci de camere are cam o mie de blocuri, deci fiecare linie are un singur listener pentru toate, iar in fiecare secunda se recalculeaza doar textele de sub nume.</li>
   </ul>
 
   <h3><span lang="en">Icons and favicon</span><span lang="ro">Iconite si favicon</span></h3>
@@ -313,8 +311,8 @@ protected startLab(): void {
 <!-- ===================== LAB PANEL ===================== -->
 <section id="lab-panel" data-nav="Shared component: LabPanel|Componenta comuna: LabPanel">
   <h2><span lang="en">A shared component: <code>LabPanel</code></span><span lang="ro">O componenta comuna: <code>LabPanel</code></span></h2>
-  <p lang="en">Everything a user does with one running lab (open it, submit its flag, stop it) is needed on two pages: the room page and My labs. Instead of writing it twice, it lives in one component in <code>shared/lab-panel</code>, and both pages place it in their template like an HTML tag.</p>
-  <p lang="ro">Tot ce face un utilizator cu un lab pornit (il deschide, trimite flag-ul, il opreste) e necesar pe doua pagini: pagina camerei si My labs. In loc sa fie scris de doua ori, sta intr-o singura componenta in <code>shared/lab-panel</code>, iar ambele pagini o pun in template ca pe un tag HTML.</p>
+  <p lang="en">Everything a user does with one running lab (open it, submit its flag, stop it) is needed on two pages: the room page and My labs. Instead of writing it twice, it lives in one component in <code>shared/lab-panel</code>, and the room page places it in its template like an HTML tag. My labs shows <code>LabCard</code>, a class that <code>extends LabPanel</code>: the same logic with a template of its own, in one line.</p>
+  <p lang="ro">Tot ce face un utilizator cu un lab pornit (il deschide, trimite flag-ul, il opreste) e necesar pe doua pagini: pagina camerei si My labs. In loc sa fie scris de doua ori, sta intr-o singura componenta in <code>shared/lab-panel</code>, iar pagina camerei o pune in template ca pe un tag HTML. My labs arata <code>LabCard</code>, o clasa care <code>extends LabPanel</code>: aceeasi logica, cu un template al ei, pe un singur rand.</p>
 <pre data-file="client/src/app/shared/lab-panel/lab-panel.ts">export class LabPanel {
   private readonly labsApi = inject(LabsApi);
 
@@ -335,14 +333,9 @@ protected startLab(): void {
     [kaliSessionId]="r.needsKali &amp;&amp; hasDesktop() &amp;&amp; canStart() ? sessionId : null"
     (stopped)="onLabEnded($event)" (gone)="onLabEnded($event, true)" (flagFound)="onFlagFound($event)" /&gt;
 } @else {
-  &lt;section class="panel start"&gt;
-    @if (authStore.isLoggedIn()) {
-      &lt;button type="button" class="btn btn-primary" (click)="startLab()" [disabled]="starting()"&gt;
-        {{ starting() ? 'Starting...' : 'Start lab' }}
-      &lt;/button&gt;
-    } @else {
-      &lt;p&gt;&lt;a routerLink="/login"&gt;Log in&lt;/a&gt; to start this lab.&lt;/p&gt;
-    }
+  &lt;section class="box start" aria-labelledby="lab-title"&gt;
+    ...                                                   <span class="c">// waiting, starting, or the button</span>
+    &lt;button type="button" class="btn btn-primary" (click)="startLab()"&gt;Start lab&lt;/button&gt;
   &lt;/section&gt;
 }</pre>
   <ul lang="en">
@@ -604,17 +597,15 @@ this.authApi.register(request).subscribe(...);</pre>
 <section id="gaps" data-nav="Known gaps|Lipsuri cunoscute">
   <h2><span lang="en">Known gaps in the client</span><span lang="ro">Lipsuri cunoscute in client</span></h2>
   <ul lang="en">
-    <li><code>RoomDetail</code> reads the slug from <code>snapshot</code> once; navigating from one room directly to another would keep the old slug (not possible from the current UI).</li>
     <li>The flag message ("Correct" / "Wrong flag") lives in the panel and is gone after a page reload. The progress and the "Solved" status stay, because they come from the server.</li>
     <li>The countdown uses the browser's clock; if the computer's clock is wrong, the bar is wrong too (the server still stops the lab on time).</li>
-    <li>The collapsed sidebar is saved per browser (<code>localStorage</code>), not per account.</li>
+    <li>The usual time of each level, from which "stuck" is worked out, is a guess written in <code>board.ts</code>; it does not learn from past sessions.</li>
     <li>Icons are SVG paths copied by hand; a new icon means a new <code>@case</code> in <code>icon.html</code>.</li>
   </ul>
   <ul lang="ro">
-    <li><code>RoomDetail</code> citeste slug-ul din <code>snapshot</code> o singura data; navigarea dintr-o camera direct in alta ar pastra slug-ul vechi (nu e posibil din interfata actuala).</li>
     <li>Mesajul flag-ului ("Correct" / "Wrong flag") sta in panou si dispare la reincarcarea paginii. Progresul si statusul "Solved" raman, pentru ca vin de la server.</li>
     <li>Numaratoarea foloseste ceasul browserului; daca ceasul calculatorului e gresit, si bara e gresita (serverul tot opreste lab-ul la timp).</li>
-    <li>Sidebar-ul strans e salvat per browser (<code>localStorage</code>), nu per cont.</li>
+    <li>Timpul obisnuit al fiecarui nivel, din care se deduce "blocat", e o estimare scrisa in <code>board.ts</code>; nu invata din sesiunile trecute.</li>
     <li>Iconitele sunt path-uri SVG copiate de mana; o iconita noua inseamna un <code>@case</code> nou in <code>icon.html</code>.</li>
   </ul>
 </section>

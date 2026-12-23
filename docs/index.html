@@ -176,14 +176,14 @@
 │   └── src/app/
 │       ├── app.config.ts           <span class="c">providers: router, HttpClient + interceptor, restore session</span>
 │       ├── app.routes.ts           <span class="c">URL -> page component</span>
-│       ├── app.ts / app.html       <span class="c">the shell: collapsible sidebar + router outlet</span>
+│       ├── app.ts / app.html       <span class="c">the shell: top bar + router outlet</span>
 │       ├── core/api/               <span class="c">AuthApi, RoomsApi, LabsApi, UsersApi + TypeScript models</span>
 │       ├── core/auth/              <span class="c">AuthStore, authInterceptor, authGuard</span>
 │       ├── core/theme/             <span class="c">ThemeStore and the colours of a theme, kept in the account</span>
 │       ├── shared/appearance/      <span class="c">Appearance: the panel with themes and colour pickers</span>
 │       ├── shared/icon/            <span class="c">Icon: inline SVG line icons</span>
-│       ├── shared/lab-panel/       <span class="c">LabPanel: one running lab (address, flag, time left, stop)</span>
-│       └── pages/                  <span class="c">rooms, room-detail, login, register, my-labs</span>
+│       ├── shared/lab-panel/       <span class="c">LabPanel: one running lab (address, flag, time left, stop); lab-card/ is the same in one line</span>
+│       └── pages/                  <span class="c">one folder for each page</span>
 ├── rooms/
 │   └── sally-shop/                 <span class="c">first vulnerable room: Flask app + Dockerfile</span>
 ├── server/
