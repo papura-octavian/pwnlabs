@@ -9,7 +9,9 @@ public class LabInstance
     public User? User { get; set; }
     public required string ContainerId { get; set; }
     public required string Image { get; set; }
+    // The port students connect to, and the local port the platform forwards it to.
     public int HostPort { get; set; }
+    public int ContainerPort { get; set; }
     public LabStatus Status { get; set; } = LabStatus.Running;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public required DateTime ExpiresAt { get; set; }

@@ -44,6 +44,7 @@ public static class DependencyInjection
         services.AddSingleton<ITokenService, JwtTokenService>();
         services.AddSingleton<IFlagGenerator, FlagGenerator>();
         services.AddSingleton<ILabOrchestrator, DockerLabOrchestrator>();
+        services.AddSingleton<ILabGateway, TcpLabGateway>();
 
         return services;
     }

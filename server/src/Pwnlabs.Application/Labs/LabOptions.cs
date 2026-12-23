@@ -13,16 +13,22 @@ public class LabOptions
     public int MaxActiveLabsPerUser  { get; set; }
     public int MaxActiveLabsServer { get; set; }
 
-    // Host address Docker publishes each lab's port on. 127.0.0.1 keeps labs reachable
-    // from this machine only; the host-only adapter address (e.g. 192.168.56.1) lets a VM reach them.
+    // Address the platform listens on for the labs. 127.0.0.1 keeps them reachable from this
+    // machine only; its address in the local network lets other devices reach their own labs.
     public string BindAddress { get; set; } = "127.0.0.1";
 
     // Host name or address shown to the user in the lab's URL.
     public string PublicHost { get; set; } = "127.0.0.1";
 
-    // Host ports Docker may pick from, as "first-last" (e.g. "20000-20999"), so one firewall
+    // Ports a lab may get, as "first-last" (e.g. "20000-20999"), so one firewall
     // rule covers every lab. Empty means any free port.
     public string HostPortRange { get; set; } = "";
+
+    // Connections open at the same time in one lab. More wait their turn.
+    public int MaxConnectionsPerLab { get; set; } = 60;
+
+    // Image of the container that stands between a lab's closed network and this machine.
+    public string GatewayImage { get; set; } = "pwnlabs/lab-gateway:latest";
 
     // Ollama server and model used by the rooms with an AI in them ("usesAi" in room.json).
     // The address is the one seen from inside a container: host.docker.internal is the host.

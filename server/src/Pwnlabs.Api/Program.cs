@@ -7,6 +7,7 @@ using Microsoft.IdentityModel.Tokens;
 using Pwnlabs.Infrastructure.Security;
 using Pwnlabs.Api.BackgroundJobs;
 using Pwnlabs.Api.Startup;
+using Pwnlabs.Application.Labs;
 using Pwnlabs.Api.RateLimiting;
 using Microsoft.AspNetCore.HttpOverrides;
 
@@ -83,6 +84,18 @@ app.UseHttpsRedirection();
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+// A lab opens only for the addresses its owner uses pwnlabs from.
+app.Use((context, next) =>
+{
+    if (Guid.TryParse(context.User.FindFirst("sub")?.Value, out var userId) && context.Connection.RemoteIpAddress is { } address)
+    {
+        context.RequestServices.GetRequiredService<LabAccessList>().Remember(userId, address);
+    }
+
+    return next(context);
+});
+
 app.UseRateLimiter(); // after authentication: the flag limit is per user
 
 app.MapControllers();
