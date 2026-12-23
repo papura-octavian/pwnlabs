@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classes · pwnlabs docs</title>
+<script src="assets/early.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="page">
+<aside class="side" id="side"></aside>
+<main>
+
+<header class="hero">
+  <div class="kicker"><span lang="en">Features, end to end</span><span lang="ro">Functionalitati, cap-coada</span></div>
+  <h1><span lang="en">Classes, from account to leaderboard</span><span lang="ro">Clasa, de la cont la clasament</span></h1>
+  <p class="lead" lang="en">How teachers run a practical lesson: accounts, sessions, their own rooms, duels and Kali in the browser.</p>
+  <p class="lead" lang="ro">Cum tine un profesor o ora practica: conturi, sesiuni, camere proprii, dueluri si Kali in browser.</p>
+</header>
+
+<section id="roles" data-nav="Two roles|Doua roluri">
+  <h2><span lang="en">Two roles</span><span lang="ro">Doua roluri</span></h2>
+  <p lang="en">pwnlabs has teachers and students, nothing else. A teacher registers alone. A student cannot register: the teacher types a list of names and the server makes the accounts.</p>
+  <p lang="ro">pwnlabs are profesori si elevi, nimic altceva. Un profesor se inregistreaza singur. Un elev nu se poate inregistra: profesorul scrie o lista de nume, iar serverul creeaza conturile.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th><span lang="en"></span><span lang="ro"></span></th><th><span lang="en">Teacher</span><span lang="ro">Profesor</span></th><th><span lang="en">Student</span><span lang="ro">Elev</span></th></tr></thead>
+    <tbody>
+      <tr><td><span lang="en">signs in with</span><span lang="ro">intra cu</span></td><td><span lang="en">email and password</span><span lang="ro">email si parola</span></td><td><span lang="en">class code, username and password</span><span lang="ro">cod de clasa, username si parola</span></td></tr>
+      <tr><td><span lang="en">sees</span><span lang="ro">vede</span></td><td><span lang="en">own groups, sessions and rooms</span><span lang="ro">grupele, sesiunile si camerele proprii</span></td><td><span lang="en">only the sessions of their group</span><span lang="ro">doar sesiunile grupei</span></td></tr>
+      <tr><td><span lang="en">starts a lab</span><span lang="ro">porneste un lab</span></td><td><span lang="en">from the catalogue, to prepare</span><span lang="ro">din catalog, ca sa se pregateasca</span></td><td><span lang="en">only inside an open session</span><span lang="ro">doar intr-o sesiune deschisa</span></td></tr>
+    </tbody>
+  </table></div>
+  <ul lang="en">
+    <li>Usernames are unique inside one teacher's classes, so two schools can both have <code>popescu.ion</code>. The class code of the group tells them apart.</li>
+    <li>The generated password is shown once, for printing, and is stored only as a hash. It must be changed at the first sign-in; until then every other endpoint answers 403.</li>
+    <li>Everything a teacher asks for is searched together with their id. An object of another teacher answers 404, the same as one that does not exist.</li>
+    <li><code>Features:PublicRegistration</code> turns the registration of teachers off, for a school that runs its own server.</li>
+  </ul>
+  <ul lang="ro">
+    <li>Username-urile sunt unice in clasele unui profesor, deci doua scoli pot avea amandoua un <code>popescu.ion</code>. Codul de clasa al grupei le deosebeste.</li>
+    <li>Parola generata se afiseaza o singura data, pentru tiparit, si se salveaza doar ca hash. Trebuie schimbata la prima intrare; pana atunci orice alt endpoint raspunde 403.</li>
+    <li>Tot ce cere un profesor se cauta impreuna cu id-ul lui. Un obiect al altui profesor raspunde 404, la fel ca unul care nu exista.</li>
+    <li><code>Features:PublicRegistration</code> opreste inregistrarea profesorilor, pentru o scoala cu server propriu.</li>
+  </ul>
+</section>
+
+<section id="sessions" data-nav="Class sessions|Sesiuni de clasa">
+  <h2><span lang="en">Class sessions</span><span lang="ro">Sesiuni de clasa</span></h2>
+  <p lang="en">A session is one lesson: a group, a list of rooms and a duration. It goes through <b>Draft</b>, <b>Open</b>, <b>Paused</b> and <b>Closed</b>. Students see it only after the teacher opens it.</p>
+  <p lang="ro">O sesiune este o ora: o grupa, o lista de camere si o durata. Trece prin <b>Draft</b>, <b>Open</b>, <b>Paused</b> si <b>Closed</b>. Elevii o vad abia dupa ce o deschide profesorul.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th><span lang="en">Part</span><span lang="ro">Parte</span></th><th><span lang="en">How it works</span><span lang="ro">Cum functioneaza</span></th></tr></thead>
+    <tbody>
+      <tr><td><span lang="en">live board</span><span lang="ro">tabla live</span></td><td><span lang="en">SignalR only says "something changed"; the page then asks the API for the new state, so the same access rules apply to both</span><span lang="ro">SignalR spune doar "s-a schimbat ceva"; pagina cere apoi starea noua de la API, deci aceleasi reguli de acces se aplica in ambele locuri</span></td></tr>
+      <tr><td><span lang="en">points</span><span lang="ro">puncte</span></td><td><span lang="en">in proportion to the flags found; at equal points, whoever got there first is ahead</span><span lang="ro">proportional cu flag-urile gasite; la puncte egale, e in fata cine a ajuns primul</span></td></tr>
+      <tr><td><span lang="en">log per student</span><span lang="ro">log per elev</span></td><td><span lang="en">labs started and stopped, flags found, wrong flags, Kali started, screen watched</span><span lang="ro">lab-uri pornite si oprite, flag-uri gasite, flag-uri gresite, Kali pornit, ecran privit</span></td></tr>
+      <tr><td><span lang="en">copied flags</span><span lang="ro">flag-uri copiate</span></td><td><span lang="en">every lab has its own flags, so a flag of a classmate is refused and written in the log, with the name of its owner</span><span lang="ro">fiecare lab are flag-urile lui, deci flag-ul unui coleg e refuzat si scris in log, cu numele proprietarului</span></td></tr>
+      <tr><td><span lang="en">extra time</span><span lang="ro">timp in plus</span></td><td><span lang="en">for everyone or for one student; a pause stops the clock</span><span lang="ro">pentru toti sau pentru un elev; pauza opreste ceasul</span></td></tr>
+      <tr><td><span lang="en">server check</span><span lang="ro">verificarea serverului</span></td><td><span lang="en">before the lesson: places for labs, memory if everyone starts one, images that are missing</span><span lang="ro">inainte de ora: locuri pentru lab-uri, memoria daca toti pornesc cate unul, imagini lipsa</span></td></tr>
+      <tr><td><span lang="en">exam</span><span lang="ro">examen</span></td><td><span lang="en">no hints, no leaderboard for students, one sign-in at a time for each student</span><span lang="ro">fara indicii, fara clasament pentru elevi, un singur login activ pentru fiecare elev</span></td></tr>
+    </tbody>
+  </table></div>
+  <p lang="en">When a session closes, students lose access at once: the ports of the labs close first and the database is updated. The containers are removed after the answer, eight at a time. For a class of 20 with a duel and two desktops the answer came immediately and everything was gone in under 20 seconds.</p>
+  <p lang="ro">Cand sesiunea se inchide, elevii pierd accesul imediat: intai se inchid porturile lab-urilor si se actualizeaza baza de date. Containerele se sterg dupa raspuns, cate opt odata. Pentru o clasa de 20, cu un duel si doua desktop-uri, raspunsul a venit imediat si totul a disparut in mai putin de 20 de secunde.</p>
+  <div class="refs"><ul>
+    <li><a href="https://learn.microsoft.com/aspnet/core/signalr/introduction">ASP.NET Core SignalR</a></li>
+  </ul></div>
+</section>
+
+<section id="teacher-rooms" data-nav="Rooms from teachers|Camere de la profesori">
+  <h2><span lang="en">Rooms from teachers</span><span lang="ro">Camere de la profesori</span></h2>
+  <p lang="en">A teacher downloads a template, changes it (alone or with an AI assistant, for which the template has instructions in <code>PROMPT.md</code>) and uploads it as a zip. The server does the rest:</p>
+  <p lang="ro">Profesorul descarca un sablon, il modifica (singur sau cu un asistent AI, pentru care sablonul are instructiuni in <code>PROMPT.md</code>) si il incarca drept zip. Restul il face serverul:</p>
+  <ol lang="en">
+    <li>checks the package: size, number of files, paths, <code>room.json</code></li>
+    <li>builds the image from its <code>Dockerfile</code></li>
+    <li>starts it as a normal lab and waits for the first answer</li>
+    <li>if there is a <code>solve.py</code>, runs it twice, each time against a new lab with new flags. It must print every flag both times, so a flag written in the code does not pass.</li>
+  </ol>
+  <ol lang="ro">
+    <li>verifica pachetul: marime, numar de fisiere, cai, <code>room.json</code></li>
+    <li>construieste imaginea din <code>Dockerfile</code></li>
+    <li>o porneste ca pe un lab normal si asteapta primul raspuns</li>
+    <li>daca exista <code>solve.py</code>, il ruleaza de doua ori, de fiecare data pe un lab nou, cu flag-uri noi. Trebuie sa afiseze toate flag-urile de ambele dati, deci un flag scris in cod nu trece.</li>
+  </ol>
+  <p lang="en">The result is "Verified automatically". Without <code>solve.py</code> the teacher solves the room once, and it becomes "Tested manually". A new version replaces the old one only after it passed; if it fails, the old one stays.</p>
+  <p lang="ro">Rezultatul este "Verified automatically". Fara <code>solve.py</code>, profesorul rezolva camera o data si devine "Tested manually". O versiune noua o inlocuieste pe cea veche doar dupa ce a trecut; daca pica, ramane cea veche.</p>
+  <p lang="en"><b>The store</b> is a list of packages (<code>index.json</code>) next to their zip files, at an address or in a folder (<code>RoomStore:Index</code>). Each package is checked against its SHA-256 and then goes through the same steps. <code>rooms/pack-store.ps1</code> packs the rooms of this repository.</p>
+  <p lang="ro"><b>Store-ul</b> este o lista de pachete (<code>index.json</code>) langa fisierele lor zip, la o adresa sau intr-un folder (<code>RoomStore:Index</code>). Fiecare pachet e verificat cu SHA-256 si apoi trece prin aceiasi pasi. <code>rooms/pack-store.ps1</code> impacheteaza camerele din acest repository.</p>
+  <div class="warn">
+  <p lang="en">Building a room runs the teacher's <code>Dockerfile</code> on the server, with internet access, because it installs packages. Memory, time and size are limited, but this is code from a teacher running on your Docker. A server open to unknown teachers should set <code>TeacherRooms:Enabled</code> to <code>false</code> or build on a separate machine.</p>
+  <p lang="ro">Construirea unei camere ruleaza <code>Dockerfile</code>-ul profesorului pe server, cu acces la internet, fiindca instaleaza pachete. Memoria, timpul si marimea sunt limitate, dar e cod de la un profesor care ruleaza pe Docker-ul tau. Un server deschis pentru profesori necunoscuti ar trebui sa puna <code>TeacherRooms:Enabled</code> pe <code>false</code> sau sa construiasca pe alta masina.</p>
+  </div>
+</section>
+
+<section id="duels" data-nav="Duels|Dueluri">
+  <h2><span lang="en">Duels</span><span lang="ro">Dueluri</span></h2>
+  <p lang="en">In Parcel Duel two students get the same broken site, one each. They repair their own and attack the other's, in rounds. The first one who presses "Look for a rival" waits; the second one starts the duel.</p>
+  <p lang="ro">In Parcel Duel doi elevi primesc acelasi site stricat, fiecare pe al lui. Isi repara site-ul si il ataca pe al celuilalt, in runde. Primul care apasa "Look for a rival" asteapta; al doilea porneste duelul.</p>
+  <ul lang="en">
+    <li>One arena container serves both, on two ports. Each port is one player, so nobody has to sign in inside the room.</li>
+    <li>The code a student writes runs in a separate container on a network of its own, which reaches neither the rival's code nor the internet.</li>
+    <li>Both labs share the containers, which are removed when the second player leaves.</li>
+    <li>A room becomes a duel with <code>"players": 2</code> in <code>room.json</code>.</li>
+  </ul>
+  <ul lang="ro">
+    <li>Un singur container arena ii serveste pe amandoi, pe doua porturi. Fiecare port e un jucator, deci nimeni nu se autentifica in camera.</li>
+    <li>Codul scris de un elev ruleaza intr-un container separat, pe reteaua lui, de unde nu ajunge nici la codul rivalului, nici la internet.</li>
+    <li>Ambele lab-uri impart containerele, care se sterg cand pleaca si al doilea jucator.</li>
+    <li>O camera devine duel cu <code>"players": 2</code> in <code>room.json</code>.</li>
+  </ul>
+</section>
+
+<section id="kali" data-nav="Kali in the browser|Kali in browser">
+  <h2><span lang="en">Kali in the browser</span><span lang="ro">Kali in browser</span></h2>
+  <p lang="en">A session can offer each student a Kali desktop in a browser tab, for laptops without a virtual machine. It is a container (<code>rooms/kali-desktop</code>) with a VNC server; the page shows it with noVNC.</p>
+  <p lang="ro">O sesiune poate oferi fiecarui elev un desktop Kali intr-un tab de browser, pentru laptopuri fara masina virtuala. Este un container (<code>rooms/kali-desktop</code>) cu un server VNC; pagina il afiseaza cu noVNC.</p>
+  <div class="seq"><script type="application/json">{
+    "aria": "How a Kali screen reaches the browser",
+    "actors": ["Browser", "API", "Gateway", "Kali"],
+    "steps": [
+      {"f":0,"t":1,"en":"WebSocket + token","ro":"WebSocket + token"},
+      {"f":1,"t":1,"en":"whose screen? own / watch","ro":"al cui ecran? propriu / privit"},
+      {"f":1,"t":2,"en":"TCP on 127.0.0.1","ro":"TCP pe 127.0.0.1","hl":true},
+      {"f":2,"t":3,"en":"5901 work, 5902 watch","ro":"5901 lucru, 5902 privit"},
+      {"f":3,"t":0,"en":"picture (VNC)","ro":"imaginea (VNC)","reply":true}
+    ]
+  }</script></div>
+  <ul lang="en">
+    <li><b>What it reaches.</b> Only the student's own labs, by name: <code>http://sally-shop</code>. There is no internet and no way to the server or to other students.</li>
+    <li><b>Rights.</b> No root, no capabilities, read-only disk. So <code>nmap</code> does normal connect scans, and nothing can be installed. Files live in memory and are gone when it stops.</li>
+    <li><b>Watching.</b> The teacher's screen comes from a second VNC server that ignores keys and mouse, so "view only" does not depend on the page. The student sees a bar for as long as the teacher watches, and it is written in the log.</li>
+    <li><b>Cost.</b> About 125 MB idle and 450 MB with Firefox open; <code>Desktops:MemoryMb</code> is the limit of each and <code>Desktops:Max</code> how many run at once. One nobody uses for <code>IdleMinutes</code> stops. Students with their own tools do not need it.</li>
+  </ul>
+  <ul lang="ro">
+    <li><b>La ce ajunge.</b> Doar la lab-urile elevului, dupa nume: <code>http://sally-shop</code>. Nu are internet si nu ajunge la server sau la alti elevi.</li>
+    <li><b>Drepturi.</b> Fara root, fara capabilitati, disc read-only. Deci <code>nmap</code> face scanari obisnuite (connect), iar elevul nu poate instala nimic. Fisierele stau in memorie si dispar la oprire.</li>
+    <li><b>Privitul.</b> Ecranul profesorului vine de la un al doilea server VNC, care ignora tastele si mouse-ul, deci "doar privire" nu depinde de pagina. Elevul vede o bara cat timp profesorul priveste, iar faptul e scris in log.</li>
+    <li><b>Cost.</b> Cam 125 MB in repaus si 450 MB cu Firefox deschis; <code>Desktops:MemoryMb</code> e limita fiecaruia, iar <code>Desktops:Max</code> cate ruleaza odata. Unul nefolosit timp de <code>IdleMinutes</code> se opreste. Elevii cu unelte proprii nu au nevoie de el.</li>
+  </ul>
+  <div class="refs"><ul>
+    <li><a href="https://github.com/novnc/noVNC">noVNC</a></li>
+    <li><a href="https://learn.microsoft.com/aspnet/core/fundamentals/websockets">ASP.NET Core WebSockets</a></li>
+  </ul></div>
+</section>
+
+<nav class="pager" id="pager" aria-label="Previous and next page"></nav>
+<footer id="stamp"></footer>
+</main>
+</div>
+<script src="assets/nav.js"></script>
+<script src="assets/diagrams.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

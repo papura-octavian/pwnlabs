@@ -27,8 +27,8 @@
 <section id="pitch" data-nav="The pitch|Prezentarea scurta">
   <h2><span lang="en">The pitch</span><span lang="ro">Prezentarea scurta</span></h2>
   <h3><span lang="en">In 30 seconds</span><span lang="ro">In 30 de secunde</span></h3>
-  <p class="note" lang="en">pwnlabs is a platform for practising offensive security. Each user starts a lab and gets a Docker container of their own, in its own network, with limits on CPU, memory, processes and disk, which stops by itself after an hour. The backend keeps the database and Docker in agreement, even after a crash, and the whole thing is built so that the user is expected to attack the lab without being able to reach anything else.</p>
-  <p class="note" lang="ro">pwnlabs e o platforma pentru exersarea securitatii ofensive. Fiecare utilizator porneste un lab si primeste un container Docker doar al lui, in reteaua lui, cu limite de CPU, memorie, procese si disc, care se opreste singur dupa o ora. Backend-ul tine baza de date si Docker in acord, chiar si dupa o cadere, iar totul e construit astfel incat utilizatorul e asteptat sa atace lab-ul fara sa poata ajunge la altceva.</p>
+  <p class="note" lang="en">pwnlabs lets a teacher evaluate cybersecurity students in practice. The teacher opens a session and follows the class live. Each student starts a lab and gets a Docker container of their own, in its own network, with limits on CPU, memory, processes and disk, which stops by itself. The backend keeps the database and Docker in agreement, even after a crash, and the whole thing is built so that the user is expected to attack the lab without being able to reach anything else.</p>
+  <p class="note" lang="ro">Cu pwnlabs, un profesor evalueaza practic elevi la securitate cibernetica. Profesorul deschide o sesiune si urmareste clasa in direct. Fiecare elev porneste un lab si primeste un container Docker doar al lui, in reteaua lui, cu limite de CPU, memorie, procese si disc, care se opreste singur. Backend-ul tine baza de date si Docker in acord, chiar si dupa o cadere, iar totul e construit astfel incat utilizatorul e asteptat sa atace lab-ul fara sa poata ajunge la altceva.</p>
   <h3><span lang="en">A possible slide outline</span><span lang="ro">O posibila structura de slide-uri</span></h3>
   <ol lang="en">
     <li>The problem: practice needs vulnerable targets, shared targets do not work.</li>
@@ -62,8 +62,8 @@
     <div class="card"><h4>60 min, 30 s</h4><p lang="en">lab lifetime, expiry check interval</p><p lang="ro">durata unui lab, intervalul de verificare a expirarii</p></div>
     <div class="card"><h4>0.5 CPU · 128 MB · 100 PIDs</h4><p lang="en">limits per lab, from config</p><p lang="ro">limite per lab, din configurare</p></div>
     <div class="card"><h4>1</h4><p lang="en">active lab per user (config)</p><p lang="ro">lab activ per utilizator (configurare)</p></div>
-    <div class="card"><h4>4 · 5 · 12</h4><p lang="en">projects · tables · endpoints</p><p lang="ro">proiecte · tabele · endpoint-uri</p></div>
-    <div class="card"><h4>38 + 38 + 80</h4><p lang="en">backend unit · client · Postman checks</p><p lang="ro">unitare backend · client · verificari Postman</p></div>
+    <div class="card"><h4>4 · 15 · 54</h4><p lang="en">projects · tables · endpoints</p><p lang="ro">proiecte · tabele · endpoint-uri</p></div>
+    <div class="card"><h4>132 + 57 + 93</h4><p lang="en">backend unit · client · Postman checks</p><p lang="ro">unitare backend · client · verificari Postman</p></div>
   </div>
 </section>
 
@@ -80,6 +80,7 @@
     <li>Try to start a second lab with the same account: 409, the limit from config.</li>
     <li>In Postman, as the second user, <code>DELETE</code> the first user's lab id: 404, and the lab keeps running (IDOR).</li>
     <li>Stop the lab from the room page; show it disappeared from <code>docker ps</code>.</li>
+    <li>The class: with a session open in the teacher's window, start Kali as a student, solve a room from it, then press <b>Watch</b> on the board. The board, the log and the bar on the student's screen change at once.</li>
     <li>Optional: <code>docker rm -f</code> a lab by hand, restart the API, show the row became <code>Failed</code> (reconciliation).</li>
   </ol>
   <ol class="steps" lang="ro">
@@ -90,6 +91,7 @@
     <li>Incerci un al doilea lab cu acelasi cont: 409, limita din configurare.</li>
     <li>In Postman, ca al doilea utilizator, dai <code>DELETE</code> pe id-ul lab-ului primului utilizator: 404, iar lab-ul continua sa ruleze (IDOR).</li>
     <li>Opresti lab-ul din pagina camerei; arati ca a disparut din <code>docker ps</code>.</li>
+    <li>Clasa: cu o sesiune deschisa in fereastra profesorului, pornesti Kali ca elev, rezolvi o camera din el, apoi apesi <b>Watch</b> pe tabla. Tabla, log-ul si bara de pe ecranul elevului se schimba imediat.</li>
     <li>Optional: <code>docker rm -f</code> pe un lab de mana, repornesti API-ul, arati ca randul a devenit <code>Failed</code> (reconciliere).</li>
   </ol>
 <pre data-label="PowerShell, for step 2">docker ps --filter "label=pwnlabs.managed=true" --format "table {{.Names}}\t{{.Ports}}\t{{.Status}}"
@@ -150,13 +152,16 @@ docker stats --no-stream</pre>
     <p lang="en">Change <code>Labs:MaxActiveLabsPerUser</code> to 3 in configuration. No code change: every limit is read through <code>LabOptions</code>.</p>
     <p lang="ro">Schimbi <code>Labs:MaxActiveLabsPerUser</code> la 3 in configurare. Fara modificari de cod: fiecare limita e citita prin <code>LabOptions</code>.</p></div></details>
 
+  <details><summary><span lang="en">Can the teacher spy on students?</span><span lang="ro">Poate profesorul sa spioneze elevii?</span></summary><div>
+    <p lang="en">Only the Kali desktop that pwnlabs gives, never the student's own computer. The student sees a bar while it happens and it stays in the log. The picture comes from a server that ignores keys and mouse. <a href="classes.html#kali">More</a></p>
+    <p lang="ro">Doar desktop-ul Kali dat de pwnlabs, niciodata calculatorul elevului. Elevul vede o bara cat timp se intampla, iar faptul ramane in log. Imaginea vine de la un server care ignora tastele si mouse-ul. <a href="classes.html#kali">Detalii</a></p></div></details>
   <details><summary><span lang="en">What would change for a real deployment?</span><span lang="ro">Ce s-ar schimba pentru o instalare reala?</span></summary><div>
-    <p lang="en">A reverse proxy in front of the labs (today the URL is <code>127.0.0.1</code>, or the host-only address for a VM), HSTS, restricted outbound traffic from labs, a Docker socket proxy for the API, and CI running all tests on every PR. <a href="security.html">More</a></p>
-    <p lang="ro">Un reverse proxy in fata lab-urilor (azi URL-ul e <code>127.0.0.1</code>, sau adresa host-only pentru un VM), HSTS, trafic de iesire restrictionat din lab-uri, un proxy pentru socket-ul Docker folosit de API si CI care ruleaza toate testele la fiecare PR. <a href="security.html">Detalii</a></p></div></details>
+    <p lang="en">HTTPS for the labs too, HSTS, a separate machine for building the rooms of teachers, a Docker socket proxy for the API, and CI running all tests on every PR. <a href="security.html">More</a></p>
+    <p lang="ro">HTTPS si pentru lab-uri, HSTS, o masina separata pentru construirea camerelor de la profesori, un proxy pentru socket-ul Docker folosit de API si CI care ruleaza toate testele la fiecare PR. <a href="security.html">Detalii</a></p></div></details>
 
   <details><summary><span lang="en">How do dynamic flags stop cheating?</span><span lang="ro">Cum opresc flag-urile dinamice copiatul?</span></summary><div>
-    <p lang="en">A room declares its flags in <code>room.json</code>. For every lab the API generates a new value for each of them (#22), passes them to the container as <code>PWNLABS_FLAG_&lt;KEY&gt;</code> and stores only their SHA-256 hashes. A submitted flag (#23) is accepted only if it matches a flag of the submitter's own lab, so a flag copied from someone else is rejected. Found flags are kept per user, and the room is solved when all of them are found. Logging rejected flags that belong to another lab could later show who shared it.</p>
-    <p lang="ro">O camera isi declara flag-urile in <code>room.json</code>. Pentru fiecare lab, API-ul genereaza o valoare noua pentru fiecare dintre ele (#22), le da containerului ca <code>PWNLABS_FLAG_&lt;KEY&gt;</code> si salveaza doar hash-urile SHA-256. Un flag trimis (#23) e acceptat doar daca se potriveste cu un flag din lab-ul celui care il trimite, deci un flag copiat de la altcineva e respins. Flag-urile gasite raman per utilizator, iar camera e rezolvata cand sunt gasite toate. Logarea flag-urilor respinse care apartin altui lab ar putea arata mai tarziu cine l-a dat mai departe.</p></div></details>
+    <p lang="en">A room declares its flags in <code>room.json</code>. For every lab the API generates a new value for each of them (#22), passes them to the container as <code>PWNLABS_FLAG_&lt;KEY&gt;</code> and stores only their SHA-256 hashes. A submitted flag (#23) is accepted only if it matches a flag of the submitter's own lab, so a flag copied from someone else is rejected. Found flags are kept per user, and the room is solved when all of them are found. In a class session, a flag that belongs to a classmate is also written in the log, with the name of its owner.</p>
+    <p lang="ro">O camera isi declara flag-urile in <code>room.json</code>. Pentru fiecare lab, API-ul genereaza o valoare noua pentru fiecare dintre ele (#22), le da containerului ca <code>PWNLABS_FLAG_&lt;KEY&gt;</code> si salveaza doar hash-urile SHA-256. Un flag trimis (#23) e acceptat doar daca se potriveste cu un flag din lab-ul celui care il trimite, deci un flag copiat de la altcineva e respins. Flag-urile gasite raman per utilizator, iar camera e rezolvata cand sunt gasite toate. Intr-o sesiune, un flag care apartine unui coleg e scris si in log, cu numele proprietarului.</p></div></details>
 </section>
 
 <nav class="pager" id="pager" aria-label="Previous and next page"></nav>

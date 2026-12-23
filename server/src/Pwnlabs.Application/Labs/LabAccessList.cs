@@ -30,6 +30,10 @@ public class LabAccessList(IOptions<LabOptions> options)
     public bool IsAllowed(Guid userId, IPAddress address) =>
         _seen.TryGetValue((userId, Normalize(address)), out var seen) && DateTime.UtcNow - seen <= _validFor;
 
-    private static IPAddress Normalize(IPAddress address) =>
-        address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address;
+    // Every address of the form 127.x.x.x or ::1 is this machine.
+    private static IPAddress Normalize(IPAddress address)
+    {
+        if (IPAddress.IsLoopback(address)) return IPAddress.Loopback;
+        return address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address;
+    }
 }

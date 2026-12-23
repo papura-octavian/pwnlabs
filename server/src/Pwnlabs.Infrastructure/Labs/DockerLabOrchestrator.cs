@@ -249,18 +249,7 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
         }
     }
 
-    private async Task RemoveContainerAsync(string containerId)
-    {
-        try
-        {
-            // "docker stop" + "docker rm" in one call
-            await _docker.Containers.RemoveContainerAsync(containerId, new ContainerRemoveParameters { Force = true });
-        }
-        catch (DockerContainerNotFoundException)
-        {
-            // Already removed - the desired state is reached.
-        }
-    }
+    private Task RemoveContainerAsync(string containerId) => ContainerRemoval.RemoveAsync(_docker, containerId);
 
     public void Dispose()
     {

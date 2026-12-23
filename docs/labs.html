@@ -209,12 +209,9 @@ docker port pwnlabs-&lt;labId&gt; 8349          <span class="c"># -&gt; 127.0.0.
     NetworkMode = networkName,                             <span class="c">// pwnlabs-lab-{labId}</span>
 };
 
-<span class="c">// only for the main container:</span>
-hostConfig.PortBindings = new Dictionary&lt;string, IList&lt;PortBinding&gt;&gt;
-{
-    <span class="c">// Labs:BindAddress (default 127.0.0.1), Labs:HostPortRange (default "" = any free port)</span>
-    [portKey] = [new PortBinding { HostIP = _options.BindAddress, HostPort = _options.HostPortRange }]
-};</pre>
+<span class="c">// only for the gateway container, which stands in front of the closed network:</span>
+hostConfig.PortBindings = portKeys.ToDictionary(key =&gt; key,
+    _ =&gt; (IList&lt;PortBinding&gt;)[new PortBinding { HostIP = "127.0.0.1", HostPort = "" }]);   <span class="c">// this machine only, any free port</span></pre>
   <div class="tbl"><table class="stack">
     <thead><tr><th><span lang="en">Setting</span><span lang="ro">Setare</span></th><th><span lang="en">Value</span><span lang="ro">Valoare</span></th><th><span lang="en">Prevents</span><span lang="ro">Previne</span></th></tr></thead>
     <tbody>
@@ -224,14 +221,17 @@ hostConfig.PortBindings = new Dictionary&lt;string, IList&lt;PortBinding&gt;&gt;
       <tr><td><code>NanoCPUs</code></td><td>0.5 CPU</td><td><span lang="en">one lab taking the whole processor</span><span lang="ro">un lab care ocupa tot procesorul</span></td></tr>
       <tr><td><code>PidsLimit</code></td><td>100</td><td><span lang="en">fork bombs</span><span lang="ro">fork bomb</span></td></tr>
       <tr><td><code>ReadonlyRootfs</code>, <code>Tmpfs</code></td><td><span lang="en">read-only disk, 16 MB <code>/tmp</code> in RAM</span><span lang="ro">disc read-only, <code>/tmp</code> de 16 MB in RAM</span></td><td><span lang="en">changing the app, planting files, filling the host disk</span><span lang="ro">modificarea aplicatiei, plantarea de fisiere, umplerea discului gazdei</span></td></tr>
-      <tr><td><code>NetworkMode</code></td><td><span lang="en">own bridge network per lab</span><span lang="ro">retea bridge proprie per lab</span></td><td><span lang="en">reaching another user's lab</span><span lang="ro">accesarea lab-ului altui utilizator</span></td></tr>
-      <tr><td><code>PortBindings</code></td><td><span lang="en"><code>127.0.0.1</code> (<code>Labs:BindAddress</code>)</span><span lang="ro"><code>127.0.0.1</code> (<code>Labs:BindAddress</code>)</span></td><td><span lang="en">access from the local network; the <code>https-vm</code> profile opens it to the host-only network only</span><span lang="ro">accesul din reteaua locala; profilul <code>https-vm</code> il deschide doar catre reteaua host-only</span></td></tr>
+      <tr><td><code>NetworkMode</code></td><td><span lang="en">own closed network per lab</span><span lang="ro">retea inchisa proprie per lab</span></td><td><span lang="en">reaching another user's lab, the internet or this machine</span><span lang="ro">accesarea lab-ului altui utilizator, a internetului sau a acestei masini</span></td></tr>
+      <tr><td><code>PortBindings</code></td><td><span lang="en"><code>127.0.0.1</code>, gateway only</span><span lang="ro"><code>127.0.0.1</code>, doar gateway-ul</span></td><td><span lang="en">reaching the lab without passing the API, which listens on <code>Labs:BindAddress</code> and checks the visitor</span><span lang="ro">accesul la lab fara sa treci prin API, care asculta pe <code>Labs:BindAddress</code> si verifica vizitatorul</span></td></tr>
     </tbody>
   </table></div>
   <div class="note">
     <p lang="en">All containers share the host's kernel. A kernel exploit would cross every limit above. Rooms that need stronger isolation or their own kernel (pwn, Windows, Active Directory) would use gVisor or virtual machines through another <code>ILabOrchestrator</code>.</p>
     <p lang="ro">Toate containerele impart kernel-ul gazdei. Un exploit de kernel ar trece de toate limitele de mai sus. Camerele care au nevoie de izolare mai puternica sau de kernel propriu (pwn, Windows, Active Directory) ar folosi gVisor sau masini virtuale printr-o alta implementare a <code>ILabOrchestrator</code>.</p>
   </div>
+  <h3><span lang="en">The way in: a gateway</span><span lang="ro">Intrarea: un gateway</span></h3>
+  <p lang="en">The lab network is <code>Internal</code>: a container on it cannot reach the internet or this machine, and Docker cannot publish its port. A second, very small container (<code>rooms/lab-gateway</code>) is on both sides and passes connections to the room, published only on <code>127.0.0.1</code>. The address students open belongs to the API (<code>TcpLabGateway</code>), which first checks <code>LabAccessList</code>: a lab accepts only addresses from which its owner uses pwnlabs. An address is used instead of a cookie, so <code>curl</code>, <code>sqlmap</code> and <code>nmap</code> work too. Two people behind one shared address are not told apart.</p>
+  <p lang="ro">Reteaua lab-ului e <code>Internal</code>: un container din ea nu ajunge la internet sau la aceasta masina, iar Docker nu ii poate publica portul. Un al doilea container, foarte mic (<code>rooms/lab-gateway</code>), sta in ambele parti si trece conexiunile catre camera, publicat doar pe <code>127.0.0.1</code>. Adresa deschisa de elevi apartine API-ului (<code>TcpLabGateway</code>), care verifica intai <code>LabAccessList</code>: un lab accepta doar adresele de pe care proprietarul lui foloseste pwnlabs. Se foloseste adresa in loc de cookie, ca sa mearga si <code>curl</code>, <code>sqlmap</code> si <code>nmap</code>. Doi oameni din spatele aceleiasi adrese nu pot fi deosebiti.</p>
   <div class="refs"><ul>
     <li><a href="https://docs.docker.com/engine/containers/resource_constraints/">Docker: resource constraints</a></li>
     <li><a href="https://docs.docker.com/engine/security/">Docker Engine security (capabilities, namespaces)</a></li>
@@ -302,8 +302,8 @@ while (await timer.WaitForNextTickAsync(stoppingToken))            <span class="
 <!-- ===================== RECONCILE ===================== -->
 <section id="reconcile" data-nav="Reconciliation|Reconciliere">
   <h2><span lang="en">Reconciliation: database vs reality</span><span lang="ro">Reconciliere: baza de date vs realitate</span></h2>
-  <p lang="en">Two sources of truth can disagree: the database says what <i>should</i> run, Docker says what <i>does</i> run. After a crash, a manual <code>docker rm</code> or a failed start, they drift apart. <code>ReconcileAsync</code> runs once at API start and brings them back together, using the labels to match containers to rows.</p>
-  <p lang="ro">Doua surse de adevar pot sa nu fie de acord: baza de date spune ce <i>ar trebui</i> sa ruleze, Docker spune ce <i>chiar</i> ruleaza. Dupa o cadere, un <code>docker rm</code> manual sau o pornire esuata, ele se despart. <code>ReconcileAsync</code> ruleaza o data la pornirea API-ului si le aduce inapoi in acord, folosind etichetele ca sa potriveasca containerele cu randurile.</p>
+  <p lang="en">Two sources of truth can disagree: the database says what <i>should</i> run, Docker says what <i>does</i> run. After a crash, a manual <code>docker rm</code> or a failed start, they drift apart. <code>ReconcileAsync</code> runs once at API start, before the first request is accepted, and brings them back together, using the labels to match containers to rows.</p>
+  <p lang="ro">Doua surse de adevar pot sa nu fie de acord: baza de date spune ce <i>ar trebui</i> sa ruleze, Docker spune ce <i>chiar</i> ruleaza. Dupa o cadere, un <code>docker rm</code> manual sau o pornire esuata, ele se despart. <code>ReconcileAsync</code> ruleaza o data la pornirea API-ului, inainte de prima cerere, si le aduce inapoi in acord, folosind etichetele ca sa potriveasca containerele cu randurile.</p>
   <div class="tbl"><table class="stack">
     <thead><tr><th><span lang="en">Found</span><span lang="ro">Gasit</span></th><th><span lang="en">Meaning</span><span lang="ro">Inseamna</span></th><th><span lang="en">Action</span><span lang="ro">Actiune</span></th></tr></thead>
     <tbody>
@@ -606,8 +606,8 @@ COPY --from=build /src/pwnpad ./pwnpad</pre>
   <p lang="en">A lab is saved only after its container runs, so counting saved labs is not enough when a whole class presses Start at once. <code>LabStartGate</code> closes that gap: the rules are checked one request at a time, and labs that are still starting count too. The containers themselves start in parallel. The gate lives in memory, so it is correct for one API process; several processes would need a lock in the database.</p>
   <p lang="ro">Un lab e salvat abia dupa ce ii ruleaza containerul, deci numararea lab-urilor salvate nu ajunge cand o clasa intreaga apasa Start odata. <code>LabStartGate</code> rezolva asta: regulile sunt verificate pe rand, cate o cerere, iar lab-urile care inca pornesc sunt numarate si ele. Containerele pornesc in paralel. Poarta sta in memorie, deci e corecta pentru un singur proces API; mai multe procese ar avea nevoie de un lock in baza de date.</p>
   <div class="warn">
-    <p lang="en">The lab URL is built as <code>http://{Labs:PublicHost}:{port}</code>, by default <code>127.0.0.1</code>, so it only works when the browser runs on the same machine as Docker, in a VM with the <code>https-vm</code> profile (<a href="setup.html#vm">Using a VM</a>), or in the local network with <code>start-lan.ps1</code> (<a href="setup.html#lan">Local network</a>). A hosted version needs a reverse proxy in front of the labs.</p>
-    <p lang="ro">URL-ul lab-ului e construit ca <code>http://{Labs:PublicHost}:{port}</code>, implicit <code>127.0.0.1</code>, deci merge doar cand browserul ruleaza pe aceeasi masina cu Docker, intr-un VM cu profilul <code>https-vm</code> (<a href="setup.html#vm">Folosirea unui VM</a>) sau in reteaua locala cu <code>start-lan.ps1</code> (<a href="setup.html#lan">Reteaua locala</a>). O versiune gazduita are nevoie de un reverse proxy in fata lab-urilor.</p>
+    <p lang="en">The lab URL is built as <code>http://{Labs:PublicHost}:{port}</code>, by default <code>127.0.0.1</code>, so it only works when the browser runs on the same machine as Docker, in a VM with the <code>https-vm</code> profile (<a href="setup.html#vm">Using a VM</a>), or in the local network with <code>start-lan.ps1</code> (<a href="setup.html#lan">Local network</a>). A hosted version also needs HTTPS for the labs.</p>
+    <p lang="ro">URL-ul lab-ului e construit ca <code>http://{Labs:PublicHost}:{port}</code>, implicit <code>127.0.0.1</code>, deci merge doar cand browserul ruleaza pe aceeasi masina cu Docker, intr-un VM cu profilul <code>https-vm</code> (<a href="setup.html#vm">Folosirea unui VM</a>) sau in reteaua locala cu <code>start-lan.ps1</code> (<a href="setup.html#lan">Reteaua locala</a>). O versiune gazduita are nevoie si de HTTPS pentru lab-uri.</p>
   </div>
 </section>
 

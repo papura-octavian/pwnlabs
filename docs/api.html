@@ -36,16 +36,43 @@
       <tr><td><a href="#me"><code>GET /api/v1/users/me</code></a></td><td>JWT</td><td>200</td><td><code>UsersController</code></td></tr>
       <tr><td><a href="#solves"><code>GET /api/v1/users/me/solves</code></a></td><td>JWT</td><td>200</td><td><code>UsersController</code></td></tr>
       <tr><td><a href="#progress"><code>GET /api/v1/users/me/rooms/{slug}/progress</code></a></td><td>JWT</td><td>200</td><td><code>UsersController</code></td></tr>
-      <tr><td><a href="#rooms"><code>GET /api/v1/rooms</code></a></td><td>public</td><td>200</td><td><code>RoomsController</code></td></tr>
-      <tr><td><a href="#rooms"><code>GET /api/v1/rooms/{slug}</code></a></td><td>public</td><td>200</td><td><code>RoomsController</code></td></tr>
+      <tr><td><a href="#rooms"><code>GET /api/v1/rooms</code></a></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>200</td><td><code>RoomsController</code></td></tr>
+      <tr><td><a href="#rooms"><code>GET /api/v1/rooms/{slug}</code></a></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>200</td><td><code>RoomsController</code></td></tr>
       <tr><td><a href="#labs"><code>POST /api/v1/labs</code></a></td><td>JWT</td><td>201</td><td><code>LabsController</code></td></tr>
       <tr><td><a href="#labs"><code>GET /api/v1/labs</code></a></td><td>JWT</td><td>200</td><td><code>LabsController</code></td></tr>
       <tr><td><a href="#labs"><code>DELETE /api/v1/labs/{labId}</code></a></td><td>JWT</td><td>204</td><td><code>LabsController</code></td></tr>
       <tr><td><a href="#labs"><code>POST /api/v1/labs/{labId}/flag</code></a></td><td>JWT</td><td>200</td><td><code>LabsController</code></td></tr>
+      <tr><td><code>POST /api/v1/auth/student-login</code></td><td>public</td><td>200 + cookie</td><td><code>AuthController</code></td></tr>
+      <tr><td><code>POST /api/v1/auth/change-password</code></td><td>JWT</td><td>200 + cookie</td><td><code>AuthController</code></td></tr>
+      <tr><td><code>GET /api/v1/auth/options</code></td><td>public</td><td>200</td><td><code>AuthController</code></td></tr>
+      <tr><td><code>GET, POST /api/v1/groups</code></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>200, 201</td><td><code>GroupsController</code></td></tr>
+      <tr><td><code>GET, PUT, DELETE /api/v1/groups/{id}</code></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>200, 204</td><td><code>GroupsController</code></td></tr>
+      <tr><td><code>POST /api/v1/groups/{id}/students</code></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>201</td><td><code>GroupsController</code></td></tr>
+      <tr><td><code>POST /api/v1/groups/{id}/students/{studentId}/reset-password</code></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>200</td><td><code>GroupsController</code></td></tr>
+      <tr><td><code>DELETE /api/v1/groups/{id}/students/{studentId}</code></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>204</td><td><code>GroupsController</code></td></tr>
+      <tr><td><code>GET, POST /api/v1/sessions</code></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>200, 201</td><td><code>SessionsController</code></td></tr>
+      <tr><td><code>GET, DELETE /api/v1/sessions/{id}</code></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>200, 204</td><td><code>SessionsController</code></td></tr>
+      <tr><td><code>GET /api/v1/sessions/{id}/check</code></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>200</td><td><code>SessionsController</code></td></tr>
+      <tr><td><code>GET /api/v1/sessions/{id}/students/{studentId}/log</code></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>200</td><td><code>SessionsController</code></td></tr>
+      <tr><td><code>POST /api/v1/sessions/{id}/open | pause | resume | close | extend | hints</code></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>204</td><td><code>SessionsController</code></td></tr>
+      <tr><td><code>GET, POST /api/v1/my-rooms</code></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>200, 202</td><td><code>MyRoomsController</code></td></tr>
+      <tr><td><code>PUT, DELETE /api/v1/my-rooms/{slug}</code></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>202, 204</td><td><code>MyRoomsController</code></td></tr>
+      <tr><td><code>POST /api/v1/my-rooms/{slug}/test</code></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>202</td><td><code>MyRoomsController</code></td></tr>
+      <tr><td><code>GET /api/v1/my-rooms/template</code></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>200 (zip)</td><td><code>MyRoomsController</code></td></tr>
+      <tr><td><code>GET /api/v1/my-rooms/store</code></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>200</td><td><code>MyRoomsController</code></td></tr>
+      <tr><td><code>POST /api/v1/my-rooms/store/{slug}</code></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>202</td><td><code>MyRoomsController</code></td></tr>
+      <tr><td><code>GET /api/v1/screens/{sessionId}/{studentId}</code></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>WebSocket</td><td><code>ScreensController</code></td></tr>
+      <tr><td><code>GET /api/v1/my-sessions</code></td><td><span lang="en">student</span><span lang="ro">elev</span></td><td>200</td><td><code>MySessionsController</code></td></tr>
+      <tr><td><code>GET /api/v1/my-sessions/{id}</code></td><td><span lang="en">student</span><span lang="ro">elev</span></td><td>200</td><td><code>MySessionsController</code></td></tr>
+      <tr><td><code>GET /api/v1/my-sessions/{id}/rooms/{slug}</code></td><td><span lang="en">student</span><span lang="ro">elev</span></td><td>200</td><td><code>MySessionsController</code></td></tr>
+      <tr><td><code>GET, POST, DELETE /api/v1/my-sessions/{id}/desktop</code></td><td><span lang="en">student</span><span lang="ro">elev</span></td><td>200, 204</td><td><code>DesktopsController</code></td></tr>
+      <tr><td><code>GET /api/v1/screens/mine</code></td><td><span lang="en">student</span><span lang="ro">elev</span></td><td>WebSocket</td><td><code>ScreensController</code></td></tr>
+      <tr><td><code>POST, DELETE /api/v1/labs/duel</code></td><td><span lang="en">student</span><span lang="ro">elev</span></td><td>200, 204</td><td><code>LabsController</code></td></tr>
+      <tr><td><code>/hubs/sessions</code></td><td>JWT</td><td>SignalR</td><td><code>SessionHub</code></td></tr>
     </tbody>
   </table></div>
-  <p lang="en"><b>JWT</b> means the header <code>Authorization: Bearer &lt;accessToken&gt;</code>. <b>cookie</b> means the <code>refreshToken</code> cookie, which the browser sends by itself only to paths under <code>/api/v1/auth</code>.</p>
-  <p lang="ro"><b>JWT</b> inseamna header-ul <code>Authorization: Bearer &lt;accessToken&gt;</code>. <b>cookie</b> inseamna cookie-ul <code>refreshToken</code>, pe care browserul il trimite singur doar catre path-uri sub <code>/api/v1/auth</code>.</p>
+  <p lang="en"><b>JWT</b> means the header <code>Authorization: Bearer &lt;accessToken&gt;</code>. <b>cookie</b> means the <code>refreshToken</code> cookie, which the browser sends by itself only to paths under <code>/api/v1/auth</code>. <b>teacher</b> and <b>student</b> are a JWT with that role; the other role gets 403. What these endpoints do is on the page <a href="classes.html">Classes</a>.</p>
+  <p lang="ro"><b>JWT</b> inseamna header-ul <code>Authorization: Bearer &lt;accessToken&gt;</code>. <b>cookie</b> inseamna cookie-ul <code>refreshToken</code>, pe care browserul il trimite singur doar catre path-uri sub <code>/api/v1/auth</code>. <b>profesor</b> si <b>elev</b> inseamna un JWT cu rolul acela; celalalt rol primeste 403. Ce fac aceste endpoint-uri e in pagina <a href="classes.html">Clase</a>.</p>
   <div class="tip">
     <p lang="en">Why <code>/v1</code>: if a response shape ever has to change in a breaking way, a <code>/v2</code> route can live next to it while old clients keep working.</p>
     <p lang="ro">De ce <code>/v1</code>: daca forma unui raspuns trebuie schimbata intr-un mod incompatibil, o ruta <code>/v2</code> poate exista alaturi, iar clientii vechi continua sa mearga.</p>

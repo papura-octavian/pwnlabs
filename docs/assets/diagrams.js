@@ -78,13 +78,13 @@
   const SCHEMA = {
     Users: { x: 30, y: 20, cols: [
       ['Id', 'uuid', 'pk'], ['Username', 'varchar(16)'], ['NormalizedUsername', 'varchar(16)', 'u'],
-      ['Email', 'varchar(254)', 'u'], ['PasswordHash', 'text'], ['Role', 'varchar(16)'],
+      ['Email', 'varchar(254)', 'n'], ['PasswordHash', 'text'], ['Role', 'varchar(16)'],
       ['EmailConfirmed', 'boolean'], ['CreatedAt', 'timestamptz'], ['LastLoginAt', 'timestamptz', 'n']] },
     RefreshTokens: { x: 30, y: 280, cols: [
       ['Id', 'uuid', 'pk'], ['UserId', 'uuid', 'fk'], ['TokenHash', 'varchar(64)', 'u'],
       ['ExpiresAt', 'timestamptz'], ['CreatedAt', 'timestamptz'], ['RevokedAt', 'timestamptz', 'n']] },
     LabInstances: { x: 360, y: 20, cols: [
-      ['Id', 'uuid', 'pk'], ['UserId', 'uuid', 'fk'], ['RoomId', 'uuid', 'fk'], ['ContainerId', 'varchar(64)', 'u'],
+      ['Id', 'uuid', 'pk'], ['UserId', 'uuid', 'fk'], ['RoomId', 'uuid', 'fk'], ['ContainerId', 'varchar(64)'],
       ['Image', 'varchar(256)'], ['HostPort', 'integer'], ['Status', 'varchar(16)'],
       ['CreatedAt', 'timestamptz'], ['ExpiresAt', 'timestamptz'], ['StoppedAt', 'timestamptz', 'n']] },
     Rooms: { x: 690, y: 20, cols: [
