@@ -12,4 +12,6 @@ public interface ILabRepository
     Task<List<LabInstance>> GetExpiredRunningAsync(DateTime now);
     Task<List<LabInstance>> GetAllRunningAsync();
     Task<int> CountAllRunningAsync();
+    Task<bool> AnyRunningInRoomAsync(Guid roomId);
+    Task DeleteStoppedInRoomAsync(Guid roomId);
 }

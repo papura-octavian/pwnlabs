@@ -1,0 +1,86 @@
+<header class="page-header">
+  <h1>My rooms</h1>
+  <p class="muted">Rooms you made or installed. Only you can use them in sessions.</p>
+</header>
+
+<input #file type="file" accept=".zip" hidden (change)="fileChosen(file)" />
+
+<div class="actions">
+  <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="chooseFile(file)">Upload a room</button>
+  <button type="button" class="btn btn-secondary" (click)="downloadTemplate()">Download the template</button>
+</div>
+
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+
+@if (rooms(); as list) {
+  @if (list.length) {
+    <table class="data-table">
+      <thead>
+        <tr><th>Room</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr>
+      </thead>
+      <tbody>
+        @for (room of list; track room.slug) {
+          <tr>
+            <td>
+              @if (room.usable) {
+                <a class="row-link" [routerLink]="['/rooms', room.slug]">{{ room.title }}</a>
+              } @else {
+                {{ room.title }}
+              }
+            </td>
+            <td class="state" [attr.data-state]="room.status === 'Ready' ? room.verification : room.status">{{ statusOf(room) }}</td>
+            <td class="row-actions">
+              <button type="button" class="text-btn" [attr.aria-expanded]="openSlug() === room.slug" (click)="toggleLog(room)">Log</button>
+              @if (room.status !== 'Building') {
+                <button type="button" class="text-btn" [disabled]="busy()" (click)="chooseFile(file, room.slug)">Replace</button>
+                @if (room.usable) {
+                  <button type="button" class="text-btn" [disabled]="busy()" (click)="testAgain(room)">Test again</button>
+                }
+                <button type="button" class="text-btn danger" [disabled]="busy()" (click)="delete(room)">Delete</button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  } @else {
+    <p class="muted">You have no rooms yet. The template is a small working room you can change.</p>
+  }
+}
+
+@if (openRoom(); as room) {
+  <section class="log">
+    <h2>{{ room.title }}</h2>
+    <pre tabindex="0">{{ room.log }}</pre>
+  </section>
+}
+
+@if (store().length) {
+  <section class="store">
+    <h2>Store</h2>
+    <table class="data-table">
+      <thead>
+        <tr><th>Room</th><th>Category</th><th>Difficulty</th><th class="number">Points</th><th><span class="sr-only">Install</span></th></tr>
+      </thead>
+      <tbody>
+        @for (room of store(); track room.slug) {
+          <tr>
+            <td [title]="room.description">{{ room.title }}</td>
+            <td>{{ room.category }}</td>
+            <td>{{ room.difficulty }}</td>
+            <td class="number">{{ room.points }}</td>
+            <td class="row-actions">
+              @if (room.installed) {
+                <span class="muted">Installed</span>
+              } @else {
+                <button type="button" class="text-btn" [disabled]="busy()" (click)="install(room)">Install</button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </section>
+}

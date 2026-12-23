@@ -111,7 +111,7 @@ public class LabService : ILabService
 
         // In a session, only the rooms the teacher chose.
         var room = session is null
-            ? await _roomRepository.GetPublishedBySlugAsync(roomSlug)
+            ? await _roomRepository.GetPublishedBySlugAsync(roomSlug, userId)
             : session.Rooms.Select(r => r.Room).FirstOrDefault(r => r!.Slug == roomSlug);
 
         if (room is null)
@@ -415,6 +415,13 @@ public class LabService : ILabService
             Log(lab, SessionEventType.RoomCompleted);
         }
 
+        // A teacher who finds every flag of their own room has shown that it can be solved.
+        if (completed && lab.SessionId is null && lab.Room is { Verification: RoomVerification.NotTested } room && room.OwnerId == userId)
+        {
+            room.Verification = RoomVerification.Manual;
+            await _roomRepository.SaveChangesAsync();
+        }
+
         // The last flag was just found: the lab has done its job and frees its place on the server soon.
         // A lab started again after that keeps its full time.
         var finishedNow = completed && !alreadyFound;
@@ -454,7 +461,7 @@ public class LabService : ILabService
 
     public async Task<RoomProgressResponse> GetMyRoomProgressAsync(Guid userId, string roomSlug)
     {
-        var room = await _roomRepository.GetPublishedBySlugAsync(roomSlug)
+        var room = await _roomRepository.GetPublishedBySlugAsync(roomSlug, userId)
             ?? throw new NotFoundException("Room not found.");
 
         var captured = (await _solveRepository.GetCapturedFlagIdsAsync(userId, room.Id)).ToHashSet();

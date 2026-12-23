@@ -14,9 +14,9 @@ public class RoomService : IRoomService
         _roomRepository = roomRepository;
     }
 
-    public async Task<List<RoomResponse>> GetAllAsync()
+    public async Task<List<RoomResponse>> GetAllAsync(Guid? teacherId = null)
     {
-        var rooms = await _roomRepository.GetPublishedAsync();
+        var rooms = await _roomRepository.GetPublishedAsync(teacherId);
 
         var responses = new List<RoomResponse>();
         foreach (var room in rooms)
@@ -26,9 +26,9 @@ public class RoomService : IRoomService
 
         return responses;
     }
-    public async Task<RoomResponse> GetBySlugAsync(string slug)
+    public async Task<RoomResponse> GetBySlugAsync(string slug, Guid? teacherId = null)
     {
-        var room = await _roomRepository.GetPublishedBySlugAsync(slug);
+        var room = await _roomRepository.GetPublishedBySlugAsync(slug, teacherId);
         
         if (room is null)
         {
@@ -48,6 +48,7 @@ public class RoomService : IRoomService
             Category = room.Category.ToString(),
             Difficulty = room.Difficulty.ToString(),
             Points = room.Points,
+            Verification = room.OwnerId is null ? null : room.Verification.ToString(),
             StartingAccount = room.StartingUsername is not null && room.StartingPassword is not null
                 ? new RoomAccountResponse(room.StartingUsername, room.StartingPassword)
                 : null,

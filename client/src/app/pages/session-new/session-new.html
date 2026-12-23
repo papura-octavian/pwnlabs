@@ -42,9 +42,9 @@
       <legend>Rooms</legend>
       @for (room of rooms(); track room.slug) {
         <label class="room">
-          <input type="checkbox" [checked]="chosen().includes(room.slug)" (change)="toggle(room.slug)" />
+          <input type="checkbox" [disabled]="room.verification === 'NotTested'" [checked]="chosen().includes(room.slug)" (change)="toggle(room.slug)" />
           <span>{{ room.title }}</span>
-          <span class="muted">{{ room.category }}, {{ room.difficulty }}</span>
+          <span class="muted">{{ room.verification === 'NotTested' ? 'Solve it once to use it' : room.category + ', ' + room.difficulty }}</span>
           <span class="muted number">{{ room.points }} points</span>
         </label>
       }

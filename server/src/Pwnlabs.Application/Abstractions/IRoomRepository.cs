@@ -4,11 +4,16 @@ namespace Pwnlabs.Application.Abstractions;
 
 public interface IRoomRepository
 {
-    Task<List<Room>> GetPublishedAsync();
-    Task<Room?> GetPublishedBySlugAsync(string slug);
+    /// <summary>The rooms of the server and, for a teacher, their own rooms that were built.</summary>
+    Task<List<Room>> GetPublishedAsync(Guid? viewerId = null);
+    Task<Room?> GetPublishedBySlugAsync(string slug, Guid? viewerId = null);
+    Task<Room?> GetByIdAsync(Guid id);
+    Task<List<Room>> GetByOwnerAsync(Guid teacherId);
+    Task<List<Room>> GetBuildingAsync();
 
-    /// <summary>Every room, published or not (used by the catalogue sync).</summary>
+    /// <summary>Every room that comes with the server, published or not (used by the catalogue sync).</summary>
     Task<List<Room>> GetAllAsync();
     void Add(Room room);
+    void Remove(Room room);
     Task SaveChangesAsync();
 }

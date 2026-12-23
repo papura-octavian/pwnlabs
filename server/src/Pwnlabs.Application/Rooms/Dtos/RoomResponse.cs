@@ -9,6 +9,9 @@ public record RoomResponse
     public string Difficulty { get; init; } = string.Empty;
     public int Points { get; init; }
 
+    /// <summary>How the room was tested, for a teacher's own room; null for the rooms of the server.</summary>
+    public string? Verification { get; init; }
+
     /// <summary>The account the player is given in the room, or null if the room has none.</summary>
     public RoomAccountResponse? StartingAccount { get; init; }
 

@@ -27,5 +27,17 @@ public class Room
 
     // True when the room talks to a language model; its main container then gets the model's address.
     public bool UsesAi { get; set; }
+
+    // Rooms added by a teacher; all of this is empty for the rooms that come with the server.
+    public Guid? OwnerId { get; set; }
+
+    // The slug in the package or the store. Slug itself gets a random ending, to stay unique.
+    public string? StoreSlug { get; set; }
+    public RoomBuildStatus BuildStatus { get; set; } = RoomBuildStatus.Ready;
+    public string? BuildLog { get; set; }
+    public RoomVerification Verification { get; set; } = RoomVerification.NotTested;
+
+    // Image that runs solve.py; null when the room has none.
+    public string? SolverImage { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

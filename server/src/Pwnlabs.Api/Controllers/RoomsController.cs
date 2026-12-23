@@ -7,10 +7,9 @@ using Pwnlabs.Application.Rooms.Dtos;
 
 namespace Pwnlabs.Api.Controllers;
 
-[ApiController]
 [Route("api/v1/rooms")]
 [Authorize(Policies.Teacher)] // students see the rooms of their sessions only
-public class RoomsController : ControllerBase
+public class RoomsController : ApiController
 {
     private readonly IRoomService _roomService;
 
@@ -22,7 +21,7 @@ public class RoomsController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<List<RoomResponse>>> GetAll()
     {
-        var response = await _roomService.GetAllAsync();
+        var response = await _roomService.GetAllAsync(CurrentUserId);
 
         return Ok(response);
     }
@@ -30,7 +29,7 @@ public class RoomsController : ControllerBase
     [HttpGet("{slug}")]
     public async Task<ActionResult<RoomResponse>> GetBySlug(string slug)
     {
-        var response = await _roomService.GetBySlugAsync(slug);
+        var response = await _roomService.GetBySlugAsync(slug, CurrentUserId);
 
         return Ok(response);
     }

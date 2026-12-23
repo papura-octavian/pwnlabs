@@ -211,6 +211,16 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("BuildLog")
+                        .HasColumnType("text");
+
+                    b.Property<string>("BuildStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("Ready");
+
                     b.Property<string>("Category")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -246,6 +256,9 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsPublished")
                         .HasColumnType("boolean");
 
+                    b.Property<Guid?>("OwnerId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("Points")
                         .HasColumnType("integer");
 
@@ -254,11 +267,19 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
+                    b.Property<string>("SolverImage")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
                     b.Property<string>("StartingPassword")
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");
 
                     b.Property<string>("StartingUsername")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("StoreSlug")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
@@ -270,7 +291,16 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                     b.Property<bool>("UsesAi")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("Verification")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("NotTested");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("OwnerId");
 
                     b.HasIndex("Slug")
                         .IsUnique();
@@ -281,6 +311,7 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = new Guid("01a1f000-0000-7000-8000-000000000001"),
+                            BuildStatus = "Ready",
                             Category = "Web",
                             Companions = "[]",
                             ContainerPort = 8080,
@@ -292,7 +323,8 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                             Points = 10,
                             Slug = "nginx-welcome",
                             Title = "Welcome to nginx",
-                            UsesAi = false
+                            UsesAi = false,
+                            Verification = "NotTested"
                         });
                 });
 
@@ -668,6 +700,14 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Pwnlabs.Domain.Entities.Room", b =>
+                {
+                    b.HasOne("Pwnlabs.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade);
+                });
+
             modelBuilder.Entity("Pwnlabs.Domain.Entities.RoomFlag", b =>
                 {
                     b.HasOne("Pwnlabs.Domain.Entities.Room", "Room")
@@ -758,7 +798,7 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                     b.HasOne("Pwnlabs.Domain.Entities.Room", "Room")
                         .WithMany()
                         .HasForeignKey("RoomId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.HasOne("Pwnlabs.Domain.Entities.Session", "Session")

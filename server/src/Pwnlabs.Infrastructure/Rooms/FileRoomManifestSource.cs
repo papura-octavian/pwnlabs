@@ -12,7 +12,7 @@ namespace Pwnlabs.Infrastructure.Rooms;
 /// </summary>
 public class FileRoomManifestSource : IRoomManifestSource
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
+    internal static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
         ReadCommentHandling = JsonCommentHandling.Skip,

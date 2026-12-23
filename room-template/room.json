@@ -1,0 +1,25 @@
+{
+  // Lower-case letters, digits and dashes.
+  "slug": "old-invoices",
+  "title": "Old Invoices",
+
+  // What the student reads first: the situation and the goal, not the steps. A blank line (\n\n) starts a new paragraph.
+  "description": "A small print shop lets every client download their own invoice. The accountant says the first invoice the shop ever wrote is private.\n\nFind out whether that is true.",
+
+  // Category: Web, Pwn, Reverse, Forensics, Osint, Crypto. Difficulty: Easy, Medium, Hard.
+  "category": "Web",
+  "difficulty": "Easy",
+  "points": 20,
+
+  // The port your application listens on. Use one above 1024.
+  "containerPort": 8080,
+
+  // The container gets every flag as an environment variable: "invoice" becomes PWNLABS_FLAG_INVOICE.
+  "flags": [
+    {
+      "key": "invoice",
+      "title": "The first invoice",
+      "hint": "Look at the address of your own invoice."
+    }
+  ]
+}

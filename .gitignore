@@ -436,3 +436,6 @@ node_modules/
 
 # VS Code
 /.vscode
+
+# Packages made by rooms/pack-store.ps1
+/room-store/

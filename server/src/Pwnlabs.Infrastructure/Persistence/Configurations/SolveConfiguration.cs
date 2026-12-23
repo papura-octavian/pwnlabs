@@ -32,6 +32,6 @@ public class SolveConfiguration : IEntityTypeConfiguration<Solve>
         builder.HasOne(s => s.Room)
             .WithMany()
             .HasForeignKey(s => s.RoomId)
-            .OnDelete(DeleteBehavior.Restrict);
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

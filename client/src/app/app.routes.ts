@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { Rooms } from './pages/rooms/rooms';
 import { RoomDetail } from './pages/room-detail/room-detail';
+import { MyRooms } from './pages/my-rooms/my-rooms';
 import { Register } from './pages/register/register';
 import { Login } from './pages/login/login';
 import { MyLabs } from './pages/my-labs/my-labs';
@@ -29,6 +30,7 @@ export const routes: Routes = [
     { path: 'change-password', component: ChangePassword },
     { path: 'rooms', component: Rooms, canActivate: [roleGuard('Teacher')] },
     { path: 'rooms/:slug', component: RoomDetail, canActivate: [roleGuard('Teacher')] },
+    { path: 'my-rooms', component: MyRooms, canActivate: [roleGuard('Teacher')] },
     { path: 'register', component: Register },
     { path: 'login', component: Login },
     { path: 'labs', component: MyLabs, canActivate: [authGuard] },

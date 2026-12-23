@@ -1,0 +1,33 @@
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.state[data-state='Automatic'],
+.state[data-state='Manual'] {
+  color: var(--success);
+}
+
+.state[data-state='Failed'] {
+  color: var(--danger);
+}
+
+.log,
+.store {
+  margin-top: 40px;
+}
+
+.log pre {
+  max-height: 360px;
+  margin: 12px 0 0;
+  padding: 16px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
