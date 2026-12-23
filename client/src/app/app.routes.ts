@@ -1,11 +1,9 @@
 import { Routes } from '@angular/router';
-import { Rooms } from './pages/rooms/rooms';
 import { RoomDetail } from './pages/room-detail/room-detail';
 import { Login } from './pages/login/login';
 import { MyLabs } from './pages/my-labs/my-labs';
 import { MySessions } from './pages/my-sessions/my-sessions';
 import { MySession } from './pages/my-session/my-session';
-import { ChangePassword } from './pages/change-password/change-password';
 import { authGuard, roleGuard } from './core/auth/auth-guard';
 import { AuthStore } from './core/auth/auth-store';
 import { inject } from '@angular/core';
@@ -23,8 +21,8 @@ export const routes: Routes = [
     // bare: only the page, without the sidebar.
     { path: 'my-sessions/:id/kali', title: 'Kali', data: { bare: true }, loadComponent: () => import('./pages/kali/kali').then((m) => m.Kali), canActivate: [roleGuard('Student')] },
     { path: 'my-sessions/:sessionId/rooms/:slug', component: RoomDetail, canActivate: [roleGuard('Student')] },
-    { path: 'change-password', component: ChangePassword },
-    { path: 'rooms', component: Rooms, canActivate: [roleGuard('Teacher')] },
+    { path: 'change-password', loadComponent: () => import('./pages/change-password/change-password').then((m) => m.ChangePassword) },
+    { path: 'rooms', loadComponent: () => import('./pages/rooms/rooms').then((m) => m.Rooms), canActivate: [roleGuard('Teacher')] },
     { path: 'rooms/:slug', component: RoomDetail, canActivate: [roleGuard('Teacher')] },
     { path: 'my-rooms', loadComponent: () => import('./pages/my-rooms/my-rooms').then((m) => m.MyRooms), canActivate: [roleGuard('Teacher')] },
     { path: 'register', loadComponent: () => import('./pages/register/register').then((m) => m.Register) },

@@ -1,0 +1,170 @@
+:host {
+  display: grid;
+  gap: 16px;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  align-items: baseline;
+}
+
+.count {
+  display: flex;
+  gap: 20px;
+  align-items: baseline;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+
+  b {
+    color: var(--text);
+    font-weight: 600;
+  }
+}
+
+.clear {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--text);
+  }
+}
+
+// ==== The line ====
+.line {
+  position: relative;
+  height: 52px;
+  border-bottom: 2px solid var(--text);
+
+  &:focus-within {
+    border-color: var(--accent);
+  }
+
+  // The input and the marked text lie on each other, so all of their type must be the same.
+  input,
+  .marked {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: 400 24px/50px var(--font-mono);
+    letter-spacing: 0;
+    white-space: pre;
+    overflow: hidden;
+  }
+
+  input {
+    color: transparent;
+    caret-color: var(--accent);
+    outline: 0;
+  }
+
+  input::placeholder {
+    color: var(--muted);
+    font-size: 17px;
+  }
+
+  input::selection {
+    background: var(--accent-soft);
+    color: var(--text);
+  }
+}
+
+.marked {
+  .yes {
+    text-decoration: underline 2px var(--accent);
+    text-underline-offset: 7px;
+  }
+
+  .no {
+    color: var(--muted);
+    text-decoration: line-through 2px;
+  }
+
+  .ghost {
+    color: var(--muted);
+    opacity: 0.6;
+  }
+}
+
+// ==== The words ====
+.words {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 2px 12px;
+
+  > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 18px;
+  }
+
+  button {
+    height: 30px;
+    margin-left: -5px;
+    padding: 0 5px;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font: 14px var(--font-mono);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  small {
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  button:hover {
+    background: var(--raised);
+  }
+
+  button.yes {
+    background: var(--text);
+    color: var(--bg);
+
+    small {
+      color: inherit;
+    }
+  }
+
+  button.no {
+    color: var(--muted);
+    text-decoration: line-through;
+  }
+
+  button.faint {
+    opacity: 0.4;
+  }
+}
+
+.name {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 30px;
+}
+
+@media (max-width: 640px) {
+  .words {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .line input,
+  .marked {
+    font-size: 18px;
+  }
+}

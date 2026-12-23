@@ -30,24 +30,44 @@
         }
       </div>
       <div>
-        <label class="label" for="duration">Duration, in minutes</label>
-        <input class="field" id="duration" type="number" formControlName="durationMinutes" min="5" max="480" />
-        @if (form.controls.durationMinutes.invalid) {
-          <p class="error">Between 5 and 480 minutes.</p>
+        <span class="label" id="duration">Duration</span>
+        <div class="duration" role="group" aria-labelledby="duration">
+          <input class="field" type="number" formControlName="hours" min="0" aria-label="Hours" /> <span>hours</span>
+          <input class="field" type="number" formControlName="minutes" min="0" aria-label="Minutes" /> <span>minutes</span>
+        </div>
+        @if (form.hasError('tooShort') || form.controls.hours.invalid || form.controls.minutes.invalid) {
+          <p class="error">A session lasts at least 5 minutes.</p>
         }
       </div>
     </div>
 
     <fieldset>
       <legend>Rooms</legend>
-      @for (room of rooms(); track room.slug) {
-        <label class="room">
-          <input type="checkbox" [disabled]="room.verification === 'NotTested'" [checked]="chosen().includes(room.slug)" (change)="toggle(room.slug)" />
-          <span>{{ room.title }}</span>
-          <span>@if (room.needsKali) { <span class="kali-mark"><app-icon name="terminal" [size]="15" /> Kali</span> }</span>
-          <span class="muted">{{ room.verification === 'NotTested' ? 'Solve it once to use it' : room.category + ', ' + room.difficulty }}</span>
-          <span class="muted number">{{ room.points }} points</span>
-        </label>
+      <app-room-filter [rooms]="rooms()" [(line)]="line">
+        @if (notChosen().length; as count) {
+          <button type="button" class="plain" (click)="chooseFound()">Choose {{ line() ? 'these' : 'all' }} {{ count }}</button>
+        }
+      </app-room-filter>
+      @if (found().length) {
+        <app-room-table class="catalogue" [rooms]="found()" [chosen]="chosen()" (toggled)="toggle($event)" (picked)="pick($event)" />
+      } @else if (rooms().length) {
+        <p class="muted">Nothing fits all of these words. Take one out of the line.</p>
+      }
+      @if (chosenRooms().length) {
+        <div class="chosen">
+          <p>
+            <span aria-live="polite"><b>{{ chosenRooms().length }}</b> chosen, {{ points() }} points</span>
+            <span class="muted">Students see them in this order. Press one to take it out.</span>
+            <button type="button" class="plain" (click)="chosen.set([])">Take all out</button>
+          </p>
+          <ol>
+            @for (room of chosenRooms(); track room.slug) {
+              <li>
+                <button type="button" (click)="toggle(room.slug)" [attr.aria-label]="'Take out ' + room.title"><small>{{ $index + 1 }}</small> <span>{{ room.title }}</span></button>
+              </li>
+            }
+          </ol>
+        </div>
       }
     </fieldset>
 
@@ -60,8 +80,8 @@
       <input type="checkbox" formControlName="hasDesktop" />
       <span>Kali in the browser<span class="muted">Each student can open a Linux desktop with tools. You can watch their screens.</span></span>
     </label>
-    @if (kaliRooms().length && !form.controls.hasDesktop.value) {
-      <p class="note">{{ kaliRooms().join(', ') }}: students need Kali here. Turn it on, or they use their own machine.</p>
+    @if (kaliRooms() && !form.controls.hasDesktop.value) {
+      <p class="note">{{ kaliRooms() }}: students need Kali here. Turn it on, or they use their own machine.</p>
     }
 
     @if (errorMessage(); as message) {

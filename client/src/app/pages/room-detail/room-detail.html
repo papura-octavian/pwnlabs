@@ -10,9 +10,12 @@
   </nav>
 
   <header class="room-header">
-    <h1>{{ r.title }}</h1>
+    <h1>
+      {{ r.title }}
+      @if (!sessionId && authStore.role() === 'Teacher') { <app-star [room]="r" [size]="22" /> }
+    </h1>
     <dl class="facts">
-      <div><dt>Category</dt><dd>{{ r.category }}</dd></div>
+      <div><dt>Category</dt><dd>{{ categoryName(r.category) }}</dd></div>
       <div><dt>Difficulty</dt><dd>{{ r.difficulty }}</dd></div>
       <div><dt>Points</dt><dd>{{ r.points }}</dd></div>
       <div>

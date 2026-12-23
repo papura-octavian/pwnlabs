@@ -70,7 +70,7 @@
         @for (room of store(); track room.slug) {
           <tr>
             <td [title]="room.description">{{ room.title }}</td>
-            <td>{{ room.category }}</td>
+            <td>{{ categoryName(room.category) }}</td>
             <td>{{ room.difficulty }}</td>
             <td class="number">{{ room.points }}</td>
             <td class="row-actions">

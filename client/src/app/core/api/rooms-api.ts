@@ -15,4 +15,13 @@ export class RoomsApi {
     return this.http.get<Room>(`/api/v1/rooms/${slug}`)
   }
 
+  // The slugs of the rooms the teacher gave a star.
+  getStarred(): Observable<string[]> {
+    return this.http.get<string[]>('/api/v1/rooms/starred');
+  }
+
+  setStar(slug: string, starred: boolean): Observable<void> {
+    const url = `/api/v1/rooms/${slug}/star`;
+    return starred ? this.http.put<void>(url, null) : this.http.delete<void>(url);
+  }
 }

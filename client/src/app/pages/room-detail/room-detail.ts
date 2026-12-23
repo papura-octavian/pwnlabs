@@ -13,16 +13,19 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MonoTypeOperatorFunction, Observable, catchError, defer, filter, merge, of, tap } from 'rxjs';
 import { LabPanel } from '../../shared/lab-panel/lab-panel';
 import { Icon } from '../../shared/icon/icon';
+import { Star } from '../../shared/star/star';
+import { categoryName } from '../../shared/room-filter/room-catalog';
 
 const DUEL_POLL_MS = 3000;
 
 @Component({
-  imports: [RouterLink, LabPanel, Icon],
+  imports: [RouterLink, LabPanel, Icon, Star],
   selector: 'app-room-detail',
   styleUrl: './room-detail.scss',
   templateUrl: './room-detail.html',
 })
 export class RoomDetail {
+  protected readonly categoryName = categoryName;
   private readonly roomsApi = inject(RoomsApi);
   private readonly sessionsApi = inject(SessionsApi);
   private readonly params = inject(ActivatedRoute).snapshot.paramMap;

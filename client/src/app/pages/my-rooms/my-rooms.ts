@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 import { MyRoomsApi } from '../../core/api/my-rooms-api';
 import { MyRoom, StoreRoom } from '../../core/api/my-room.model';
 import { downloadFile } from '../../shared/csv';
+import { categoryName } from '../../shared/room-filter/room-catalog';
 
 const REFRESH_MS = 2000;
 
@@ -15,6 +16,7 @@ const REFRESH_MS = 2000;
   templateUrl: './my-rooms.html',
 })
 export class MyRooms {
+  protected readonly categoryName = categoryName;
   private readonly api = inject(MyRoomsApi);
   private timer?: ReturnType<typeof setTimeout>;
   // The room a chosen file replaces; undefined for a new room.
