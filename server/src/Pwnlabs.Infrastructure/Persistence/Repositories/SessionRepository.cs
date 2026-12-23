@@ -13,9 +13,15 @@ public class SessionRepository(PwnlabsDbContext db) : ISessionRepository
     public Task SaveChangesAsync() => db.SaveChangesAsync();
 
     public Task<List<Session>> GetByTeacherAsync(Guid teacherId) =>
-        db.Sessions.Include(s => s.Group).Include(s => s.Rooms)
+        db.Sessions.Include(s => s.Group).ThenInclude(g => g!.Students).Include(s => s.Rooms).AsSplitQuery()
             .Where(s => s.Group!.TeacherId == teacherId)
             .OrderByDescending(s => s.CreatedAt)
+            .ToListAsync();
+
+    public Task<List<RoomSolves>> CountSolvesAsync(Guid teacherId) =>
+        db.Solves.Where(s => s.SessionId != null && s.Session!.Group!.TeacherId == teacherId)
+            .GroupBy(s => new { s.SessionId, s.RoomId })
+            .Select(g => new RoomSolves(g.Key.SessionId!.Value, g.Key.RoomId, g.Count()))
             .ToListAsync();
 
     public Task<Session?> GetAsync(Guid teacherId, Guid sessionId) =>
@@ -26,6 +32,12 @@ public class SessionRepository(PwnlabsDbContext db) : ISessionRepository
 
     public Task<Session?> GetForStudentAsync(Guid studentId, Guid sessionId) =>
         ForStudent(studentId).FirstOrDefaultAsync(s => s.Id == sessionId);
+
+    public Task<List<TriedRoom>> GetTriedRoomsAsync(Guid studentId) =>
+        db.SessionEvents.Where(e => e.StudentId == studentId && e.Type == SessionEventType.LabStarted && e.RoomId != null)
+            .Select(e => new TriedRoom(e.SessionId, e.RoomId!.Value))
+            .Distinct()
+            .ToListAsync();
 
     public Task<List<Session>> GetOpenAsync() => Full().Where(s => s.Status == SessionStatus.Open).ToListAsync();
 

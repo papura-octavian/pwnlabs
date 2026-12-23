@@ -12,7 +12,8 @@ namespace Pwnlabs.Application.Rooms.Teacher;
 /// <param name="Usable">There is a version of the room that can be started.</param>
 public record TeacherRoomResponse(string Slug, string Title, string Status, string Verification, bool HasSolver, bool Usable, string Log);
 
-public record StoreRoomResponse(string Slug, string Title, string Description, string Category, string Difficulty, int Points, bool Installed);
+public record StoreRoomResponse(string Slug, string Title, string Description, string Category, string Difficulty, int Points, bool Installed,
+    string? Topic, bool NeedsKali, bool UsesAi);
 
 public interface ITeacherRoomService
 {
@@ -129,7 +130,8 @@ public class TeacherRoomService(
             .Concat((await rooms.GetByOwnerAsync(teacherId)).Select(r => r.StoreSlug)).ToHashSet();
 
         return (await store.GetRoomsAsync(ct))
-            .Select(r => new StoreRoomResponse(r.Slug, r.Title, r.Description, r.Category, r.Difficulty, r.Points, here.Contains(r.Slug)))
+            .Select(r => new StoreRoomResponse(r.Slug, r.Title, r.Description, r.Category, r.Difficulty, r.Points, here.Contains(r.Slug),
+                r.Topic, r.NeedsKali, r.UsesAi))
             .ToList();
     }
 

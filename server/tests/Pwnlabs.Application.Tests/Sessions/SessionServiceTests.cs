@@ -41,6 +41,8 @@ public class SessionServiceTests
         _sessions.GetRunningLabsAsync(Arg.Any<Guid>()).Returns([]);
         _sessions.GetEventsAsync(Arg.Any<Guid>(), Arg.Any<Guid?>()).Returns([]);
         _desktops.GetAllAsync(Arg.Any<Guid?>()).Returns([]);
+        _sessions.GetTriedRoomsAsync(Arg.Any<Guid>()).Returns([]);
+        _sessions.CountSolvesAsync(Arg.Any<Guid>()).Returns([]);
         _sut = new SessionService(_sessions, _groups, _rooms,
             Substitute.For<ILabRepository>(), Substitute.For<ILabOrchestrator>(), _labs,
             _desktops, Substitute.For<IDesktopService>(), _notifier,
@@ -126,6 +128,59 @@ public class SessionServiceTests
         await _sut.ExtendAsync(_teacherId, session.Id, new ExtendRequest { Minutes = 10 });
 
         Assert.Equal(soon, lab.ExpiresAt);
+    }
+
+    [Fact]
+    public async Task ExtendAsync_TakesAnExactTimeAway_AndNoLabOutlivesTheNewEnd()
+    {
+        var session = GivenSession(SessionStatus.Open);
+        var endsAt = session.EndsAt!.Value;
+        var lab = GivenLab(session, _ana);
+
+        await _sut.ExtendAsync(_teacherId, session.Id, new ExtendRequest { Minutes = -17 });
+
+        Assert.Equal(endsAt.AddMinutes(-17), session.EndsAt);
+        Assert.Equal(session.EndsAt, lab.ExpiresAt);
+    }
+
+    [Fact]
+    public async Task ExtendAsync_TakenAwayFromOneStudent_TheOthersKeepTheirs()
+    {
+        var session = GivenSession(SessionStatus.Open);
+
+        await _sut.ExtendAsync(_teacherId, session.Id, new ExtendRequest { Minutes = -10, StudentId = _ana.Id });
+
+        Assert.Equal(session.EndsAt!.Value.AddMinutes(-10), SessionRules.EndFor(session, _ana.Id));
+        Assert.Equal(session.EndsAt, SessionRules.EndFor(session, _dan.Id));
+        Assert.Equal(session.EndsAt, SessionRules.LastEnd(session));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ExtendAsync_MoreThanWhatIsLeft_IsRefused(bool forOneStudent)
+    {
+        var session = GivenSession(SessionStatus.Open);
+
+        await Assert.ThrowsAsync<ConflictException>(() => _sut.ExtendAsync(_teacherId, session.Id,
+            new ExtendRequest { Minutes = -50, StudentId = forOneStudent ? _ana.Id : null }));
+
+        await _sessions.DidNotReceive().SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task ExtendAsync_TimeTakenAway_ReachesTheDuel()
+    {
+        var session = GivenSession(SessionStatus.Open);
+        GivenDuel(session);
+        IReadOnlyDictionary<string, string>? told = null;
+        await _labs.TellRoomsAsync(Arg.Do<IReadOnlyDictionary<string, string>>(t => told = t));
+
+        await _sut.ExtendAsync(_teacherId, session.Id, new ExtendRequest { Minutes = -5 });
+
+        var words = told!["arena"].Split(' ');
+        Assert.Equal(["add", "-300"], words[..2]);
+        Assert.InRange(int.Parse(words[2]), 45 * 60 - 5, 45 * 60);
     }
 
     [Fact]
@@ -249,6 +304,67 @@ public class SessionServiceTests
     }
 
     [Fact]
+    public async Task Board_TellsHowLongEachLabRan_AndWhatWasSentInIt()
+    {
+        var session = GivenSession(SessionStatus.Open);
+        var start = DateTime.UtcNow.AddMinutes(-30);
+        GivenLab(session, _ana);
+        _sessions.GetEventsAsync(session.Id, Arg.Any<Guid?>()).Returns([
+            RoomEvent(session, _ana, SessionEventType.LabStarted, start),
+            RoomEvent(session, _ana, SessionEventType.WrongFlag, start.AddMinutes(3)),
+            RoomEvent(session, _ana, SessionEventType.LabStopped, start.AddMinutes(8)),
+            RoomEvent(session, _ana, SessionEventType.LabStarted, start.AddMinutes(10)),
+            RoomEvent(session, _ana, SessionEventType.ForeignFlag, start.AddMinutes(12), "Rus Dan")]);
+
+        var visits = await VisitsOfAsync(session, _ana);
+
+        Assert.Equal(2, visits.Count);
+        Assert.Equal((0, start, start.AddMinutes(8)), (visits[0].Room, visits[0].StartedAt, visits[0].EndedAt));
+        Assert.Equal([start.AddMinutes(3)], visits[0].WrongAt);
+        Assert.Null(visits[1].EndedAt);
+        Assert.Equal([new CopiedFlag(start.AddMinutes(12), "Rus Dan")], visits[1].Copied);
+        Assert.Empty(await VisitsOfAsync(session, _dan));
+    }
+
+    [Fact]
+    public async Task Board_LabWithoutAStopInTheLog_EndsWithTheLastThingKnown()
+    {
+        var session = GivenSession(SessionStatus.Open);
+        var start = DateTime.UtcNow.AddMinutes(-30);
+        _sessions.GetEventsAsync(session.Id, Arg.Any<Guid?>()).Returns([
+            RoomEvent(session, _ana, SessionEventType.LabStarted, start),
+            RoomEvent(session, _ana, SessionEventType.WrongFlag, start.AddMinutes(4))]);
+
+        Assert.Equal(start.AddMinutes(4), (await VisitsOfAsync(session, _ana)).Single().EndedAt);
+    }
+
+    [Fact]
+    public async Task GetAllAsync_CountsWhoSolvedEachRoom()
+    {
+        var session = GivenSession(SessionStatus.Closed);
+        var untouched = new Room { Slug = "x", Title = "X", Description = "d", Points = 10, Image = "i", ContainerPort = 80, IsPublished = true };
+        session.Rooms.Add(new SessionRoom { SessionId = session.Id, RoomId = untouched.Id, Room = untouched, Order = 1 });
+        _sessions.GetByTeacherAsync(_teacherId).Returns([session]);
+        _sessions.CountSolvesAsync(_teacherId).Returns([new RoomSolves(session.Id, _room.Id, 2)]);
+
+        var summary = Assert.Single(await _sut.GetAllAsync(_teacherId));
+
+        Assert.Equal(2, summary.StudentCount);
+        Assert.Equal([2, 0], summary.Solved);
+    }
+
+    [Fact]
+    public async Task Student_SeesWhichRoomsTheyTried()
+    {
+        var session = GivenSession(SessionStatus.Open);
+        _sessions.GetForStudentAsync(_ana.Id, session.Id).Returns(session);
+        Assert.False((await _sut.GetForStudentAsync(_ana.Id, session.Id)).Rooms.Single().Tried);
+
+        _sessions.GetTriedRoomsAsync(_ana.Id).Returns([new TriedRoom(session.Id, _room.Id)]);
+        Assert.True((await _sut.GetForStudentAsync(_ana.Id, session.Id)).Rooms.Single().Tried);
+    }
+
+    [Fact]
     public async Task Board_TellsWhenTheLabStops_OnlyOnceItsRoomIsSolved()
     {
         var session = GivenSession(SessionStatus.Open);
@@ -366,6 +482,17 @@ public class SessionServiceTests
 
     private static SessionEvent Event(Session session, User student, SessionEventType type, DateTime at) =>
         new() { SessionId = session.Id, StudentId = student.Id, Type = type, At = at };
+
+    private SessionEvent RoomEvent(Session session, User student, SessionEventType type, DateTime at, string? detail = null)
+    {
+        var entry = Event(session, student, type, at);
+        entry.RoomId = _room.Id;
+        entry.Detail = detail;
+        return entry;
+    }
+
+    private async Task<List<RoomVisit>> VisitsOfAsync(Session session, User student) =>
+        (await _sut.GetBoardAsync(_teacherId, session.Id)).Students.Single(s => s.StudentId == student.Id).Visits;
 
     private static User Student(string name) => new()
     {

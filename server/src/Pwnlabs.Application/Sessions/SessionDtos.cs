@@ -26,10 +26,11 @@ public record SessionRequest
 
 public record ExtendRequest
 {
-    [Range(1, 240)]
+    // Below zero: time is taken away. A year is more than any session needs, and keeps the dates valid.
+    [Range(-525_600, 525_600)]
     public int Minutes { get; init; }
 
-    // Null: extra time for the whole group.
+    // Null: the time of the whole group.
     public Guid? StudentId { get; init; }
 }
 
@@ -40,13 +41,15 @@ public record HintRequest
     public string Text { get; init; } = string.Empty;
 }
 
+/// <param name="Solved">How many students solved each room, in the order of the rooms.</param>
 public record SessionSummary(Guid Id, string Name, Guid GroupId, string GroupName, string Status, bool IsExam,
-    int DurationMinutes, int RoomCount, DateTime CreatedAt, DateTime? OpenedAt, DateTime? EndsAt);
+    int DurationMinutes, int RoomCount, DateTime CreatedAt, DateTime? OpenedAt, DateTime? EndsAt, DateTime? ClosedAt,
+    int StudentCount, List<int> Solved);
 
 public record HintResponse(string Text, DateTime SentAt);
 
 /// <param name="Flags">The titles of the flags, in order.</param>
-public record BoardRoom(string Slug, string Title, int Points, List<string> Flags);
+public record BoardRoom(string Slug, string Title, string Difficulty, int Points, bool NeedsKali, List<string> Flags);
 
 /// <param name="Found">Flags found in each room, in the order of the rooms.</param>
 public record BoardRow(Guid StudentId, string Name, int Points, List<int> Found);
@@ -54,22 +57,30 @@ public record BoardRow(Guid StudentId, string Name, int Points, List<int> Found)
 /// <summary>One flag on the timeline. Room and Flag are positions in <see cref="SessionBoard.Rooms"/> and <see cref="BoardRoom.Flags"/>.</summary>
 public record FoundFlag(int Room, int Flag, DateTime At);
 
+/// <summary>A flag that belongs to another student.</summary>
+public record CopiedFlag(DateTime At, string From);
+
+/// <summary>One lab from its start to its stop. EndedAt is null while it runs.</summary>
+public record RoomVisit(int Room, DateTime StartedAt, DateTime? EndedAt, List<DateTime> WrongAt, List<CopiedFlag> Copied);
+
 /// <summary>What the teacher sees next to a student, on top of the leaderboard.</summary>
 /// <param name="StartedAt">When the student started a first lab.</param>
 /// <param name="LabStopsAt">Set once the room of the running lab is solved: such a lab stops early.</param>
 /// <param name="HasScreen">The student has a Kali desktop running, which the teacher can watch.</param>
 public record StudentState(Guid StudentId, string? RunningRoom, DateTime? LastActivityAt, bool IsIdle, int WrongFlags,
-    List<string> FlagsFrom, int ExtraMinutes, DateTime? StartedAt, List<FoundFlag> Found, DateTime? LabStopsAt, bool HasScreen);
+    List<string> FlagsFrom, int ExtraMinutes, DateTime? StartedAt, List<FoundFlag> Found, DateTime? LabStopsAt, bool HasScreen,
+    List<RoomVisit> Visits);
 
 public record SessionBoard(SessionSummary Session, DateTime? PausedAt, DateTime? ClosedAt, List<BoardRoom> Rooms, List<BoardRow> Rows,
     List<StudentState> Students, List<HintResponse> Hints);
 
+/// <param name="Tried">The student started a lab in this room at least once.</param>
 public record StudentRoom(string Slug, string Title, string Category, string Difficulty, int Points, int FoundFlags, int TotalFlags,
-    bool NeedsKali);
+    bool NeedsKali, bool Tried);
 
 /// <param name="Leaderboard">Null during an exam.</param>
 public record StudentSession(Guid Id, string Name, string Status, bool IsExam, bool HasDesktop, DateTime? EndsAt, DateTime? PausedAt,
-    List<StudentRoom> Rooms, List<HintResponse> Hints, List<BoardRow>? Leaderboard);
+    DateTime? ClosedAt, List<StudentRoom> Rooms, List<HintResponse> Hints, List<BoardRow>? Leaderboard);
 
 public record StudentSessionRoom(Guid SessionId, string SessionName, string Status, bool HasDesktop, RoomResponse Room, RoomProgressResponse Progress);
 

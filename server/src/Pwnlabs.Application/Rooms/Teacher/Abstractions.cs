@@ -36,7 +36,7 @@ public interface IRoomProbe
 }
 
 public record StoreRoom(string Slug, string Title, string Description, string Category, string Difficulty, int Points,
-    string File, string Sha256);
+    string File, string Sha256, string? Topic = null, bool NeedsKali = false, bool UsesAi = false);
 
 public interface IRoomStore
 {

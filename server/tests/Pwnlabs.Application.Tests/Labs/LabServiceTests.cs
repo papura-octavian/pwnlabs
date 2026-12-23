@@ -599,6 +599,7 @@ public class LabServiceTests
         // Arrange
         var labs = new List<LabInstance> { CreateLab(_userId), CreateLab(_userId) };
         _labRepository.GetActiveByUserAsync(_userId).Returns(labs);
+        _solveRepository.GetCapturedFlagIdsAsync(_userId, Arg.Any<Guid>()).Returns([]);
 
         // Act
         var result = await _sut.GetMyLabsAsync(_userId);
@@ -606,6 +607,18 @@ public class LabServiceTests
         // Assert
         Assert.Equal(2, result.Count);
         Assert.All(result, r => Assert.Equal("http://127.0.0.1:55012", r.Url));
+    }
+
+    [Fact]
+    public async Task GetMyLabsAsync_TellsTheProgressInTheRoom()
+    {
+        var lab = CreateLabWithFlags(_userId, ("user", "aa"), ("root", "bb"));
+        _labRepository.GetActiveByUserAsync(_userId).Returns([lab]);
+        GivenCaptured(lab, "root");
+
+        var result = Assert.Single(await _sut.GetMyLabsAsync(_userId));
+
+        Assert.Equal((1, 2), (result.FoundFlags, result.TotalFlags));
     }
 
     // ---------- StopAsync ----------

@@ -285,9 +285,14 @@ public class LabService : ILabService
 
     public async Task<List<LabResponse>> GetMyLabsAsync(Guid userId)
     {
-        var labs = await _labRepository.GetActiveByUserAsync(userId);
+        var result = new List<LabResponse>();
+        foreach (var lab in await _labRepository.GetActiveByUserAsync(userId))
+        {
+            var captured = (await _solveRepository.GetCapturedFlagIdsAsync(userId, lab.RoomId, lab.SessionId)).ToHashSet();
+            result.Add(ToResponse(lab) with { FoundFlags = CountFound(lab, captured) });
+        }
 
-        return labs.Select(ToResponse).ToList();
+        return result;
     }
 
     public async Task StopAsync(Guid userId, Guid labId)
@@ -660,6 +665,10 @@ public class LabService : ILabService
             Url = $"http://{_options.PublicHost}:{lab.HostPort}",
             Status = lab.Status.ToString(),
             SessionId = lab.SessionId,
+            SessionName = lab.Session?.Name,
+            HasDesktop = lab.Session is { HasDesktop: true, Status: SessionStatus.Open },
+            NeedsKali = lab.Room?.NeedsKali ?? false,
+            TotalFlags = lab.Flags.Count,
             RoomSlug = lab.Room?.Slug ?? string.Empty,
             RoomTitle = lab.Room?.Title ?? string.Empty,
             CreatedAt = lab.CreatedAt,
