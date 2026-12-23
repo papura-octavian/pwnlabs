@@ -12,20 +12,20 @@
 
     <nav aria-label="Main">
       @if (authStore.role() === 'Student') {
-        <a routerLink="/my-sessions" routerLinkActive="active" class="nav-item" title="Sessions">
+        <a [routerLink]="places.link('/my-sessions')" [class.active]="places.isIn('/my-sessions')" class="nav-item" title="Sessions">
           <app-icon name="clock" /><span class="label-text">Sessions</span>
         </a>
       }
       @if (authStore.role() === 'Teacher') {
-        <a routerLink="/sessions" routerLinkActive="active" class="nav-item" title="Sessions">
+        <a [routerLink]="places.link('/sessions')" [class.active]="places.isIn('/sessions')" class="nav-item" title="Sessions">
           <app-icon name="clock" /><span class="label-text">Sessions</span>
         </a>
-        <a routerLink="/groups" routerLinkActive="active" class="nav-item" title="Groups">
+        <a [routerLink]="places.link('/groups')" [class.active]="places.isIn('/groups')" class="nav-item" title="Groups">
           <app-icon name="users" /><span class="label-text">Groups</span>
         </a>
       }
       @if (authStore.role() === 'Teacher') {
-        <a routerLink="/rooms" routerLinkActive="active" class="nav-item" title="Rooms">
+        <a [routerLink]="places.link('/rooms')" [class.active]="places.isIn('/rooms')" class="nav-item" title="Rooms">
           <app-icon name="grid" /><span class="label-text">Rooms</span>
         </a>
         <a routerLink="/my-rooms" routerLinkActive="active" class="nav-item" title="My rooms">
