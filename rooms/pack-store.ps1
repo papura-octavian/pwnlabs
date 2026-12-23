@@ -12,6 +12,7 @@ $index = foreach ($folder in Get-ChildItem $PSScriptRoot -Directory) {
     if (-not (Test-Path $manifestFile) -or ($Rooms -and $folder.Name -notin $Rooms)) { continue }
 
     $manifest = Get-Content $manifestFile -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($manifest.players -gt 1) { continue }  # duels come with the server
     $zip = Join-Path $Output "$($manifest.slug).zip"
     Compress-Archive -Path (Join-Path $folder.FullName '*') -DestinationPath $zip -Force
 

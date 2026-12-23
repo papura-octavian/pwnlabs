@@ -19,6 +19,7 @@ public class LabService : ILabService
     private readonly IFlagGenerator _flagGenerator;
     private readonly ISolveRepository _solveRepository;
     private readonly LabStartGate _startGate;
+    private readonly DuelQueue _duels;
     private readonly ILabGateway _gateway;
     private readonly ISessionRepository _sessions;
     private readonly ISessionNotifier _notifier;
@@ -32,6 +33,7 @@ public class LabService : ILabService
         IFlagGenerator flagGenerator,
         ISolveRepository solveRepository,
         LabStartGate startGate,
+        DuelQueue duels,
         ILabGateway gateway,
         ISessionRepository sessions,
         ISessionNotifier notifier,
@@ -44,6 +46,7 @@ public class LabService : ILabService
         _flagGenerator = flagGenerator;
         _solveRepository = solveRepository;
         _startGate = startGate;
+        _duels = duels;
         _gateway = gateway;
         _sessions = sessions;
         _notifier = notifier;
@@ -59,14 +62,59 @@ public class LabService : ILabService
         using (await _startGate.EnterAsync())
         {
             room = await CheckCanStartAsync(userId, roomSlug, session);
+            if (session is not null && room.Players > 1) throw new ConflictException("This room is a duel. Look for a rival to start it.");
             reservation = _startGate.Reserve(userId, room.Id);
         }
 
         using (reservation)
         {
-            return await StartInRoomAsync(userId, room, session);
+            return (await StartInRoomAsync([userId], room, session))[0];
         }
     }
+
+    public async Task<LabResponse?> JoinDuelAsync(Guid studentId, string roomSlug, Guid sessionId)
+    {
+        var session = await FindOpenSessionAsync(studentId, sessionId);
+        var room = session.Rooms.Select(r => r.Room!).FirstOrDefault(r => r.Slug == roomSlug) ?? throw new NotFoundException("Room not found.");
+        if (room.Players != 2) throw new ConflictException("This room is not a duel.");
+
+        Guid rivalId;
+        IDisposable own, rivals;
+        using (await _startGate.EnterAsync())
+        {
+            // A classmate found this student: the duel is starting, or it already runs.
+            if (_startGate.IsStarting(studentId, room.Id)) return null;
+            var running = (await _labRepository.GetActiveByUserAsync(studentId)).FirstOrDefault(l => l.RoomId == room.Id && l.SessionId == session.Id);
+            if (running is not null) return ToResponse(running);
+
+            await CheckCanStartAsync(studentId, roomSlug, session);
+            if (_duels.Match(session.Id, room.Id, studentId, DateTime.UtcNow) is not { } found) return null;
+
+            try
+            {
+                SessionRules.EnsureCanWork(session, found, DateTime.UtcNow);
+                await CheckCanStartAsync(found, roomSlug, session, places: 2);
+            }
+            catch (ConflictException)
+            {
+                // The classmate started another lab in the meantime; this student keeps waiting.
+                _duels.Match(session.Id, room.Id, studentId, DateTime.UtcNow);
+                return null;
+            }
+
+            rivalId = found;
+            own = _startGate.Reserve(studentId, room.Id);
+            rivals = _startGate.Reserve(rivalId, room.Id);
+        }
+
+        using (own)
+        using (rivals)
+        {
+            return (await StartInRoomAsync([rivalId, studentId], room, session))[1];
+        }
+    }
+
+    public void LeaveDuelQueue(Guid studentId) => _duels.Leave(studentId);
 
     private async Task<Session> FindOpenSessionAsync(Guid studentId, Guid sessionId)
     {
@@ -90,7 +138,7 @@ public class LabService : ILabService
     }
 
     // Labs that are still starting count too: they are not in the database yet.
-    private async Task<Room> CheckCanStartAsync(Guid userId, string roomSlug, Session? session)
+    private async Task<Room> CheckCanStartAsync(Guid userId, string roomSlug, Session? session, int places = 1)
     {
         var countUserLabs = await _labRepository.CountActiveByUserAsync(userId) + _startGate.CountStarting(userId);
         if (countUserLabs >= _options.MaxActiveLabsPerUser)
@@ -104,7 +152,7 @@ public class LabService : ILabService
         }
 
         var countServerLabs = await _labRepository.CountAllRunningAsync() + _startGate.CountStarting();
-        if (countServerLabs >= _options.MaxActiveLabsServer)
+        if (countServerLabs + places > _options.MaxActiveLabsServer)
         {
             throw new ConflictException("The server is at full capacity. Please try again in a few minutes.");
         }
@@ -134,7 +182,8 @@ public class LabService : ILabService
         return room;
     }
 
-    private async Task<LabResponse> StartInRoomAsync(Guid userId, Room room, Session? session)
+    /// <summary>Starts the containers and gives each player a lab of their own: an address, flags and an end.</summary>
+    private async Task<List<LabResponse>> StartInRoomAsync(Guid[] players, Room room, Session? session)
     {
         LabAi? ai = null;
         if (room.UsesAi)
@@ -147,68 +196,86 @@ public class LabService : ILabService
             ai = new LabAi(_options.AiBaseUrl, _options.AiModel);
         }
 
-        var labId = Guid.CreateVersion7();
+        var labIds = players.Select(_ => Guid.CreateVersion7()).ToArray();
+        var expiresAt = players.Select(p => EndOfLab(session, p)).ToArray();
 
         // One fresh value per room flag. The container gets the values; the database only the hashes.
         var roomFlags = room.Flags.OrderBy(f => f.Order).ToList();
-        var flagValues = roomFlags.ToDictionary(f => f.Key, _ => _flagGenerator.Generate());
+        var values = Enumerable.Range(0, room.Players)
+            .Select(_ => roomFlags.ToDictionary(f => f.Key, _ => _flagGenerator.Generate())).ToList();
+
+        var containerFlags = room.Players == 1
+            ? values[0]
+            : values.SelectMany((own, i) => own.Select(f => (Key: $"p{i + 1}_{f.Key}", f.Value))).ToDictionary(f => f.Key, f => f.Value);
 
         var started = await _orchestrator.StartLabAsync(
-            new LabSpec(labId, userId, room.Image, room.ContainerPort, flagValues,
-                room.Companions.Select(c => new LabCompanion(c.Name, c.Image)).ToList(), ai));
+            new LabSpec(labIds[0], players[0], room.Image, room.ContainerPort, containerFlags,
+                room.Companions.Select(c => new LabCompanion(c.Name, c.Image)).ToList(), ai, room.Players,
+                room.Players == 1 ? null : DuelSettings(players, session, expiresAt.Min())));
 
-        int publicPort;
+        var labs = new List<LabInstance>();
         try
         {
-            publicPort = _gateway.Open(labId, userId, started.ContainerPort);
-        }
-        catch
-        {
-            await _orchestrator.StopLabAsync(started.ContainerId);
-            throw;
-        }
-
-        var lab = new LabInstance
-        {
-            Id = labId,
-            UserId = userId,
-            ContainerId = started.ContainerId,
-            Image = room.Image,
-            HostPort = publicPort,
-            ContainerPort = started.ContainerPort,
-            ExpiresAt = DateTime.UtcNow.AddMinutes(_options.LifetimeMinutes),
-            SessionId = session?.Id,
-            RoomId = room.Id,
-            Room = room,
-            Flags = roomFlags.Select(f => new LabFlag
+            for (var i = 0; i < players.Length; i++)
             {
-                LabInstanceId = labId,
-                RoomFlagId = f.Id,
-                FlagHash = _flagGenerator.Hash(flagValues[f.Key])
-            }).ToList()
-        };
+                var containerPort = i == 0 ? started.ContainerPort : started.RivalPort;
+                var lab = new LabInstance
+                {
+                    Id = labIds[i],
+                    UserId = players[i],
+                    ContainerId = started.ContainerId,
+                    Image = room.Image,
+                    HostPort = _gateway.Open(labIds[i], players[i], containerPort),
+                    ContainerPort = containerPort,
+                    ExpiresAt = expiresAt[i],
+                    SessionId = session?.Id,
+                    RoomId = room.Id,
+                    Room = room,
+                    Flags = roomFlags.Select(f => new LabFlag
+                    {
+                        LabInstanceId = labIds[i],
+                        RoomFlagId = f.Id,
+                        FlagHash = _flagGenerator.Hash(values[i][f.Key])
+                    }).ToList()
+                };
 
-        if (session is not null && SessionRules.EndFor(session, userId) is { } end && end < lab.ExpiresAt)
-        {
-            lab.ExpiresAt = end;
-        }
+                labs.Add(lab);
+                _labRepository.Add(lab);
+                Log(lab, SessionEventType.LabStarted, players.Length == 1 ? null : $"against {NameOf(session, players[1 - i])}");
+            }
 
-        try
-        {
-            _labRepository.Add(lab);
-            Log(lab, SessionEventType.LabStarted);
             await _labRepository.SaveChangesAsync();
         }
         catch
         {
-            // Without a row nobody could stop this container.
-            _gateway.Close(labId);
+            // Without a row nobody could stop these containers.
+            foreach (var labId in labIds) _gateway.Close(labId);
             await _orchestrator.StopLabAsync(started.ContainerId);
             throw;
         }
 
         if (session is not null) await _notifier.ChangedAsync(session);
-        return ToResponse(lab);
+        return labs.Select(ToResponse).ToList();
+    }
+
+    private DateTime EndOfLab(Session? session, Guid userId)
+    {
+        var lifetime = DateTime.UtcNow.AddMinutes(_options.LifetimeMinutes);
+        return session is not null && SessionRules.EndFor(session, userId) is { } end && end < lifetime ? end : lifetime;
+    }
+
+    // Outside a session a teacher tries the room alone: the other side stays as it is.
+    private static Dictionary<string, string> DuelSettings(Guid[] players, Session? session, DateTime end) => new()
+    {
+        ["PWNLABS_PLAYER_1"] = players.Length == 1 ? "You" : NameOf(session, players[0]),
+        ["PWNLABS_PLAYER_2"] = players.Length == 1 ? "Practice rival" : NameOf(session, players[1]),
+        ["PWNLABS_MINUTES"] = ((int)(end - DateTime.UtcNow).TotalMinutes).ToString()
+    };
+
+    private static string NameOf(Session? session, Guid studentId)
+    {
+        var student = session?.Group?.Students.FirstOrDefault(s => s.Id == studentId);
+        return student?.FullName ?? student?.Username ?? "Rival";
     }
 
     public async Task<List<LabResponse>> GetMyLabsAsync(Guid userId)
@@ -236,6 +303,41 @@ public class LabService : ILabService
         await _labRepository.SaveChangesAsync();
     }
 
+    public async Task StopManyAsync(IReadOnlyList<LabInstance> labs)
+    {
+        foreach (var lab in labs) _gateway.Close(lab.Id);
+
+        foreach (var lab in labs)
+        {
+            lab.Status = LabStatus.Stopped;
+            lab.StoppedAt = DateTime.UtcNow;
+            Log(lab, SessionEventType.LabStopped);
+        }
+
+        await _labRepository.SaveChangesAsync();
+        _ = RemoveContainersAsync(labs.Select(l => l.ContainerId).Distinct().ToList());
+    }
+
+    // Uses only the orchestrator and the logger, which outlive the request.
+    private Task RemoveContainersAsync(List<string> containerIds) =>
+        Parallel.ForEachAsync(containerIds, new ParallelOptions { MaxDegreeOfParallelism = 8 }, async (containerId, _) =>
+        {
+            for (var attempt = 1; attempt <= 3; attempt++)
+            {
+                try
+                {
+                    await _orchestrator.StopLabAsync(containerId);
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    // After the last try it stays until the API starts again and cleans up.
+                    _logger.LogError(ex, "Could not stop container {ContainerId}, attempt {Attempt}", containerId, attempt);
+                    await Task.Delay(TimeSpan.FromSeconds(2 * attempt), CancellationToken.None);
+                }
+            }
+        });
+
     public async Task StopAllAsync(Guid userId)
     {
         foreach (var lab in await _labRepository.GetActiveByUserAsync(userId))
@@ -249,6 +351,24 @@ public class LabService : ILabService
     private async Task StopContainersAsync(LabInstance lab)
     {
         _gateway.Close(lab.Id);
+
+        // A duel is shared: its containers stay until the second player leaves too. One at a time,
+        // or two players leaving together would each see the other one still there.
+        if (lab.Room is { Players: > 1 })
+        {
+            using (await _startGate.EnterAsync())
+            {
+                lab.Status = LabStatus.Stopped;
+                lab.StoppedAt = DateTime.UtcNow;
+                Log(lab, SessionEventType.LabStopped);
+                await _labRepository.SaveChangesAsync();
+                if (await _labRepository.AnyOtherRunningAsync(lab.ContainerId, lab.Id)) return;
+            }
+
+            await _orchestrator.StopLabAsync(lab.ContainerId);
+            return;
+        }
+
         await _orchestrator.StopLabAsync(lab.ContainerId);
         lab.Status = LabStatus.Stopped;
         lab.StoppedAt = DateTime.UtcNow;
@@ -311,10 +431,12 @@ public class LabService : ILabService
         }
 
         // Labs marked Failed above are left out, so their companion containers get removed too.
-        var runningLabIds = labs.Where(l => l.Status == LabStatus.Running).Select(l => l.Id).ToHashSet();
+        // Compared by container, because the two labs of a duel share theirs.
+        var inUse = labs.Where(l => l.Status == LabStatus.Running).Select(l => l.ContainerId).ToHashSet();
+        var runningLabIds = containers.Where(c => inUse.Contains(c.ContainerId)).Select(c => c.LabId).ToHashSet();
         foreach (var container in containers)
         {
-            if (container.LabId is null || !runningLabIds.Contains(container.LabId.Value))
+            if (container.LabId is null || !runningLabIds.Contains(container.LabId))
             {
                 await _orchestrator.StopLabAsync(container.ContainerId);
             }

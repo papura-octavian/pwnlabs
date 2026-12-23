@@ -18,6 +18,7 @@ public static class DependencyInjection
         services.AddScoped<ISessionService, SessionService>();
         services.AddScoped<ILabService, LabService>();
         services.AddSingleton<LabStartGate>();
+        services.AddSingleton<DuelQueue>();
         services.AddSingleton<LabAccessList>();
         services.AddScoped<IRoomService, RoomService>();
         services.AddScoped<IRoomCatalogSync, RoomCatalogSync>();

@@ -16,8 +16,8 @@ public class LabInstanceConfiguration : IEntityTypeConfiguration<LabInstance>
             .IsRequired()
             .HasMaxLength(64);
 
-        builder.HasIndex(l => l.ContainerId)
-            .IsUnique();    
+        // Not unique: the two labs of a duel share their containers.
+        builder.HasIndex(l => l.ContainerId);    
 
         // Image
         builder.Property(l => l.Image)

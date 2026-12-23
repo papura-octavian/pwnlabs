@@ -7,6 +7,7 @@ using Pwnlabs.Application.Labs.Dtos;
 using Pwnlabs.Application.Common.Exceptions;
 using Pwnlabs.Domain.Enums;
 using Pwnlabs.Api.RateLimiting;
+using Pwnlabs.Api.Startup;
 
 namespace Pwnlabs.Api.Controllers;
 
@@ -36,6 +37,24 @@ public class LabsController : ControllerBase
             StatusCodes.Status201Created,
             response
         );
+    }
+
+    /// <summary>Asked again every few seconds while the student waits. 204: nobody to play against yet.</summary>
+    [HttpPost("duel")]
+    [Authorize(Policies.Student)]
+    public async Task<ActionResult<LabResponse>> JoinDuel(StartLabRequest request)
+    {
+        if (request.SessionId is null) throw new ForbiddenException("Open the room from one of your sessions.");
+        var lab = await _labService.JoinDuelAsync(CurrentUserId, request.RoomSlug, request.SessionId.Value);
+        return lab is null ? NoContent() : Ok(lab);
+    }
+
+    [HttpDelete("duel")]
+    [Authorize(Policies.Student)]
+    public IActionResult LeaveDuelQueue()
+    {
+        _labService.LeaveDuelQueue(CurrentUserId);
+        return NoContent();
     }
 
     [HttpGet]

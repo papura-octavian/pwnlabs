@@ -45,15 +45,12 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
         var networkName = NetworkName(spec.LabId);
         await CreateNetworkAsync(networkName, spec.LabId, isInternal: true);
 
-        // Companions live on a second closed network. Only the main container is connected to both.
-        if (spec.Companions.Count > 0)
+        // Each companion has a closed network of its own, shared only with the main container:
+        // in a duel, the code of one player must not reach the website of the other.
+        foreach (var companion in spec.Companions)
         {
-            await CreateNetworkAsync(InnerNetworkName(spec.LabId), spec.LabId, isInternal: true);
-
-            foreach (var companion in spec.Companions)
-            {
-                await StartCompanionAsync(spec, companion);
-            }
+            await CreateNetworkAsync(InnerNetworkName(spec.LabId, companion.Name), spec.LabId, isInternal: true);
+            await StartCompanionAsync(spec, companion);
         }
 
         // One variable per room flag: key "history" -> PWNLABS_FLAG_HISTORY.
@@ -61,7 +58,11 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
             .Select(f => $"PWNLABS_FLAG_{f.Key.ToUpperInvariant()}={f.Value}")
             .ToList();
 
-        var routes = new List<string> { $"{GatewayPort}:{RoomAlias}:{spec.ContainerPort}" };
+        env.AddRange(spec.Settings?.Select(s => $"{s.Key}={s.Value}") ?? []);
+
+        // The second player of a duel comes in through the next port of the room.
+        var routes = Enumerable.Range(0, spec.Players)
+            .Select(i => $"{GatewayPort + i}:{RoomAlias}:{spec.ContainerPort + i}").ToList();
 
         if (spec.Ai is not null)
         {
@@ -83,35 +84,35 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
             NetworkingConfig = Alias(networkName, RoomAlias)
         });
 
-        if (spec.Companions.Count > 0)
+        foreach (var companion in spec.Companions)
         {
-            await _docker.Networks.ConnectNetworkAsync(InnerNetworkName(spec.LabId),
+            await _docker.Networks.ConnectNetworkAsync(InnerNetworkName(spec.LabId, companion.Name),
                 new NetworkConnectParameters { Container = created.ID });
         }
 
         // 2. "docker start"
         await _docker.Containers.StartContainerAsync(created.ID, new ContainerStartParameters());
 
+        var ports = await StartGatewayAsync(spec, routes);
         return new StartedLab
         {
             ContainerId = created.ID,
-            ContainerPort = await StartGatewayAsync(spec, routes)
+            ContainerPort = ports[0],
+            RivalPort = ports.ElementAtOrDefault(1)
         };
     }
 
     // The gateway is on the closed network and on one of its own, where Docker can publish a port.
-    private async Task<int> StartGatewayAsync(LabSpec spec, List<string> routes)
+    private async Task<List<int>> StartGatewayAsync(LabSpec spec, List<string> routes)
     {
         var edgeNetwork = EdgeNetworkName(spec.LabId);
         await CreateNetworkAsync(edgeNetwork, spec.LabId, isInternal: false);
 
-        var portKey = $"{GatewayPort}/tcp";
+        var portKeys = Enumerable.Range(0, spec.Players).Select(i => $"{GatewayPort + i}/tcp").ToList();
         var hostConfig = HardenedHostConfig(edgeNetwork);
-        hostConfig.PortBindings = new Dictionary<string, IList<PortBinding>>
-        {
-            // This machine only, any free port: students come in through ILabGateway.
-            [portKey] = [new PortBinding { HostIP = "127.0.0.1", HostPort = "" }]
-        };
+        // This machine only, any free port: students come in through ILabGateway.
+        hostConfig.PortBindings = portKeys.ToDictionary(key => key,
+            _ => (IList<PortBinding>)[new PortBinding { HostIP = "127.0.0.1", HostPort = "" }]);
         // Docker Desktop knows this name already; on Linux it has to be mapped to the host.
         hostConfig.ExtraHosts = ["host.docker.internal:host-gateway"];
 
@@ -121,7 +122,7 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
             Name = $"pwnlabs-{spec.LabId}-gateway",
             Cmd = routes,
             Labels = LabLabels(spec),
-            ExposedPorts = new Dictionary<string, EmptyStruct> { [portKey] = default },
+            ExposedPorts = portKeys.ToDictionary(key => key, _ => default(EmptyStruct)),
             HostConfig = hostConfig
         });
 
@@ -134,13 +135,13 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
         await _docker.Containers.StartContainerAsync(created.ID, new ContainerStartParameters());
 
         var inspect = await _docker.Containers.InspectContainerAsync(created.ID);
-        return int.Parse(inspect.NetworkSettings.Ports[portKey][0].HostPort);
+        return portKeys.Select(key => int.Parse(inspect.NetworkSettings.Ports[key][0].HostPort)).ToList();
     }
 
     // A companion may run the player's own code, so it gets no flags and no published port.
     private async Task StartCompanionAsync(LabSpec spec, LabCompanion companion)
     {
-        var networkName = InnerNetworkName(spec.LabId);
+        var networkName = InnerNetworkName(spec.LabId, companion.Name);
 
         var created = await _docker.Containers.CreateContainerAsync(new CreateContainerParameters
         {
@@ -184,17 +185,32 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
 
     private async Task CreateNetworkAsync(string name, Guid labId, bool isInternal)
     {
-        await _docker.Networks.CreateNetworkAsync(new NetworksCreateParameters
+        for (var attempt = 1; ; attempt++)
         {
-            Name = name,
-            Driver = "bridge",
-            Internal = isInternal,
-            Labels = new Dictionary<string, string>
+            try
             {
-                ["pwnlabs.managed"] = "true",
-                ["pwnlabs.lab-id"] = labId.ToString(),
-            },
-        });
+                await _docker.Networks.CreateNetworkAsync(new NetworksCreateParameters
+                {
+                    Name = name,
+                    Driver = "bridge",
+                    Internal = isInternal,
+                    IPAM = _options.NetworkPool == "" ? null : new IPAM
+                    {
+                        Config = [new IPAMConfig { Subnet = LabSubnet.Random(_options.NetworkPool) }]
+                    },
+                    Labels = new Dictionary<string, string>
+                    {
+                        ["pwnlabs.managed"] = "true",
+                        ["pwnlabs.lab-id"] = labId.ToString(),
+                    },
+                });
+                return;
+            }
+            catch (DockerApiException ex) when (attempt < 30 && ex.Message.Contains("overlap", StringComparison.OrdinalIgnoreCase))
+            {
+                // Another lab has this piece already: try a different one.
+            }
+        }
     }
 
     private static Dictionary<string, string> LabLabels(LabSpec spec) => new()
@@ -377,7 +393,7 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
 
     private static string NetworkName(Guid labId) => $"pwnlabs-lab-{labId}";
 
-    private static string InnerNetworkName(Guid labId) => $"pwnlabs-lab-{labId}-inner";
+    private static string InnerNetworkName(Guid labId, string companion) => $"pwnlabs-lab-{labId}-{companion}";
 
     private static string EdgeNetworkName(Guid labId) => $"pwnlabs-lab-{labId}-edge";
 }

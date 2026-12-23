@@ -11,6 +11,15 @@ export class LabsApi {
     return this.http.post<Lab>('/api/v1/labs', { roomSlug, sessionId });
   }
 
+  // Null: no classmate is waiting yet. Ask again every few seconds to keep the place in the queue.
+  joinDuel(roomSlug: string, sessionId: string): Observable<Lab | null> {
+    return this.http.post<Lab | null>('/api/v1/labs/duel', { roomSlug, sessionId });
+  }
+
+  leaveDuelQueue(): Observable<void> {
+    return this.http.delete<void>('/api/v1/labs/duel');
+  }
+
   getMine(): Observable<Lab[]> {
     return this.http.get<Lab[]>('/api/v1/labs');
   }

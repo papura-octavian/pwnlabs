@@ -50,6 +50,7 @@ public class LabRepository : ILabRepository
     public async Task<List<LabInstance>> GetExpiredRunningAsync(DateTime now)
     {
         return await _db.LabInstances
+            .Include(l => l.Room)
             .Where(l => l.Status == LabStatus.Running && l.ExpiresAt <= now
                 && (l.Session == null || l.Session.Status != SessionStatus.Paused))
             .ToListAsync();
@@ -61,6 +62,9 @@ public class LabRepository : ILabRepository
             .Where(l => l.Status == LabStatus.Running)
             .ToListAsync();
     }
+
+    public Task<bool> AnyOtherRunningAsync(string containerId, Guid labId) =>
+        _db.LabInstances.AnyAsync(l => l.ContainerId == containerId && l.Id != labId && l.Status == LabStatus.Running);
 
     public Task<bool> AnyRunningInRoomAsync(Guid roomId) =>
         _db.LabInstances.AnyAsync(l => l.RoomId == roomId && l.Status == LabStatus.Running);

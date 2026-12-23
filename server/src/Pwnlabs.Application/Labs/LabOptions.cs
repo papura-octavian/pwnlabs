@@ -27,6 +27,11 @@ public class LabOptions
     // Connections open at the same time in one lab. More wait their turn.
     public int MaxConnectionsPerLab { get; set; } = 60;
 
+    // Addresses the labs' own Docker networks are cut from, 16 for each network. Docker's default
+    // is enough for about 30 networks, which is 10 to 15 labs. Pick a range your network does not
+    // use; empty leaves the choice to Docker.
+    public string NetworkPool { get; set; } = "10.213.0.0/16";
+
     // Image of the container that stands between a lab's closed network and this machine.
     public string GatewayImage { get; set; } = "pwnlabs/lab-gateway:latest";
 

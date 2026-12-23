@@ -19,7 +19,8 @@ public record RoomManifest(
     IReadOnlyList<RoomFlagManifest> Flags,
     RoomAccount? StartingAccount = null,
     IReadOnlyList<RoomCompanionManifest>? Companions = null,
-    bool UsesAi = false
+    bool UsesAi = false,
+    int Players = 1
 );
 
 /// <summary>
