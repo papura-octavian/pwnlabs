@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Pwnlabs.Application.Abstractions;
 using Pwnlabs.Application.Labs.Dtos;
@@ -16,6 +17,8 @@ public class LabService : ILabService
     private readonly LabOptions _options;
     private readonly IFlagGenerator _flagGenerator;
     private readonly ISolveRepository _solveRepository;
+    private readonly LabStartGate _startGate;
+    private readonly ILogger<LabService> _logger;
 
     public LabService(
         ILabRepository labRepository,
@@ -23,7 +26,9 @@ public class LabService : ILabService
         IRoomRepository roomRepository,
         IOptions<LabOptions> options,
         IFlagGenerator flagGenerator,
-        ISolveRepository solveRepository)
+        ISolveRepository solveRepository,
+        LabStartGate startGate,
+        ILogger<LabService> logger)
     {
         _labRepository = labRepository;
         _orchestrator = orchestrator;
@@ -31,11 +36,31 @@ public class LabService : ILabService
         _options = options.Value;
         _flagGenerator = flagGenerator;
         _solveRepository = solveRepository;
+        _startGate = startGate;
+        _logger = logger;
     }
 
     public async Task<LabResponse> StartAsync(Guid userId, string roomSlug)
     {
-        var countUserLabs = await _labRepository.CountActiveByUserAsync(userId);
+        Room room;
+        IDisposable reservation;
+
+        using (await _startGate.EnterAsync())
+        {
+            room = await CheckCanStartAsync(userId, roomSlug);
+            reservation = _startGate.Reserve(userId, room.Id);
+        }
+
+        using (reservation)
+        {
+            return await StartInRoomAsync(userId, room);
+        }
+    }
+
+    // Labs that are still starting count too: they are not in the database yet.
+    private async Task<Room> CheckCanStartAsync(Guid userId, string roomSlug)
+    {
+        var countUserLabs = await _labRepository.CountActiveByUserAsync(userId) + _startGate.CountStarting(userId);
         if (countUserLabs >= _options.MaxActiveLabsPerUser)
         {
             if (_options.MaxActiveLabsPerUser == 1)
@@ -46,7 +71,7 @@ public class LabService : ILabService
             throw new ConflictException($"You already have {_options.MaxActiveLabsPerUser} labs open. Stop one of them to start a new one.");
         }
 
-        var countServerLabs = await _labRepository.CountAllRunningAsync();
+        var countServerLabs = await _labRepository.CountAllRunningAsync() + _startGate.CountStarting();
         if (countServerLabs >= _options.MaxActiveLabsServer)
         {
             throw new ConflictException("The server is at full capacity. Please try again in a few minutes.");
@@ -60,7 +85,7 @@ public class LabService : ILabService
         }
 
         var activeLabs = await _labRepository.GetActiveByUserAsync(userId);
-        if (activeLabs.Any(l => l.RoomId == room.Id))
+        if (activeLabs.Any(l => l.RoomId == room.Id) || _startGate.IsStarting(userId, room.Id))
         {
             throw new ConflictException("You cannot start two instances of the same lab.");
         }
@@ -71,6 +96,11 @@ public class LabService : ILabService
             throw new InvalidOperationException($"Room '{room.Slug}' has no flags.");
         }
 
+        return room;
+    }
+
+    private async Task<LabResponse> StartInRoomAsync(Guid userId, Room room)
+    {
         LabAi? ai = null;
         if (room.UsesAi)
         {
@@ -110,8 +140,17 @@ public class LabService : ILabService
             }).ToList()
         };
 
-        _labRepository.Add(lab);
-        await _labRepository.SaveChangesAsync();
+        try
+        {
+            _labRepository.Add(lab);
+            await _labRepository.SaveChangesAsync();
+        }
+        catch
+        {
+            // Without a row nobody could stop this container.
+            await _orchestrator.StopLabAsync(started.ContainerId);
+            throw;
+        }
 
         return ToResponse(lab);
     }
@@ -162,9 +201,10 @@ public class LabService : ILabService
                 lab.StoppedAt = DateTime.UtcNow;
                 stoppedCount++;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-
+                // It stays Running, so the next round tries again.
+                _logger.LogError(ex, "Could not stop the expired lab {LabId} (container {ContainerId})", lab.Id, lab.ContainerId);
             }
         }
 
@@ -276,8 +316,17 @@ public class LabService : ILabService
             });
         }
 
+        // The last flag was just found: the lab has done its job and frees its place on the server soon.
+        // A lab started again after that keeps its full time.
+        var finishedNow = completed && !alreadyFound;
+        if (finishedNow)
+        {
+            ShortenLifetime(lab);
+        }
+
         if (!alreadyFound || (completed && !alreadySolved))
         {
+            // The repositories share one DbContext, so this also saves the new expiry of the lab.
             await _solveRepository.SaveChangesAsync();
         }
 
@@ -289,8 +338,18 @@ public class LabService : ILabService
             AlreadyFound = alreadyFound,
             FoundCount = found,
             TotalCount = total,
-            RoomCompleted = completed || alreadySolved
+            RoomCompleted = completed || alreadySolved,
+            LabExpiresAt = finishedNow ? lab.ExpiresAt : null
         };
+    }
+
+    private void ShortenLifetime(LabInstance lab)
+    {
+        var end = DateTime.UtcNow.AddMinutes(_options.MinutesAfterCompletion);
+        if (end < lab.ExpiresAt)
+        {
+            lab.ExpiresAt = end;
+        }
     }
 
     public async Task<RoomProgressResponse> GetMyRoomProgressAsync(Guid userId, string roomSlug)

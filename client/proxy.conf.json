@@ -1,7 +1,8 @@
 {
   "/api": {
     "target": "https://localhost:7173",
-    "secure": false
+    "secure": false,
+    "xfwd": true
   },
   "/health": {
     "target": "https://localhost:7173",

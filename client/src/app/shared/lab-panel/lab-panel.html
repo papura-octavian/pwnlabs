@@ -31,6 +31,9 @@
 
   @if (flagResult() === true) {
     <p class="success result"><app-icon name="circle-check" [size]="16" /> {{ successMessage() }}</p>
+    @if (stopsSoon() && stopsIn()) {
+      <p class="hint result">This lab stops by itself in {{ stopsIn() }}.</p>
+    }
   } @else if (flagResult() === false) {
     <p class="error result"><app-icon name="alert" [size]="16" /> Wrong flag. Try again.</p>
   }
@@ -44,7 +47,7 @@
 <hr />
 
 <div class="footer">
-  <div class="time-left" [title]="'Expires at ' + (lab().expiresAt | date: 'shortTime')">
+  <div class="time-left" [title]="'Expires at ' + (expiresAt() | date: 'shortTime')">
     <span class="track" aria-hidden="true"><span class="bar" [style.width.%]="percentLeft()"></span></span>
     <span class="mono">{{ timeLeft() }}</span>
   </div>

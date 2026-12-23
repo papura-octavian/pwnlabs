@@ -7,6 +7,8 @@ using Microsoft.IdentityModel.Tokens;
 using Pwnlabs.Infrastructure.Security;
 using Pwnlabs.Api.BackgroundJobs;
 using Pwnlabs.Api.Startup;
+using Pwnlabs.Api.RateLimiting;
+using Microsoft.AspNetCore.HttpOverrides;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -54,6 +56,8 @@ builder.Services.AddAuthorization();
 
 builder.Services.AddApplication();
 
+builder.Services.AddAttemptLimits(builder.Configuration);
+
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 
@@ -62,6 +66,10 @@ builder.Services.AddHostedService<LabExpirationWorker>();
 var app = builder.Build();
 
 await app.SyncRoomCatalogAsync();
+
+// Behind a proxy on this machine (such as the Angular dev server) the address of the visitor is in
+// X-Forwarded-For. The header is believed only when it comes from the machine itself.
+app.UseForwardedHeaders(new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedFor });
 
 app.UseExceptionHandler();
 
@@ -75,6 +83,7 @@ app.UseHttpsRedirection();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter(); // after authentication: the flag limit is per user
 
 app.MapControllers();
 app.MapHealthChecks("/health");

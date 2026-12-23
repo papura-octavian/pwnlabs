@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Pwnlabs.Application.Labs;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 using Pwnlabs.Application.Labs.Dtos;
+using Pwnlabs.Api.RateLimiting;
 
 namespace Pwnlabs.Api.Controllers;
 
@@ -45,6 +47,7 @@ public class LabsController : ControllerBase
     }
 
     [HttpPost("{labId:guid}/flag")]
+    [EnableRateLimiting(AttemptLimits.FlagPolicy)]
     public async Task<ActionResult<SubmitFlagResponse>> SubmitFlag(Guid labId, SubmitFlagRequest request)
     {
         var response = await _labService.SubmitFlagAsync(CurrentUserId, labId, request.Flag);

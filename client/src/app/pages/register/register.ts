@@ -85,6 +85,8 @@ export class Register {
 
         if (err.status === 409) {
           this.errorMessage.set(err.error?.detail ?? 'Username or email already in use.');
+        } else if (err.status === 429) {
+          this.errorMessage.set(err.error?.detail ?? 'Too many attempts. Wait a minute and try again.');
         } else {
           this.errorMessage.set('Something went wrong. Please try again.');
         }

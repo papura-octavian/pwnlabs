@@ -154,6 +154,24 @@ To remove the firewall rule later:
 Remove-NetFirewallRule -DisplayName "pwnlabs from VM"
 ```
 
+### 10. Test with other devices in your network (optional)
+
+To use pwnlabs from a laptop and a VM while everything runs on this PC, allow the local network once, in PowerShell as Administrator:
+
+```powershell
+New-NetFirewallRule -DisplayName 'pwnlabs from LAN' -Direction Inbound -Protocol TCP -LocalPort 4200,20000-20999 -RemoteAddress LocalSubnet -Profile Private -Action Allow
+```
+
+Then start the database, the API and the client with one command:
+
+```powershell
+./scripts/start-lan.ps1
+```
+
+Open the address it prints on every device, this PC included, and accept the certificate warning. The laptop must be in the same network; a VM needs a NAT or Bridged network card. `Ctrl+C` stops everything except the database.
+
+The rooms are vulnerable on purpose, so use this only in a network you trust. The script refuses networks that Windows marks as public.
+
 ## Database migrations
 
 Add a migration after changing entities or their configuration:

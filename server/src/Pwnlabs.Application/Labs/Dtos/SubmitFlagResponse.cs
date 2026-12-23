@@ -15,4 +15,7 @@ public record SubmitFlagResponse
     public int FoundCount { get; init; }
     public int TotalCount { get; init; }
     public bool RoomCompleted { get; init; }
+
+    // When the lab now stops, if this submission completed the room; otherwise null.
+    public DateTime? LabExpiresAt { get; init; }
 }
