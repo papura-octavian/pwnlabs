@@ -1,0 +1,308 @@
+:host {
+  display: block;
+}
+
+h2 {
+  font-size: 26px;
+  font-stretch: 114%;
+  font-weight: 700;
+}
+
+.lesson {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 48px;
+  align-items: flex-start;
+  margin-top: 20px;
+}
+
+// Tall enough for its longest step, so nothing under it moves when another one opens.
+ol {
+  flex: 1 1 340px;
+  min-height: 440px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  button {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    width: 100%;
+    min-height: 52px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font-size: 20px;
+    font-weight: 600;
+    text-align: left;
+
+    &:hover,
+    &[aria-expanded='true'] {
+      color: var(--text);
+    }
+
+    span {
+      width: 18px;
+      color: var(--link);
+    }
+  }
+}
+
+.about {
+  padding: 2px 2px 16px 32px;
+
+  p {
+    max-width: 46ch;
+    line-height: 1.55;
+  }
+}
+
+.walk {
+  height: 3px;
+  background: var(--raised);
+
+  i {
+    display: block;
+    height: 3px;
+    background: var(--accent);
+    transform-origin: left;
+    animation: grow 7s linear;
+  }
+}
+
+.stage {
+  flex: 2 1 560px;
+  min-width: 0;
+  height: 440px;
+  padding: 28px;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+// ==== 1. Rooms ====
+.rooms {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+
+  p {
+    display: flex;
+    gap: 8px;
+    justify-content: space-between;
+    margin-top: 8px;
+  }
+
+  strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.shot {
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--raised);
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+}
+
+// ==== 2. Accounts, 3. Session ====
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 26px;
+}
+
+.big {
+  font-size: 26px;
+  font-stretch: 112%;
+  font-weight: 700;
+
+  .small {
+    display: block;
+    font-stretch: 100%;
+    font-weight: 400;
+  }
+
+  &.code {
+    font-family: var(--font-mono);
+    font-size: 34px;
+    font-weight: 600;
+    line-height: 1.2;
+
+    .small {
+      font-family: var(--font-sans);
+    }
+  }
+}
+
+.account {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr 1fr;
+  gap: 16px;
+  align-items: center;
+  min-height: 48px;
+  font-size: 17px;
+
+  code {
+    font-size: 15px;
+  }
+}
+
+.chosen {
+  margin-top: 28px;
+
+  p {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    min-height: 42px;
+    font-size: 17px;
+  }
+}
+
+.time {
+  text-align: right;
+
+  p {
+    font-size: 76px;
+    font-stretch: 88%;
+    font-weight: 500;
+    line-height: 1;
+  }
+}
+
+// ==== 4. Board, 5. Results ====
+.line {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 20px;
+  align-items: center;
+
+  + .line {
+    margin-top: 14px;
+  }
+}
+
+.cells {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 5px;
+
+  .cell {
+    height: 34px;
+    border-radius: 3px;
+  }
+}
+
+.result {
+  grid-template-columns: 120px minmax(0, 1fr) 48px;
+
+  + .result {
+    margin-top: 12px;
+  }
+
+  i {
+    display: block;
+    height: 30px;
+    border-radius: 3px;
+    background: var(--success);
+  }
+
+  > :last-child {
+    text-align: right;
+  }
+}
+
+.save {
+  margin-top: 22px;
+  color: var(--link);
+  font-weight: 500;
+}
+
+// ==== Motion ====
+.rise {
+  animation: rise 0.45s cubic-bezier(0.2, 0, 0, 1) backwards;
+}
+
+.up {
+  transform-origin: bottom;
+  animation: up 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+}
+
+.grow {
+  transform-origin: left;
+  animation: grow 0.8s cubic-bezier(0.2, 0, 0, 1) backwards;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes up {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (max-width: 760px) {
+  .stage {
+    flex-basis: 100%;
+    height: auto;
+    min-height: 380px;
+    padding: 18px;
+  }
+
+  .rooms {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .account {
+    grid-template-columns: 1fr 1fr;
+
+    strong {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .time p {
+    font-size: 52px;
+  }
+
+  .line {
+    grid-template-columns: 92px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .result {
+    grid-template-columns: 92px minmax(0, 1fr) 36px;
+  }
+}

@@ -1,0 +1,111 @@
+.page {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px 72px;
+  align-items: flex-start;
+  margin-top: 16px;
+}
+
+nav {
+  position: sticky;
+  top: 24px;
+  flex: 0 1 220px;
+
+  // The names of the groups are not links, so they must not look like the ones under them.
+  p {
+    margin: 26px 0 6px;
+    font-size: 19px;
+    font-stretch: 112%;
+    font-weight: 700;
+    line-height: 1.3;
+
+    &:first-child {
+      margin-top: 0;
+    }
+  }
+
+  a {
+    display: block;
+    padding: 5px 0;
+    color: var(--muted);
+
+    &:hover {
+      color: var(--text);
+    }
+
+    &[aria-current] {
+      color: var(--link);
+      font-weight: 600;
+    }
+  }
+}
+
+article {
+  flex: 999 1 620px;
+  min-width: 0;
+  max-width: 940px;
+  font-size: 17px;
+  line-height: 1.6;
+
+  h1 {
+    font-size: 44px;
+  }
+
+  > h2 {
+    margin-top: 28px;
+  }
+
+  > p,
+  ol {
+    max-width: 66ch;
+    margin: 8px 0 0;
+  }
+
+  .lead {
+    max-width: 60ch;
+    margin-top: 14px;
+    font-size: 20px;
+    line-height: 1.5;
+  }
+}
+
+app-guide-board {
+  margin: 32px 0 36px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+ol {
+  padding-left: 22px;
+
+  li::marker {
+    color: var(--link);
+    font-weight: 600;
+  }
+
+  li + li {
+    margin-top: 6px;
+  }
+}
+
+.after {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  align-items: center;
+  margin-top: 36px;
+  font-size: 15px;
+}
+
+// On a phone the text comes first and the list after it.
+@media (max-width: 760px) {
+  nav {
+    position: static;
+    flex-basis: 100%;
+    order: 1;
+  }
+
+  article h1 {
+    font-size: 34px;
+  }
+}

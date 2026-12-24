@@ -1,6 +1,7 @@
 import { Injectable, effect, inject, signal, untracked } from '@angular/core';
 import { NavigationEnd, NavigationStart, Router } from '@angular/router';
 import { AuthStore } from './auth/auth-store';
+import { GUIDE, guideLink } from './guide-link';
 
 // A page that loads its data after it opens is not tall enough at once, so the scroll waits for it.
 const SCROLL_WAIT_MS = 2000;
@@ -39,8 +40,12 @@ export class Places {
     });
   }
 
-  /** Where the link of a section leads: back to the last page there, or to its start from inside it. */
+  /** Where the link of a section leads: back to the last page there, or to its start from inside it. The guide opens
+   * at the topic of this page. */
   link(section: string): string {
+    if (section === GUIDE && !this.isIn(GUIDE)) {
+      return guideLink(this.url());
+    }
     return this.isIn(section) ? section : (this.last()[section] ?? section);
   }
 

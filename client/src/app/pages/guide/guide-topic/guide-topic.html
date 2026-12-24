@@ -1,0 +1,37 @@
+<a class="back" routerLink="/guide">Guide</a>
+<div class="page">
+  <nav aria-label="Topics of the guide">
+    @for (group of groups; track group.name) {
+      <p>{{ group.name }}</p>
+      @for (item of group.topics; track item.slug) {
+        <a [routerLink]="['/guide', item.slug]" [attr.aria-current]="item.slug === topic()?.slug ? 'page' : null">{{ item.title }}</a>
+      }
+    }
+  </nav>
+
+  @if (topic(); as topic) {
+    <article>
+      <h1>{{ topic.title }}</h1>
+      <p class="lead">{{ topic.lead }}</p>
+      @if (topic.slug === 'board') { <app-guide-board /> }
+      @for (part of topic.parts; track part.title) {
+        <h2>{{ part.title }}</h2>
+        @if (part.text) { <p>{{ part.text }}</p> }
+        @if (part.steps; as steps) {
+          <ol>
+            @for (step of steps; track step) { <li>{{ step }}</li> }
+          </ol>
+        }
+      }
+      <div class="after">
+        @if (topic.link; as link) { <a class="btn btn-primary" [routerLink]="link.path">{{ link.text }}</a> }
+        @if (next(); as next) { <a class="text-btn" [routerLink]="['/guide', next.slug]">Next: {{ next.title }}</a> }
+      </div>
+    </article>
+  } @else {
+    <article>
+      <h1>There is no such page in the guide</h1>
+      <p class="lead">Choose one from the list, or search on the first page of the guide.</p>
+    </article>
+  }
+</div>
