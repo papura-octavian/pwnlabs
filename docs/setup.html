@@ -242,6 +242,23 @@ cd client; npm run start:vm</pre>
     <p lang="en">The rooms are vulnerable on purpose, so the script refuses a network that Windows marks as public.</p>
     <p lang="ro">Camerele sunt vulnerabile intentionat, deci scriptul refuza o retea marcata de Windows ca publica.</p>
   </div>
+
+  <h3 id="tailscale"><span lang="en">From another place, through Tailscale</span><span lang="ro">Din alta parte, prin Tailscale</span></h3>
+  <p lang="en">With <a href="https://tailscale.com/download">Tailscale</a> on the PC and on the other device, both signed in to the same account, the device reaches the PC from any network, and nothing is opened in the router.</p>
+  <p lang="ro">Cu <a href="https://tailscale.com/download">Tailscale</a> pe PC si pe celalalt dispozitiv, ambele conectate la acelasi cont, dispozitivul ajunge la PC din orice retea, iar in router nu se deschide nimic.</p>
+<pre data-label="PowerShell">./scripts/start-lan.ps1 -Tailscale</pre>
+  <ul lang="en">
+    <li>The site opens by the name of the PC, <code>https://&lt;pc&gt;.&lt;network&gt;.ts.net:4200</code>, and the labs by its Tailscale address, on ports 20000-20999. No firewall rule is needed: Tailscale adds its own.</li>
+    <li><code>-TrustedCertificate</code> removes the warning of the browser. <code>tailscale cert</code> gets a certificate from Let's Encrypt, so the name of the PC and of the network stay in the public list of certificates. <a href="https://tailscale.com/docs/how-to/set-up-https-certificates">HTTPS certificates</a> must be on for the network.</li>
+    <li>Somebody with another account gets in after you <a href="https://tailscale.com/docs/features/sharing">share the PC</a> with them. Other devices of the network see all the ports of the PC, not only pwnlabs, so invite only people you trust.</li>
+    <li>The PC must stay on, awake and signed in to Windows, with Docker Desktop running. Tailscale also signs a device out after a while; the script warns 60 days before, and <a href="https://tailscale.com/docs/features/access-control/key-expiry">key expiry</a> can be turned off for the PC.</li>
+  </ul>
+  <ul lang="ro">
+    <li>Site-ul se deschide pe numele PC-ului, <code>https://&lt;pc&gt;.&lt;retea&gt;.ts.net:4200</code>, iar lab-urile pe adresa lui din Tailscale, pe porturile 20000-20999. Nu trebuie nicio regula de firewall: Tailscale o adauga pe a lui.</li>
+    <li><code>-TrustedCertificate</code> scoate avertismentul browserului. <code>tailscale cert</code> ia un certificat de la Let's Encrypt, deci numele PC-ului si al retelei raman in lista publica de certificate. In retea trebuie pornite <a href="https://tailscale.com/docs/how-to/set-up-https-certificates">certificatele HTTPS</a>.</li>
+    <li>Cineva cu alt cont intra dupa ce <a href="https://tailscale.com/docs/features/sharing">ii partajezi PC-ul</a>. Celelalte dispozitive din retea vad toate porturile PC-ului, nu doar pwnlabs, deci invita doar oameni in care ai incredere.</li>
+    <li>PC-ul trebuie sa ramana pornit, treaz si conectat in Windows, cu Docker Desktop pornit. Tailscale deconecteaza un dispozitiv dupa o vreme; scriptul avertizeaza cu 60 de zile inainte, iar <a href="https://tailscale.com/docs/features/access-control/key-expiry">expirarea cheii</a> se poate opri pentru PC.</li>
+  </ul>
 </section>
 
 <section id="commands" data-nav="Useful commands|Comenzi utile">

@@ -185,6 +185,20 @@ Open the address it prints on every device, this PC included, and accept the cer
 
 The rooms are vulnerable on purpose, so use this only in a network you trust. The script refuses networks that Windows marks as public.
 
+### 11. Open it from another place, through Tailscale (optional)
+
+Install [Tailscale](https://tailscale.com/download) on this PC and on the other device, and sign in with the same account on both. Then:
+
+```powershell
+./scripts/start-lan.ps1 -Tailscale
+```
+
+Open the address it prints (`https://<pc>.<network>.ts.net:4200`) on the other device, from any network. The labs and Kali work too. No firewall rule and no router setting is needed.
+
+- `-TrustedCertificate` removes the certificate warning. The name of the PC then appears in the public list of certificates.
+- The PC must stay on, awake and signed in to Windows, with Docker Desktop running.
+- Tailscale signs devices out after a while. The script warns 60 days before; turn off [key expiry](https://tailscale.com/docs/features/access-control/key-expiry) for the PC to avoid it.
+
 ## Database migrations
 
 Add a migration after changing entities or their configuration:
