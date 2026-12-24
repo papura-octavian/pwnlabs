@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { tap } from 'rxjs';
+import { EMPTY, catchError, map, startWith, tap } from 'rxjs';
 import { GroupsApi } from '../../core/api/groups-api';
 import { RoomsApi } from '../../core/api/rooms-api';
 import { SessionsApi } from '../../core/api/sessions-api';
@@ -12,6 +12,7 @@ import { findRooms, putWord, readLine, sameRooms, vocabulary } from '../../share
 import { RoomFilter } from '../../shared/room-filter/room-filter';
 import { RoomTable } from '../../shared/room-table/room-table';
 import { count } from '../../shared/cells';
+import { megabytes, memoryOfClass } from '../../shared/room-memory';
 import { Icon } from '../../shared/icon/icon';
 
 const MIN_MINUTES = 5;
@@ -40,7 +41,9 @@ export class SessionNew {
   protected readonly groups = toSignal(
     inject(GroupsApi).getAll().pipe(tap((list) => list.length === 1 && this.form.patchValue({ groupId: list[0].id }))),
   );
-  protected readonly rooms = toSignal(inject(RoomsApi).getAll(), { initialValue: [] });
+  private readonly roomsApi = inject(RoomsApi);
+  protected readonly rooms = toSignal(this.roomsApi.getAll(), { initialValue: [] });
+  private readonly server = toSignal(this.roomsApi.getServer().pipe(catchError(() => EMPTY)), { initialValue: null });
   protected readonly line = signal('');
   protected readonly found = computed(
     () => findRooms(this.rooms(), readLine(this.line(), vocabulary(this.rooms(), null, this.stars.slugs()))),
@@ -56,6 +59,25 @@ export class SessionNew {
   protected readonly kaliRooms = computed(() => {
     const rooms = this.chosenRooms().filter((room) => room.needsKali).length;
     return rooms ? count(rooms, 'room needs Kali', 'rooms need Kali') : '';
+  });
+  // What the class takes from the server when everyone is in the room that needs the most.
+  private readonly answers = toSignal(this.form.valueChanges.pipe(startWith(null), map(() => this.form.getRawValue())), { requireSync: true });
+  protected readonly load = computed(() => {
+    const { groupId, hasDesktop } = this.answers();
+    const students = this.groups()?.find((group) => group.id === groupId)?.studentCount ?? 0;
+    const server = this.server();
+    const rooms = this.chosenRooms();
+    if (!students || !server || !rooms.some((room) => room.resources)) {
+      return null;
+    }
+    const { usual, most } = memoryOfClass(rooms, students, hasDesktop ? server : null);
+    return {
+      students: count(students, 'student'), usual: megabytes(usual), most: megabytes(most), server: megabytes(server.memoryMb),
+      tooMuch: usual > server.memoryMb,
+      // Kali for some of them only.
+      desktops: hasDesktop && students > server.desktopLimit ? count(server.desktopLimit, 'Kali desktop') : null,
+      withAi: rooms.filter((room) => room.usesAi).length,
+    };
   });
   protected readonly count = count;
   // The rooms the filter found that a session may have.

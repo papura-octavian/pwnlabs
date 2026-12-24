@@ -7,7 +7,7 @@ import { SessionNew } from './session-new';
 
 const ROOMS = Array.from({ length: 52 }, (_, i) => ({
   slug: `room-${i}`, title: `Room ${i}`, description: '', category: i % 2 ? 'Web' : 'Crypto', topic: 'Topic', difficulty: 'Easy', points: 10,
-  needsKali: false, players: 1, usesAi: false, flags: [],
+  needsKali: false, players: 1, usesAi: false, flags: [], resources: { memoryMb: 30, maxMemoryMb: 128, maxCpu: 0.5 },
 })) as unknown as Room[];
 
 describe('SessionNew', () => {
@@ -25,6 +25,7 @@ describe('SessionNew', () => {
     page = fixture.nativeElement;
     http.expectOne('/api/v1/groups').flush([{ id: 'g1', name: '10A', studentCount: 3 }]);
     http.expectOne('/api/v1/rooms').flush(ROOMS);
+    http.expectOne('/api/v1/server').flush({ memoryMb: 15800, desktopLimit: 6, desktopMemoryMb: 700, desktopMaxMemoryMb: 2048 });
     await fixture.whenStable();
   });
 
@@ -42,6 +43,31 @@ describe('SessionNew', () => {
     button(text).click();
     await fixture.whenStable();
   }
+
+  it('estimates the memory for the class, with and without Kali', async () => {
+    const load = () => page.querySelector('.load')?.textContent?.replace(/\s+/g, ' ').trim();
+    expect(load()).toBeUndefined();
+
+    // The group has 3 students; every room takes 30 MB, and 128 MB at most.
+    await press('Choose all 52');
+    expect(load()).toBe('Memory for 3 students: about 90 MB, 384 MB at most. This server has 15.4 GB.');
+
+    page.querySelector<HTMLInputElement>('[formControlName="hasDesktop"]')!.click();
+    await fixture.whenStable();
+    expect(load()).toContain('about 2.1 GB, 6.4 GB at most');
+  });
+
+  it('says when the server has fewer Kali desktops than students', async () => {
+    await press('Choose all 52');
+    page.querySelector<HTMLInputElement>('[formControlName="hasDesktop"]')!.click();
+    await fixture.whenStable();
+    expect(page.querySelector('.load')!.textContent).not.toContain('That is with');
+
+    fixture.componentInstance['server']()!.desktopLimit = 2;
+    page.querySelector<HTMLInputElement>('[formControlName="isExam"]')!.click();
+    await fixture.whenStable();
+    expect(page.querySelector('.load')!.textContent).toContain('That is with 2 Kali desktops');
+  });
 
   it('makes a session of 24 hours with every room', async () => {
     await type('#name', 'Marathon');

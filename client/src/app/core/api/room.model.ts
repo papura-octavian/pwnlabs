@@ -18,6 +18,23 @@ export interface RoomProgress {
   completed: boolean;
 }
 
+// What one lab of a room takes from the server.
+export interface RoomResources {
+  // Measured; null when nobody measured this room.
+  memoryMb: number | null;
+  maxMemoryMb: number;
+  maxCpu: number;
+}
+
+// The machine the labs run on.
+export interface Server {
+  memoryMb: number;
+  // Kali desktops at the same time.
+  desktopLimit: number;
+  desktopMemoryMb: number;
+  desktopMaxMemoryMb: number;
+}
+
 export interface Room {
   slug: string;
   title: string;
@@ -33,6 +50,8 @@ export interface Room {
   needsKali?: boolean;
   // The room talks to the AI model of the server.
   usesAi?: boolean;
+  // Only teachers get it.
+  resources?: RoomResources | null;
   // How a teacher's own room was tested; null for the rooms of the server.
   verification?: 'NotTested' | 'Manual' | 'Automatic' | null;
   // The account the player is given inside the room; null when the room has none.

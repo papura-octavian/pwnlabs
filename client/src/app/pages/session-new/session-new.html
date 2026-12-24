@@ -83,6 +83,20 @@
           <p class="muted">They show up here, in the order students see them.</p>
         }
       </div>
+      @if (load(); as load) {
+        <div class="load">
+          <p>Memory for {{ load.students }}: about <strong>{{ load.usual }}</strong>, {{ load.most }} at most. <span class="muted">This server has {{ load.server }}.</span></p>
+          @if (load.tooMuch) {
+            <p class="error small">Not everybody fits at the same time.</p>
+          }
+          @if (load.desktops) {
+            <p class="muted small">That is with {{ load.desktops }}, the most this server runs at the same time.</p>
+          }
+          @if (load.withAi) {
+            <p class="muted small">{{ count(load.withAi, 'room talks', 'rooms talk') }} to the AI model. All students share it, so answers get slower when many ask at once.</p>
+          }
+        </div>
+      }
       @if (noRooms() && !chosen().length) {
         <p class="error small" role="alert">Choose at least one room.</p>
       }

@@ -34,6 +34,15 @@ describe('RoomTable', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
+  it('shows the memory a lab takes for each student', async () => {
+    const resources = { memoryMb: 90, maxMemoryMb: 384, maxCpu: 1.5 };
+    await show({ rooms: [room(1, { resources, players: 2 }), room(2, { resources: { ...resources, memoryMb: null } })] });
+
+    const cells = [...page.querySelectorAll<HTMLElement>('td.memory')];
+    expect(cells.map((cell) => cell.textContent)).toEqual(['45 MB', 'up to 384 MB']);
+    expect(cells[0].title).toContain('192 MB at most');
+  });
+
   it('adds rows only when the end comes near, and starts again for another list', async () => {
     const many = Array.from({ length: 1000 }, (_, n) => room(n));
     await show({ rooms: many });
