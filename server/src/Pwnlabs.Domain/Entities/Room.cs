@@ -37,7 +37,7 @@ public class Room
     // True when the room cannot be solved with a browser alone, only with the tools of a Kali machine.
     public bool NeedsKali { get; set; }
 
-    // Memory one lab of this room really uses, as measured by rooms/check-rooms.py --measure; null when nobody
+    // Memory one lab of this room really uses, as measured by tools/check.py --measure of pwnlabs-rooms; null when nobody
     // measured it. The limits of the containers are much higher and come from the configuration.
     public int? UsualMemoryMb { get; set; }
 
