@@ -4,6 +4,7 @@ import { ActivatedRouteSnapshot, NavigationStart, RouterOutlet, RouterLink, Rout
 import { filter, map } from 'rxjs';
 import { AuthStore } from './core/auth/auth-store';
 import { ThemeStore } from './core/theme/theme-store';
+import { GUIDE } from './core/guide-link';
 import { Places } from './core/places';
 import { RunningLabs } from './core/running-labs';
 import { Appearance } from './shared/appearance/appearance';
@@ -17,6 +18,7 @@ const SECTIONS = {
     { path: '/store', name: 'Store' },
     { path: '/labs', name: 'My labs' },
     { path: '/server', name: 'Server' },
+    { path: GUIDE, name: 'Guide' },
   ],
   Student: [
     { path: '/my-sessions', name: 'Sessions' },

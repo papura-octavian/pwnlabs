@@ -1,0 +1,83 @@
+<h2>Your first lesson</h2>
+<div class="lesson">
+  <ol>
+    @for (item of steps; track item.title) {
+      <li>
+        <button type="button" [attr.aria-expanded]="step() === $index" (click)="pick($index)"><span>{{ $index + 1 }}</span>{{ item.title }}</button>
+        <div class="fold" [class.open]="step() === $index">
+          <div>
+            <div class="about">
+              <p>{{ item.text }}</p>
+              <a class="text-btn" [routerLink]="item.path">{{ item.link }}</a>
+              @if (playing() && step() === $index) { <div class="walk"><i></i></div> }
+            </div>
+          </div>
+        </div>
+      </li>
+    }
+  </ol>
+
+  <!-- A picture of the step, drawn with the same blocks as the real pages. -->
+  <div class="stage" aria-hidden="true">
+    @switch (step()) {
+      @case (0) {
+        <div class="rooms">
+          @for (room of rooms; track room.title) {
+            <div class="rise" [style.animation-delay]="room.late">
+              <span class="shot"><img [src]="room.image" alt="" (error)="$any($event.target).hidden = true" /></span>
+              <p><strong>{{ room.title }}</strong><span class="success rise" [style.animation-delay]="room.done">Installed</span></p>
+            </div>
+          }
+        </div>
+      }
+      @case (1) {
+        <div class="group">
+          <p class="big"><span class="muted small">Group</span>12B</p>
+          <p class="big code rise" style="animation-delay: 0.7s"><span class="muted small">Class code</span>KFT-9WM</p>
+        </div>
+        @for (account of accounts; track account.name) {
+          <p class="account">
+            <strong class="rise" [style.animation-delay]="account.late">{{ account.name }}</strong>
+            <code class="rise" [style.animation-delay]="account.made">{{ account.username }}</code>
+            <code class="muted rise" [style.animation-delay]="account.made">{{ account.password }}</code>
+          </p>
+        }
+      }
+      @case (2) {
+        <div class="group">
+          <div>
+            <p class="big rise">Web security, lesson 1</p>
+            <p class="muted rise">12B, 26 students</p>
+            <div class="chosen">
+              @for (room of chosen; track room.title) {
+                <p class="rise" [style.animation-delay]="room.late"><span class="muted">{{ $index + 1 }}</span>{{ room.title }}</p>
+              }
+            </div>
+          </div>
+          <div class="time rise" style="animation-delay: 0.9s"><p>1:30:00</p><span class="muted">starts when you open it</span></div>
+        </div>
+        <span class="btn btn-primary rise" style="animation-delay: 1.3s">Open session</span>
+      }
+      @case (3) {
+        @for (line of board; track line.name) {
+          <div class="line">
+            <strong>{{ line.name }}</strong>
+            <span class="cells">
+              @for (cell of line.cells; track $index) { <i [class]="cell.css + ' up'" [style.--part]="cell.part" [style.animation-delay]="cell.late"></i> }
+            </span>
+          </div>
+        }
+      }
+      @case (4) {
+        @for (result of results; track result.name) {
+          <div class="line result">
+            <strong>{{ result.name }}</strong>
+            <span><i class="grow" [style.width]="result.width" [style.animation-delay]="result.late"></i></span>
+            <span>{{ result.points }}</span>
+          </div>
+        }
+        <p class="save rise" style="animation-delay: 1.4s">Save results as CSV</p>
+      }
+    }
+  </div>
+</div>

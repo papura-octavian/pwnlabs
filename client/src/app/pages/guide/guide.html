@@ -1,0 +1,22 @@
+<h1>Guide</h1>
+<input #search class="search" type="text" aria-label="Search the guide" placeholder="What do you want to do?" autocomplete="off" spellcheck="false"
+  [value]="line()" (input)="line.set(search.value)" />
+
+@if (!line().trim()) {
+  <app-guide-steps />
+}
+
+<div class="groups" aria-live="polite">
+  @for (group of groups(); track group.name) {
+    <section>
+      <h2>{{ group.name }}</h2>
+      <ul>
+        @for (topic of group.topics; track topic.slug) {
+          <li><a [routerLink]="['/guide', topic.slug]"><strong>{{ topic.title }}</strong>{{ topic.text }}</a></li>
+        }
+      </ul>
+    </section>
+  } @empty {
+    <p class="none">The guide has nothing about that. Try one word, for example kali or time.</p>
+  }
+</div>

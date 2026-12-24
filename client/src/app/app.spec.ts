@@ -49,7 +49,7 @@ describe('App', () => {
   const links = (element: HTMLElement) => [...element.querySelectorAll('nav a')].map((a) => a.textContent?.trim());
 
   it('has the pages of a teacher, or only those of a student', async () => {
-    expect(links((await show('Teacher')).nativeElement)).toEqual(['Sessions', 'Groups', 'Rooms', 'Store', 'My labs', 'Server']);
+    expect(links((await show('Teacher')).nativeElement)).toEqual(['Sessions', 'Groups', 'Rooms', 'Store', 'My labs', 'Server', 'Guide']);
     TestBed.inject(AuthStore).setToken(fakeToken({ sub: 'u2', username: 'bob', role: 'Student' }));
     expect(links((await show()).nativeElement)).toEqual(['Sessions', 'My labs']);
   });
