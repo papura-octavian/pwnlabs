@@ -11,7 +11,7 @@ export function megabytes(mb: number): string {
 }
 
 // For each student: two of them share the lab of a duel.
-export function memoryOf(room: Room): Memory | null {
+export function memoryOf(room: Pick<Room, 'resources' | 'players'>): Memory | null {
   if (!room.resources) {
     return null;
   }
