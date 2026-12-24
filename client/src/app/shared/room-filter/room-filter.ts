@@ -14,7 +14,8 @@ const ROWS: { name: string; groups: WordGroup[] }[] = [
 ];
 
 // A list of rooms is filtered by a line of words, for example "web easy -solved".
-// The words under the line only help to write it. What is placed inside the element stands left of the count.
+// The words under the line only help to write it. What is placed inside the element stands left of the count,
+// and what has the attribute "end" stands right of it.
 @Component({
   selector: 'app-room-filter',
   styleUrl: './room-filter.scss',
@@ -24,10 +25,13 @@ export class RoomFilter {
   readonly rooms = input.required<Room[]>();
   // The rooms the user solved; null where that is not known, and then there is no word for it.
   readonly solved = input<ReadonlySet<string> | null>(null);
+  // Only in the store: the rooms the teacher has already.
+  readonly installed = input<ReadonlySet<string> | null>(null);
   readonly line = model.required<string>();
 
   private readonly stars = inject(RoomStars);
-  private readonly words = computed(() => vocabulary(this.rooms(), this.solved(), this.stars.slugs()));
+  private readonly words = computed(() => vocabulary(this.rooms(), this.solved(), this.stars.slugs(), this.installed()));
+  protected readonly example = computed(() => (this.solved() ? 'solved' : 'duel'));
   protected readonly read = computed(() => readLine(this.line(), this.words()));
   protected readonly count = computed(() => findRooms(this.rooms(), this.read()).length);
 

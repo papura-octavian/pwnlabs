@@ -30,8 +30,11 @@ export interface Word {
 // "SQL injection" is written sql-injection.
 export const toSlug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-// Every word these rooms can be filtered by. "solved" is null where that is not known.
-export function vocabulary(rooms: Room[], solved: ReadonlySet<string> | null, starred: ReadonlySet<string>): Word[] {
+// Every word these rooms can be filtered by. "solved" is null where that is not known. "installed" is only for the
+// store, where rooms have no stars.
+export function vocabulary(
+  rooms: Room[], solved: ReadonlySet<string> | null, starred: ReadonlySet<string>, installed: ReadonlySet<string> | null = null,
+): Word[] {
   const words = new Map<string, Word>();
   // The first meaning of a word wins, so a teacher's topic cannot take over the word of a category.
   const add = (slug: string, group: WordGroup, has: Word['has']) => {
@@ -52,7 +55,11 @@ export function vocabulary(rooms: Room[], solved: ReadonlySet<string> | null, st
   add('kali', 'needs', (room) => !!room.needsKali);
   add('ai-model', 'kind', (room) => !!room.usesAi);
   add('duel', 'kind', (room) => (room.players ?? 1) > 1);
-  add('starred', 'mark', (room) => starred.has(room.slug));
+  if (installed) {
+    add('installed', 'mark', (room) => installed.has(room.slug));
+  } else {
+    add('starred', 'mark', (room) => starred.has(room.slug));
+  }
   if (solved) {
     add('solved', 'progress', (room) => solved.has(room.slug));
   }
