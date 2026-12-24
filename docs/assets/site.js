@@ -3,6 +3,7 @@
 // - language (EN/RO) and theme (auto/light/dark) switches
 // - "previous / next" links at the bottom of every page
 // - source links: <a data-src="server/src/...">  -> link to the file on GitHub
+//                  <a data-src="pwnlabs-rooms/rooms/..."> -> the same, in the repository of the rooms
 // - code blocks:  <pre data-file="server/src/...">  -> header with the file path and a copy button
 {
   const cfg = window.PWNLABS_DOCS;
@@ -12,7 +13,9 @@
   const both = (o) => `<span lang="en">${o.en}</span><span lang="ro">${o.ro}</span>`;
   const srcUrl = (path) => {
     const [file, line] = path.split('#');
-    return `${cfg.repo}/blob/${cfg.branch}/${file}${line ? '#' + line : ''}`;
+    const other = 'pwnlabs-rooms/';
+    const [repo, inside] = file.startsWith(other) ? [cfg.roomsRepo, file.slice(other.length)] : [cfg.repo, file];
+    return `${repo}/blob/${cfg.branch}/${inside}${line ? '#' + line : ''}`;
   };
 
   // ---------- Current page ----------
