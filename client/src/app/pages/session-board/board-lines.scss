@@ -94,7 +94,7 @@
     text-align: left;
 
     &.lit {
-      background: var(--raised);
+      background: var(--surface);
     }
   }
 
@@ -136,11 +136,12 @@
   }
 }
 
+// Paler than an empty block, or the blocks under the pointer disappear into it. The same for the line.
 .band {
   position: absolute;
   top: 0;
   bottom: 0;
-  background: var(--raised);
+  background: var(--surface);
 }
 
 .line {
@@ -153,7 +154,7 @@
   transition: transform 0.55s cubic-bezier(0.3, 0.8, 0.3, 1), background-color 0.15s;
 
   &:hover {
-    background: var(--raised);
+    background: var(--surface);
   }
 
   &.picked {
@@ -213,7 +214,8 @@
     transition: left 0.6s cubic-bezier(0.3, 0.8, 0.3, 1), width 0.6s cubic-bezier(0.3, 0.8, 0.3, 1), opacity 0.35s;
 
     &:hover {
-      filter: brightness(1.25);
+      z-index: 2;
+      outline: 2px solid var(--text);
     }
   }
 
