@@ -31,6 +31,12 @@ app-guide-steps {
   margin-top: 52px;
 }
 
+section h2 {
+  font-size: 24px;
+  font-stretch: 114%;
+  font-weight: 700;
+}
+
 ul {
   display: grid;
   gap: 18px;
@@ -47,7 +53,8 @@ li a {
   strong {
     display: block;
     color: var(--text);
-    font-size: 17px;
+    font-size: 16px;
+    font-weight: 600;
   }
 
   &:hover strong {

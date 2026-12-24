@@ -2,7 +2,7 @@
 <div class="page">
   <nav aria-label="Topics of the guide">
     @for (group of groups; track group.name) {
-      <p class="muted small">{{ group.name }}</p>
+      <p>{{ group.name }}</p>
       @for (item of group.topics; track item.slug) {
         <a [routerLink]="['/guide', item.slug]" [attr.aria-current]="item.slug === topic()?.slug ? 'page' : null">{{ item.title }}</a>
       }
