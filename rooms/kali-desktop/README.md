@@ -22,4 +22,4 @@ The Kali desktop a student opens in the browser (sessions with "Kali in the brow
 - There is no VNC password. The ports are published on 127.0.0.1 only, and the API connects a screen after it checked who asks.
 - To add a tool, add its package to the Dockerfile and build again: `docker build -t pwnlabs/kali-desktop rooms/kali-desktop`.
 
-About 130 MB of memory when idle, 450 MB with Firefox open and 750 MB with VS Code open. `Desktops:MemoryMb` is the limit for each one and `Desktops:Max` how many can run at once.
+About 130 MB of memory when idle, 450 MB with Firefox open and 750 MB with VS Code open. `Desktops:MemoryMb` is the limit for each one. How many can run at once is on the **Server** page of pwnlabs.
