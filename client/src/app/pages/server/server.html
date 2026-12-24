@@ -23,8 +23,8 @@
       <i class="allowed" [style.width]="share(choice().memoryGb * 1024)"></i>
       <i class="used" [style.width]="share(s.use.memoryMb)"></i>
       @if (s.isOwner) {
-        <input #memory id="memory" type="range" min="1" [max]="mostGb()" step="1" [value]="choice().memoryGb"
-          [attr.aria-valuetext]="choice().memoryGb + ' GB'" (input)="change({ memoryGb: +memory.value })" />
+        <input #memory id="memory" type="range" min="0" [max]="s.totalMemoryMb / 1024" step="1" [value]="choice().memoryGb"
+          [attr.aria-valuetext]="choice().memoryGb + ' GB'" (input)="moveMemory(memory)" />
       }
     </div>
     <div class="line under">
@@ -46,7 +46,7 @@
       @if (hasKali()) {
         <div>
           <p class="students">{{ limits().desktopsFit }} {{ limits().desktopsFit === 1 ? 'student' : 'students' }}</p>
-          <p>with a Kali desktop each</p>
+          <p>or, with a Kali desktop each</p>
           <div class="seats" aria-hidden="true">
             @for (sits of kaliSeats(); track $index) { <i [class]="'cell ' + (sits ? 'solved' : 'copied')"></i> }
           </div>

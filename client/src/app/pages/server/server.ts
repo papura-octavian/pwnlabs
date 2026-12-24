@@ -44,7 +44,6 @@ export class Server {
     return freeDiskMb !== null && freeDiskMb < minFreeDiskMb;
   });
 
-  protected readonly mostGb = computed(() => Math.max(1, Math.floor(this.server()!.totalMemoryMb / 1024)));
   protected readonly share = (mb: number) => `${Math.min(100, (100 * mb) / this.server()!.totalMemoryMb)}%`;
   protected readonly now = computed(() => {
     const { labs, desktops, memoryMb } = this.server()!.use;
@@ -90,6 +89,13 @@ export class Server {
     this.dirty.set(true);
     this.saved.set(false);
     this.error.set('');
+  }
+
+  // The bar starts at 0, so its handle stands where the grey part ends. The labs always get at least 1 GB.
+  protected moveMemory(bar: HTMLInputElement): void {
+    const memoryGb = Math.max(1, Math.floor(Number(bar.value)));
+    bar.value = String(memoryGb);
+    this.change({ memoryGb });
   }
 
   protected flipManual(): void {
