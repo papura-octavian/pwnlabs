@@ -117,6 +117,35 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                     b.ToTable("Groups");
                 });
 
+            modelBuilder.Entity("Pwnlabs.Domain.Entities.InstalledRoom", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("InstalledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("NextRoomId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RoomId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TeacherId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NextRoomId");
+
+                    b.HasIndex("RoomId");
+
+                    b.HasIndex("TeacherId", "RoomId")
+                        .IsUnique();
+
+                    b.ToTable("InstalledRooms");
+                });
+
             modelBuilder.Entity("Pwnlabs.Domain.Entities.LabFlag", b =>
                 {
                     b.Property<Guid>("Id")
@@ -343,6 +372,11 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(16)")
                         .HasDefaultValue("NotTested");
 
+                    b.Property<int>("Version")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
+
                     b.HasKey("Id");
 
                     b.HasIndex("OwnerId");
@@ -371,7 +405,8 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                             Slug = "nginx-welcome",
                             Title = "Welcome to nginx",
                             UsesAi = false,
-                            Verification = "NotTested"
+                            Verification = "NotTested",
+                            Version = 1
                         });
                 });
 
@@ -726,6 +761,30 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Teacher");
+                });
+
+            modelBuilder.Entity("Pwnlabs.Domain.Entities.InstalledRoom", b =>
+                {
+                    b.HasOne("Pwnlabs.Domain.Entities.Room", "Next")
+                        .WithMany()
+                        .HasForeignKey("NextRoomId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Pwnlabs.Domain.Entities.Room", "Room")
+                        .WithMany()
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Pwnlabs.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("TeacherId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Next");
+
+                    b.Navigation("Room");
                 });
 
             modelBuilder.Entity("Pwnlabs.Domain.Entities.LabFlag", b =>

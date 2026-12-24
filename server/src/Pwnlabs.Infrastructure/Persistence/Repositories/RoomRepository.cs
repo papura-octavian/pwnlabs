@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Pwnlabs.Application.Abstractions;
 using Pwnlabs.Domain.Entities;
@@ -18,7 +19,7 @@ public class RoomRepository : IRoomRepository
     {
         var rooms = await _db.Rooms
             .Include(r => r.Flags)
-            .Where(r => r.IsPublished && (r.OwnerId == null || (r.OwnerId == viewerId && r.Image != "")))
+            .Where(VisibleTo(viewerId))
             .ToListAsync();
 
         return rooms.OrderBy(r => r.Category).ThenBy(r => r.Difficulty).ToList();
@@ -28,8 +29,42 @@ public class RoomRepository : IRoomRepository
     {
         return await _db.Rooms
             .Include(r => r.Flags)
-            .FirstOrDefaultAsync(r => r.Slug == slug && r.IsPublished
-                && (r.OwnerId == null || (r.OwnerId == viewerId && r.Image != "")));
+            .Where(VisibleTo(viewerId))
+            .FirstOrDefaultAsync(r => r.Slug == slug);
+    }
+
+    private Expression<Func<Room, bool>> VisibleTo(Guid? viewerId) => r =>
+        r.IsPublished && r.Image != "" && viewerId != null
+        && (r.OwnerId == viewerId || (r.OwnerId == null && _db.InstalledRooms.Any(i => i.TeacherId == viewerId && i.RoomId == r.Id)));
+
+    public Task<List<InstalledRoom>> GetInstalledAsync(Guid teacherId) => _db.InstalledRooms
+        .Include(i => i.Room!.Flags).Include(i => i.Next!.Flags)
+        .Where(i => i.TeacherId == teacherId).ToListAsync();
+
+    public Task<List<InstalledRoom>> GetWaitingForAsync(Guid roomId) =>
+        _db.InstalledRooms.Where(i => i.NextRoomId == roomId).ToListAsync();
+
+    public Task<List<Room>> GetVersionsAsync(string catalogSlug) => _db.Rooms.Include(r => r.Flags)
+        .Where(r => r.OwnerId == null && (r.StoreSlug == catalogSlug || (r.StoreSlug == null && r.Slug == catalogSlug)))
+        .OrderByDescending(r => r.Version).ToListAsync();
+
+    public Task<List<Room>> GetUnusedAsync() => _db.Rooms
+        .Where(r => r.OwnerId == null && r.StoreSlug != null && r.Image != "" && r.BuildStatus != RoomBuildStatus.Building
+            && !_db.InstalledRooms.Any(i => i.RoomId == r.Id || i.NextRoomId == r.Id)
+            && !_db.LabInstances.Any(l => l.RoomId == r.Id && l.Status == LabStatus.Running)
+            && !_db.Sessions.Any(s => s.Status != SessionStatus.Closed && s.Rooms.Any(x => x.RoomId == r.Id)))
+        .ToListAsync();
+
+    public void Add(InstalledRoom installed) => _db.InstalledRooms.Add(installed);
+
+    public void Remove(InstalledRoom installed) => _db.InstalledRooms.Remove(installed);
+
+    public async Task MoveStarAsync(Guid userId, Guid fromRoomId, Guid toRoomId)
+    {
+        if (await _db.StarredRooms.Where(s => s.UserId == userId && s.RoomId == fromRoomId).ExecuteDeleteAsync() > 0)
+        {
+            await StarAsync(userId, toRoomId);
+        }
     }
 
     public async Task<List<Room>> GetAllAsync()
