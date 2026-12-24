@@ -7,6 +7,7 @@ using Pwnlabs.Application.Sessions;
 using Pwnlabs.Application.Desktops;
 using Pwnlabs.Application.Rooms.Store;
 using Pwnlabs.Application.Rooms.Teacher;
+using Pwnlabs.Application.Server;
 using Pwnlabs.Application.Themes;
 
 namespace Pwnlabs.Application;
@@ -29,6 +30,7 @@ public static class DependencyInjection
         services.AddScoped<IRoomVerifier, RoomVerifier>();
         services.AddScoped<ITeacherRoomService, TeacherRoomService>();
         services.AddScoped<IStoreService, StoreService>();
+        services.AddScoped<IServerCapacity, ServerCapacity>();
         
         return services;
     }

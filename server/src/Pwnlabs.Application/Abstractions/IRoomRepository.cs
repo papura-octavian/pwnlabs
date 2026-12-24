@@ -23,6 +23,9 @@ public interface IRoomRepository
     /// <summary>Rooms built from the store that nobody has installed and no lab or unfinished session needs.</summary>
     Task<List<Room>> GetUnusedAsync();
 
+    /// <summary>What one student needs in the heaviest room that was measured; null when none was.</summary>
+    Task<int?> GetHeaviestMemoryMbAsync();
+
     void Add(InstalledRoom installed);
     void Remove(InstalledRoom installed);
 

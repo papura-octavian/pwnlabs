@@ -15,6 +15,9 @@ public class LabOptions
     /// <summary>The most memory one lab of this room may take. The gateway in front of it is left out: it stays at a few MB.</summary>
     public int MaxLabMemoryMb(Room room) => MemoryLimitMb + room.Companions.Sum(c => CompanionMemoryMb(c.MemoryMb));
 
+    /// <summary>What one student in this room usually takes: measured, or the most it may take. Two students share a duel.</summary>
+    public int UsualStudentMemoryMb(Room room) => (room.UsualMemoryMb ?? MaxLabMemoryMb(room)) / Math.Max(1, room.Players);
+
     public long PidsLimit { get; set; }
     public double CpuLimit { get; set; }
     public int LifetimeMinutes  { get; set; }
@@ -23,7 +26,10 @@ public class LabOptions
     public int MinutesAfterCompletion { get; set; } = 5;
 
     public int MaxActiveLabsPerUser  { get; set; }
-    public int MaxActiveLabsServer { get; set; }
+
+    // The most labs at the same time that pwnlabs chooses by itself, however much memory there is: more were never
+    // tested. The owner can set another number on the Server page.
+    public int MaxActiveLabsServer { get; set; } = 100;
 
     // Address the platform listens on for the labs. 127.0.0.1 keeps them reachable from this
     // machine only; its address in the local network lets other devices reach their own labs.

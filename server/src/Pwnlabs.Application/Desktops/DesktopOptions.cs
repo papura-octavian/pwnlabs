@@ -2,8 +2,9 @@ namespace Pwnlabs.Application.Desktops;
 
 public class DesktopOptions
 {
-    // Desktops at the same time on this server; 0 turns them off. Count 1 to 2 GB of memory for each.
-    public int Max { get; set; } = 6;
+    // The most desktops at the same time that pwnlabs chooses by itself; 0 turns them off. How many really fit comes
+    // from the memory of the server, and the owner can set another number on the Server page.
+    public int Max { get; set; } = 100;
     public int MemoryMb { get; set; } = 2048;
     // For the estimate a teacher sees: measured with Firefox, a terminal and VS Code open. Without VS Code it is about 400.
     public int UsualMemoryMb { get; set; } = 1300;

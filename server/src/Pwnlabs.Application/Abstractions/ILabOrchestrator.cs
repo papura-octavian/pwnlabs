@@ -17,6 +17,9 @@ public interface ILabOrchestrator
     Task<string> RunSolverAsync(Guid labId, string solverImage, int roomPort, TimeSpan timeout, CancellationToken ct);
     Task<bool> ImageExistsAsync(string image);
 
-    /// <summary>Memory of the machine the containers run on.</summary>
-    Task<long> GetTotalMemoryMbAsync();
+    /// <summary>The machine the containers run on, as Docker sees it.</summary>
+    Task<LabMachine> GetMachineAsync();
 }
+
+/// <param name="DataFolder">Where Docker keeps the images, on that machine.</param>
+public record LabMachine(long MemoryMb, int Processors, string DataFolder);

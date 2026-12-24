@@ -18,6 +18,7 @@ public class PwnlabsDbContext : DbContext
     public DbSet<Solve> Solves => Set<Solve>();
     public DbSet<RoomFlag> RoomFlags => Set<RoomFlag>();
     public DbSet<LabFlag> LabFlags => Set<LabFlag>();
+    public DbSet<ServerSettings> ServerSettings => Set<ServerSettings>();
     public DbSet<FlagCapture> FlagCaptures => Set<FlagCapture>();
     public PwnlabsDbContext(DbContextOptions<PwnlabsDbContext> options) : base(options) {}
 

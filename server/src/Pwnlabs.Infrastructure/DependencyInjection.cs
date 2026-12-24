@@ -11,6 +11,7 @@ using Pwnlabs.Application.Labs;
 using Pwnlabs.Application.Desktops;
 using Pwnlabs.Application.Rooms.Store;
 using Pwnlabs.Application.Rooms.Teacher;
+using Pwnlabs.Application.Server;
 using Pwnlabs.Application.Sessions;
 using Pwnlabs.Infrastructure.Labs;
 using Pwnlabs.Infrastructure.Rooms;
@@ -41,6 +42,9 @@ public static class DependencyInjection
         services.Configure<FeatureOptions>(configuration.GetSection("Features"));
         services.Configure<SessionOptions>(configuration.GetSection("Sessions"));
         services.Configure<LabOptions>(configuration.GetSection("Labs"));
+
+        services.Configure<ServerOptions>(configuration.GetSection("Server"));
+        services.AddScoped<IServerSettingsRepository, ServerSettingsRepository>();
 
         services.AddHealthChecks()
             .AddDbContextCheck<PwnlabsDbContext>();

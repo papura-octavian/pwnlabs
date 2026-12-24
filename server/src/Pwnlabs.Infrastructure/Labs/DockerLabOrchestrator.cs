@@ -17,6 +17,7 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
 
     private readonly DockerClient _docker;
     private readonly LabOptions _options;
+    private volatile ReadMachine? _machine;
 
     public DockerLabOrchestrator(IOptions<LabOptions> options)
     {
@@ -385,7 +386,18 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
         }
     }
 
-    public async Task<long> GetTotalMemoryMbAsync() => (await _docker.System.GetSystemInfoAsync()).MemTotal / (1024 * 1024);
+    // Asked at every start of a lab, and it changes only when somebody changes the settings of Docker.
+    public async Task<LabMachine> GetMachineAsync()
+    {
+        if (_machine is { } known && DateTime.UtcNow - known.ReadAt < TimeSpan.FromMinutes(1)) return known.Machine;
+
+        var info = await _docker.System.GetSystemInfoAsync();
+        var machine = new LabMachine(info.MemTotal / (1024 * 1024), (int)info.NCPU, info.DockerRootDir ?? "");
+        _machine = new ReadMachine(machine, DateTime.UtcNow);
+        return machine;
+    }
+
+    private sealed record ReadMachine(LabMachine Machine, DateTime ReadAt);
 
     private static Guid? ParseLabId(IDictionary<string, string> labels)
     {

@@ -6,6 +6,8 @@ using Pwnlabs.Application.Common.Exceptions;
 using Pwnlabs.Application.Desktops;
 using Pwnlabs.Application.Labs;
 using Pwnlabs.Application.Sessions;
+using Pwnlabs.Application.Server;
+using Pwnlabs.Application.Tests.Server;
 using Pwnlabs.Domain.Entities;
 using Pwnlabs.Domain.Enums;
 
@@ -45,7 +47,7 @@ public class SessionServiceTests
         _sessions.CountSolvesAsync(Arg.Any<Guid>()).Returns([]);
         _sut = new SessionService(_sessions, _groups, _rooms,
             Substitute.For<ILabRepository>(), Substitute.For<ILabOrchestrator>(), _labs,
-            _desktops, Substitute.For<IDesktopService>(), _notifier,
+            _desktops, Substitute.For<IDesktopService>(), _notifier, Capacity.Of(),
             Options.Create(_options), Options.Create(new LabOptions { LifetimeMinutes = 60 }), Options.Create(new DesktopOptions()));
     }
 

@@ -444,6 +444,25 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                     b.ToTable("RoomFlags");
                 });
 
+            modelBuilder.Entity("Pwnlabs.Domain.Entities.ServerSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("DesktopLimit")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("LabLimit")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("MemoryMb")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ServerSettings", (string)null);
+                });
+
             modelBuilder.Entity("Pwnlabs.Domain.Entities.Session", b =>
                 {
                     b.Property<Guid>("Id")

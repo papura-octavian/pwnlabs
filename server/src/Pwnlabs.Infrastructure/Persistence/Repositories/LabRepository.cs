@@ -79,4 +79,7 @@ public class LabRepository : ILabRepository
         return await _db.LabInstances.CountAsync(lab => lab.Status == LabStatus.Running);
     }
 
+    public Task<List<Room>> GetRunningRoomsAsync() =>
+        _db.LabInstances.AsNoTracking().Where(l => l.Status == LabStatus.Running).Select(l => l.Room!).ToListAsync();
+
 }
