@@ -49,7 +49,7 @@ public class Room
     public Guid? OwnerId { get; set; }
 
     // The slug in the package, when this server built the room from one. Slug itself can get an ending, to stay
-    // unique. Null for the rooms read from the folder of the catalogue.
+    // unique.
     public string? StoreSlug { get; set; }
 
     /// <summary>The name of the room in the store, the same for all its versions.</summary>

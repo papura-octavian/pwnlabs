@@ -9,13 +9,13 @@ public class RoomFlagConfiguration : IEntityTypeConfiguration<RoomFlag>
     public void Configure(EntityTypeBuilder<RoomFlag> builder)
     {
         // Primary key. The id is set in code (Guid.CreateVersion7), never by the database.
-        // Telling EF so matters: the catalogue sync adds new flags to a room that is already
+        // Telling EF so matters: RoomManifests adds new flags to a room that is already
         // loaded, and EF would otherwise take a flag with an id for an existing row (UPDATE).
         builder.HasKey(f => f.Id);
         builder.Property(f => f.Id)
             .ValueGeneratedNever();
 
-        // Key (unique inside a room; the catalogue sync matches flags by it)
+        // Key (unique inside a room; RoomManifests matches flags by it)
         builder.Property(f => f.Key)
             .IsRequired()
             .HasMaxLength(32);

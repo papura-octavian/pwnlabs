@@ -145,7 +145,7 @@ public class StoreService(
         var versions = await rooms.GetVersionsAsync(entry.Slug);
         foreach (var version in versions.Where(v => v.Version >= entry.Version && v is { IsPublished: true, Image: not "" }))
         {
-            // A room from the folder of the catalogue is in the table before anybody builds its image.
+            // Somebody may have deleted the image in Docker, to make space.
             if (!await orchestrator.ImageExistsAsync(version.Image)) continue;
 
             if (mine is null) rooms.Add(new InstalledRoom { TeacherId = teacherId, RoomId = version.Id });
@@ -173,7 +173,7 @@ public class StoreService(
                 package = package with { Manifest = package.Manifest with { Version = entry.Version } };
                 if (room is null)
                 {
-                    room = RoomCatalogSync.CreateRoom(package.Manifest with
+                    room = RoomManifests.CreateRoom(package.Manifest with
                     {
                         Slug = versions.Any(v => v.Slug == entry.Slug) ? $"{entry.Slug}-v{entry.Version}" : entry.Slug,
                         Image = ""

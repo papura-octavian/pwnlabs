@@ -41,7 +41,6 @@ public static class DependencyInjection
         services.Configure<FeatureOptions>(configuration.GetSection("Features"));
         services.Configure<SessionOptions>(configuration.GetSection("Sessions"));
         services.Configure<LabOptions>(configuration.GetSection("Labs"));
-        services.Configure<RoomCatalogOptions>(configuration.GetSection("RoomCatalog"));
 
         services.AddHealthChecks()
             .AddDbContextCheck<PwnlabsDbContext>();
@@ -53,7 +52,6 @@ public static class DependencyInjection
         services.AddScoped<ILabRepository, LabRepository>();
         services.AddScoped<IRoomRepository, RoomRepository>();
         services.AddScoped<ISolveRepository, SolveRepository>();
-        services.AddScoped<IRoomManifestSource, FileRoomManifestSource>();
 
         services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
         services.AddSingleton<ITokenService, JwtTokenService>();

@@ -3,8 +3,7 @@ using Pwnlabs.Domain.Enums;
 namespace Pwnlabs.Application.Rooms.Catalog;
 
 /// <summary>
-/// The metadata of one room, as described by the room itself (rooms/&lt;slug&gt;/room.json).
-/// Rooms are matched to database rows by <see cref="Slug"/>.
+/// What a room says about itself in the room.json of its package.
 /// </summary>
 public record RoomManifest(
     string Slug,

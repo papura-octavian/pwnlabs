@@ -4,7 +4,6 @@ using Pwnlabs.Application.Groups;
 using Pwnlabs.Application.Labs;
 using Pwnlabs.Application.Rooms;
 using Pwnlabs.Application.Sessions;
-using Pwnlabs.Application.Rooms.Catalog;
 using Pwnlabs.Application.Desktops;
 using Pwnlabs.Application.Rooms.Store;
 using Pwnlabs.Application.Rooms.Teacher;
@@ -27,7 +26,6 @@ public static class DependencyInjection
         services.AddScoped<IDesktopService, DesktopService>();
         services.AddSingleton<LabAccessList>();
         services.AddScoped<IRoomService, RoomService>();
-        services.AddScoped<IRoomCatalogSync, RoomCatalogSync>();
         services.AddScoped<IRoomVerifier, RoomVerifier>();
         services.AddScoped<ITeacherRoomService, TeacherRoomService>();
         services.AddScoped<IStoreService, StoreService>();

@@ -99,7 +99,6 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
             CreatedAt = new DateTime(2026, 11, 18, 0, 0, 0, DateTimeKind.Utc)
         });
 
-        // Real rooms are not seeded here. Each one is described by rooms/<slug>/room.json
-        // and RoomCatalogSync adds or updates it when the API starts.
+        // Real rooms are not seeded here. Teachers install them from the store or upload them.
     }
 }
