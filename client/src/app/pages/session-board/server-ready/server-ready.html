@@ -36,11 +36,7 @@
     </div>
   }
   @if (ai(); as problem) {
-    <div class="problem">
-      <p class="error">{{ problem.title }}</p>
-      <p>{{ problem.text }}</p>
-      <a class="text-btn" routerLink="/rooms">Change a model in Rooms</a>
-    </div>
+    <app-ai-warning class="problem" [problem]="problem" [checking]="checking()" (again)="checkAgain.emit()" />
   }
 } @else {
   <p class="loading">Checking the server...</p>

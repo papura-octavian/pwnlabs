@@ -72,6 +72,15 @@ describe('SessionNew', () => {
     await fixture.whenStable();
     expect(page.querySelector('.ai')!.textContent).toContain('Ollama does not answer');
 
+    // Started meanwhile: the same rooms stay chosen.
+    await press('Check again');
+    expect(button('Checking...')!.disabled).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    http.expectOne('/api/v1/sessions/ai-check').flush({ hasOllama: true, neededMb: 6900, cardMb: 8192, models: [{ name: 'q:9b', isHere: true, neededMb: 6900, rooms: ['Room 0'] }] });
+    await fixture.whenStable();
+    expect(page.textContent).not.toContain('Ollama does not answer');
+    expect(fixture.componentInstance['chosen']()).toEqual(['room-0']);
+
     fixture.componentInstance['chosen'].set(['room-0', 'room-1']);
     await fixture.whenStable();
     await new Promise((resolve) => setTimeout(resolve, 250));

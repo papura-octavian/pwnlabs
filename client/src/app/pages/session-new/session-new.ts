@@ -13,6 +13,7 @@ import { RoomFilter } from '../../shared/room-filter/room-filter';
 import { RoomTable } from '../../shared/room-table/room-table';
 import { count } from '../../shared/cells';
 import { aiProblem } from '../../shared/ai-problem';
+import { AiWarning } from '../../shared/ai-warning/ai-warning';
 import { fitOf } from '../../shared/class-fit';
 import { megabytes, memoryOf } from '../../shared/room-memory';
 import { Seats } from '../../shared/seats/seats';
@@ -23,7 +24,7 @@ const MIN_MINUTES = 5;
 const AI_CHECK_MS = 200;
 
 @Component({
-  imports: [RoomFilter, RoomTable, Icon, ReactiveFormsModule, RouterLink, Seats],
+  imports: [AiWarning, RoomFilter, RoomTable, Icon, ReactiveFormsModule, RouterLink, Seats],
   selector: 'app-session-new',
   styleUrl: './session-new.scss',
   templateUrl: './session-new.html',
@@ -86,11 +87,15 @@ export class SessionNew {
   });
   // The AI models of the chosen rooms: do they fit on the graphics card together?
   private readonly aiRooms = computed(() => this.chosenRooms().filter((room) => room.usesAi).map((room) => room.slug), { equal: sameList });
+  // How many times the teacher asked to look again.
+  private readonly aiPresses = signal(0);
+  protected readonly checkingAi = signal(false);
   protected readonly aiProblem = toSignal(
-    toObservable(this.aiRooms).pipe(
+    toObservable(computed(() => ({ slugs: this.aiRooms(), press: this.aiPresses() }))).pipe(
       debounceTime(AI_CHECK_MS),
-      switchMap((slugs) => (slugs.length ? this.sessionsApi.checkAi(slugs).pipe(catchError(() => of(null))) : of(null))),
+      switchMap(({ slugs }) => (slugs.length ? this.sessionsApi.checkAi(slugs).pipe(catchError(() => of(null))) : of(null))),
       map(aiProblem),
+      tap(() => this.checkingAi.set(false)),
     ), { initialValue: null });
   protected readonly withAi = computed(() => this.aiRooms().length);
   protected readonly count = count;
@@ -112,6 +117,11 @@ export class SessionNew {
 
   protected pick(word: string): void {
     this.line.update((line) => putWord(line, word));
+  }
+
+  protected checkAiAgain(): void {
+    this.checkingAi.set(true);
+    this.aiPresses.update((presses) => presses + 1);
   }
 
   protected turnKaliOff(): void {

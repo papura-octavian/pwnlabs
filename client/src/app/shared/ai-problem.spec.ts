@@ -21,7 +21,7 @@ describe('aiProblem', () => {
 
   it('says that one large model is slow', () => {
     expect(aiProblem(ai([model('q:27b', ['Seven Locks'], 19_456)]))).toEqual({
-      title: 'q:27b is too large for the graphics card', text: 'It needs about 19 GB and the card has 8 GB. It works, but it answers slowly.',
+      title: 'q:27b is too large for the graphics card', text: 'It needs about 19 GB and the card has 8 GB. It works, but it answers slowly.', inRooms: true,
     });
   });
 

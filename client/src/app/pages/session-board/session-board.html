@@ -68,7 +68,7 @@
       </section>
       <aside aria-labelledby="ready">
         <app-server-ready [check]="check()" [groupId]="session.groupId" [needsKali]="needsKali()" [busy]="busy()"
-          (opened)="change('open')" (desktopChanged)="setDesktop($event)" />
+          [checking]="checking()" (checkAgain)="loadCheck()" (opened)="change('open')" (desktopChanged)="setDesktop($event)" />
       </aside>
     } @else {
       <section aria-label="Students and rooms">
