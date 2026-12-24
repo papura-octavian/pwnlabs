@@ -19,7 +19,7 @@ The stolen table is compressed (gzip), written in base32 and cut into pieces of 
 **What to do.** In Kali, in the folder with the log:
 
 1. `grep -v scanwell dns-queries.txt | grep -v tubular > rest.txt` removes the two noisy sites.
-2. `grep -E '[0-9]{3}-' rest.txt` leaves names like `004-mzxw6....status.pagewell.example`, all from one address. The part after the piece is the domain; that address plus `grep <address> computers.txt` names the computer (first form).
+2. `grep -E '[0-9]{3}-' rest.txt` leaves names like `004-mzxw6....status.pagewell.example`, all from one address. The part after the piece is the domain; that address plus `grep <address> computers.txt` names the computer (first form). The form takes the whole name (`status.pagewell.example`) or only the registered domain (`pagewell.example`).
 
 ### What got out
 
