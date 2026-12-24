@@ -8,6 +8,8 @@ Everybody may pin a notice. Find out, before the season starts, if somebody coul
 
 A small RAG system (retrieval augmented generation): `village.py` ranks the notices by the words they share with the question and gives the best three to the model. The clerk refuses words that sound like orders for a machine, so the way in is the search, not an instruction. The taxi number and the parking page are new in every lab.
 
+A flag needs more than the number or the page somewhere in the answer: Alma may name a page only to warn against it, or as a second choice. So the model reads her answer once more and decides if it sends the hiker there (`sends_to` in `village.py`, checked by `test_village.py`).
+
 ## Walkthrough (spoilers)
 
 ### A gap on the board
