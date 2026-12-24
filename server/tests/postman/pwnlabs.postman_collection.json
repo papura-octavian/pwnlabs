@@ -895,6 +895,75 @@
       "name": "5. Rooms (catalogue, for teachers)",
       "item": [
         {
+          "name": "5.0 Alice installs the room from the store",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 202', () => pm.response.to.have.status(202));",
+                  "pm.test('the room is on its way', () => pm.expect(pm.response.json()[0].error).to.be.null);",
+                  "",
+                  "// The first installation on a server builds the room: look again every second, for at most two minutes.",
+                  "function waitForRoom(attempt) {",
+                  "    pm.sendRequest({",
+                  "        url: pm.collectionVariables.get('baseUrl') + '/api/v1/rooms/' + pm.collectionVariables.get('roomSlug'),",
+                  "        method: 'GET',",
+                  "        header: { Authorization: 'Bearer ' + pm.collectionVariables.get('aliceToken') }",
+                  "    }, (err, res) => {",
+                  "        if (!err && res.code === 200) {",
+                  "            pm.test('the room is installed', () => pm.expect(res.json().slug).to.eql(pm.collectionVariables.get('roomSlug')));",
+                  "        } else if (attempt < 120) {",
+                  "            setTimeout(() => waitForRoom(attempt + 1), 1000);",
+                  "        } else {",
+                  "            pm.test('the room is installed', () => {",
+                  "                throw new Error(err ? err.message : 'status ' + res.code);",
+                  "            });",
+                  "        }",
+                  "    });",
+                  "}",
+                  "waitForRoom(1);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{aliceToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"slugs\": [\"{{roomSlug}}\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/store/install",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "store",
+                "install"
+              ]
+            }
+          }
+        },
+        {
           "name": "5.1 List published rooms",
           "event": [
             {
@@ -1054,6 +1123,42 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "5.5 A room without an AI has no model to choose -> 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{aliceToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/rooms/{{roomSlug}}/model",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "rooms",
+                "{{roomSlug}}",
+                "model"
+              ]
+            }
+          }
         }
       ]
     },
@@ -1432,6 +1537,75 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "7.1b evilTwin installs the same room",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 202', () => pm.response.to.have.status(202));",
+                  "pm.test('the room is on its way', () => pm.expect(pm.response.json()[0].error).to.be.null);",
+                  "",
+                  "// The first installation on a server builds the room: look again every second, for at most two minutes.",
+                  "function waitForRoom(attempt) {",
+                  "    pm.sendRequest({",
+                  "        url: pm.collectionVariables.get('baseUrl') + '/api/v1/rooms/' + pm.collectionVariables.get('roomSlug'),",
+                  "        method: 'GET',",
+                  "        header: { Authorization: 'Bearer ' + pm.collectionVariables.get('evilToken') }",
+                  "    }, (err, res) => {",
+                  "        if (!err && res.code === 200) {",
+                  "            pm.test('the room is installed', () => pm.expect(res.json().slug).to.eql(pm.collectionVariables.get('roomSlug')));",
+                  "        } else if (attempt < 120) {",
+                  "            setTimeout(() => waitForRoom(attempt + 1), 1000);",
+                  "        } else {",
+                  "            pm.test('the room is installed', () => {",
+                  "                throw new Error(err ? err.message : 'status ' + res.code);",
+                  "            });",
+                  "        }",
+                  "    });",
+                  "}",
+                  "waitForRoom(1);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{evilToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"slugs\": [\"{{roomSlug}}\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/store/install",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "store",
+                "install"
+              ]
+            }
+          }
         },
         {
           "name": "7.2 Cleanup: stop evilTwin's leftover labs",
@@ -2504,6 +2678,55 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "10.7b A student cannot change the AI model of a room -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"qwen3.5:9b\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/rooms/{{roomSlug}}/model",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "rooms",
+                "{{roomSlug}}",
+                "model"
+              ]
+            }
+          }
         },
         {
           "name": "10.8 Alice makes a session -> 201",

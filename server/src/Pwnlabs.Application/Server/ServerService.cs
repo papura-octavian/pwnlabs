@@ -42,12 +42,12 @@ public class ServerService(
         var chosen = await settings.GetAsync();
         var owner = await users.GetOwnerAsync();
         var use = await capacity.GetUseAsync();
-        var aiRooms = await rooms.CountAiRoomsAsync();
+        var modelUse = await GetModelUseAsync();
         var (memory, card) = await computer;
 
         return new ServerDetails(owner?.Id == teacherId, owner?.DisplayName, machine.MemoryMb, Math.Max(memory, machine.MemoryMb), machine.Processors, card,
             hardware.GetFreeDiskMb(machine.DataFolder), options.Value.MinFreeDiskMb, limits.MemoryMb, limits.StudentMb, desktopOptions.Value.UsualMemoryMb,
-            labOptions.Value.MaxActiveLabsServer, desktopOptions.Value.Max, chosen.LabLimit, chosen.DesktopLimit, use, ToAi(await installed, aiRooms));
+            labOptions.Value.MaxActiveLabsServer, desktopOptions.Value.Max, chosen.LabLimit, chosen.DesktopLimit, use, ToAi(await installed, modelUse));
     }
 
     public async Task SaveAsync(Guid teacherId, ServerSettingsRequest request)
@@ -71,14 +71,17 @@ public class ServerService(
 
         var installed = await models.GetAsync(ct) ?? throw new ConflictException("Ollama does not answer.");
         var model = installed.FirstOrDefault(m => m.Name == name) ?? throw new NotFoundException("This model is not on the server.");
-        if (IsUsed(model)) throw new ConflictException("The rooms with an AI in them use this model.");
+        if ((await GetModelUseAsync()).Any(use => model.Is(use.Model!))) throw new ConflictException("A room uses this model.");
         await models.RemoveAsync(model.Name, ct);
     }
 
-    private ServerAi? ToAi(List<InstalledModel>? installed, int aiRooms) => installed is null ? null : new ServerAi(labOptions.Value.AiModel, aiRooms,
-        installed.OrderByDescending(IsUsed).ThenBy(m => m.Name)
-            .Select(m => new ServerModel(m.Name, m.SizeMb, (long)(m.SizeMb * ConversationShare), IsUsed(m))).ToList());
+    // Every model by its name, also where the room leaves the choice to the configuration.
+    private async Task<List<RoomModelUse>> GetModelUseAsync() => (await rooms.GetModelUseAsync())
+        .Select(use => use with { Model = string.IsNullOrWhiteSpace(use.Model) ? labOptions.Value.AiModel : use.Model })
+        .Where(use => use.Model != "").Distinct().ToList();
 
-    // For Ollama, "name" and "name:latest" are the same model.
-    private bool IsUsed(InstalledModel model) => model.Name == labOptions.Value.AiModel || model.Name == labOptions.Value.AiModel + ":latest";
+    private static ServerAi? ToAi(List<InstalledModel>? installed, List<RoomModelUse> used) => installed is null ? null : new ServerAi(
+        installed.Select(m => new ServerModel(m.Name, m.SizeMb, (long)(m.SizeMb * ConversationShare), used.Count(use => m.Is(use.Model!))))
+            .OrderByDescending(m => m.Rooms).ThenBy(m => m.Name).ToList(),
+        used.Select(use => use.Model!).Distinct().Where(name => !installed.Any(m => m.Is(name))).Order().ToList());
 }

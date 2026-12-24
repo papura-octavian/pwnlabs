@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { Room, Server } from './room.model';
+import { Room, RoomModels, Server } from './room.model';
 
 @Injectable({ providedIn: 'root' })
 export class RoomsApi {
@@ -13,6 +13,20 @@ export class RoomsApi {
 
   getBySlug(slug: string): Observable<Room> {
     return this.http.get<Room>(`/api/v1/rooms/${slug}`)
+  }
+
+  getModel(slug: string): Observable<RoomModels> {
+    return this.http.get<RoomModels>(`/api/v1/rooms/${slug}/model`);
+  }
+
+  // The server tries the model first; "anyway" uses one that failed.
+  changeModel(slug: string, model: string, anyway: boolean): Observable<void> {
+    return this.http.put<void>(`/api/v1/rooms/${slug}/model`, { model, anyway });
+  }
+
+  // Keeps the old model after a test that failed.
+  keepModel(slug: string): Observable<void> {
+    return this.http.delete<void>(`/api/v1/rooms/${slug}/model/test`);
   }
 
   getServer(): Observable<Server> {

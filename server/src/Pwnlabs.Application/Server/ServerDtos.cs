@@ -14,11 +14,12 @@ public record ServerDetails(bool IsOwner, string? OwnerName, long TotalMemoryMb,
     long? FreeDiskMb, int MinFreeDiskMb, long MemoryMb, int StudentMb, int DesktopMb, int MostLabs, int MostDesktops,
     int? LabLimit, int? DesktopLimit, ServerUse Use, ServerAi? Ai);
 
-/// <param name="Model">The model the rooms with an AI in them use.</param>
-public record ServerAi(string Model, int Rooms, List<ServerModel> Models);
+/// <param name="Missing">Models that rooms use and that are not on the server.</param>
+public record ServerAi(List<ServerModel> Models, List<string> Missing);
 
 /// <param name="NeedsMb">Graphics memory, about.</param>
-public record ServerModel(string Name, long SizeMb, long NeedsMb, bool IsUsed);
+/// <param name="Rooms">How many rooms use it.</param>
+public record ServerModel(string Name, long SizeMb, long NeedsMb, int Rooms);
 
 public record ServerSettingsRequest
 {

@@ -9,7 +9,7 @@ import { StoreMachine, StoreRoomDetail, storeImage } from '../../core/api/store.
 import { count } from '../../shared/cells';
 import { fitOf } from '../../shared/class-fit';
 import { categoryName } from '../../shared/room-filter/room-catalog';
-import { megabytes, memoryOf } from '../../shared/room-memory';
+import { gigabytes, megabytes, memoryOf } from '../../shared/room-memory';
 
 const REFRESH_MS = 2000;
 const MOST_STUDENTS = 500;
@@ -74,11 +74,24 @@ export class StoreRoomPage {
         ? { name: 'Where students work', value: 'In Kali', more: 'yours in the browser, or their own' }
         : { name: 'Where students work', value: 'In the browser', more: 'nothing to install for them' },
       { name: 'Machines', value: `${machines} in each lab`, more: duel ? 'two students share them' : machines > 1 ? 'every student gets all of them' : 'every student gets their own' },
-      ...(room.usesAi ? [{ name: 'AI model', value: 'One for the whole class', more: 'it answers one student at a time' }] : []),
+      ...(room.ai ? [{ name: 'AI model', value: room.ai.model, more: 'one for the whole class, it answers one student at a time' }] : []),
       room.usesAi
         ? { name: 'Install by hand', value: 'Ollama', more: 'the program that runs the AI model' }
         : { name: 'Install by hand', value: 'Nothing', more: 'pwnlabs brings everything' },
     ];
+  });
+
+  // The model has to be downloaded with the room.
+  protected readonly bringsModel = computed(() => {
+    const ai = this.room()!.ai;
+    return !!ai?.hasOllama && !ai.isHere;
+  });
+  protected readonly action = computed(() => {
+    const { state, ai } = this.room()!;
+    if (state !== 'Available') {
+      return state === 'Update' ? 'Update' : 'Try again';
+    }
+    return !this.bringsModel() ? 'Install' : `Install with its model${ai!.sizeMb ? `, ${gigabytes(ai!.sizeMb)}` : ''}`;
   });
 
   // The class.
@@ -129,7 +142,7 @@ export class StoreRoomPage {
     });
   }
 
-  private load(): void {
+  protected load(): void {
     this.api.getRoom(this.slug).subscribe({
       next: (room) => {
         this.busy.set(false);

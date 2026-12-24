@@ -32,10 +32,9 @@ export interface ServerDetails {
 }
 
 export interface ServerAi {
-  // The model of the rooms with an AI in them, and how many rooms those are.
-  model: string;
-  rooms: number;
   models: ServerModel[];
+  // Models that rooms use and that are not on the server.
+  missing: string[];
 }
 
 export interface ServerModel {
@@ -43,7 +42,8 @@ export interface ServerModel {
   sizeMb: number;
   // Graphics memory, about.
   needsMb: number;
-  isUsed: boolean;
+  // How many rooms use it.
+  rooms: number;
 }
 
 export interface ServerSettings {

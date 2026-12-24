@@ -14,6 +14,7 @@ import { RoomStars } from '../../core/room-stars';
 import { downloadFile } from '../../shared/csv';
 import { findRooms, putWord, readLine, sameRooms, vocabulary } from '../../shared/room-filter/room-catalog';
 import { RoomFilter } from '../../shared/room-filter/room-filter';
+import { RoomModel } from './room-model/room-model';
 import { RoomNote, RoomTable } from '../../shared/room-table/room-table';
 
 const REFRESH_MS = 2000;
@@ -36,7 +37,7 @@ function noteOf(mine: MyRoom): RoomNote {
 
 // The rooms of a teacher: installed from the store or made by them.
 @Component({
-  imports: [RoomFilter, RoomTable, RouterLink],
+  imports: [RoomFilter, RoomModel, RoomTable, RouterLink],
   selector: 'app-rooms',
   styleUrl: './rooms.scss',
   templateUrl: './rooms.html',
@@ -79,6 +80,8 @@ export class Rooms {
 
   // The room whose part is open, and what is asked or shown there.
   protected readonly open = signal<string | null>(null);
+  // The last one that was open: its part stays while it closes, or it would be empty at once.
+  protected readonly shown = signal<string | null>(null);
   protected readonly asked = signal(false);
   protected readonly logged = signal(false);
   protected readonly busy = signal(false);
@@ -104,6 +107,7 @@ export class Rooms {
 
   protected setOpen(slug: string | null): void {
     this.open.set(slug);
+    this.shown.update((before) => slug ?? before);
     this.asked.set(false);
     // While a room is built, or after that failed, the log is what matters.
     this.logged.set(!!slug && (this.mineBySlug().get(slug)?.status ?? 'Ready') !== 'Ready');

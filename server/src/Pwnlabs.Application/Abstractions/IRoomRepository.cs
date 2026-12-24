@@ -2,6 +2,9 @@ using Pwnlabs.Domain.Entities;
 
 namespace Pwnlabs.Application.Abstractions;
 
+/// <param name="Model">Null for the model of the configuration.</param>
+public record RoomModelUse(string Room, string? Model);
+
 public interface IRoomRepository
 {
     /// <summary>The rooms a teacher can use: the ones they installed and their own, once they were built.</summary>
@@ -13,6 +16,15 @@ public interface IRoomRepository
 
     /// <summary>What a teacher installed from the store, with the rooms.</summary>
     Task<List<InstalledRoom>> GetInstalledAsync(Guid teacherId);
+
+    Task<InstalledRoom?> GetInstalledByIdAsync(Guid id);
+
+    /// <summary>The installed rooms in which a new AI model is being tried.</summary>
+    Task<List<InstalledRoom>> GetTestingModelAsync();
+
+    /// <summary>The AI model a teacher chose for a room; null when they did not. A session can still use an older version of
+    /// the room, and the choice counts there too.</summary>
+    Task<string?> GetChosenModelAsync(Guid teacherId, Room room);
 
     /// <summary>The teachers who change to this version once it is built.</summary>
     Task<List<InstalledRoom>> GetWaitingForAsync(Guid roomId);
@@ -26,8 +38,9 @@ public interface IRoomRepository
     /// <summary>What one student needs in the heaviest room that was measured; null when none was.</summary>
     Task<int?> GetHeaviestMemoryMbAsync();
 
-    /// <summary>Rooms this server can start that talk to an AI model. Two versions of a room count once.</summary>
-    Task<int> CountAiRoomsAsync();
+    /// <summary>The rooms this server can start that talk to an AI model, and with which ones: what the teachers chose, what
+    /// they are trying, and the model of the room unless all of them chose another.</summary>
+    Task<List<RoomModelUse>> GetModelUseAsync();
 
     void Add(InstalledRoom installed);
     void Remove(InstalledRoom installed);

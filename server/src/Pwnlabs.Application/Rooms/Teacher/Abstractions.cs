@@ -37,11 +37,17 @@ public interface IRoomProbe
     Task<bool> AnswersAsync(int port, TimeSpan timeout, CancellationToken ct);
 }
 
+/// <summary>Something slow that waits for its turn.</summary>
+public interface IRoomJob;
+
 /// <summary>One room to build and test, or only to test again when there is no package.</summary>
-public record RoomJob(Guid RoomId, RoomPackage? Package);
+public record RoomJob(Guid RoomId, RoomPackage? Package) : IRoomJob;
+
+/// <summary>An AI model to try in a room, for the teacher who asked.</summary>
+public record ModelJob(Guid InstalledId) : IRoomJob;
 
 public interface IRoomJobQueue
 {
-    void Add(RoomJob job);
-    IAsyncEnumerable<RoomJob> ReadAllAsync(CancellationToken ct);
+    void Add(IRoomJob job);
+    IAsyncEnumerable<IRoomJob> ReadAllAsync(CancellationToken ct);
 }

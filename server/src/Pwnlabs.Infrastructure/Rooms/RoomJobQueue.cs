@@ -5,8 +5,8 @@ namespace Pwnlabs.Infrastructure.Rooms;
 
 public class RoomJobQueue : IRoomJobQueue
 {
-    private readonly Channel<RoomJob> _jobs = Channel.CreateUnbounded<RoomJob>();
+    private readonly Channel<IRoomJob> _jobs = Channel.CreateUnbounded<IRoomJob>();
 
-    public void Add(RoomJob job) => _jobs.Writer.TryWrite(job);
-    public IAsyncEnumerable<RoomJob> ReadAllAsync(CancellationToken ct) => _jobs.Reader.ReadAllAsync(ct);
+    public void Add(IRoomJob job) => _jobs.Writer.TryWrite(job);
+    public IAsyncEnumerable<IRoomJob> ReadAllAsync(CancellationToken ct) => _jobs.Reader.ReadAllAsync(ct);
 }

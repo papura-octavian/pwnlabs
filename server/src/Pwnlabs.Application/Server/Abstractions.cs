@@ -15,7 +15,12 @@ public interface IServerHardware
     long? GetFreeDiskMb(string dockerFolder);
 }
 
-public record InstalledModel(string Name, long SizeMb);
+/// <param name="CanChat">False for a model that only makes embeddings, which no room can talk to.</param>
+public record InstalledModel(string Name, long SizeMb, bool CanChat = true)
+{
+    // For Ollama, "name" and "name:latest" are the same model.
+    public bool Is(string name) => Name == name || Name == name + ":latest";
+}
 
 /// <summary>The models of the Ollama that runs next to pwnlabs.</summary>
 public interface IAiModels
@@ -23,4 +28,8 @@ public interface IAiModels
     /// <summary>Null when this installation has no Ollama, or it does not answer.</summary>
     Task<List<InstalledModel>?> GetAsync(CancellationToken ct);
     Task RemoveAsync(string name, CancellationToken ct);
+
+    /// <summary>Downloads a model. Started again after a failure, Ollama goes on from where it stopped.</summary>
+    /// <param name="report">Gets the megabytes that are here and all of them, many times a second.</param>
+    Task PullAsync(string name, Func<long, long, Task> report, CancellationToken ct);
 }

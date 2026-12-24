@@ -15,6 +15,9 @@ public class TeacherRoomOptions
     public int StartTimeoutSeconds { get; set; } = 30;
     public int SolverTimeoutSeconds { get; set; } = 300;
 
+    // The same with an AI model that a teacher wants to try: a large one answers slowly.
+    public int ModelTestTimeoutSeconds { get; set; } = 900;
+
     // Image that solve.py runs in.
     public string SolverBaseImage { get; set; } = "pwnlabs/solver-base:latest";
     public string TemplatePath { get; set; } = "";

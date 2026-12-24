@@ -115,7 +115,7 @@ These are the images that pwnlabs and its rooms stand on. Run the script again a
 
 Teachers install rooms from the **Store** page, and the server builds and tests them. The rooms are in their own public repository, [pwnlabs-rooms](https://github.com/papura-octavian/pwnlabs-rooms), which publishes the list. To use a list of your own, make it there with `python tools/pack.py` and point `RoomStore:Index` to the `index.json` in its `site` folder.
 
-The rooms with an AI in them (Rubber Stamp, Honey for the Machine) also need [Ollama](https://ollama.com) running on the host with the model from `Labs:AiModel` (default `qwen3.5:9b`, `ollama pull qwen3.5:9b`). To install pwnlabs without AI, set `Labs:AiBaseUrl` to an empty string: those rooms then refuse to start with a clear message.
+The rooms with an AI in them (Rubber Stamp, Honey for the Machine) also need [Ollama](https://ollama.com) running on the host. The model comes with the room when you install it, and every teacher can choose another one under More, in Rooms. To install pwnlabs without AI, set `Labs:AiBaseUrl` to an empty string: those rooms then refuse to start with a clear message.
 
 ### 8. Run the client
 

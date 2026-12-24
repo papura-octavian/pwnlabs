@@ -10,7 +10,7 @@ function details(change: Partial<ServerDetails> = {}): ServerDetails {
     card: { name: 'NVIDIA GeForce RTX 3060 Ti', memoryMb: 8192 }, freeDiskMb: 200_000, minFreeDiskMb: 5120, memoryMb: 13312,
     studentMb: 171, desktopMb: 1300, mostLabs: 100, mostDesktops: 100, labLimit: null, desktopLimit: null,
     use: { labs: 0, desktops: 0, memoryMb: 0 },
-    ai: { model: 'a:9b', rooms: 7, models: [{ name: 'a:9b', sizeMb: 6000, needsMb: 6900, isUsed: true }, { name: 'b:27b', sizeMb: 17_000, needsMb: 19_000, isUsed: false }] },
+    ai: { missing: [], models: [{ name: 'a:9b', sizeMb: 6000, needsMb: 6900, rooms: 7 }, { name: 'b:27b', sizeMb: 17_000, needsMb: 19_000, rooms: 0 }] },
     ...change,
   };
 }
@@ -97,6 +97,13 @@ describe('Server', () => {
     expect(api.removeModel).not.toHaveBeenCalled();
     await press(button('Remove model'));
     expect(api.removeModel).toHaveBeenCalledWith('b:27b');
+  });
+
+  it('says when the models in use do not fit the card together, and which one is missing', async () => {
+    await open(details({ ai: { missing: ['c:4b'], models: [{ name: 'a:9b', sizeMb: 6000, needsMb: 6900, rooms: 6 }, { name: 'd:4b', sizeMb: 3000, needsMb: 3450, rooms: 1 }] } }));
+    expect(page.textContent).toContain('Together they need about 10.1 GB, more than the 8 GB of the card');
+    expect(page.textContent).toContain('Rooms need c:4b, which is not on the server');
+    expect(page.querySelectorAll('app-ai-models .bar i').length).toBe(2);
   });
 
   it('works without Ollama and warns about a full disk', async () => {

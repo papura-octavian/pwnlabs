@@ -20,13 +20,14 @@ public class RoomManifestsTests
     {
         var room = RoomManifests.CreateRoom(Manifest with
         {
-            NeedsKali = true, UsesAi = true, Players = 2, Topic = "SQL injection", UsualMemoryMb = 29, Version = 3,
+            NeedsKali = true, UsesAi = true, Players = 2, Topic = "SQL injection", UsualMemoryMb = 29, Version = 3, AiModel = "qwen3.5:9b",
             StartingAccount = new RoomAccount("player", "secret123")
         });
 
         Assert.Equal(("test-room", "Test Room", "pwnlabs/test-room:latest", 8080, true), (room.Slug, room.Title, room.Image, room.ContainerPort, room.IsPublished));
         Assert.Equal((RoomCategory.Web, RoomDifficulty.Easy, 20, "SQL injection"), (room.Category, room.Difficulty, room.Points, room.Topic));
         Assert.Equal((true, true, 2, 29, 3), (room.NeedsKali, room.UsesAi, room.Players, room.UsualMemoryMb, room.Version));
+        Assert.Equal("qwen3.5:9b", room.AiModel);
         Assert.Equal(("player", "secret123"), (room.StartingUsername, room.StartingPassword));
     }
 
@@ -95,6 +96,8 @@ public class RoomManifestsTests
         Refused(Manifest with { UsualMemoryMb = 0 });
         Refused(Manifest with { Version = 0 });
         Refused(Manifest with { Players = 3 });
+        Refused(Manifest with { AiModel = "qwen3.5:9b" }); // a room without an AI
+        Refused(Manifest with { UsesAi = true, AiModel = "two words" });
         Refused(Manifest with { StartingAccount = new RoomAccount("player", "") });
     }
 

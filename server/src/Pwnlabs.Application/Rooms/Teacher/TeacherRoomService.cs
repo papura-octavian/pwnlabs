@@ -5,6 +5,7 @@ using Pwnlabs.Application.Abstractions;
 using Pwnlabs.Application.Common.Exceptions;
 using Pwnlabs.Application.Rooms.Catalog;
 using Pwnlabs.Application.Rooms.Dtos;
+using Pwnlabs.Application.Rooms.Models;
 using Pwnlabs.Application.Rooms.Store;
 using Pwnlabs.Application.Server;
 using Pwnlabs.Domain.Entities;
@@ -42,6 +43,7 @@ public class TeacherRoomService(
     IStoreService store,
     ILabRepository labs,
     IServerCapacity capacity,
+    IRoomModels models,
     IOptions<TeacherRoomOptions> options) : ITeacherRoomService
 {
     private const int MaxLog = 20_000;
@@ -173,11 +175,13 @@ public class TeacherRoomService(
 
                 candidate = RoomManifests.CreateRoom(manifest);
                 candidate.OwnerId = room.OwnerId;
-                if (package.SolverContextPath is not null && RoomVerifier.UsesSolver(candidate))
+                if (package.SolverContextPath is not null && (candidate.UsesAi || RoomVerifier.UsesSolver(candidate)))
                 {
                     candidate.SolverImage = await BuildPartAsync(package.SolverContextPath, "solver", "solve.py");
                 }
             }
+
+            if (candidate.UsesAi) log.AppendLine(await models.BringAsync(candidate, text => SaveLogAsync(room, log, text), ct));
 
             await SaveLogAsync(room, log, "Testing the room...");
             (passed, var verification) = await verifier.VerifyAsync(candidate, log, ct);
@@ -206,6 +210,10 @@ public class TeacherRoomService(
         catch (RoomBuildException ex)
         {
             log.AppendLine(ex.Output).AppendLine(ex.Message);
+        }
+        catch (ConflictException ex)
+        {
+            log.AppendLine(ex.Message);
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {

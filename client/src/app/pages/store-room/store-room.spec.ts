@@ -9,7 +9,7 @@ const machine = (name: string, behind: string | null = null) => ({ name, behind,
 const room = (change: Partial<StoreRoomDetail> = {}): StoreRoomDetail => ({
   slug: 'long', title: 'Long', description: 'One.\n\nTwo.', author: 'pwnlabs', category: 'Pivoting', difficulty: 'Hard', points: 60, version: 1,
   hasImage: false, state: 'Available', roomSlug: null, resources: { memoryMb: 156, maxMemoryMb: 640, maxCpu: 2.5 },
-  flags: [{ title: 'The end', hint: 'h' }], machines: [machine('one'), machine('two', 'one')], ...change,
+  flags: [{ title: 'The end', hint: 'h' }], machines: [machine('one'), machine('two', 'one')], ai: null, ...change,
 });
 
 describe('StoreRoomPage', () => {
@@ -51,6 +51,19 @@ describe('StoreRoomPage', () => {
   it('draws the machines only when there are several', () => {
     expect(open(room()).page.querySelectorAll('.own .machine').length).toBe(3);
     TestBed.resetTestingModule();
+  });
+
+  it('brings the AI model with the room, but not Ollama', () => {
+    const ai = { model: 'qwen3.5:9b', hasOllama: true, isHere: false, sizeMb: 6247 };
+    expect(open(room({ usesAi: true, ai })).page.querySelector('.do .btn-primary')!.textContent!.trim()).toBe('Install with its model, 6.1 GB');
+    TestBed.resetTestingModule();
+  });
+
+  it('says how to get Ollama', () => {
+    const { page } = open(room({ usesAi: true, ai: { model: 'qwen3.5:9b', hasOllama: false, isHere: false, sizeMb: null } }));
+    expect(page.querySelector('.needs')!.textContent).toContain('needs Ollama first');
+    expect(page.textContent).toContain('Check again');
+    expect(page.querySelector('.do .btn-primary')!.textContent!.trim()).toBe('Install');
   });
 
   it('offers an update next to the version that works', () => {

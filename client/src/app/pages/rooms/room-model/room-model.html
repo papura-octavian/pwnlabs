@@ -1,0 +1,74 @@
+<div class="now">
+  <span>AI model:
+    @if (state(); as state) {
+      <b>{{ state.current }}</b>, <span [class.error]="about().bad">{{ about().text }}</span>
+    }
+  </span>
+  @if (state()?.hasOllama) {
+    <button type="button" class="text-btn" [attr.aria-expanded]="choosing()" (click)="flip()">{{ choosing() ? 'Close' : 'Change' }}</button>
+  }
+</div>
+
+@if (state(); as state) {
+  @if (!state.hasOllama) {
+    <p class="error">Ollama, the program that runs the AI models, does not answer on this server. Until it does, this room cannot be used.</p>
+  } @else if (missing() && !running() && !failed()) {
+    <p class="error lost">
+      {{ state.current }} is not on the server yet.
+      <button type="button" class="text-btn" [disabled]="busy()" (click)="change(state.current)">Download it</button>
+    </p>
+  }
+
+  <div class="fold" [class.open]="choosing() && state.hasOllama">
+    <div>
+      <div class="inside">
+        <div class="choices" role="radiogroup" aria-label="AI model">
+          @for (choice of choices(); track choice.name) {
+            <label>
+              <input type="radio" [name]="'model-' + slug()" [checked]="picked() === choice.name" [disabled]="running() || busy()" (change)="pick(choice.name)" />
+              <strong>{{ choice.name }}</strong>
+              <span>{{ choice.what }}</span>
+              <span class="muted">{{ choice.where }}</span>
+            </label>
+          }
+        </div>
+
+        <div class="answer">
+          @if (running()) {
+            <div class="work" role="status">
+              <div class="progress-line busy"><i></i></div>
+              <p>{{ state.test!.text }}</p>
+              @if (state.test!.model !== state.current) {
+                <p class="muted">Until it passes, your labs use {{ state.current }}. You can leave this page.</p>
+              }
+            </div>
+          } @else if (failed(); as failed) {
+            <p class="error" role="alert">
+              {{ failed.text }}
+              @if (failed.model !== state.current) { It still uses {{ state.current }}. }
+              @if (failed.log) {
+                <button type="button" class="text-btn" [attr.aria-expanded]="logged()" (click)="logged.set(!logged())">Log</button>
+              }
+            </p>
+            @if (failed.isHere) {
+              <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="change(failed.model, true)">Use it anyway</button>
+            } @else {
+              <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="change(failed.model)">Try again</button>
+            }
+            <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="keep()">Keep the old one</button>
+          } @else if (done()) {
+            <p class="success" role="status">{{ done() }}</p>
+          } @else if (action(); as action) {
+            <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="change(picked())">{{ action }}</button>
+          }
+        </div>
+        @if (logged() && failed()?.log; as log) {
+          <pre tabindex="0" aria-label="Log of the test">{{ log }}</pre>
+        }
+      </div>
+    </div>
+  </div>
+}
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}

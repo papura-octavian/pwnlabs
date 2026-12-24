@@ -24,6 +24,7 @@ public class StoreServiceTests
     private readonly Guid _teacher = Guid.NewGuid();
     private readonly List<InstalledRoom> _installed = [];
     private readonly IServerCapacity _capacity = Capacity.Of();
+    private readonly IAiModels _models = Substitute.For<IAiModels>();
     private readonly StoreService _sut;
 
     public StoreServiceTests()
@@ -34,7 +35,7 @@ public class StoreServiceTests
         _orchestrator.ImageExistsAsync(Arg.Any<string>()).Returns(true);
         _packages.ReadAsync(Arg.Any<Stream>(), Arg.Any<CancellationToken>()).Returns(_ => PackageOf("shop"));
         GivenStoreVersion(1);
-        _sut = new StoreService(_store, _rooms, _packages, _builder, _queue, _orchestrator, _capacity,
+        _sut = new StoreService(_store, _rooms, _packages, _builder, _queue, _orchestrator, _capacity, _models,
             Options.Create(new LabOptions { MemoryLimitMb = 128, CpuLimit = 0.5 }));
     }
 
@@ -116,6 +117,7 @@ public class StoreServiceTests
     {
         var old = GivenVersion(1);
         var mine = GivenInstalled(old);
+        (mine.AiModel, mine.AiModelPassed) = ("weak:4b", true);
         GivenStoreVersion(2);
         Room? made = null;
         _rooms.Add(Arg.Do<Room>(r => made = r));
@@ -129,6 +131,31 @@ public class StoreServiceTests
         await _sut.FinishAsync(made);
         Assert.Equal((made.Id, (Guid?)null), (mine.RoomId, mine.NextRoomId));
         await _rooms.Received(1).MoveStarAsync(_teacher, old.Id, made.Id);
+        Assert.Equal(("weak:4b", null), (mine.AiModel, mine.AiModelPassed));
+    }
+
+    [Fact]
+    public async Task ChangingTheRoom_WaitsForTheTestOfItsModel()
+    {
+        var mine = GivenInstalled(GivenVersion(1));
+        mine.AiTest = ModelTestStatus.Running;
+        GivenStoreVersion(2);
+
+        Assert.Contains("is tested", await InstallAsync());
+        await Assert.ThrowsAsync<ConflictException>(() => _sut.RemoveAsync(_teacher, "shop"));
+    }
+
+    [Fact]
+    public async Task GetRoom_WithAnAi_SaysIfItsModelIsHere()
+    {
+        var entry = new StoreEntry("shop", "Shop", "d", "Ai", "Easy", 10, "shop.zip", "00", UsesAi: true, AiModel: "m:9b");
+        _store.GetAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(new StoreList([entry], DateTime.UtcNow, false));
+        _models.GetAsync(Arg.Any<CancellationToken>()).Returns([new InstalledModel("m:9b", 6000)], [], null);
+
+        async Task<StoreRoomAi?> AiAsync() => (await _sut.GetRoomAsync(_teacher, "shop", CancellationToken.None)).Ai;
+        Assert.Equal(new StoreRoomAi("m:9b", true, true, 6000), await AiAsync());
+        Assert.Equal(new StoreRoomAi("m:9b", true, false, null), await AiAsync());
+        Assert.Equal(new StoreRoomAi("m:9b", false, false, null), await AiAsync());
     }
 
     [Fact]

@@ -23,7 +23,8 @@ public record RoomManifest(
     bool NeedsKali = false,
     string? Topic = null,
     int? UsualMemoryMb = null,
-    int Version = 1
+    int Version = 1,
+    string? AiModel = null
 );
 
 /// <summary>

@@ -64,3 +64,25 @@ export interface Room {
   // The flags hidden in the room, in order.
   flags?: RoomFlag[];
 }
+
+// The AI model a teacher uses in a room of the store, and what they can change it to.
+export interface RoomModels {
+  // New labs of this teacher use it.
+  current: string;
+  // For another model than the tested one: if pwnlabs solved the room with it. Null when it did not try.
+  passed: boolean | null;
+  // False when Ollama does not answer, so nothing can be downloaded or tested.
+  hasOllama: boolean;
+  choices: ModelChoice[];
+  // A model that is being tried, or that failed and waits for an answer.
+  test: { model: string; status: 'Running' | 'Failed'; text: string; log: string | null } | null;
+}
+
+export interface ModelChoice {
+  name: string;
+  // The author of the room tested it with this one.
+  isTested: boolean;
+  isHere: boolean;
+  // Null when nobody knows it before the download.
+  sizeMb: number | null;
+}

@@ -18,3 +18,11 @@ public enum RoomVerification
     // solve.py found the flags of two copies, each with its own flags.
     Automatic = 2
 }
+
+/// <summary>The test of an AI model a teacher chose for a room.</summary>
+public enum ModelTestStatus
+{
+    None = 0,
+    Running = 1,
+    Failed = 2
+}

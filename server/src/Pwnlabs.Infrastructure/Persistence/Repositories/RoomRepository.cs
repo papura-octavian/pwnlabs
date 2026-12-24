@@ -41,6 +41,15 @@ public class RoomRepository : IRoomRepository
         .Include(i => i.Room!.Flags).Include(i => i.Next!.Flags)
         .Where(i => i.TeacherId == teacherId).ToListAsync();
 
+    public Task<InstalledRoom?> GetInstalledByIdAsync(Guid id) =>
+        _db.InstalledRooms.Include(i => i.Room!.Flags).FirstOrDefaultAsync(i => i.Id == id);
+
+    public Task<List<InstalledRoom>> GetTestingModelAsync() =>
+        _db.InstalledRooms.Where(i => i.AiTest == ModelTestStatus.Running).ToListAsync();
+
+    public Task<string?> GetChosenModelAsync(Guid teacherId, Room room) => _db.InstalledRooms
+        .Where(i => i.TeacherId == teacherId && (i.RoomId == room.Id || (room.StoreSlug != null && i.Room!.StoreSlug == room.StoreSlug))).Select(i => i.AiModel).FirstOrDefaultAsync();
+
     public Task<List<InstalledRoom>> GetWaitingForAsync(Guid roomId) =>
         _db.InstalledRooms.Where(i => i.NextRoomId == roomId).ToListAsync();
 
@@ -59,8 +68,20 @@ public class RoomRepository : IRoomRepository
         .Where(r => r.IsPublished && r.Image != "" && r.UsualMemoryMb != null)
         .MaxAsync(r => r.UsualMemoryMb / r.Players);
 
-    public Task<int> CountAiRoomsAsync() => _db.Rooms
-        .Where(r => r.IsPublished && r.Image != "" && r.UsesAi).Select(r => r.StoreSlug ?? r.Slug).Distinct().CountAsync();
+    public async Task<List<RoomModelUse>> GetModelUseAsync()
+    {
+        var ready = await _db.Rooms.Where(r => r.IsPublished && r.Image != "" && r.UsesAi)
+            .Select(r => new
+            {
+                Name = r.StoreSlug ?? r.Slug, r.AiModel,
+                Teachers = _db.InstalledRooms.Where(i => i.RoomId == r.Id).Select(i => new { i.AiModel, i.NextAiModel }).ToList()
+            }).ToListAsync();
+
+        return ready.SelectMany(r => r.Teachers.SelectMany(t => new[] { t.AiModel, t.NextAiModel }).OfType<string>()
+                .Concat(r.Teachers.Count == 0 || r.Teachers.Any(t => t.AiModel is null) ? new[] { r.AiModel } : [])
+                .Select(model => new RoomModelUse(r.Name, model)))
+            .Distinct().ToList();
+    }
 
     public void Add(InstalledRoom installed) => _db.InstalledRooms.Add(installed);
 

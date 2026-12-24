@@ -25,7 +25,18 @@ export interface StoreMachine {
   memoryMb: number | null;
 }
 
-export type StoreRoomDetail = Omit<StoreRoom, 'flags'> & { flags: StoreFlag[]; machines: StoreMachine[] };
+// What a room with an AI in it needs on this server.
+export interface StoreRoomAi {
+  // The one it was tested with.
+  model: string;
+  // False when Ollama, the program that runs the models, does not answer.
+  hasOllama: boolean;
+  isHere: boolean;
+  // Null when nobody knows it before the download.
+  sizeMb: number | null;
+}
+
+export type StoreRoomDetail = Omit<StoreRoom, 'flags'> & { flags: StoreFlag[]; machines: StoreMachine[]; ai: StoreRoomAi | null };
 
 export interface StoreList {
   // Null when the list was never read.

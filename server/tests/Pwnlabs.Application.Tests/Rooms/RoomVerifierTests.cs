@@ -15,6 +15,7 @@ public class RoomVerifierTests
     private readonly IRoomProbe _probe = Substitute.For<IRoomProbe>();
     private readonly IFlagGenerator _flags = Substitute.For<IFlagGenerator>();
     private readonly StringBuilder _log = new();
+    private readonly LabOptions _options = new();
     private readonly RoomVerifier _sut;
     private int _generated;
 
@@ -23,7 +24,7 @@ public class RoomVerifierTests
         _flags.Generate().Returns(_ => $"pwnlabs{{{++_generated}}}");
         _orchestrator.StartLabAsync(Arg.Any<LabSpec>()).Returns(new StartedLab { ContainerId = "c", ContainerPort = 5000 });
         _probe.AnswersAsync(5000, Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>()).Returns(true);
-        _sut = new RoomVerifier(_orchestrator, _flags, _probe, Options.Create(new TeacherRoomOptions()), Options.Create(new LabOptions()));
+        _sut = new RoomVerifier(_orchestrator, _flags, _probe, Options.Create(new TeacherRoomOptions()), Options.Create(_options));
     }
 
     [Fact]
@@ -83,6 +84,46 @@ public class RoomVerifierTests
         (room.OwnerId, room.UsesAi) = (null, true);
         Assert.True((await VerifyAsync(room)).Passed);
         await _orchestrator.DidNotReceive().StartLabAsync(Arg.Any<LabSpec>());
+    }
+
+    [Fact]
+    public async Task AiRoomOfTheStore_IsNotSolvedWhenItIsInstalled()
+    {
+        var room = CreateAiRoom();
+        Assert.True((await VerifyAsync(room)).Passed);
+        await _orchestrator.DidNotReceiveWithAnyArgs().RunSolverAsync(default, default!, default, default, default);
+        await _orchestrator.Received(1).StartLabAsync(Arg.Is<LabSpec>(s => s.Ai!.Model == "usual"));
+    }
+
+    [Fact]
+    public async Task AnotherModel_GetsASecondTry()
+    {
+        GivenSolverOutput("no", "pwnlabs{2}");
+        Assert.True(await _sut.SolveWithAsync(CreateAiRoom(), "weak", _log, default));
+        await _orchestrator.Received(2).StartLabAsync(Arg.Is<LabSpec>(s => s.Ai!.Model == "weak"));
+
+        GivenSolverOutput("no", "no");
+        Assert.False(await _sut.SolveWithAsync(CreateAiRoom(), "weak", _log, default));
+        var untested = CreateAiRoom();
+        untested.SolverImage = null;
+        Assert.False(await _sut.SolveWithAsync(untested, "weak", _log, default));
+    }
+
+    [Fact]
+    public async Task AnotherModelInADuel_OnePlayerHasTheFlag()
+    {
+        GivenSolverOutput("pwnlabs{2}", "");
+        var room = CreateAiRoom();
+        room.Players = 2;
+        Assert.True(await _sut.SolveWithAsync(room, "weak", _log, default));
+    }
+
+    private Room CreateAiRoom()
+    {
+        (_options.AiBaseUrl, _options.AiModel) = ("http://ollama:11434", "usual");
+        var room = CreateRoom("solver");
+        (room.OwnerId, room.UsesAi) = (null, true);
+        return room;
     }
 
     private Task<(bool Passed, RoomVerification Verification)> VerifyAsync(Room room) => _sut.VerifyAsync(room, _log, CancellationToken.None);

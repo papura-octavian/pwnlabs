@@ -22,8 +22,8 @@
   <p class="lead" lang="en">Unit tests for the backend logic (written test-first), unit tests for the Angular client, and a Postman collection that drives the real API, the real database and real Docker.</p>
   <p class="lead" lang="ro">Teste unitare pentru logica din backend (scrise test-first), teste unitare pentru clientul Angular si o colectie Postman care foloseste API-ul real, baza de date reala si Docker real.</p>
   <ul class="facts">
-    <li><b>215</b><span lang="en">backend unit tests</span><span lang="ro">teste unitare backend</span></li>
-    <li><b>200</b><span lang="en">client tests</span><span lang="ro">teste client</span></li>
+    <li><b>237</b><span lang="en">backend unit tests</span><span lang="ro">teste unitare backend</span></li>
+    <li><b>209</b><span lang="en">client tests</span><span lang="ro">teste client</span></li>
     <li><b>44</b><span lang="en">Postman requests</span><span lang="ro">cereri Postman</span></li>
     <li><b>80</b><span lang="en">Postman checks</span><span lang="ro">verificari Postman</span></li>
   </ul>
@@ -143,7 +143,7 @@ public async Task StartAsync_ActiveLabExists_ThrowsConflictException()
       <tr><td>2. Login</td><td><span lang="en">login, wrong password → 401, <code>/users/me</code> with and without token, saving a theme and one that is not a colour → 400</span><span lang="ro">login, parola gresita → 401, <code>/users/me</code> cu si fara token, salvarea unei teme si una care nu e culoare → 400</span></td></tr>
       <tr><td>3. Refresh and logout</td><td><span lang="en">refresh works; after logout the cookie is dead</span><span lang="ro">refresh-ul merge; dupa logout cookie-ul e mort</span></td></tr>
       <tr><td>4. Reuse detection</td><td><span lang="en">a used token → 401, and the rotated token is revoked too</span><span lang="ro">un token folosit → 401, iar token-ul rotit e revocat si el</span></td></tr>
-      <tr><td>5. Rooms</td><td><span lang="en">list, by slug, unknown slug → 404, bad token → 401</span><span lang="ro">lista, dupa slug, slug necunoscut → 404, token gresit → 401</span></td></tr>
+      <tr><td>5. Rooms</td><td><span lang="en">installing <code>sally-shop</code> from the store and waiting until it is built, list, by slug, unknown slug → 404, bad token → 401</span><span lang="ro">instalarea <code>sally-shop</code> din store si asteptarea construirii, lista, dupa slug, slug necunoscut → 404, token gresit → 401</span></td></tr>
       <tr><td>6. Labs, one user</td><td><span lang="en">unknown room → 404, missing slug → 400, start <code>sally-shop</code> → 201 and its URL serves the shop page, list, second lab → 409 (per-user limit or same room)</span><span lang="ro">camera necunoscuta → 404, slug lipsa → 400, pornire <code>sally-shop</code> → 201 si URL-ul lui serveste pagina magazinului, lista, al doilea lab → 409</span></td></tr>
       <tr><td>7. Two users, isolation</td><td><span lang="en">each sees only their labs; stopping someone else's lab → 404 (IDOR) and it keeps running</span><span lang="ro">fiecare isi vede doar lab-urile lui; oprirea lab-ului altcuiva → 404 (IDOR) si acesta continua sa ruleze</span></td></tr>
       <tr><td>8. Flag submission</td><td><span lang="en">missing or too long flag → 400; wrong flag → 200 with <code>correct: false</code>; another user's lab (IDOR) and a non-GUID id → 404; the correct flag → <code>correct: true</code>, also when sent twice</span><span lang="ro">flag lipsa sau prea lung → 400; flag gresit → 200 cu <code>correct: false</code>; lab-ul altui utilizator (IDOR) si un id care nu e GUID → 404; flag-ul corect → <code>correct: true</code>, si cand e trimis de doua ori</span></td></tr>

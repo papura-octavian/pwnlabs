@@ -28,8 +28,9 @@ public interface IServerCapacity
     Task<ServerLimits> GetLimitsAsync();
     Task<ServerUse> GetUseAsync();
 
-    /// <summary>Refuses a new room when the disk is almost full: Docker, the database and the labs all stop on a full disk.</summary>
-    Task CheckDiskAsync();
+    /// <summary>Refuses something new when the disk is almost full: Docker, the database and the labs all stop on a full disk.</summary>
+    /// <param name="comingMb">How much the new thing takes, when that is known.</param>
+    Task CheckDiskAsync(long comingMb = 0);
 }
 
 /// <summary>How much this server can carry: the limits come from its memory, unless the owner set them.</summary>
@@ -69,9 +70,15 @@ public class ServerCapacity(
             running.Sum(r => (long)labOptions.Value.UsualStudentMemoryMb(r)) + (long)screens * desktopOptions.Value.UsualMemoryMb);
     }
 
-    public async Task CheckDiskAsync()
+    public async Task CheckDiskAsync(long comingMb = 0)
     {
-        if (hardware.GetFreeDiskMb((await orchestrator.GetMachineAsync()).DataFolder) is { } free && free < options.Value.MinFreeDiskMb)
+        if (hardware.GetFreeDiskMb((await orchestrator.GetMachineAsync()).DataFolder) is not { } free) return;
+        if (comingMb > 0 && free - comingMb < options.Value.MinFreeDiskMb)
+        {
+            throw new ConflictException($"The disk of the server has only {free / 1024.0:0.0} GB free. This needs {comingMb / 1024.0:0.0} GB, and {options.Value.MinFreeDiskMb / 1024.0:0.#} GB must stay free.");
+        }
+
+        if (free < options.Value.MinFreeDiskMb)
         {
             throw new ConflictException($"The disk of the server has only {free / 1024.0:0.0} GB free. A new room needs at least {options.Value.MinFreeDiskMb / 1024.0:0.#} GB.");
         }
