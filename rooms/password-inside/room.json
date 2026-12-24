@@ -8,6 +8,7 @@
   "points": 10,
   "image": "pwnlabs/password-inside:latest",
   "containerPort": 8080,
+  "usualMemoryMb": 36,
   "isPublished": true,
   "needsKali": true,
   "flags": [

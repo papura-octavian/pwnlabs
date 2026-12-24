@@ -8,6 +8,7 @@
   "points": 40,
   "image": "pwnlabs/rubber-stamp:latest",
   "containerPort": 8354,
+  "usualMemoryMb": 69,
   "isPublished": true,
   "usesAi": true,
   "flags": [

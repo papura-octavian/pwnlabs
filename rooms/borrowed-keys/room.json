@@ -8,6 +8,7 @@
   "points": 40,
   "image": "pwnlabs/borrowed-keys:latest",
   "containerPort": 8080,
+  "usualMemoryMb": 94,
   "isPublished": true,
   "flags": [
     {

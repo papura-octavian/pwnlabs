@@ -8,6 +8,7 @@
   "points": 40,
   "image": "pwnlabs/bad-teacher:latest",
   "containerPort": 8080,
+  "usualMemoryMb": 37,
   "isPublished": true,
   "flags": [
     {

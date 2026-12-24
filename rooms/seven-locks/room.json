@@ -8,6 +8,7 @@
   "points": 20,
   "image": "pwnlabs/seven-locks:latest",
   "containerPort": 8080,
+  "usualMemoryMb": 39,
   "isPublished": true,
   "usesAi": true,
   "flags": [

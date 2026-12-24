@@ -8,6 +8,7 @@
   "points": 20,
   "image": "pwnlabs/small-primes:latest",
   "containerPort": 8080,
+  "usualMemoryMb": 36,
   "isPublished": true,
   "needsKali": true,
   "flags": [

@@ -8,6 +8,7 @@
   "points": 10,
   "image": "pwnlabs/chatty-concierge:latest",
   "containerPort": 8080,
+  "usualMemoryMb": 38,
   "isPublished": true,
   "usesAi": true,
   "flags": [

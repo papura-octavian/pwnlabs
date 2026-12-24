@@ -8,6 +8,7 @@
   "points": 60,
   "image": "pwnlabs/long-corridor:latest",
   "containerPort": 8080,
+  "usualMemoryMb": 156,
   "isPublished": true,
   "needsKali": true,
   "usesAi": true,

@@ -8,6 +8,7 @@
   "points": 20,
   "image": "pwnlabs/lost-luggage:latest",
   "containerPort": 8080,
+  "usualMemoryMb": 35,
   "isPublished": true,
   "flags": [
     {

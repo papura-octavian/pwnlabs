@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Options;
+using Pwnlabs.Application.Labs;
 using Pwnlabs.Application.Rooms.Dtos;
 using Pwnlabs.Application.Abstractions;
 using Pwnlabs.Domain.Entities;
@@ -15,7 +17,33 @@ public class RoomServiceTests
 
     public RoomServiceTests()
     {
-        _sut = new RoomService(_roomRepository);
+        _sut = new RoomService(_roomRepository,
+            Options.Create(new LabOptions { MemoryLimitMb = 128, CpuLimit = 0.5 }));
+    }
+
+    // ---------- What a lab takes from the server ----------
+
+    [Fact]
+    public async Task GetAllAsync_TellsWhatALabUsedAndWhatItMayUse()
+    {
+        var room = new Room
+        {
+            Slug = "guestbook", Title = "Guestbook", Description = "d", Image = "i", ContainerPort = 80, UsualMemoryMb = 160,
+            Companions = [new RoomCompanion { Name = "reader", Image = "r", MemoryMb = 384 }, new RoomCompanion { Name = "other", Image = "o" }]
+        };
+        _roomRepository.GetPublishedAsync().Returns([room]);
+
+        var resources = (await _sut.GetAllAsync()).Single().Resources;
+
+        Assert.Equal(new RoomResourcesResponse(160, 128 + 384 + 128, 1.5), resources);
+    }
+
+    [Fact]
+    public void ToResponse_ForAStudent_SaysNothingAboutTheServer()
+    {
+        var room = new Room { Slug = "a", Title = "A", Description = "d", Image = "i", ContainerPort = 80, UsualMemoryMb = 30 };
+
+        Assert.Null(RoomService.ToResponse(room).Resources);
     }
 
     // ---------- GetAllAsync ----------

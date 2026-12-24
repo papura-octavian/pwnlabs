@@ -8,6 +8,7 @@
   "points": 40,
   "image": "pwnlabs/patch-under-fire:latest",
   "containerPort": 8352,
+  "usualMemoryMb": 98,
   "isPublished": true,
   "flags": [
     {

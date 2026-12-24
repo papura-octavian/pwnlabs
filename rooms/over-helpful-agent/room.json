@@ -8,6 +8,7 @@
   "points": 60,
   "image": "pwnlabs/over-helpful-agent:latest",
   "containerPort": 8080,
+  "usualMemoryMb": 38,
   "isPublished": true,
   "usesAi": true,
   "flags": [

@@ -8,6 +8,7 @@
   "points": 10,
   "image": "pwnlabs/back-room:latest",
   "containerPort": 8080,
+  "usualMemoryMb": 37,
   "isPublished": true,
   "flags": [
     {

@@ -8,6 +8,7 @@
   "points": 20,
   "image": "pwnlabs/coffee-shop-wifi:latest",
   "containerPort": 8080,
+  "usualMemoryMb": 41,
   "isPublished": true,
   "needsKali": true,
   "flags": [

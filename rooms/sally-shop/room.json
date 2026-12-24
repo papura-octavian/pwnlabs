@@ -9,6 +9,7 @@
   "points": 20,
   "image": "pwnlabs/sally-shop:latest",
   "containerPort": 8349,
+  "usualMemoryMb": 35,
   "isPublished": true,
   "flags": [
     {

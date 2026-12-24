@@ -8,6 +8,7 @@
   "points": 40,
   "image": "pwnlabs/tiny-machine:latest",
   "containerPort": 8080,
+  "usualMemoryMb": 35,
   "isPublished": true,
   "needsKali": true,
   "flags": [

@@ -8,6 +8,7 @@
   "points": 40,
   "image": "pwnlabs/cursed-model:latest",
   "containerPort": 8080,
+  "usualMemoryMb": 36,
   "isPublished": true,
   "needsKali": true,
   "flags": [

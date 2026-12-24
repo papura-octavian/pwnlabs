@@ -8,6 +8,7 @@
   "points": 20,
   "image": "pwnlabs/behind-the-printer:latest",
   "containerPort": 8080,
+  "usualMemoryMb": 68,
   "isPublished": true,
   "flags": [
     {

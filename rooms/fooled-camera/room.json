@@ -8,6 +8,7 @@
   "points": 20,
   "image": "pwnlabs/fooled-camera:latest",
   "containerPort": 8080,
+  "usualMemoryMb": 36,
   "isPublished": true,
   "needsKali": true,
   "flags": [

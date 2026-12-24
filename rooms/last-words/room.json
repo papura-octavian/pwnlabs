@@ -8,6 +8,7 @@
   "points": 60,
   "image": "pwnlabs/last-words:latest",
   "containerPort": 8080,
+  "usualMemoryMb": 36,
   "isPublished": true,
   "needsKali": true,
   "flags": [

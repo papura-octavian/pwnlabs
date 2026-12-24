@@ -9,6 +9,7 @@
   "points": 40,
   "image": "pwnlabs/parcel-duel:latest",
   "containerPort": 8360,
+  "usualMemoryMb": 126,
   "needsKali": true,
   "players": 2,
   "isPublished": true,

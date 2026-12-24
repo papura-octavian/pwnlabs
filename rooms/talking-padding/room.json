@@ -8,6 +8,7 @@
   "points": 60,
   "image": "pwnlabs/talking-padding:latest",
   "containerPort": 8080,
+  "usualMemoryMb": 42,
   "isPublished": true,
   "needsKali": true,
   "flags": [

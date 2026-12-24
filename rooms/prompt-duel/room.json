@@ -8,6 +8,7 @@
   "points": 40,
   "image": "pwnlabs/prompt-duel:latest",
   "containerPort": 8370,
+  "usualMemoryMb": 39,
   "isPublished": true,
   "usesAi": true,
   "players": 2,
