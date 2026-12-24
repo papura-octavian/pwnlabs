@@ -67,6 +67,8 @@ dotnet user-secrets set "Jwt:Key" $key --project server/src/Pwnlabs.Api</pre>
 <pre data-label="PowerShell">dotnet run --project server/src/Pwnlabs.Api --launch-profile https</pre>
   <p lang="en">Check <code>https://localhost:7173/health</code>: it says <code>Healthy</code> when the database answers. On start, the reconciliation runs once (see <a href="labs.html#reconcile">Labs</a>).</p>
   <p lang="ro">Verifici <code>https://localhost:7173/health</code>: raspunde <code>Healthy</code> cand baza de date raspunde. La pornire, reconcilierea ruleaza o data (vezi <a href="labs.html#reconcile">Lab-uri</a>).</p>
+  <p lang="en">On an empty database the console also shows the link that creates the first account, the <a href="classes.html#owner">owner</a>. Start the client (next step), then open it.</p>
+  <p lang="ro">Pe o baza de date goala, consola arata si linkul care creeaza primul cont, <a href="classes.html#owner">proprietarul</a>. Pornesti clientul (pasul urmator), apoi il deschizi.</p>
   <h3>5. <span lang="en">Start the client</span><span lang="ro">Pornesti clientul</span></h3>
   <p lang="en">The dev server uses HTTPS with the .NET development certificate exported to <code>client/certs</code> (git-ignored). If the folder is empty, one way to create the two files:</p>
   <p lang="ro">Serverul de dezvoltare foloseste HTTPS cu certificatul de dezvoltare .NET exportat in <code>client/certs</code> (ignorat de git). Daca folderul e gol, o metoda de a crea cele doua fisiere:</p>
@@ -133,12 +135,22 @@ npm start</pre>
   "LifetimeMinutes": 60,
   "MinutesAfterCompletion": 5,
   "MaxActiveLabsPerUser": 1,
-  "MaxActiveLabsServer": 10,
+  "MaxActiveLabsServer": 100,
   "BindAddress": "127.0.0.1",
   "PublicHost": "127.0.0.1",
   "HostPortRange": "",
   "AiBaseUrl": "http://host.docker.internal:11434",
   "AiModel": "qwen3.5:9b"
+},
+"Server": {
+  "KeptMemoryShare": 0.125,
+  "MinKeptMemoryMb": 2048,
+  "MinFreeDiskMb": 5120,
+  "InvitationDays": 7,
+  "PublicUrl": "https://localhost:4200"
+},
+"Features": {
+  "PublicRegistration": false
 },
 "RateLimits": {
   "LoginsPerMinute": 10,
@@ -152,28 +164,32 @@ npm start</pre>
     <p lang="ro">Regula proiectului: limitele vin din configurare, niciodata din cod. Ca sa treci de la 1 lab per utilizator la 3, schimbi <code>MaxActiveLabsPerUser</code> si nimic altceva.</p>
   </div>
 
-  <h3 id="capacity"><span lang="en">Choosing <code>MaxActiveLabsServer</code> (deploy setting)</span><span lang="ro">Cum alegi <code>MaxActiveLabsServer</code> (setare de deploy)</span></h3>
-  <p lang="en"><code>MaxActiveLabsServer</code> caps the number of labs running at the same time on the Docker host, for all users together. When it is reached, starting a lab returns <b>409</b> "The server is at full capacity. Please try again in a few minutes." The value depends on the machine, so it is set per deployment. Take the smallest of these:</p>
-  <p lang="ro"><code>MaxActiveLabsServer</code> limiteaza numarul de lab-uri care ruleaza in acelasi timp pe gazda Docker, pentru toti utilizatorii la un loc. Cand e atinsa, pornirea unui lab intoarce <b>409</b> "The server is at full capacity. Please try again in a few minutes." Valoarea depinde de masina, deci se seteaza la fiecare deploy. Iei cea mai mica dintre:</p>
+  <h3 id="capacity"><span lang="en">How many labs fit</span><span lang="ro">Cate lab-uri incap</span></h3>
+  <p lang="en">Nobody has to choose a number. <code>ServerCapacity</code> asks Docker how much memory it has and computes the limits; the owner changes them on the <b>Server</b> page, and what they save is in the table <code>ServerSettings</code>. A lab or a desktop that does not fit gets <b>409</b>.</p>
+  <p lang="ro">Nimeni nu trebuie sa aleaga un numar. <code>ServerCapacity</code> intreaba Docker cata memorie are si calculeaza limitele; proprietarul le schimba in pagina <b>Server</b>, iar ce salveaza sta in tabelul <code>ServerSettings</code>. Un lab sau un desktop care nu incape primeste <b>409</b>.</p>
   <ul lang="en">
-    <li><b>Memory:</b> (RAM of the host − what the OS, Docker, PostgreSQL and the API need) ÷ <code>MemoryLimitMb</code>. Example: 16 GB host, about 4 GB reserved, 12 GB ÷ 128 MB ≈ 96 labs.</li>
+    <li><b>Memory for the labs:</b> all that Docker has, without <code>Server:KeptMemoryShare</code> (an eighth) and at least <code>Server:MinKeptMemoryMb</code> (2048), rounded down to whole GB. On Windows, Docker Desktop gets only a part of the RAM; raise it in <code>.wslconfig</code> or in its settings.</li>
+    <li><b>Labs at once:</b> that memory ÷ what a student needs in the heaviest measured room, at most <code>Labs:MaxActiveLabsServer</code> (100, because more were never tested).</li>
+    <li><b>Kali desktops at once:</b> the same, with <code>Desktops:UsualMemoryMb</code> (1300) added for each student, at most <code>Desktops:Max</code> (100; 0 turns them off).</li>
+    <li><b>Both together:</b> before a start, the usual memory of everything that runs is added up, so labs and desktops never plan more than the memory they may use.</li>
+    <li><b>Disk:</b> with less than <code>Server:MinFreeDiskMb</code> (5120) free, no new room is installed.</li>
     <li><b>Docker networks:</b> every lab needs two or more, and Docker's own ranges allow only around 30. The API cuts small ones from <code>Labs:NetworkPool</code> (<code>10.213.0.0/16</code>), enough for thousands. Change it if your network already uses that range.</li>
-    <li><b>Kali desktops:</b> set apart in <code>Desktops:Max</code> (6) and <code>Desktops:MemoryMb</code> (2048); subtract them from the memory first.</li>
     <li><b>CPU:</b> each lab may use up to <code>CpuLimit</code> (0.5) of a core, but labs are idle most of the time, so CPU can be overcommitted: busy labs only get slower.</li>
   </ul>
   <ul lang="ro">
-    <li><b>Memoria:</b> (RAM-ul gazdei − ce le trebuie sistemului de operare, Docker-ului, PostgreSQL-ului si API-ului) ÷ <code>MemoryLimitMb</code>. Exemplu: gazda de 16 GB, cam 4 GB rezervati, 12 GB ÷ 128 MB ≈ 96 de lab-uri.</li>
+    <li><b>Memoria pentru lab-uri:</b> tot ce are Docker, fara <code>Server:KeptMemoryShare</code> (o optime) si cel putin <code>Server:MinKeptMemoryMb</code> (2048), rotunjit in jos la GB intregi. Pe Windows, Docker Desktop primeste doar o parte din RAM; o maresti in <code>.wslconfig</code> sau in setarile lui.</li>
+    <li><b>Lab-uri simultan:</b> memoria aceasta ÷ cat ii trebuie unui elev in cea mai grea camera masurata, cel mult <code>Labs:MaxActiveLabsServer</code> (100, pentru ca mai multe nu au fost testate niciodata).</li>
+    <li><b>Desktop-uri Kali simultan:</b> la fel, cu <code>Desktops:UsualMemoryMb</code> (1300) in plus pentru fiecare elev, cel mult <code>Desktops:Max</code> (100; 0 le opreste).</li>
+    <li><b>Impreuna:</b> inainte de o pornire se aduna memoria obisnuita a tot ce ruleaza, deci lab-urile si desktop-urile nu planifica niciodata mai mult decat au voie.</li>
+    <li><b>Discul:</b> cu mai putin de <code>Server:MinFreeDiskMb</code> (5120) liber, nu se mai instaleaza nicio camera noua.</li>
     <li><b>Retelele Docker:</b> fiecare lab are nevoie de doua sau mai multe, iar intervalele Docker permit doar in jur de 30. API-ul taie unele mici din <code>Labs:NetworkPool</code> (<code>10.213.0.0/16</code>), destule pentru mii. Il schimbi daca reteaua ta foloseste deja intervalul.</li>
-    <li><b>Desktop-urile Kali:</b> au setarile lor, <code>Desktops:Max</code> (6) si <code>Desktops:MemoryMb</code> (2048); le scazi intai din memorie.</li>
     <li><b>CPU-ul:</b> fiecare lab poate folosi pana la <code>CpuLimit</code> (0,5) dintr-un nucleu, dar lab-urile stau aproape tot timpul degeaba, deci CPU-ul poate fi supraalocat: lab-urile ocupate doar devin mai lente.</li>
   </ul>
-  <p lang="en">For a class, set it to at least the number of students: the server check of a session warns when it is too small.</p>
-  <p lang="ro">Pentru o clasa, pui cel putin numarul de elevi: verificarea serverului dintr-o sesiune te avertizeaza cand e prea mica.</p>
-  <p lang="en">On a development machine a small value such as 10 is enough and makes the limit easy to test. To see what running labs actually use: <code>docker stats --no-stream</code>.</p>
-  <p lang="ro">Pe o masina de dezvoltare ajunge o valoare mica, de exemplu 10, care face limita usor de testat. Ca sa vezi cat consuma de fapt lab-urile pornite: <code>docker stats --no-stream</code>.</p>
-  <p lang="en">Any value can be overridden without touching the file, through an environment variable where <code>:</code> becomes <code>__</code>. The Postman collection needs a per-user limit of 2 (request 6.5 checks the same-room rule):</p>
-  <p lang="ro">Orice valoare poate fi suprascrisa fara sa modifici fisierul, printr-o variabila de mediu in care <code>:</code> devine <code>__</code>. Colectia Postman are nevoie de o limita per utilizator de 2 (request-ul 6.5 verifica regula pentru aceeasi camera):</p>
-<pre data-label="PowerShell">$env:Labs__MaxActiveLabsPerUser = "2"; dotnet run --project server/src/Pwnlabs.Api --launch-profile https</pre>
+  <p lang="en">To see what running labs actually use: <code>docker stats --no-stream</code>.</p>
+  <p lang="ro">Ca sa vezi cat consuma de fapt lab-urile pornite: <code>docker stats --no-stream</code>.</p>
+  <p lang="en">Any value can be overridden without touching the file, through an environment variable where <code>:</code> becomes <code>__</code>. The Postman collection needs a per-user limit of 2 (request 6.5 checks the same-room rule) and registration without an invitation, on a database that already has an owner:</p>
+  <p lang="ro">Orice valoare poate fi suprascrisa fara sa modifici fisierul, printr-o variabila de mediu in care <code>:</code> devine <code>__</code>. Colectia Postman are nevoie de o limita per utilizator de 2 (request-ul 6.5 verifica regula pentru aceeasi camera) si de inregistrare fara invitatie, pe o baza de date care are deja proprietar:</p>
+<pre data-label="PowerShell">$env:Labs__MaxActiveLabsPerUser = "2"; $env:Features__PublicRegistration = "true"; dotnet run --project server/src/Pwnlabs.Api --launch-profile https</pre>
   <p lang="en">Configuration is layered: <code>appsettings.json</code>, then <code>appsettings.Development.json</code>, then user secrets (Development only), then environment variables. A later source overrides an earlier one, so <code>Jwt:Key</code> from user secrets is merged into the <code>Jwt</code> section from the JSON file.</p>
   <p lang="ro">Configurarea vine in straturi: <code>appsettings.json</code>, apoi <code>appsettings.Development.json</code>, apoi user secrets (doar in Development), apoi variabilele de mediu. O sursa de mai tarziu o suprascrie pe una anterioara, deci <code>Jwt:Key</code> din user secrets se adauga in sectiunea <code>Jwt</code> din fisierul JSON.</p>
   <p lang="en"><code>LabOptions</code> is a plain class whose properties are filled from the <code>Labs</code> section of the configuration at startup. Services receive it as <code>IOptions&lt;LabOptions&gt;</code> and read the values through <code>.Value</code>.</p>
@@ -264,7 +280,7 @@ SELECT "Id", "Status", "HostPort", "ExpiresAt" FROM "LabInstances" ORDER BY "Cre
       <tr><td><span lang="en"><code>npm start</code> fails about <code>certs/localhost.pem</code></span><span lang="ro"><code>npm start</code> pica din cauza <code>certs/localhost.pem</code></span></td><td><span lang="en">export the dev certificate: step 5.</span><span lang="ro">exporti certificatul de dezvoltare: pasul 5.</span></td></tr>
       <tr><td><span lang="en">409 "You already have an active lab"</span><span lang="ro">409 "You already have an active lab"</span></td><td><span lang="en">expected: stop the running lab in My labs, or raise <code>MaxActiveLabsPerUser</code>.</span><span lang="ro">comportament asteptat: opresti lab-ul pornit din My labs sau maresti <code>MaxActiveLabsPerUser</code>.</span></td></tr>
       <tr><td><span lang="en">409 "You cannot start two instances of the same lab"</span><span lang="ro">409 "You cannot start two instances of the same lab"</span></td><td><span lang="en">expected: the user already has a running lab for this room; open it from My labs.</span><span lang="ro">comportament asteptat: utilizatorul are deja un lab pornit pentru camera asta; il deschide din My labs.</span></td></tr>
-      <tr><td><span lang="en">409 "The server is at full capacity"</span><span lang="ro">409 "The server is at full capacity"</span></td><td><span lang="en">expected: <code>MaxActiveLabsServer</code> labs are running. Stop some labs, or raise the value if the machine has room (<a href="#capacity">how to choose it</a>).</span><span lang="ro">comportament asteptat: ruleaza deja <code>MaxActiveLabsServer</code> lab-uri. Opresti cateva sau maresti valoarea daca masina permite (<a href="#capacity">cum o alegi</a>).</span></td></tr>
+      <tr><td><span lang="en">409 "The server is at full capacity"</span><span lang="ro">409 "The server is at full capacity"</span></td><td><span lang="en">expected: no more labs fit in the memory they may use. Stop some labs, or let them use more on the Server page (<a href="#capacity">how it is computed</a>).</span><span lang="ro">comportament asteptat: nu mai incap lab-uri in memoria pe care o pot folosi. Opresti cateva sau le dai mai multa in pagina Server (<a href="#capacity">cum se calculeaza</a>).</span></td></tr>
     </tbody>
   </table></div>
 </section>

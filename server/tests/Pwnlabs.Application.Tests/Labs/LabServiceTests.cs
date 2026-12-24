@@ -6,6 +6,8 @@ using Pwnlabs.Application.Abstractions;
 using Pwnlabs.Application.Common.Exceptions;
 using Pwnlabs.Application.Desktops;
 using Pwnlabs.Application.Labs;
+using Pwnlabs.Application.Server;
+using Pwnlabs.Application.Tests.Server;
 using Pwnlabs.Domain.Entities;
 using Pwnlabs.Domain.Enums;
 
@@ -21,6 +23,7 @@ public class LabServiceTests
     private readonly ILabGateway _gateway = Substitute.For<ILabGateway>();
     private readonly ISessionRepository _sessions = Substitute.For<ISessionRepository>();
     private readonly ISessionNotifier _notifier = Substitute.For<ISessionNotifier>();
+    private readonly IServerCapacity _capacity = Capacity.Of(labs: 10);
     private readonly LabService _sut;
 
     private readonly Guid _userId = Guid.NewGuid();
@@ -32,13 +35,12 @@ public class LabServiceTests
         {
             LifetimeMinutes = 60,
             MaxActiveLabsPerUser = 1,
-            MaxActiveLabsServer = 10,
         });
 
         _labRepository.GetActiveByUserAsync(Arg.Any<Guid>()).Returns(new List<LabInstance>());
         _gateway.Open(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<int>()).Returns(call => call.ArgAt<int>(2));
 
-        _sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), Substitute.For<IDesktopService>(), _gateway, _sessions, _notifier, NullLogger<LabService>.Instance);
+        _sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), Substitute.For<IDesktopService>(), _gateway, _sessions, _notifier, _capacity, NullLogger<LabService>.Instance);
     }
 
     // ---------- Duels ----------
@@ -214,10 +216,9 @@ public class LabServiceTests
         {
             LifetimeMinutes = 60,
             MaxActiveLabsPerUser = 1,
-            MaxActiveLabsServer = 10,
             PublicHost = "192.168.56.1",
         });
-        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), Substitute.For<IDesktopService>(), _gateway, _sessions, _notifier, NullLogger<LabService>.Instance);
+        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), Substitute.For<IDesktopService>(), _gateway, _sessions, _notifier, _capacity, NullLogger<LabService>.Instance);
         _labRepository.CountActiveByUserAsync(_userId).Returns(0);
         _roomRepository.GetPublishedBySlugAsync("nginx-welcome", Arg.Any<Guid?>()).Returns(CreateRoom());
         _orchestrator.StartLabAsync(Arg.Any<LabSpec>())
@@ -316,7 +317,7 @@ public class LabServiceTests
             LifetimeMinutes = 60,
             MaxActiveLabsPerUser = 3,
         });
-        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), Substitute.For<IDesktopService>(), _gateway, _sessions, _notifier, NullLogger<LabService>.Instance);
+        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), Substitute.For<IDesktopService>(), _gateway, _sessions, _notifier, _capacity, NullLogger<LabService>.Instance);
 
         _labRepository.CountActiveByUserAsync(_userId).Returns(3);   // user is AT the limit
 
@@ -338,7 +339,7 @@ public class LabServiceTests
             LifetimeMinutes = 60,
             MaxActiveLabsPerUser = 1,
         });
-        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), Substitute.For<IDesktopService>(), _gateway, _sessions, _notifier, NullLogger<LabService>.Instance);
+        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), Substitute.For<IDesktopService>(), _gateway, _sessions, _notifier, _capacity, NullLogger<LabService>.Instance);
 
         _labRepository.CountActiveByUserAsync(_userId).Returns(1);   // user is AT the limit
 
@@ -359,9 +360,8 @@ public class LabServiceTests
         {
             LifetimeMinutes = 60,
             MaxActiveLabsPerUser = 3,
-            MaxActiveLabsServer = 10
         });
-        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), Substitute.For<IDesktopService>(), _gateway, _sessions, _notifier, NullLogger<LabService>.Instance);
+        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), Substitute.For<IDesktopService>(), _gateway, _sessions, _notifier, _capacity, NullLogger<LabService>.Instance);
 
         var room = CreateRoom();
         var existingLab = CreateLab(_userId);
@@ -391,9 +391,8 @@ public class LabServiceTests
         {
             LifetimeMinutes = 60,
             MaxActiveLabsPerUser = 3,
-            MaxActiveLabsServer = 10
         });
-        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), Substitute.For<IDesktopService>(), _gateway, _sessions, _notifier, NullLogger<LabService>.Instance);
+        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), Substitute.For<IDesktopService>(), _gateway, _sessions, _notifier, _capacity, NullLogger<LabService>.Instance);
 
         var room = CreateRoom();
         var existingLab = CreateLab(_userId);
@@ -433,6 +432,24 @@ public class LabServiceTests
         await _orchestrator.DidNotReceive().StartLabAsync(Arg.Any<LabSpec>());
     }
 
+    [Theory]
+    [InlineData(4940, true)]
+    [InlineData(4941, false)]
+    public async Task StartAsync_StartsOnlyWhatFitsInTheMemory(long usedMb, bool starts)
+    {
+        var room = CreateRoom();
+        room.UsualMemoryMb = 60;
+        _capacity.GetLimitsAsync().Returns(new ServerLimits(8000, 5000, 100, 10, 0));
+        _capacity.GetUseAsync().Returns(new ServerUse(4, 2, usedMb));
+        _roomRepository.GetPublishedBySlugAsync("nginx-welcome", Arg.Any<Guid?>()).Returns(room);
+        _orchestrator.StartLabAsync(Arg.Any<LabSpec>()).Returns(new StartedLab { ContainerId = "c", ContainerPort = 55015 });
+
+        if (starts) await _sut.StartAsync(_userId, "nginx-welcome");
+        else await Assert.ThrowsAsync<ConflictException>(() => _sut.StartAsync(_userId, "nginx-welcome"));
+
+        await _orchestrator.Received(starts ? 1 : 0).StartLabAsync(Arg.Any<LabSpec>());
+    }
+
     [Fact]
     public async Task StartAsync_GlobalLimitExceeded_ThrowsConflictAndDoesNotStartContainer()
     {
@@ -440,7 +457,7 @@ public class LabServiceTests
         var room = CreateRoom();
 
         _labRepository.CountActiveByUserAsync(_userId).Returns(0);   // user is under his own limit
-        _labRepository.CountAllRunningAsync().Returns(11);           // host is ABOVE MaxActiveLabsServer (10)
+        _labRepository.CountAllRunningAsync().Returns(11);           // host is ABOVE the limit (10)
         _roomRepository.GetPublishedBySlugAsync("nginx-welcome", Arg.Any<Guid?>()).Returns(room);
         _orchestrator.StartLabAsync(Arg.Any<LabSpec>())
             .Returns(new StartedLab { ContainerId = "container-790", ContainerPort = 55015 });
@@ -504,11 +521,10 @@ public class LabServiceTests
         {
             LifetimeMinutes = 60,
             MaxActiveLabsPerUser = 1,
-            MaxActiveLabsServer = 10,
             AiBaseUrl = "http://ollama:11434",
             AiModel = "small-model",
         });
-        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), Substitute.For<IDesktopService>(), _gateway, _sessions, _notifier, NullLogger<LabService>.Instance);
+        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), Substitute.For<IDesktopService>(), _gateway, _sessions, _notifier, _capacity, NullLogger<LabService>.Instance);
         var room = CreateRoom();
         room.UsesAi = true;
         _roomRepository.GetPublishedBySlugAsync(room.Slug, Arg.Any<Guid?>()).Returns(room);

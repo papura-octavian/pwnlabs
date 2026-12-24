@@ -7,6 +7,7 @@ using Pwnlabs.Domain.Entities;
 using Pwnlabs.Application.Common.Exceptions;
 using Pwnlabs.Domain.Enums;
 using Pwnlabs.Application.Sessions;
+using Pwnlabs.Application.Server;
 using System.Security.Cryptography;
 
 namespace Pwnlabs.Application.Labs;
@@ -25,7 +26,9 @@ public class LabService : ILabService
     private readonly ILabGateway _gateway;
     private readonly ISessionRepository _sessions;
     private readonly ISessionNotifier _notifier;
+    private readonly IServerCapacity _capacity;
     private readonly ILogger<LabService> _logger;
+    private const string ServerIsFull = "The server is at full capacity. Please try again in a few minutes.";
 
     public LabService(
         ILabRepository labRepository,
@@ -40,6 +43,7 @@ public class LabService : ILabService
         ILabGateway gateway,
         ISessionRepository sessions,
         ISessionNotifier notifier,
+        IServerCapacity capacity,
         ILogger<LabService> logger)
     {
         _labRepository = labRepository;
@@ -54,6 +58,7 @@ public class LabService : ILabService
         _gateway = gateway;
         _sessions = sessions;
         _notifier = notifier;
+        _capacity = capacity;
         _logger = logger;
     }
 
@@ -156,9 +161,10 @@ public class LabService : ILabService
         }
 
         var countServerLabs = await _labRepository.CountAllRunningAsync() + _startGate.CountStarting();
-        if (countServerLabs + places > _options.MaxActiveLabsServer)
+        var limits = await _capacity.GetLimitsAsync();
+        if (countServerLabs + places > limits.LabLimit)
         {
-            throw new ConflictException("The server is at full capacity. Please try again in a few minutes.");
+            throw new ConflictException(ServerIsFull);
         }
 
         // In a session, only the rooms the teacher chose.
@@ -169,6 +175,13 @@ public class LabService : ILabService
         if (room is null)
         {
             throw new NotFoundException("Room not found.");
+        }
+
+        // The desktops and the labs share the memory. A lab that is still starting counts as the heaviest room.
+        var used = (await _capacity.GetUseAsync()).MemoryMb + (long)_startGate.CountStarting() * limits.StudentMb;
+        if (used + (long)places * _options.UsualStudentMemoryMb(room) > limits.MemoryMb)
+        {
+            throw new ConflictException(ServerIsFull);
         }
 
         var activeLabs = await _labRepository.GetActiveByUserAsync(userId);

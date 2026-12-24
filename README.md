@@ -89,13 +89,15 @@ dotnet ef database update --project server/src/Pwnlabs.Infrastructure --startup-
 ```powershell
 dotnet run --project server/src/Pwnlabs.Api --launch-profile https
 ```
-To run the Postman collection, start the API with a limit of 2 active labs per user (request 6.5 checks the "same room" rule, which a limit of 1 would hide):
+To run the Postman collection, start the API with a limit of 2 active labs per user (request 6.5 checks the "same room" rule, which a limit of 1 would hide) and with registration open to everybody. The database needs an owner first:
 
 ```powershell
-$env:Labs__MaxActiveLabsPerUser = "2"; dotnet run --project server/src/Pwnlabs.Api --launch-profile https
+$env:Labs__MaxActiveLabsPerUser = "2"; $env:Features__PublicRegistration = "true"; dotnet run --project server/src/Pwnlabs.Api --launch-profile https
 ```
 
 Health check: `https://localhost:7173/health`
+
+On an empty database, the API also prints a link that creates the first account, the owner of the server. Open it after you start the client (step 8). The owner invites the other teachers from the **Server** page, which also shows how many students fit in the memory of the computer.
 
 ### 6. Connect to DB
 

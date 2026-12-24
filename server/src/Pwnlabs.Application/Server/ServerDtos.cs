@@ -1,0 +1,34 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace Pwnlabs.Application.Server;
+
+/// <param name="TotalMemoryMb">What Docker can give to the labs.</param>
+/// <param name="ComputerMemoryMb">What the computer has. On Windows and macOS, Docker gets only a part of it.</param>
+/// <param name="FreeDiskMb">Null when it cannot be found out.</param>
+/// <param name="MinFreeDiskMb">Below this, no room is installed.</param>
+/// <param name="StudentMb">What one student needs in the heaviest room.</param>
+/// <param name="MostLabs">The most labs pwnlabs chooses by itself.</param>
+/// <param name="MostDesktops">The same for the Kali desktops; 0 when this installation has none.</param>
+/// <param name="Ai">Null when there is no Ollama, or it does not answer.</param>
+public record ServerDetails(bool IsOwner, string? OwnerName, long TotalMemoryMb, long ComputerMemoryMb, int Processors, GraphicsCard? Card,
+    long? FreeDiskMb, int MinFreeDiskMb, long MemoryMb, int StudentMb, int DesktopMb, int MostLabs, int MostDesktops,
+    int? LabLimit, int? DesktopLimit, ServerUse Use, ServerAi? Ai);
+
+/// <param name="Model">The model the rooms with an AI in them use.</param>
+public record ServerAi(string Model, int Rooms, List<ServerModel> Models);
+
+/// <param name="NeedsMb">Graphics memory, about.</param>
+public record ServerModel(string Name, long SizeMb, long NeedsMb, bool IsUsed);
+
+public record ServerSettingsRequest
+{
+    [Range(1024, 16 * 1024 * 1024)]
+    public int MemoryMb { get; init; }
+
+    // Null lets pwnlabs choose.
+    [Range(1, 10_000)]
+    public int? LabLimit { get; init; }
+
+    [Range(0, 10_000)]
+    public int? DesktopLimit { get; init; }
+}

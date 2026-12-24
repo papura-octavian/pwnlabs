@@ -14,6 +14,9 @@ public class AuthService : IAuthService
     private readonly IRefreshTokenRepository _refreshTokenRepository;
     private readonly FeatureOptions _features;
     private readonly ISessionRepository _sessions;
+    private readonly IInvitationRepository _invitations;
+    private readonly OwnerSetup _ownerSetup;
+    private const string InvitationIsOld = "This invitation no longer works.";
 
     public AuthService(
         IUserRepository userRepository,
@@ -21,7 +24,9 @@ public class AuthService : IAuthService
         ITokenService tokenService,
         IRefreshTokenRepository refreshTokenRepository,
         IOptions<FeatureOptions> features,
-        ISessionRepository sessions
+        ISessionRepository sessions,
+        IInvitationRepository invitations,
+        OwnerSetup ownerSetup
     )
     {
         _userRepository = userRepository;
@@ -30,16 +35,46 @@ public class AuthService : IAuthService
         _refreshTokenRepository = refreshTokenRepository;
         _features = features.Value;
         _sessions = sessions;
+        _invitations = invitations;
+        _ownerSetup = ownerSetup;
     }
 
-    // Without public registration, a new installation still needs its first teacher.
-    public async Task<bool> CanRegisterAsync() => _features.PublicRegistration || !await _userRepository.AnyAsync();
+    // Before there is an owner, nobody can register without the link of the installation, or the first visitor
+    // would get the server.
+    public async Task<AuthOptionsResponse> GetOptionsAsync()
+    {
+        var hasOwner = await _userRepository.GetOwnerAsync() is not null;
+        return new AuthOptionsResponse(hasOwner && _features.PublicRegistration, hasOwner);
+    }
+
+    public async Task<InvitationResponse> GetInvitationAsync(string token)
+    {
+        var owner = await _userRepository.GetOwnerAsync();
+        if (IsForOwner(token, owner)) return new InvitationResponse(true, null, null);
+
+        var invitation = await FindInvitationAsync(token) ?? throw new NotFoundException(InvitationIsOld);
+        return new InvitationResponse(false, invitation.Name, owner?.DisplayName);
+    }
+
+    private bool IsForOwner(string token, User? owner) => owner is null && _ownerSetup.Matches(Clean(token));
+
+    private Task<Invitation?> FindInvitationAsync(string token) =>
+        _invitations.GetByHashAsync(_tokenService.HashToken(Clean(token)), DateTime.UtcNow);
+
+    private static string Clean(string token) => token.Trim().ToLowerInvariant();
 
     public async Task<UserResponse> RegisterAsync(RegisterRequest request)
     {
-        if (!await CanRegisterAsync())
+        var isOwner = false;
+        Invitation? invitation = null;
+        if (request.Invitation is { } token)
         {
-            throw new ForbiddenException("Registration is closed on this server.");
+            isOwner = IsForOwner(token, await _userRepository.GetOwnerAsync());
+            if (!isOwner) invitation = await FindInvitationAsync(token) ?? throw new ForbiddenException(InvitationIsOld);
+        }
+        else if (!(await GetOptionsAsync()).CanRegister)
+        {
+            throw new ForbiddenException("Teachers join this server with an invitation from its owner.");
         }
 
         var email = request.Email.Trim().ToLowerInvariant();
@@ -61,9 +96,12 @@ public class AuthService : IAuthService
             Username = username,
             NormalizedUsername = normalizedUsername,
             Email = email,
-            PasswordHash = _passwordHasher.Hash(request.Password)
+            PasswordHash = _passwordHasher.Hash(request.Password),
+            FullName = invitation?.Name,
+            IsOwner = isOwner
         };
 
+        if (invitation is not null) _invitations.Remove(invitation);
         await _userRepository.AddAsync(user);
 
         return new UserResponse
@@ -129,6 +167,9 @@ public class AuthService : IAuthService
             throw new UnauthorizedException(error);
         }
 
+        // Only after the password: nobody else learns that the account exists.
+        if (user.ClosedAt is not null) throw new UnauthorizedException("This account is closed. Ask the owner of the server.");
+
         user.LastLoginAt = DateTime.UtcNow;
 
         // One sign-in per student in an exam: the other devices are signed out when their access token ends.
@@ -156,7 +197,7 @@ public class AuthService : IAuthService
             throw new UnauthorizedException("Invalid refresh token.");
         }
 
-        if (stored.ExpiresAt <= DateTime.UtcNow)
+        if (stored.ExpiresAt <= DateTime.UtcNow || stored.User?.ClosedAt is not null)
         {
             throw new UnauthorizedException("Invalid refresh token.");
         }

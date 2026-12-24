@@ -40,6 +40,11 @@
       <tr><td><a href="#rooms"><code>GET /api/v1/rooms</code></a></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>200</td><td><code>RoomsController</code></td></tr>
       <tr><td><a href="#rooms"><code>GET /api/v1/rooms/{slug}</code></a></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>200</td><td><code>RoomsController</code></td></tr>
       <tr><td><code>GET /api/v1/server</code></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>200</td><td><code>ServerController</code></td></tr>
+      <tr><td><code>GET /api/v1/server/details</code><br><span lang="en">the Server page: hardware, limits, what runs, AI models</span><span lang="ro">pagina Server: hardware, limite, ce ruleaza, modele AI</span></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>200</td><td><code>ServerController</code></td></tr>
+      <tr><td><code>PUT /api/v1/server/settings</code><br><span lang="en"><code>memoryMb</code>, and <code>labLimit</code> and <code>desktopLimit</code>, null when pwnlabs chooses</span><span lang="ro"><code>memoryMb</code>, plus <code>labLimit</code> si <code>desktopLimit</code>, null cand alege pwnlabs</span></td><td><span lang="en">owner</span><span lang="ro">proprietar</span></td><td>204</td><td><code>ServerController</code></td></tr>
+      <tr><td><code>DELETE /api/v1/server/models?name=</code><br><span lang="en">only a model that no room uses</span><span lang="ro">doar un model pe care nu il foloseste nicio camera</span></td><td><span lang="en">owner</span><span lang="ro">proprietar</span></td><td>204</td><td><code>ServerController</code></td></tr>
+      <tr><td><code>GET /api/v1/server/teachers</code><br><code>POST /api/v1/server/teachers/{id}/close</code>, <code>/open</code>, <code>/make-owner</code></td><td><span lang="en">owner</span><span lang="ro">proprietar</span></td><td>200, 204</td><td><code>ServerController</code></td></tr>
+      <tr><td><code>POST /api/v1/server/invitations</code>, <code>DELETE /api/v1/server/invitations/{id}</code><br><span lang="en">the answer has the <code>token</code> of the link, once</span><span lang="ro">raspunsul contine <code>token</code>-ul linkului, o singura data</span></td><td><span lang="en">owner</span><span lang="ro">proprietar</span></td><td>200, 204</td><td><code>ServerController</code></td></tr>
       <tr><td><code>GET /api/v1/rooms/starred</code></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>200</td><td><code>RoomsController</code></td></tr>
       <tr><td><code>PUT, DELETE /api/v1/rooms/{slug}/star</code></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>204</td><td><code>RoomsController</code></td></tr>
       <tr><td><a href="#labs"><code>POST /api/v1/labs</code></a></td><td>JWT</td><td>201</td><td><code>LabsController</code></td></tr>
@@ -49,6 +54,7 @@
       <tr><td><code>POST /api/v1/auth/student-login</code></td><td>public</td><td>200 + cookie</td><td><code>AuthController</code></td></tr>
       <tr><td><code>POST /api/v1/auth/change-password</code></td><td>JWT</td><td>200 + cookie</td><td><code>AuthController</code></td></tr>
       <tr><td><code>GET /api/v1/auth/options</code></td><td>public</td><td>200</td><td><code>AuthController</code></td></tr>
+      <tr><td><code>GET /api/v1/auth/invitations/{token}</code><br><span lang="en">whom an invitation is for; 404 when it no longer works</span><span lang="ro">pentru cine e invitatia; 404 cand nu mai merge</span></td><td>public</td><td>200</td><td><code>AuthController</code></td></tr>
       <tr><td><code>GET, POST /api/v1/groups</code></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>200, 201</td><td><code>GroupsController</code></td></tr>
       <tr><td><code>GET, PUT, DELETE /api/v1/groups/{id}</code></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>200, 204</td><td><code>GroupsController</code></td></tr>
       <tr><td><code>POST /api/v1/groups/{id}/students</code></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>201</td><td><code>GroupsController</code></td></tr>
@@ -119,18 +125,20 @@
 
 <section id="register" data-nav="Register|Register">
   <h2><code>POST /api/v1/auth/register</code></h2>
-<pre data-label="Request body (RegisterRequest)">{ "username": "alice", "email": "alice@example.com", "password": "correct horse battery" }</pre>
+<pre data-label="Request body (RegisterRequest)">{ "username": "alice", "email": "alice@example.com", "password": "correct horse battery", "invitation": "h7kq-29xw-m4tz-c8rn" }</pre>
   <ul lang="en">
     <li><code>username</code>: 3 to 16 characters, only letters, digits, <code>_</code> and <code>-</code>. <code>email</code>: valid, max 254. <code>password</code>: 8 to 128.</li>
     <li>Email is stored lowercase; username keeps its spelling, but uniqueness ignores case.</li>
+    <li><code>invitation</code>: the last part of an <a href="classes.html#owner">invitation link</a>. It can be left out only with <code>Features:PublicRegistration</code>.</li>
   </ul>
   <ul lang="ro">
     <li><code>username</code>: 3-16 caractere, doar litere, cifre, <code>_</code> si <code>-</code>. <code>email</code>: valid, maxim 254. <code>password</code>: 8-128.</li>
     <li>Email-ul se salveaza cu litere mici; username-ul isi pastreaza scrierea, dar unicitatea ignora majusculele.</li>
+    <li><code>invitation</code>: ultima parte a unui <a href="classes.html#owner">link de invitatie</a>. Poate lipsi doar cu <code>Features:PublicRegistration</code>.</li>
   </ul>
-<pre data-label="201 Created (UserResponse)">{ "id": "0193f5c2-...", "username": "alice", "email": "alice@example.com", "role": "Player", "createdAt": "2026-12-10T18:02:11Z" }</pre>
-  <p lang="en"><b>Errors:</b> 400 invalid data; 409 <code>Email is already registered.</code> or <code>Username is already taken.</code></p>
-  <p lang="ro"><b>Erori:</b> 400 date invalide; 409 <code>Email is already registered.</code> sau <code>Username is already taken.</code></p>
+<pre data-label="201 Created (UserResponse)">{ "id": "0193f5c2-...", "username": "alice", "email": "alice@example.com", "role": "Teacher", "createdAt": "2026-12-10T18:02:11Z" }</pre>
+  <p lang="en"><b>Errors:</b> 400 invalid data; 403 no invitation, or one that no longer works; 409 <code>Email is already registered.</code> or <code>Username is already taken.</code></p>
+  <p lang="ro"><b>Erori:</b> 400 date invalide; 403 fara invitatie sau cu una care nu mai merge; 409 <code>Email is already registered.</code> sau <code>Username is already taken.</code></p>
 </section>
 
 <section id="login" data-nav="Login|Login">
@@ -161,7 +169,7 @@ Set-Cookie: refreshToken=9F2C...; expires=...; path=/api/v1/auth; secure; samesi
   <h2><code>GET /api/v1/users/me</code></h2>
   <p lang="en">Reads everything from the token's claims, without touching the database. Useful to check that a token works.</p>
   <p lang="ro">Citeste totul din claim-urile token-ului, fara sa atinga baza de date. Util ca sa verifici ca un token merge.</p>
-<pre data-label="200 OK">{ "id": "0193f5c2-...", "username": "alice", "email": "alice@example.com", "role": "Player" }</pre>
+<pre data-label="200 OK">{ "id": "0193f5c2-...", "username": "alice", "email": "alice@example.com", "role": "Teacher" }</pre>
   <p lang="en"><b>Errors:</b> 401 without a valid token.</p>
   <p lang="ro"><b>Erori:</b> 401 fara token valid.</p>
 </section>

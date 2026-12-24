@@ -16,4 +16,8 @@ public record RegisterRequest
     [Required]
     [StringLength(128, MinimumLength = 8)]
     public string Password { get; init; }  = string.Empty;
+
+    // The last part of an invitation link. Needed when the server is not open for everybody.
+    [StringLength(40)]
+    public string? Invitation { get; init; }
 }

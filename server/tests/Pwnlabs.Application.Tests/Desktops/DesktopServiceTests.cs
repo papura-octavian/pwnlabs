@@ -4,6 +4,8 @@ using NSubstitute;
 using Pwnlabs.Application.Abstractions;
 using Pwnlabs.Application.Common.Exceptions;
 using Pwnlabs.Application.Desktops;
+using Pwnlabs.Application.Server;
+using Pwnlabs.Application.Tests.Server;
 using Pwnlabs.Domain.Entities;
 using Pwnlabs.Domain.Enums;
 
@@ -16,6 +18,7 @@ public class DesktopServiceTests
     private readonly ISessionRepository _sessions = Substitute.For<ISessionRepository>();
     private readonly ILabRepository _labs = Substitute.For<ILabRepository>();
     private readonly DesktopScreens _screens = new();
+    private readonly IServerCapacity _capacity = Capacity.Of(desktops: 2, memoryMb: 4000);
     private readonly DesktopService _sut;
     private readonly Guid _teacherId = Guid.NewGuid();
     private readonly User _student = new() { Username = "ana", NormalizedUsername = "ANA", PasswordHash = "h", Role = UserRole.Student };
@@ -35,14 +38,22 @@ public class DesktopServiceTests
         _desktops.GetByUserAsync(Arg.Any<Guid>()).Returns((Desktop?)null);
         _labs.GetActiveByUserAsync(Arg.Any<Guid>()).Returns([]);
         _orchestrator.StartAsync(Arg.Any<Guid>()).Returns(new StartedDesktop(1, 2));
-        _sut = new DesktopService(_desktops, _orchestrator, _sessions, _labs, Substitute.For<ISessionNotifier>(), _screens,
-            Options.Create(new DesktopOptions { Max = 2, IdleMinutes = 15 }), NullLogger<DesktopService>.Instance);
+        _sut = new DesktopService(_desktops, _orchestrator, _sessions, _labs, Substitute.For<ISessionNotifier>(), _screens, _capacity,
+            Options.Create(new DesktopOptions { IdleMinutes = 15, UsualMemoryMb = 1300 }), NullLogger<DesktopService>.Instance);
     }
 
     [Fact]
     public async Task Start_EveryPlaceTaken_ThrowsConflict()
     {
-        _desktops.CountAsync().Returns(2);
+        _capacity.GetUseAsync().Returns(new ServerUse(0, 2, 0));
+        await Assert.ThrowsAsync<ConflictException>(() => _sut.StartAsync(_student.Id, _session.Id));
+        await _orchestrator.DidNotReceive().StartAsync(Arg.Any<Guid>());
+    }
+
+    [Fact]
+    public async Task Start_LabsUseTheMemory_ThrowsConflict()
+    {
+        _capacity.GetUseAsync().Returns(new ServerUse(20, 0, 2701));
         await Assert.ThrowsAsync<ConflictException>(() => _sut.StartAsync(_student.Id, _session.Id));
         await _orchestrator.DidNotReceive().StartAsync(Arg.Any<Guid>());
     }

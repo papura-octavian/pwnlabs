@@ -5,6 +5,7 @@ using Pwnlabs.Application.Desktops;
 using Pwnlabs.Application.Labs;
 using Pwnlabs.Application.Labs.Dtos;
 using Pwnlabs.Application.Rooms;
+using Pwnlabs.Application.Server;
 using Pwnlabs.Domain.Entities;
 using Pwnlabs.Domain.Enums;
 
@@ -43,6 +44,7 @@ public class SessionService(
     IDesktopRepository desktopRepository,
     IDesktopService desktops,
     ISessionNotifier notifier,
+    IServerCapacity capacity,
     IOptions<SessionOptions> options,
     IOptions<LabOptions> labOptions,
     IOptions<DesktopOptions> desktopOptions) : ISessionService
@@ -75,7 +77,7 @@ public class SessionService(
             HasDesktop = request.HasDesktop
         };
 
-        if (request.HasDesktop && desktopOptions.Value.Max == 0) throw new ConflictException("This server has no Kali desktops (Desktops:Max is 0).");
+        if (request.HasDesktop && (await capacity.GetLimitsAsync()).DesktopLimit == 0) throw new ConflictException("This server has no Kali desktops.");
 
         foreach (var slug in request.Rooms.Distinct())
         {
@@ -266,14 +268,15 @@ public class SessionService(
     public async Task<ServerCheck> CheckServerAsync(Guid teacherId, Guid sessionId)
     {
         var session = await FindAsync(teacherId, sessionId);
-        var limits = labOptions.Value;
+        var labs = labOptions.Value;
+        var limits = await capacity.GetLimitsAsync();
         var students = session.Group!.Students.Count;
         var sessionRooms = session.Rooms.Select(r => r.Room!).ToList();
 
         var missing = new List<string>();
         foreach (var room in sessionRooms)
         {
-            foreach (var image in room.Companions.Select(c => c.Image).Append(room.Image).Append(limits.GatewayImage))
+            foreach (var image in room.Companions.Select(c => c.Image).Append(room.Image).Append(labs.GatewayImage))
             {
                 if (await orchestrator.ImageExistsAsync(image)) continue;
                 missing.Add(room.Title);
@@ -281,20 +284,19 @@ public class SessionService(
             }
         }
 
-        // The worst case: every student at once in the room that needs the most memory.
-        var labMemory = sessionRooms.Select(limits.MaxLabMemoryMb).DefaultIfEmpty(limits.MemoryLimitMb).Max();
-        var memory = (long)students * limits.MaxActiveLabsPerUser * labMemory;
+        // Every student at once in the room that needs the most memory.
+        var labMemory = sessionRooms.Select(labs.UsualStudentMemoryMb).DefaultIfEmpty(labs.MemoryLimitMb).Max();
+        var memory = (long)students * labs.MaxActiveLabsPerUser * labMemory;
 
         int? desktopLimit = null;
         if (session.HasDesktop)
         {
-            desktopLimit = desktopOptions.Value.Max;
-            memory += (long)Math.Min(students, desktopOptions.Value.Max) * desktopOptions.Value.MemoryMb;
+            desktopLimit = limits.DesktopLimit;
+            memory += (long)Math.Min(students, limits.DesktopLimit) * desktopOptions.Value.UsualMemoryMb;
             if (!await orchestrator.ImageExistsAsync(desktopOptions.Value.Image)) missing.Add("Kali desktop");
         }
 
-        return new ServerCheck(students, limits.MaxActiveLabsServer, await labRepository.CountAllRunningAsync(),
-            memory, await orchestrator.GetTotalMemoryMbAsync(), missing, desktopLimit);
+        return new ServerCheck(students, limits.LabLimit, await labRepository.CountAllRunningAsync(), memory, limits.MemoryMb, missing, desktopLimit);
     }
 
     public async Task<int> CloseFinishedAsync()

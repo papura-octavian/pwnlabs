@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Pwnlabs.Application.Abstractions;
+using Pwnlabs.Application.Common.Exceptions;
 using Pwnlabs.Domain.Entities;
+using Pwnlabs.Domain.Enums;
 
 namespace Pwnlabs.Infrastructure.Persistence.Repositories;
 
@@ -33,14 +35,34 @@ public class UserRepository : IUserRepository
     public Task<User?> GetStudentAsync(string classCode, string normalizedUsername) =>
         _db.Users.FirstOrDefaultAsync(u => u.Group!.ClassCode == classCode && u.NormalizedUsername == normalizedUsername);
 
-    public Task<bool> AnyAsync() => _db.Users.AnyAsync();
+    public Task<User?> GetOwnerAsync() => _db.Users.FirstOrDefaultAsync(u => u.IsOwner);
+
+    public Task<User?> GetTeacherAsync(Guid id) => _db.Users.FirstOrDefaultAsync(u => u.Id == id && u.Role == UserRole.Teacher);
+
+    public Task<List<User>> GetTeachersAsync() => _db.Users.AsNoTracking().Where(u => u.Role == UserRole.Teacher).ToListAsync();
+
+    // In this order, because the database never accepts two owners.
+    public async Task MoveOwnerAsync(Guid fromId, Guid toId)
+    {
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+        await _db.Users.Where(u => u.Id == fromId).ExecuteUpdateAsync(s => s.SetProperty(u => u.IsOwner, false));
+        await _db.Users.Where(u => u.Id == toId).ExecuteUpdateAsync(s => s.SetProperty(u => u.IsOwner, true));
+        await transaction.CommitAsync();
+    }
 
     public Task SaveChangesAsync() => _db.SaveChangesAsync();
 
     public async Task AddAsync(User user)
     {
         _db.Users.Add(user);
-        await _db.SaveChangesAsync();
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ForbiddenException("This invitation was used a moment ago.");
+        }
     }
 
 }

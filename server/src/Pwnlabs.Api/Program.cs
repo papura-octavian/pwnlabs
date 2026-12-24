@@ -84,6 +84,7 @@ builder.Services.AddProblemDetails();
 
 builder.Services.AddHostedService<LabExpirationWorker>();
 builder.Services.AddHostedService<RoomBuildWorker>();
+builder.Services.AddHostedService<OwnerLink>();
 
 var app = builder.Build();
 

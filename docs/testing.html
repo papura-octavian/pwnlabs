@@ -22,8 +22,8 @@
   <p class="lead" lang="en">Unit tests for the backend logic (written test-first), unit tests for the Angular client, and a Postman collection that drives the real API, the real database and real Docker.</p>
   <p class="lead" lang="ro">Teste unitare pentru logica din backend (scrise test-first), teste unitare pentru clientul Angular si o colectie Postman care foloseste API-ul real, baza de date reala si Docker real.</p>
   <ul class="facts">
-    <li><b>187</b><span lang="en">backend unit tests</span><span lang="ro">teste unitare backend</span></li>
-    <li><b>176</b><span lang="en">client tests</span><span lang="ro">teste client</span></li>
+    <li><b>215</b><span lang="en">backend unit tests</span><span lang="ro">teste unitare backend</span></li>
+    <li><b>200</b><span lang="en">client tests</span><span lang="ro">teste client</span></li>
     <li><b>44</b><span lang="en">Postman requests</span><span lang="ro">cereri Postman</span></li>
     <li><b>80</b><span lang="en">Postman checks</span><span lang="ro">verificari Postman</span></li>
   </ul>
@@ -67,9 +67,9 @@ public async Task StartAsync_ActiveLabExists_ThrowsConflictException()
   <p class="soft" lang="ro">Ilustrativ: forma se potriveste cu testele reale; deschide fisierul pentru codul exact.</p>
   <div class="two">
     <div>
-      <h3>LabService (60), LabAccessList (5)</h3>
+      <h3>LabService (62), LabAccessList (5)</h3>
       <ul class="soft">
-        <li>StartAsync: no active labs → starts and saves; uses the room's image and port; returns room slug and title; unknown room → 404 and Docker untouched; per-user limit → 409 (message for limit 1 and for limit 3); lab already running for the same room → 409, for another room → starts; host at or over <code>MaxActiveLabsServer</code> (10, 11) → 409; one flag generated per room flag and passed to the orchestrator by key; only the hash of each one saved on the lab; a room without flags → error and Docker untouched; <code>Labs:PublicHost</code> used in the lab URL</li>
+        <li>StartAsync: no active labs → starts and saves; uses the room's image and port; returns room slug and title; unknown room → 404 and Docker untouched; per-user limit → 409 (message for limit 1 and for limit 3); lab already running for the same room → 409, for another room → starts; server at or over its limit (10, 11) → 409; a room that does not fit in the memory left → 409, one that just fits → starts; one flag generated per room flag and passed to the orchestrator by key; only the hash of each one saved on the lab; a room without flags → error and Docker untouched; <code>Labs:PublicHost</code> used in the lab URL</li>
         <li>SubmitFlagAsync: missing lab → 404; someone else's lab → 404; a match returns the flag's key, title and the progress; a new flag → capture saved; wrong flag → not correct, progress returned, nothing saved; flag found before → <code>alreadyFound</code>, nothing saved; the last missing flag → solve saved and room completed; one-flag room completed at once; already solved → no second solve</li>
         <li>GetMyRoomProgressAsync: unknown room → 404; found keys in the room's order; solved room → completed</li>
         <li>StopAsync: own running lab; someone else's → 404; missing → 404; already stopped → nothing; the answer does not wait for Docker; the pages of the session are told</li>

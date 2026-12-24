@@ -30,6 +30,11 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             .IsUnique()
             .HasFilter("\"TeacherId\" IS NOT NULL");
 
+        // Never two owners.
+        builder.HasIndex(u => u.IsOwner)
+            .IsUnique()
+            .HasFilter("\"IsOwner\"");
+
         builder.HasOne<User>()
             .WithMany()
             .HasForeignKey(u => u.TeacherId)

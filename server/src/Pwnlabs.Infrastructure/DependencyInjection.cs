@@ -11,9 +11,11 @@ using Pwnlabs.Application.Labs;
 using Pwnlabs.Application.Desktops;
 using Pwnlabs.Application.Rooms.Store;
 using Pwnlabs.Application.Rooms.Teacher;
+using Pwnlabs.Application.Server;
 using Pwnlabs.Application.Sessions;
 using Pwnlabs.Infrastructure.Labs;
 using Pwnlabs.Infrastructure.Rooms;
+using Pwnlabs.Infrastructure.Server;
 
 namespace Pwnlabs.Infrastructure;
 
@@ -42,11 +44,17 @@ public static class DependencyInjection
         services.Configure<SessionOptions>(configuration.GetSection("Sessions"));
         services.Configure<LabOptions>(configuration.GetSection("Labs"));
 
+        services.Configure<ServerOptions>(configuration.GetSection("Server"));
+        services.AddScoped<IServerSettingsRepository, ServerSettingsRepository>();
+        services.AddSingleton<IServerHardware, ServerHardwareReader>();
+        services.AddSingleton<IAiModels, OllamaModels>();
+
         services.AddHealthChecks()
             .AddDbContextCheck<PwnlabsDbContext>();
 
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+        services.AddScoped<IInvitationRepository, InvitationRepository>();
         services.AddScoped<IGroupRepository, GroupRepository>();
         services.AddScoped<ISessionRepository, SessionRepository>();
         services.AddScoped<ILabRepository, LabRepository>();

@@ -16,6 +16,7 @@ import { Selection, alertsOf, clock, dayAndClock, logText, readStudents, statusO
 import { BoardLines } from './board-lines';
 import { BoardPanel } from './board-panel';
 import { FOLD_MS, TimeChange } from './time-change';
+import { gigabytes } from '../../shared/room-memory';
 
 const MINUTE = 60_000;
 
@@ -100,7 +101,7 @@ export class SessionBoard {
     checks.push(labLimit < students
       ? {
         ok: false, title: `${count(labLimit, 'lab')} at once, for ${count(students, 'student')}`,
-        text: `Raise Labs:MaxActiveLabsServer in the server settings. Until then, ${count(students - labLimit, 'student')} cannot start a lab.`,
+        text: `${count(students - labLimit, 'student')} cannot start a lab at the same time as the others. The Server page shows where the limit comes from.`,
       }
       : { ok: true, title: 'Enough labs', text: `${count(labLimit, 'lab')} can run at once.` });
     if (desktopLimit !== null) {
@@ -114,7 +115,7 @@ export class SessionBoard {
     const enough = memoryNeededMb <= memoryTotalMb;
     checks.push({
       ok: enough, title: enough ? 'Enough memory' : 'Not enough memory',
-      text: `The labs may need ${gigabytes(memoryNeededMb)}, and the server has ${gigabytes(memoryTotalMb)}.`,
+      text: `The labs may need ${gigabytes(memoryNeededMb)}, and all labs of this server may use ${gigabytes(memoryTotalMb)}.`,
     });
     checks.push(missingRooms.length
       ? { ok: false, title: 'Some rooms are not installed', text: `They cannot start here: ${missingRooms.join(', ')}.` }
@@ -240,8 +241,4 @@ export class SessionBoard {
     }
     return throwError(() => err);
   }
-}
-
-function gigabytes(megabytes: number): string {
-  return `${(megabytes / 1024).toFixed(1)} GB`;
 }

@@ -1,0 +1,183 @@
+.found {
+  max-width: 56ch;
+  margin-top: 14px;
+  font-size: 22px;
+  line-height: 1.35;
+}
+
+.note {
+  max-width: 68ch;
+  margin-top: 8px;
+}
+
+.memory {
+  margin-top: 40px;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  align-items: baseline;
+  justify-content: space-between;
+
+  label {
+    font-size: 19px;
+    font-weight: 600;
+  }
+
+  output {
+    font-size: 26px;
+    font-stretch: 112%;
+    font-weight: 700;
+  }
+
+  &.under {
+    margin-top: 16px;
+  }
+}
+
+// The whole bar is the memory. The hatched end is kept for the computer.
+.bar {
+  position: relative;
+  height: 44px;
+  margin-top: 14px;
+  border-radius: 3px;
+  background: repeating-linear-gradient(135deg, var(--border) 0 3px, var(--bg) 3px 7px);
+
+  i {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: 3px 0 0 3px;
+  }
+}
+
+.allowed {
+  background: var(--raised);
+}
+
+.used {
+  background: var(--success);
+}
+
+input[type='range'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: none;
+  cursor: ew-resize;
+  appearance: none;
+
+  &::-webkit-slider-runnable-track {
+    height: 44px;
+    background: none;
+  }
+
+  &::-webkit-slider-thumb {
+    width: 12px;
+    height: 60px;
+    margin-top: -8px;
+    border: 0;
+    border-radius: 3px;
+    background: var(--accent);
+    appearance: none;
+  }
+
+  &::-moz-range-thumb {
+    width: 12px;
+    height: 60px;
+    border: 0;
+    border-radius: 3px;
+    background: var(--accent);
+  }
+}
+
+.enough {
+  margin-top: 48px;
+}
+
+.kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px 64px;
+  margin-top: 18px;
+
+  > div {
+    flex: 1 1 380px;
+    min-width: 0;
+  }
+
+  p {
+    font-size: 17px;
+  }
+
+  .students {
+    margin-bottom: 4px;
+    font-size: 44px;
+    font-stretch: 116%;
+    font-weight: 700;
+    line-height: 1.05;
+  }
+}
+
+.seats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 14px;
+
+  .cell {
+    width: 9px;
+    height: 15px;
+  }
+}
+
+.counted {
+  max-width: 80ch;
+  margin-top: 18px;
+}
+
+.limit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  align-items: baseline;
+  margin-top: 20px;
+}
+
+.own {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  align-items: center;
+  padding: 6px 2px 8px;
+
+  label {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .field {
+    width: 92px;
+  }
+
+  .error {
+    font-weight: 600;
+  }
+}
+
+// Its place is always there, so Save moves nothing.
+.save {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 12px;
+
+  span {
+    font-weight: 600;
+  }
+}

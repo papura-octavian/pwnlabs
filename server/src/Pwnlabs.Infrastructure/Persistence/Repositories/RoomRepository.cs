@@ -55,6 +55,13 @@ public class RoomRepository : IRoomRepository
             && !_db.Sessions.Any(s => s.Status != SessionStatus.Closed && s.Rooms.Any(x => x.RoomId == r.Id)))
         .ToListAsync();
 
+    public Task<int?> GetHeaviestMemoryMbAsync() => _db.Rooms
+        .Where(r => r.IsPublished && r.Image != "" && r.UsualMemoryMb != null)
+        .MaxAsync(r => r.UsualMemoryMb / r.Players);
+
+    public Task<int> CountAiRoomsAsync() => _db.Rooms
+        .Where(r => r.IsPublished && r.Image != "" && r.UsesAi).Select(r => r.StoreSlug ?? r.Slug).Distinct().CountAsync();
+
     public void Add(InstalledRoom installed) => _db.InstalledRooms.Add(installed);
 
     public void Remove(InstalledRoom installed) => _db.InstalledRooms.Remove(installed);

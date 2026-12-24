@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Pwnlabs.Application.Abstractions;
 using Pwnlabs.Application.Common.Exceptions;
+using Pwnlabs.Application.Server;
 using Pwnlabs.Application.Sessions;
 using Pwnlabs.Domain.Entities;
 using Pwnlabs.Domain.Enums;
@@ -39,6 +40,7 @@ public class DesktopService(
     ILabRepository labs,
     ISessionNotifier notifier,
     DesktopScreens screens,
+    IServerCapacity capacity,
     IOptions<DesktopOptions> options,
     ILogger<DesktopService> logger) : IDesktopService
 {
@@ -62,9 +64,16 @@ public class DesktopService(
             if (existing?.SessionId == sessionId) return;
             if (existing is not null) await StopManyAsync([existing]);
 
-            if (await desktops.CountAsync() >= options.Value.Max)
+            var limits = await capacity.GetLimitsAsync();
+            var use = await capacity.GetUseAsync();
+            if (use.Desktops >= limits.DesktopLimit)
             {
-                throw new ConflictException($"All {options.Value.Max} desktops of this server are in use. Use your own tools, or try again later.");
+                throw new ConflictException($"All {limits.DesktopLimit} desktops of this server are in use. Use your own tools, or try again later.");
+            }
+
+            if (use.MemoryMb + options.Value.UsualMemoryMb > limits.MemoryMb)
+            {
+                throw new ConflictException("The server has no memory left for another desktop. Use your own tools, or try again later.");
             }
 
             // Saved before the container starts: this is what holds the place.

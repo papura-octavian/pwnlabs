@@ -53,7 +53,11 @@ public class AuthController : ApiController
     }
 
     [HttpGet("options")]
-    public async Task<AuthOptionsResponse> GetOptions() => new(await _authService.CanRegisterAsync());
+    public Task<AuthOptionsResponse> GetOptions() => _authService.GetOptionsAsync();
+
+    [HttpGet("invitations/{token}")]
+    [EnableRateLimiting(AttemptLimits.RegisterPolicy)]
+    public Task<InvitationResponse> GetInvitation(string token) => _authService.GetInvitationAsync(token);
 
     private bool MayTry(string account) =>
         _loginLimiter.TryAcquire(account, HttpContext.Connection.RemoteIpAddress?.ToString());

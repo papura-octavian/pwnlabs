@@ -6,6 +6,7 @@ namespace Pwnlabs.Infrastructure.Persistence;
 public class PwnlabsDbContext : DbContext
 {
     public DbSet<User> Users => Set<User>();
+    public DbSet<Invitation> Invitations => Set<Invitation>();
     public DbSet<Group> Groups => Set<Group>();
     public DbSet<Session> Sessions => Set<Session>();
     public DbSet<SessionEvent> SessionEvents => Set<SessionEvent>();
@@ -18,6 +19,7 @@ public class PwnlabsDbContext : DbContext
     public DbSet<Solve> Solves => Set<Solve>();
     public DbSet<RoomFlag> RoomFlags => Set<RoomFlag>();
     public DbSet<LabFlag> LabFlags => Set<LabFlag>();
+    public DbSet<ServerSettings> ServerSettings => Set<ServerSettings>();
     public DbSet<FlagCapture> FlagCaptures => Set<FlagCapture>();
     public PwnlabsDbContext(DbContextOptions<PwnlabsDbContext> options) : base(options) {}
 

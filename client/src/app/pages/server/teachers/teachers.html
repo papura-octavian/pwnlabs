@@ -1,0 +1,76 @@
+<div class="title">
+  <h2>Teachers</h2>
+  <button type="button" class="btn btn-secondary" [attr.aria-expanded]="inviting()" (click)="flipInvite(name)">{{ inviting() ? 'Close' : 'Invite a teacher' }}</button>
+</div>
+
+<div class="fold" [class.open]="inviting()">
+  <div>
+    <div class="invite">
+      <form (submit)="invite($event, name)">
+        <label>Name of the teacher <input #name class="field" maxlength="100" autocomplete="off" (input)="made.set(null)" /></label>
+        <button type="submit" class="btn btn-primary" [disabled]="busy()">Make a link</button>
+      </form>
+      @if (made(); as made) {
+        <p class="link">{{ linkOf(made) }}</p>
+        <div class="how">
+          <button type="button" class="text-btn" (click)="copy(linkOf(made))">{{ copied() ? 'Copied' : 'Copy the link' }}</button>
+          <span class="muted">It works once, until {{ day(made.expiresAt) }}. Send it yourself: pwnlabs does not send emails.</span>
+        </div>
+      }
+    </div>
+  </div>
+</div>
+@if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+
+@if (accounts(); as accounts) {
+  <div class="people">
+    @for (teacher of accounts.teachers; track teacher.id) {
+      @let isOpen = open() === teacher.id;
+      <div class="person" [class.open]="isOpen">
+        <div class="who">
+          <b>{{ teacher.name }}</b>
+          <span class="muted mail">{{ teacher.email }}</span>
+          <span class="muted">{{ stateOf(teacher) }}</span>
+          @if (!teacher.isOwner) {
+            <button type="button" class="text-btn" [attr.aria-expanded]="isOpen" [attr.aria-label]="(isOpen ? 'Less, ' : 'More, ') + teacher.name" (click)="flip(teacher.id)">{{ isOpen ? 'Less' : 'More' }}</button>
+          }
+        </div>
+        @if (!teacher.isOwner) {
+          <div class="fold" [class.open]="isOpen">
+            <div>
+              <div class="acts">
+                @if (isOpen && asked(); as action) {
+                  <div class="ask" role="alertdialog" [attr.aria-label]="action === 'close' ? 'Close account' : 'Make owner'" (keydown.escape)="asked.set(null)">
+                    @if (action === 'close') {
+                      <span>Close the account of {{ teacher.name }}? They can no longer log in. Their groups and results stay, and you can open the account again.</span>
+                    } @else {
+                      <span>Make {{ teacher.name }} the owner? They will look after this server instead of you. You stay a teacher.</span>
+                    }
+                    <button type="button" class="btn btn-secondary" (click)="asked.set(null)">Go back</button>
+                    <button type="button" class="btn btn-danger" [disabled]="busy()" (click)="change(teacher, action)">{{ action === 'close' ? 'Close account' : 'Make owner' }}</button>
+                  </div>
+                } @else if (teacher.isClosed) {
+                  <button type="button" class="text-btn" [disabled]="busy()" (click)="change(teacher, 'open')">Open the account again</button>
+                } @else {
+                  <button type="button" class="text-btn" (click)="asked.set('make-owner')">Make owner</button>
+                  <button type="button" class="text-btn danger" (click)="asked.set('close')">Close the account</button>
+                }
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+    @for (invitation of accounts.invitations; track invitation.id) {
+      <div class="person">
+        <div class="who">
+          <b>{{ invitation.name }}</b>
+          <span></span>
+          <span class="muted">Invited, the link works until {{ day(invitation.expiresAt) }}</span>
+          <button type="button" class="text-btn" [disabled]="busy()" [attr.aria-label]="'Cancel the invitation of ' + invitation.name" (click)="cancel(invitation.id)">Cancel</button>
+        </div>
+      </div>
+    }
+  </div>
+  <p class="muted note">You do not see the groups, students or results of other teachers.</p>
+}

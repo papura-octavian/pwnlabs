@@ -1,0 +1,42 @@
+<div class="line">
+  <h2>AI models</h2>
+  @if (server().card; as card) { <span class="card">{{ gigabytes(card.memoryMb) }} on the graphics card</span> }
+</div>
+
+@if (server().ai; as ai) {
+  @if (load(); as load) {
+    <div class="bar" aria-hidden="true"><i [class.over]="!load.fits" [style.width]="load.width"></i></div>
+    <p class="takes" [class]="load.fits ? 'success' : 'error'">{{ load.text }}</p>
+  } @else if (!server().card) {
+    <p class="takes">pwnlabs found no NVIDIA card. The models work without one, but they answer slowly.</p>
+  }
+  <p class="muted">All rooms with an AI in them use the same model, and all students share it.</p>
+  @if (ai.model && !used()) {
+    <p class="error missing">Those rooms need {{ ai.model }}, which is not on the server. To bring it, run this there: <code>ollama pull {{ ai.model }}</code></p>
+  }
+
+  <div class="models">
+    @for (model of ai.models; track model.name) {
+      <div>
+        <p class="name">{{ model.name }}</p>
+        <p>{{ useOf(model) }}</p>
+        <p class="muted">About {{ gigabytes(model.needsMb) }} of graphics memory</p>
+        @if (server().isOwner && !model.isUsed) {
+          <button type="button" class="text-btn danger" [attr.aria-expanded]="asked() === model.name" (click)="asked.set(asked() === model.name ? null : model.name)">
+            Remove, frees {{ gigabytes(model.sizeMb) }}
+          </button>
+          @if (asked() === model.name) {
+            <div class="ask drop" role="alertdialog" [attr.aria-label]="'Remove ' + model.name" (keydown.escape)="asked.set(null)">
+              <span>Remove {{ model.name }} from this computer? Other programs that use it through Ollama lose it too.</span>
+              <button type="button" class="btn btn-secondary" (click)="asked.set(null)">Keep it</button>
+              <button type="button" class="btn btn-danger" [disabled]="busy()" (click)="remove(model)">Remove model</button>
+            </div>
+          }
+        }
+      </div>
+    }
+  </div>
+  @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+} @else {
+  <p class="takes">Ollama does not answer on this server. Only the rooms with an AI in them need it.</p>
+}

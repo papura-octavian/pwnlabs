@@ -1,0 +1,129 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
+import { ServerApi } from '../../core/api/server-api';
+import { ServerDetails, TeacherAccounts } from '../../core/api/server.model';
+import { Server } from './server';
+
+function details(change: Partial<ServerDetails> = {}): ServerDetails {
+  return {
+    isOwner: true, ownerName: 'Maria Ionescu', totalMemoryMb: 15803, computerMemoryMb: 32395, processors: 24,
+    card: { name: 'NVIDIA GeForce RTX 3060 Ti', memoryMb: 8192 }, freeDiskMb: 200_000, minFreeDiskMb: 5120, memoryMb: 13312,
+    studentMb: 171, desktopMb: 1300, mostLabs: 100, mostDesktops: 100, labLimit: null, desktopLimit: null,
+    use: { labs: 0, desktops: 0, memoryMb: 0 },
+    ai: { model: 'a:9b', rooms: 7, models: [{ name: 'a:9b', sizeMb: 6000, needsMb: 6900, isUsed: true }, { name: 'b:27b', sizeMb: 17_000, needsMb: 19_000, isUsed: false }] },
+    ...change,
+  };
+}
+
+const people: TeacherAccounts = {
+  teachers: [
+    { id: 'm', name: 'Maria Ionescu', email: 'm@school.example', isOwner: true, lastLoginAt: new Date().toISOString(), isClosed: false },
+    { id: 'a', name: 'Andrei Pop', email: 'a@school.example', isOwner: false, lastLoginAt: null, isClosed: false },
+  ],
+  invitations: [{ id: 'i', name: 'Elena Dumitru', expiresAt: '2026-12-31T10:00:00Z' }],
+};
+
+describe('Server', () => {
+  let fixture: ComponentFixture<Server>;
+  let page: HTMLElement;
+  const api = {
+    getDetails: vi.fn(), save: vi.fn(() => of(undefined)), removeModel: vi.fn(() => of(undefined)), getTeachers: vi.fn(() => of(people)),
+    changeTeacher: vi.fn(() => of(undefined)), invite: vi.fn(), cancelInvitation: vi.fn(() => of(undefined)),
+  };
+
+  async function open(server = details()): Promise<void> {
+    vi.clearAllMocks();
+    api.getDetails.mockReturnValue(of(server));
+    TestBed.configureTestingModule({ imports: [Server], providers: [{ provide: ServerApi, useValue: api }] });
+    fixture = TestBed.createComponent(Server);
+    page = fixture.nativeElement;
+    await fixture.whenStable();
+  }
+
+  const button = (text: string, inside: ParentNode = page) =>
+    [...inside.querySelectorAll('button')].find((b) => b.textContent?.trim().startsWith(text))!;
+
+  async function press(target: HTMLButtonElement): Promise<void> {
+    target.click();
+    await fixture.whenStable();
+  }
+
+  it('says what it found and what fits, without asking anything', async () => {
+    await open();
+    expect(page.querySelector('.found')?.textContent).toBe(
+      'pwnlabs found 15.4 GB of memory (RAM), 24 processor cores and an NVIDIA GeForce RTX 3060 Ti with 8 GB.');
+    expect(page.textContent).toContain('This computer has 31.6 GB, but Docker gives the labs only 15.4 GB');
+    expect([...page.querySelectorAll('.students')].map((s) => s.textContent)).toEqual(['77 students', '9 students']);
+    expect(button('Save')).toBeUndefined();
+  });
+
+  it('counts again while the bar moves, and saves only when asked', async () => {
+    await open();
+    const bar = page.querySelector<HTMLInputElement>('#memory')!;
+    bar.value = '6';
+    bar.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(page.querySelector('.students')?.textContent).toBe('35 students');
+    expect(api.save).not.toHaveBeenCalled();
+
+    await press(button('Save'));
+    expect(api.save).toHaveBeenCalledWith({ memoryMb: 6144, labLimit: null, desktopLimit: null });
+    expect(page.textContent).toContain('Saved. New labs follow it.');
+  });
+
+  it('lets the owner set the numbers and says when they do not fit', async () => {
+    await open();
+    await press(button('Set them myself'));
+    const kali = page.querySelectorAll<HTMLInputElement>('.own input')[1];
+    expect(kali.value).toBe('9');
+    kali.value = '20';
+    kali.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(page.querySelector('.own .error')?.textContent).toContain('9 fit');
+    expect(page.querySelectorAll('.seats .copied').length).toBe(11);
+  });
+
+  it('is only to look at for the other teachers', async () => {
+    await open(details({ isOwner: false }));
+    expect(page.textContent).toContain('Maria Ionescu is the owner of this server');
+    expect(page.querySelectorAll('button, input').length).toBe(0);
+    expect(api.getTeachers).not.toHaveBeenCalled();
+  });
+
+  it('removes a model no room uses, after a question', async () => {
+    await open();
+    expect(page.textContent).toContain('Used by 7 rooms');
+    await press(button('Remove, frees 16.6 GB'));
+    expect(api.removeModel).not.toHaveBeenCalled();
+    await press(button('Remove model'));
+    expect(api.removeModel).toHaveBeenCalledWith('b:27b');
+  });
+
+  it('works without Ollama and warns about a full disk', async () => {
+    await open(details({ ai: null, card: null, freeDiskMb: 2048 }));
+    expect(page.textContent).toContain('Ollama does not answer');
+    expect(page.textContent).toContain('Only 2 GB are free on the disk');
+  });
+
+  it('shows the link of an invitation once it is made', async () => {
+    await open();
+    api.invite.mockReturnValue(of({ id: 'r', name: 'Radu Marin', expiresAt: '2026-12-31T10:00:00Z', token: 'h7kq-29xw' }));
+    await press(button('Invite a teacher'));
+    page.querySelector<HTMLInputElement>('form input')!.value = ' Radu Marin ';
+    page.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    expect(api.invite).toHaveBeenCalledWith('Radu Marin');
+    expect(page.querySelector('.link')?.textContent).toBe(`${location.origin}/invite/h7kq-29xw`);
+  });
+
+  it('closes an account only after a question, and never that of the owner', async () => {
+    await open();
+    const rows = [...page.querySelectorAll('.person')];
+    expect(rows.map((r) => r.querySelector('button')?.textContent?.trim())).toEqual([undefined, 'More', 'Cancel']);
+    await press(button('More', rows[1]));
+    await press(button('Close the account', rows[1]));
+    expect(api.changeTeacher).not.toHaveBeenCalled();
+    await press(button('Close account', rows[1]));
+    expect(api.changeTeacher).toHaveBeenCalledWith('a', 'close');
+  });
+});

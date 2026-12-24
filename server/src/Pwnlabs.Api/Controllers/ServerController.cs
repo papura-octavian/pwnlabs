@@ -1,24 +1,82 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Pwnlabs.Api.Startup;
-using Pwnlabs.Application.Abstractions;
+using Pwnlabs.Application.Auth;
 using Pwnlabs.Application.Desktops;
-using Pwnlabs.Application.Labs;
+using Pwnlabs.Application.Server;
 
 namespace Pwnlabs.Api.Controllers;
 
-/// <param name="MemoryMb">All the memory of the machine the labs run on.</param>
+/// <param name="MemoryMb">The memory the labs and the desktops may use.</param>
 /// <param name="LabLimit">Labs at the same time.</param>
 /// <param name="DesktopLimit">Kali desktops at the same time.</param>
 public record ServerResponse(long MemoryMb, int LabLimit, int DesktopLimit, int DesktopMemoryMb, int DesktopMaxMemoryMb);
 
+/// <summary>The server itself. Every teacher may read about it; the services let only the owner change something.</summary>
 [Route("api/v1/server")]
 [Authorize(Policies.Teacher)]
-public class ServerController(ILabOrchestrator orchestrator, IOptions<LabOptions> labs, IOptions<DesktopOptions> desktops) : ApiController
+public class ServerController(IServerCapacity capacity, IServerService server, ITeacherAccountService teachers, IOptions<DesktopOptions> desktops) : ApiController
 {
     /// <summary>What a teacher needs to estimate if a session fits on this server.</summary>
     [HttpGet]
-    public async Task<ServerResponse> Get() => new(await orchestrator.GetTotalMemoryMbAsync(),
-        labs.Value.MaxActiveLabsServer, desktops.Value.Max, desktops.Value.UsualMemoryMb, desktops.Value.MemoryMb);
+    public async Task<ServerResponse> Get()
+    {
+        var limits = await capacity.GetLimitsAsync();
+        return new ServerResponse(limits.MemoryMb, limits.LabLimit, limits.DesktopLimit, desktops.Value.UsualMemoryMb, desktops.Value.MemoryMb);
+    }
+
+    /// <summary>The Server page. Slower, because it looks at the computer.</summary>
+    [HttpGet("details")]
+    public Task<ServerDetails> GetDetails(CancellationToken ct) => server.GetAsync(CurrentUserId, ct);
+
+    [HttpPut("settings")]
+    public async Task<IActionResult> Save(ServerSettingsRequest request)
+    {
+        await server.SaveAsync(CurrentUserId, request);
+        return NoContent();
+    }
+
+    // The name of a model can hold a slash, so it is not a part of the address.
+    [HttpDelete("models")]
+    public async Task<IActionResult> RemoveModel([FromQuery, Required] string name, CancellationToken ct)
+    {
+        await server.RemoveModelAsync(CurrentUserId, name, ct);
+        return NoContent();
+    }
+
+    [HttpGet("teachers")]
+    public Task<TeacherAccounts> GetTeachers() => teachers.GetAsync(CurrentUserId);
+
+    [HttpPost("teachers/{id:guid}/close")]
+    public async Task<IActionResult> CloseTeacher(Guid id)
+    {
+        await teachers.CloseAsync(CurrentUserId, id);
+        return NoContent();
+    }
+
+    [HttpPost("teachers/{id:guid}/open")]
+    public async Task<IActionResult> OpenTeacher(Guid id)
+    {
+        await teachers.OpenAsync(CurrentUserId, id);
+        return NoContent();
+    }
+
+    [HttpPost("teachers/{id:guid}/make-owner")]
+    public async Task<IActionResult> MakeOwner(Guid id)
+    {
+        await teachers.MakeOwnerAsync(CurrentUserId, id);
+        return NoContent();
+    }
+
+    [HttpPost("invitations")]
+    public Task<NewInvitation> Invite(InvitationRequest request) => teachers.InviteAsync(CurrentUserId, request);
+
+    [HttpDelete("invitations/{id:guid}")]
+    public async Task<IActionResult> CancelInvitation(Guid id)
+    {
+        await teachers.CancelInvitationAsync(CurrentUserId, id);
+        return NoContent();
+    }
 }
