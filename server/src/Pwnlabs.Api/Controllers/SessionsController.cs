@@ -8,7 +8,7 @@ namespace Pwnlabs.Api.Controllers;
 /// <summary>Sessions as their teacher sees them.</summary>
 [Route("api/v1/sessions")]
 [Authorize(Policies.Teacher)]
-public class SessionsController(ISessionService sessions) : ApiController
+public class SessionsController(ISessionService sessions, ISessionCheckService checks) : ApiController
 {
     [HttpGet]
     public Task<List<SessionSummary>> GetAll() => sessions.GetAllAsync(CurrentUserId);
@@ -24,7 +24,15 @@ public class SessionsController(ISessionService sessions) : ApiController
     public Task<IActionResult> Delete(Guid sessionId) => Done(sessions.DeleteAsync(CurrentUserId, sessionId));
 
     [HttpGet("{sessionId:guid}/check")]
-    public Task<ServerCheck> Check(Guid sessionId) => sessions.CheckServerAsync(CurrentUserId, sessionId);
+    public Task<ServerCheck> Check(Guid sessionId, CancellationToken ct) => checks.CheckAsync(CurrentUserId, sessionId, ct);
+
+    /// <summary>The AI models of rooms a teacher thinks of putting in a session.</summary>
+    [HttpPost("ai-check")]
+    public async Task<ActionResult<SessionAi?>> CheckAi(AiCheckRequest request, CancellationToken ct) =>
+        new JsonResult(await checks.CheckAiAsync(CurrentUserId, request.Rooms, ct));
+
+    [HttpPut("{sessionId:guid}/desktop")]
+    public Task<IActionResult> SetDesktop(Guid sessionId, DesktopRequest request) => Done(sessions.SetDesktopAsync(CurrentUserId, sessionId, request.On));
 
     [HttpGet("{sessionId:guid}/students/{studentId:guid}/log")]
     public Task<List<LogEntry>> GetLog(Guid sessionId, Guid studentId) => sessions.GetLogAsync(CurrentUserId, sessionId, studentId);

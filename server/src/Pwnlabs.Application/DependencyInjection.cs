@@ -23,6 +23,7 @@ public static class DependencyInjection
         services.AddScoped<IThemeService, ThemeService>();
         services.AddScoped<IGroupService, GroupService>();
         services.AddScoped<ISessionService, SessionService>();
+        services.AddScoped<ISessionCheckService, SessionCheckService>();
         services.AddScoped<ILabService, LabService>();
         services.AddSingleton<LabStartGate>();
         services.AddSingleton<DuelQueue>();

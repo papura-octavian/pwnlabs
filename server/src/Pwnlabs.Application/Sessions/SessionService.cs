@@ -16,9 +16,10 @@ public interface ISessionService
     Task<List<SessionSummary>> GetAllAsync(Guid teacherId);
     Task<SessionBoard> GetBoardAsync(Guid teacherId, Guid sessionId);
     Task<List<LogEntry>> GetLogAsync(Guid teacherId, Guid sessionId, Guid studentId);
-    Task<ServerCheck> CheckServerAsync(Guid teacherId, Guid sessionId);
     Task<SessionSummary> CreateAsync(Guid teacherId, SessionRequest request);
     Task DeleteAsync(Guid teacherId, Guid sessionId);
+    /// <summary>Kali in the browser, on or off. Only before the session opens.</summary>
+    Task SetDesktopAsync(Guid teacherId, Guid sessionId, bool on);
     Task OpenAsync(Guid teacherId, Guid sessionId);
     Task PauseAsync(Guid teacherId, Guid sessionId);
     Task ResumeAsync(Guid teacherId, Guid sessionId);
@@ -38,16 +39,13 @@ public class SessionService(
     ISessionRepository sessions,
     IGroupRepository groups,
     IRoomRepository rooms,
-    ILabRepository labRepository,
-    ILabOrchestrator orchestrator,
     ILabService labs,
     IDesktopRepository desktopRepository,
     IDesktopService desktops,
     ISessionNotifier notifier,
     IServerCapacity capacity,
     IOptions<SessionOptions> options,
-    IOptions<LabOptions> labOptions,
-    IOptions<DesktopOptions> desktopOptions) : ISessionService
+    IOptions<LabOptions> labOptions) : ISessionService
 {
     // ---------- Teacher ----------
 
@@ -77,7 +75,7 @@ public class SessionService(
             HasDesktop = request.HasDesktop
         };
 
-        if (request.HasDesktop && (await capacity.GetLimitsAsync()).DesktopLimit == 0) throw new ConflictException("This server has no Kali desktops.");
+        if (request.HasDesktop) await RequireDesktopsAsync();
 
         foreach (var slug in request.Rooms.Distinct())
         {
@@ -103,6 +101,17 @@ public class SessionService(
         sessions.Remove(session);
         await sessions.SaveChangesAsync();
         await notifier.ChangedAsync(session);
+    }
+
+    public async Task SetDesktopAsync(Guid teacherId, Guid sessionId, bool on)
+    {
+        if (on) await RequireDesktopsAsync();
+        await ChangeAsync(teacherId, sessionId, session =>
+        {
+            Require(session, SessionStatus.Draft);
+            session.HasDesktop = on;
+            return Task.CompletedTask;
+        });
     }
 
     public Task OpenAsync(Guid teacherId, Guid sessionId) => ChangeAsync(teacherId, sessionId, session =>
@@ -265,40 +274,6 @@ public class SessionService(
             .Select(e => new LogEntry(e.At, e.Type.ToString(), e.Room?.Title, e.Detail)).ToList();
     }
 
-    public async Task<ServerCheck> CheckServerAsync(Guid teacherId, Guid sessionId)
-    {
-        var session = await FindAsync(teacherId, sessionId);
-        var labs = labOptions.Value;
-        var limits = await capacity.GetLimitsAsync();
-        var students = session.Group!.Students.Count;
-        var sessionRooms = session.Rooms.Select(r => r.Room!).ToList();
-
-        var missing = new List<string>();
-        foreach (var room in sessionRooms)
-        {
-            foreach (var image in room.Companions.Select(c => c.Image).Append(room.Image).Append(labs.GatewayImage))
-            {
-                if (await orchestrator.ImageExistsAsync(image)) continue;
-                missing.Add(room.Title);
-                break;
-            }
-        }
-
-        // Every student at once in the room that needs the most memory.
-        var labMemory = sessionRooms.Select(labs.UsualStudentMemoryMb).DefaultIfEmpty(labs.MemoryLimitMb).Max();
-        var memory = (long)students * labs.MaxActiveLabsPerUser * labMemory;
-
-        int? desktopLimit = null;
-        if (session.HasDesktop)
-        {
-            desktopLimit = limits.DesktopLimit;
-            memory += (long)Math.Min(students, limits.DesktopLimit) * desktopOptions.Value.UsualMemoryMb;
-            if (!await orchestrator.ImageExistsAsync(desktopOptions.Value.Image)) missing.Add("Kali desktop");
-        }
-
-        return new ServerCheck(students, limits.LabLimit, await labRepository.CountAllRunningAsync(), memory, limits.MemoryMb, missing, desktopLimit);
-    }
-
     public async Task<int> CloseFinishedAsync()
     {
         var finished = (await sessions.GetOpenAsync()).Where(s => SessionRules.LastEnd(s) <= DateTime.UtcNow).ToList();
@@ -410,6 +385,11 @@ public class SessionService(
         await sessions.SaveChangesAsync();
         await notifier.ChangedAsync(session);
         return session;
+    }
+
+    private async Task RequireDesktopsAsync()
+    {
+        if ((await capacity.GetLimitsAsync()).DesktopLimit == 0) throw new ConflictException("This server has no Kali desktops.");
     }
 
     private static void Require(Session session, SessionStatus status)

@@ -28,9 +28,6 @@ public class ServerService(
     IOptions<LabOptions> labOptions,
     IOptions<DesktopOptions> desktopOptions) : IServerService
 {
-    // A model takes its own size in the graphics memory, and some more for the conversation it reads.
-    private const double ConversationShare = 1.15;
-
     public async Task<ServerDetails> GetAsync(Guid teacherId, CancellationToken ct)
     {
         // Slow and independent of the database, so they run together.
@@ -81,7 +78,7 @@ public class ServerService(
         .Where(use => use.Model != "").Distinct().ToList();
 
     private static ServerAi? ToAi(List<InstalledModel>? installed, List<RoomModelUse> used) => installed is null ? null : new ServerAi(
-        installed.Select(m => new ServerModel(m.Name, m.SizeMb, (long)(m.SizeMb * ConversationShare), used.Count(use => m.Is(use.Model!))))
+        installed.Select(m => new ServerModel(m.Name, m.SizeMb, InstalledModel.NeededMb(m.SizeMb), used.Count(use => m.Is(use.Model!))))
             .OrderByDescending(m => m.Rooms).ThenBy(m => m.Name).ToList(),
         used.Select(use => use.Model!).Distinct().Where(name => !installed.Any(m => m.Is(name))).Order().ToList());
 }
