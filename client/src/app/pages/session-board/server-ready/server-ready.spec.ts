@@ -46,6 +46,7 @@ describe('ServerReady', () => {
     expect(open()).toBe('Open it anyway');
 
     expect(show(check({ fits: 13, limit: 'Memory', others: { ...others, count: 2 } }))).toContain('2 other classes are using the server. After about 11:30, all 26 fit.');
+    expect(show(check({ fits: 0, limit: 'Memory', others: { ...others, neededMb: 20_000 } }))).toContain('16.0 GB for labs, and all of it is taken.');
     expect(show(check({ others: { ...others, fitsAfter: null } }))).toContain('and there is room for both.');
   });
 

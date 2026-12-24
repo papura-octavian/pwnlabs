@@ -17,7 +17,7 @@
       <span>Your class needs {{ megabytes(check.neededMb) }}</span>
     </p>
     <p class="muted small">
-      The server has {{ megabytes(check.memoryMb) }} for labs{{ check.others ? ', and ' + megabytes(bar().free) + ' are free' : '' }}.
+      The server has {{ megabytes(check.memoryMb) }} for labs{{ !check.others ? '' : bar().free ? ', and ' + megabytes(bar().free) + ' are free' : ', and all of it is taken' }}.
       @if (!all()) { <a routerLink="/server">See the server</a> }
     </p>
   }
