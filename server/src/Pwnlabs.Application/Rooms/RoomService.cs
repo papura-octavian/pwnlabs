@@ -54,6 +54,7 @@ public class RoomService : IRoomService
 
     private RoomResponse WithResources(Room room) => ToResponse(room) with
     {
+        StoreSlug = room.OwnerId is null ? room.CatalogSlug : null,
         Resources = new RoomResourcesResponse(room.UsualMemoryMb, _limits.MaxLabMemoryMb(room), _limits.CpuLimit * (1 + room.Companions.Count))
     };
 

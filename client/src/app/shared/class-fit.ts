@@ -1,0 +1,35 @@
+import { Room, Server } from '../core/api/room.model';
+import { megabytes, memoryOf } from './room-memory';
+
+export interface ClassFit {
+  // How many of the students can work at the same time.
+  fits: number;
+  needMb: number;
+  labs: number;
+  // What to say when not everybody fits.
+  advice: string;
+}
+
+// Does a class fit on the server, when everybody is in this room at once?
+export function fitOf(room: Pick<Room, 'resources' | 'players'>, students: number, withKali: boolean, server: Server): ClassFit {
+  const players = room.players ?? 1;
+  const lab = memoryOf(room)?.usual ?? 0;
+  const each = lab + (withKali ? server.desktopMemoryMb : 0);
+  const needMb = each * students;
+  const labs = Math.ceil(students / players);
+
+  const limits = [
+    { most: each ? Math.floor(server.memoryMb / each) : students, advice: `They would need ${megabytes(needMb)} of memory and your server has ${megabytes(server.memoryMb)}.` },
+    { most: server.labLimit * players, advice: `Your server allows ${server.labLimit} labs at the same time.` },
+  ];
+  if (withKali) {
+    limits.push({ most: server.desktopLimit, advice: `Your server allows ${server.desktopLimit} Kali at the same time.` });
+  }
+  const tightest = limits.reduce((a, b) => (b.most < a.most ? b : a));
+  const fits = Math.min(students, tightest.most);
+  if (fits >= students) {
+    return { fits, needMb, labs, advice: '' };
+  }
+  const alone = withKali && fitOf(room, students, false, server).fits >= students;
+  return { fits, needMb, labs, advice: `${tightest.advice} ${alone ? `If they use their own Kali, all ${students} fit.` : 'Split the class into smaller groups.'}` };
+}

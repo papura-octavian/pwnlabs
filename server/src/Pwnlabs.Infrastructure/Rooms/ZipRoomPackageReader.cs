@@ -19,6 +19,7 @@ public partial class ZipRoomPackageReader(IOptions<TeacherRoomOptions> options) 
 {
     private const int MaxFiles = 2000;
     private const string Solver = "solve.py";
+    private const string Companions = "companions/";
     private static readonly string WorkFolder = Path.Combine(Path.GetTempPath(), "pwnlabs-rooms");
 
     [GeneratedRegex("^[a-z0-9]+(-[a-z0-9]+)*$")]
@@ -45,24 +46,35 @@ public partial class ZipRoomPackageReader(IOptions<TeacherRoomOptions> options) 
         var name = Path.Combine(WorkFolder, Guid.NewGuid().ToString("N"));
 
         // The solution must not end up inside the room that students attack.
-        await WriteTarAsync(name + ".tar", files.Where(f => f.Key != Solver && !f.Key.EndsWith(".md")), ct);
+        await WriteTarAsync(name + ".tar", files.Where(f => f.Key != Solver && !f.Key.EndsWith(".md") && !f.Key.StartsWith(Companions)), ct);
+
+        // The other machines of the room, each with a Dockerfile of its own.
+        var companions = new Dictionary<string, string>();
+        foreach (var folder in files.Keys.Where(f => f.StartsWith(Companions) && f.EndsWith("/Dockerfile")).Select(f => f.Split('/')[1]).Distinct())
+        {
+            if (!SlugPattern().IsMatch(folder)) continue;
+            var inside = $"{Companions}{folder}/";
+            companions[folder] = $"{name}-{folder}.tar";
+            await WriteTarAsync(companions[folder], files.Where(f => f.Key.StartsWith(inside)).Select(f => KeyValuePair.Create(f.Key[inside.Length..], f.Value)), ct);
+        }
 
         string? solverContext = null;
         if (files.ContainsKey(Solver))
         {
             solverContext = name + "-solver.tar";
             var dockerfile = Encoding.UTF8.GetBytes($"FROM {options.Value.SolverBaseImage}\nCOPY . /solve\n");
-            var solverFiles = files.Where(f => f.Key is not ("Dockerfile" or ".dockerignore")).Append(new("Dockerfile", dockerfile));
+            var solverFiles = files.Where(f => f.Key is not ("Dockerfile" or ".dockerignore") && !f.Key.StartsWith(Companions)).Append(new("Dockerfile", dockerfile));
             await WriteTarAsync(solverContext, solverFiles, ct);
         }
 
-        return new RoomPackage(manifest, name + ".tar", solverContext);
+        return new RoomPackage(manifest, name + ".tar", solverContext, companions);
     }
 
     public void Delete(RoomPackage package)
     {
         File.Delete(package.ContextPath);
         if (package.SolverContextPath is not null) File.Delete(package.SolverContextPath);
+        foreach (var companion in package.Companions.Values) File.Delete(companion);
     }
 
     public async Task<byte[]> GetTemplateAsync(CancellationToken ct)

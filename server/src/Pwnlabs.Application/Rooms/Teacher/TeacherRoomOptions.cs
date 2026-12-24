@@ -25,4 +25,7 @@ public class RoomStoreOptions
     // The list of rooms ready to install: a file on this server or an https address. The packages
     // are next to it. Empty: this server has no store.
     public string Index { get; set; } = "";
+
+    // How old a list from the web may be before it is read again.
+    public int RefreshMinutes { get; set; } = 60;
 }

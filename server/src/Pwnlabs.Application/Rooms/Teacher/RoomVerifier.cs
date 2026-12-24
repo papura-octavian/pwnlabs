@@ -22,12 +22,21 @@ public class RoomVerifier(
 {
     public async Task<(bool Passed, RoomVerification Verification)> VerifyAsync(Room room, StringBuilder log, CancellationToken ct)
     {
-        // Twice, because a room with its flags written in the code would pass once.
-        var copies = room.SolverImage is null ? 1 : 2;
+        if (room.UsesAi && room.OwnerId is null && (labOptions.Value.AiBaseUrl == "" || labOptions.Value.AiModel == ""))
+        {
+            log.AppendLine("Built. It was not started, because this server has no AI model yet.");
+            return (true, RoomVerification.NotTested);
+        }
+
+        // Twice, because a room with its flags written in the code would pass once. The rooms of the store
+        // went through that before they got there.
+        var copies = room.SolverImage is null || room.OwnerId is null ? 1 : 2;
         for (var copy = 1; copy <= copies; copy++)
         {
             if (!await TestCopyAsync(room, copy, log, ct)) return (false, RoomVerification.NotTested);
         }
+
+        if (room.OwnerId is null) return (true, RoomVerification.Automatic);
 
         if (room.SolverImage is null)
         {
@@ -39,10 +48,15 @@ public class RoomVerifier(
         return (true, RoomVerification.Automatic);
     }
 
+    /// <summary>A model does not answer the same way twice and a duel needs two people, so for those rooms of the
+    /// store it is enough that they start.</summary>
+    public static bool UsesSolver(Room room) => room.OwnerId is not null || room is { UsesAi: false, Players: 1 };
+
     private async Task<bool> TestCopyAsync(Room room, int copy, StringBuilder log, CancellationToken ct)
     {
         var labId = Guid.CreateVersion7();
-        var values = room.Flags.ToDictionary(f => f.Key, _ => flags.Generate());
+        var values = room.Flags.SelectMany(f => room.Players == 1 ? [f.Key] : new[] { $"p1_{f.Key}", $"p2_{f.Key}" })
+            .ToDictionary(key => key, _ => flags.Generate());
         var limits = labOptions.Value;
         var ai = room.UsesAi ? new LabAi(limits.AiBaseUrl, limits.AiModel) : null;
 
@@ -53,7 +67,7 @@ public class RoomVerifier(
         }
 
         var started = await orchestrator.StartLabAsync(new LabSpec(labId, room.OwnerId ?? Guid.Empty, room.Image, room.ContainerPort, values,
-            LabCompanion.Of(room), ai));
+            LabCompanion.Of(room), ai, room.Players));
         try
         {
             if (!await probe.AnswersAsync(started.ContainerPort, TimeSpan.FromSeconds(options.Value.StartTimeoutSeconds), ct))

@@ -5,7 +5,9 @@ namespace Pwnlabs.Application.Rooms.Teacher;
 /// <summary>A room folder a teacher uploaded, checked and ready to build.</summary>
 /// <param name="ContextPath">Tar file with the Docker build context, without solve.py.</param>
 /// <param name="SolverContextPath">The same for the image of solve.py; null when the room has none.</param>
-public record RoomPackage(RoomManifest Manifest, string ContextPath, string? SolverContextPath);
+/// <param name="Companions">The same for the other machines the package brings, by the name of their folder in companions/.
+/// A companion with the image pwnlabs/&lt;name&gt; then uses the one built from there.</param>
+public record RoomPackage(RoomManifest Manifest, string ContextPath, string? SolverContextPath, IReadOnlyDictionary<string, string> Companions);
 
 public interface IRoomPackageReader
 {
@@ -33,17 +35,6 @@ public class RoomBuildException(string message, string output) : Exception(messa
 public interface IRoomProbe
 {
     Task<bool> AnswersAsync(int port, TimeSpan timeout, CancellationToken ct);
-}
-
-public record StoreRoom(string Slug, string Title, string Description, string Category, string Difficulty, int Points,
-    string File, string Sha256, string? Topic = null, bool NeedsKali = false, bool UsesAi = false);
-
-public interface IRoomStore
-{
-    Task<List<StoreRoom>> GetRoomsAsync(CancellationToken ct);
-
-    /// <summary>The package of a room, after its checksum was compared with the list.</summary>
-    Task<Stream> OpenAsync(StoreRoom room, CancellationToken ct);
 }
 
 /// <summary>One room to build and test, or only to test again when there is no package.</summary>

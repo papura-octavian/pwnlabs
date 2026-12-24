@@ -1,13 +1,104 @@
+<input #file type="file" accept=".zip" hidden (change)="fileChosen(file)" />
+
 @if (rooms(); as all) {
-  <app-room-filter [rooms]="all" [solved]="solvedSlugs()" [line]="line()" (lineChange)="setLine($event)">
-    <h1>Rooms</h1>
-  </app-room-filter>
-  @if (found().length) {
-    <app-room-table [rooms]="found()" [solved]="solvedSlugs()" (picked)="pick($event)" />
+  @if (all.length) {
+    <app-room-filter [rooms]="all" [solved]="solvedSlugs()" [line]="line()" (lineChange)="setLine($event)">
+      <h1>Rooms</h1>
+      <div end class="actions">
+        <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="chooseFile(file)">Upload a room</button>
+        <a class="btn btn-primary" routerLink="/store">Open the store</a>
+      </div>
+    </app-room-filter>
   } @else {
-    <p class="none">{{ all.length ? 'Nothing fits all of these words. Take one out of the line.' : 'No rooms available.' }}</p>
+    <div class="head">
+      <h1>Rooms</h1>
+      <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="chooseFile(file)">Upload a room</button>
+    </div>
   }
+  @if (error()) {
+    <p class="error drop" role="alert">{{ error() }}</p>
+  }
+
+  @if (found().length) {
+    <app-room-table [rooms]="found()" [solved]="solvedSlugs()" [notes]="notes()" [open]="open()" (openChange)="setOpen($event)" (picked)="pick($event)">
+      <ng-template let-room>
+        @let mine = mineBySlug().get(room.slug);
+        @let building = mine?.status === 'Building';
+        @if (asked()) {
+          <div class="ask" role="alertdialog" [attr.aria-label]="'Remove ' + room.title" (keydown.escape)="asked.set(false)">
+            @if (room.storeSlug) {
+              <span>Remove {{ room.title }} from your rooms? Past sessions keep their results, and you can install it again.</span>
+            } @else {
+              <span>Delete {{ room.title }}? Its results in past sessions are deleted too.</span>
+            }
+            <button type="button" class="btn btn-secondary" (click)="asked.set(false)">Keep it</button>
+            <button type="button" class="btn btn-danger" [disabled]="busy()" (click)="remove(room)">{{ room.storeSlug ? 'Remove room' : 'Delete room' }}</button>
+          </div>
+        } @else {
+          <div class="buttons">
+            @if ((!mine || mine.usable) && room.verification !== 'NotTested') {
+              <a class="text-btn" routerLink="/sessions/new" [queryParams]="{ room: room.slug }">Use it in a new session</a>
+            }
+            @if (room.storeSlug; as slug) {
+              <a class="text-btn" [routerLink]="['/store', slug]">See it in the store</a>
+              @if (mine?.status === 'Failed') {
+                <button type="button" class="text-btn" [disabled]="busy()" (click)="install([slug])">Try again</button>
+              }
+            }
+            @if (mine) {
+              <button type="button" class="text-btn" [attr.aria-expanded]="logged()" (click)="logged.set(!logged())">Log</button>
+              @if (!room.storeSlug && !building) {
+                <button type="button" class="text-btn" [disabled]="busy()" (click)="chooseFile(file, room.slug)">Replace</button>
+                @if (mine.usable) {
+                  <button type="button" class="text-btn" [disabled]="busy()" (click)="testAgain(room.slug)">Test again</button>
+                }
+              }
+            }
+            @if (!building) {
+              <button type="button" class="text-btn danger" [disabled]="busy()" (click)="asked.set(true)">{{ room.storeSlug ? 'Remove' : 'Delete' }}</button>
+            }
+          </div>
+          @if (mine && logged()) {
+            <pre tabindex="0" [attr.aria-label]="'Log of ' + room.title">{{ mine.log || 'Nothing written yet.' }}</pre>
+            @if (building) { <div class="progress-line busy"><i></i></div> }
+          }
+        }
+      </ng-template>
+    </app-room-table>
+  } @else if (all.length) {
+    <p class="none">Nothing fits all of these words. Take one out of the line.</p>
+  } @else {
+    <section class="start" aria-labelledby="start">
+      @if (first().length; as many) {
+        <div class="pictures" aria-hidden="true">
+          @for (room of first(); track room.slug) {
+            <span>@if (room.hasImage) { <img [src]="storeImage(room)" alt="" width="1200" height="675" /> }</span>
+          }
+        </div>
+        <h2 id="start">Start with {{ many === 10 ? 'ten' : many }} easy rooms</h2>
+      } @else {
+        <h2 id="start">You have no rooms yet</h2>
+      }
+      <p class="muted">
+        A room is a small thing to break into: a website, a file, a locked program. Each student gets a private copy and looks for its flags.
+        @if (first().length) { These are made for a first lesson. }
+      </p>
+      <div class="actions">
+        @if (first().length; as many) {
+          <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="install(slugsOf(first()))">Install these {{ many }}</button>
+        }
+        <a class="btn btn-secondary" routerLink="/store">Choose from the store</a>
+      </div>
+    </section>
+  }
+  <p class="muted make">
+    Do you want to make one? <button type="button" class="text-btn" (click)="downloadTemplate()">Download the template</button>, change it and upload it.
+  </p>
 } @else {
   <h1>Rooms</h1>
-  <p class="loading">Loading...</p>
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  } @else {
+    <p class="loading">Loading...</p>
+  }
 }

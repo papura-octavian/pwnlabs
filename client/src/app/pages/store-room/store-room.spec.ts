@@ -1,0 +1,61 @@
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { StoreRoomDetail } from '../../core/api/store.model';
+import { StoreRoomPage, stepsOf } from './store-room';
+
+const machine = (name: string, behind: string | null = null) => ({ name, behind, memoryMb: null });
+const room = (change: Partial<StoreRoomDetail> = {}): StoreRoomDetail => ({
+  slug: 'long', title: 'Long', description: 'One.\n\nTwo.', author: 'pwnlabs', category: 'Pivoting', difficulty: 'Hard', points: 60, version: 1,
+  hasImage: false, state: 'Available', roomSlug: null, resources: { memoryMb: 156, maxMemoryMb: 640, maxCpu: 2.5 },
+  flags: [{ title: 'The end', hint: 'h' }], machines: [machine('one'), machine('two', 'one')], ...change,
+});
+
+describe('StoreRoomPage', () => {
+  let http: HttpTestingController;
+
+  function open(answer: StoreRoomDetail) {
+    const fixture = TestBed.createComponent(StoreRoomPage);
+    http.expectOne('/api/v1/store/long').flush(answer);
+    http.expectOne('/api/v1/server').flush({ memoryMb: 32768, labLimit: 10, desktopLimit: 6, desktopMemoryMb: 1300, desktopMaxMemoryMb: 2048 });
+    fixture.detectChanges();
+    return { fixture, page: fixture.nativeElement as HTMLElement };
+  }
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ slug: 'long' }) } } }],
+    });
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  it('puts the machines in the order they are reached', () => {
+    expect(stepsOf([machine('c', 'a'), machine('a'), machine('b'), machine('d', 'c')])).toEqual([['a', 'b'], ['c'], ['d']]);
+    expect(stepsOf([machine('lost', 'nobody')])).toEqual([]);
+  });
+
+  it('says how many students fit, again for every change', () => {
+    const { fixture, page } = open(room());
+    expect(page.querySelector('.verdict')!.textContent).toBe('10 of 30 students fit');
+    expect(page.querySelectorAll('.seats .solved').length).toBe(10);
+
+    const students = page.querySelector<HTMLInputElement>('input[type=number]')!;
+    students.value = '8';
+    students.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(page.querySelector('.verdict')!.textContent).toBe('All 8 students fit');
+  });
+
+  it('draws the machines only when there are several', () => {
+    expect(open(room()).page.querySelectorAll('.own .machine').length).toBe(3);
+    TestBed.resetTestingModule();
+  });
+
+  it('offers an update next to the version that works', () => {
+    const { page } = open(room({ state: 'Update', roomSlug: 'long' }));
+    expect(page.querySelector('.do .btn-primary')!.textContent!.trim()).toBe('Update');
+    expect([...page.querySelectorAll('.do a')].map((a) => a.getAttribute('href'))).toEqual(['/sessions/new?room=long', '/rooms/long']);
+  });
+});

@@ -9,13 +9,15 @@
       <th scope="col">Needs</th>
       <th scope="col" class="number memory" title="What one student takes from the server">Memory</th>
       <th scope="col" class="number">Points</th>
+      @if (more()) { <th scope="col"><span class="sr-only">More</span></th> }
     </tr>
   </thead>
   <tbody>
     @for (row of rows(); track row.room.slug) {
-      <tr [class.solved]="solved().has(row.room.slug)">
+      @let opened = open() === row.room.slug;
+      <tr [class.solved]="solved().has(row.room.slug)" [class.folds]="!!more()" [class.lit]="opened">
         <th scope="row">
-          <app-star [room]="row.room" />
+          <app-star [room]="row.room" [class.away]="row.note?.locked" />
           @if (chosen(); as list) {
             <label>
               <input type="checkbox" [disabled]="row.room.verification === 'NotTested'" [checked]="list.includes(row.room.slug)"
@@ -23,12 +25,15 @@
               <span>{{ row.room.title }}</span>
               @if (row.room.verification === 'NotTested') { <span class="note">Solve it once to use it</span> }
             </label>
+          } @else if (row.note?.locked) {
+            <span class="title">{{ row.room.title }}</span>
           } @else {
             <a [routerLink]="['/rooms', row.room.slug]">{{ row.room.title }}</a>
           }
           @if (solved().has(row.room.slug)) {
             <i class="cell solved" title="You solved it" aria-hidden="true"></i><span class="sr-only">Solved</span>
           }
+          @if (row.note; as note) { <span class="note" [attr.data-kind]="note.kind">{{ note.text }}</span> }
         </th>
         <td><button type="button" (click)="picked.emit(row.category.word)">{{ row.category.name }}</button></td>
         @for (value of row.values.slice(0, 2); track $index) {
@@ -41,7 +46,22 @@
         </td>
         <td class="number memory" [title]="row.memory?.title ?? ''">{{ row.memory?.text }}</td>
         <td class="number">{{ row.room.points }}</td>
+        @if (more()) {
+          <td class="more">
+            <button type="button" [attr.aria-expanded]="opened" [attr.aria-label]="(opened ? 'Less, ' : 'More, ') + row.room.title"
+              (click)="open.set(opened ? null : row.room.slug)">{{ opened ? 'Less' : 'More' }}</button>
+          </td>
+        }
       </tr>
+      @if (more(); as part) {
+        <tr class="under" [class.lit]="opened">
+          <td colspan="8">
+            <div class="fold" [class.open]="opened">
+              <div><div class="part"><ng-container [ngTemplateOutlet]="part" [ngTemplateOutletContext]="{ $implicit: row.room }" /></div></div>
+            </div>
+          </td>
+        </tr>
+      }
     }
   </tbody>
 </table>

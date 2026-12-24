@@ -29,6 +29,8 @@ export interface RoomResources {
 // The machine the labs run on.
 export interface Server {
   memoryMb: number;
+  // Labs at the same time.
+  labLimit: number;
   // Kali desktops at the same time.
   desktopLimit: number;
   desktopMemoryMb: number;
@@ -52,6 +54,8 @@ export interface Room {
   usesAi?: boolean;
   // Only teachers get it.
   resources?: RoomResources | null;
+  // The name of the room in the store; null for a room the teacher made. Only teachers get it.
+  storeSlug?: string | null;
   // How a teacher's own room was tested; null for the rooms of the server.
   verification?: 'NotTested' | 'Manual' | 'Automatic' | null;
   // The account the player is given inside the room; null when the room has none.

@@ -14,7 +14,7 @@ const SECTIONS = {
     { path: '/sessions', name: 'Sessions' },
     { path: '/groups', name: 'Groups' },
     { path: '/rooms', name: 'Rooms' },
-    { path: '/my-rooms', name: 'My rooms' },
+    { path: '/store', name: 'Store' },
     { path: '/labs', name: 'My labs' },
   ],
   Student: [

@@ -1,6 +1,6 @@
 # Your own pwnlabs room
 
-This folder is a complete, working room. Change it into yours, zip it and upload it in pwnlabs under **My rooms**.
+This folder is a complete, working room. Change it into yours, zip it and upload it in pwnlabs under **Rooms**.
 
 | File | What it is |
 |---|---|

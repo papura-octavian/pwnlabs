@@ -57,6 +57,34 @@ public class RoomVerifierTests
     public async Task NoSolver_PassesButStillHasToBeSolvedByHand() =>
         Assert.Equal((true, RoomVerification.NotTested), await VerifyAsync(CreateRoom(null)));
 
+    [Fact]
+    public async Task RoomOfTheStore_IsSolvedOnce()
+    {
+        GivenSolverOutput("pwnlabs{1}", "nothing");
+        var room = CreateRoom("solver");
+        room.OwnerId = null;
+        Assert.Equal((true, RoomVerification.Automatic), await VerifyAsync(room));
+        await _orchestrator.Received(1).StopLabAsync("c");
+    }
+
+    [Fact]
+    public async Task DuelOfTheStore_StartsWithFlagsForBothPlayers()
+    {
+        var room = CreateRoom(null);
+        (room.OwnerId, room.Players) = (null, 2);
+        Assert.True((await VerifyAsync(room)).Passed);
+        await _orchestrator.Received(1).StartLabAsync(Arg.Is<LabSpec>(s => s.Players == 2 && s.Flags.Keys.SequenceEqual(new[] { "p1_main", "p2_main" })));
+    }
+
+    [Fact]
+    public async Task AiRoomOfTheStore_CanBeInstalledBeforeTheModel()
+    {
+        var room = CreateRoom(null);
+        (room.OwnerId, room.UsesAi) = (null, true);
+        Assert.True((await VerifyAsync(room)).Passed);
+        await _orchestrator.DidNotReceive().StartLabAsync(Arg.Any<LabSpec>());
+    }
+
     private Task<(bool Passed, RoomVerification Verification)> VerifyAsync(Room room) => _sut.VerifyAsync(room, _log, CancellationToken.None);
 
     private void GivenSolverOutput(string first, string second) =>
@@ -64,7 +92,7 @@ public class RoomVerifierTests
 
     private static Room CreateRoom(string? solver)
     {
-        var room = new Room { Slug = "r", Title = "R", Description = "d", Image = "i", ContainerPort = 80, SolverImage = solver };
+        var room = new Room { Slug = "r", OwnerId = Guid.NewGuid(), Title = "R", Description = "d", Image = "i", ContainerPort = 80, SolverImage = solver };
         room.Flags.Add(new RoomFlag { RoomId = room.Id, Key = "main", Title = "Main", Hint = "h" });
         return room;
     }

@@ -1,0 +1,128 @@
+<a class="back" routerLink="/store">Store</a>
+
+@if (room(); as r) {
+  <div class="columns">
+    <article>
+      <h1>{{ r.title }}</h1>
+      <p class="muted info">{{ info() }}. Made by {{ r.author }}.</p>
+      @if (image(); as image) {
+        <img [src]="image" [alt]="'The first page of ' + r.title" width="1200" height="675" />
+      }
+      <div class="about">
+        @for (paragraph of paragraphs(); track $index) {
+          <p>{{ paragraph }}</p>
+        }
+      </div>
+
+      <h2>{{ flagsTitle() }}</h2>
+      <ol>
+        @for (flag of r.flags; track $index) {
+          <li>
+            <i class="cell tried" aria-hidden="true"></i>
+            <div>
+              <h3>{{ flag.title }}</h3>
+              <p class="muted">{{ flag.hint }}</p>
+            </div>
+          </li>
+        }
+      </ol>
+
+      <h2>What it takes</h2>
+      <dl class="takes">
+        @for (fact of takes(); track fact.name) {
+          <div>
+            <dt>{{ fact.name }}</dt>
+            <dd>{{ fact.value }}</dd>
+            <dd class="muted">{{ fact.more }}</dd>
+          </div>
+        }
+      </dl>
+
+      @if (r.machines.length) {
+        <h2>How the machines are connected</h2>
+        <div class="lab">
+          <span class="machine outside">{{ r.needsKali ? 'Kali' : 'Browser' }}</span>
+          <i class="wire" aria-hidden="true"></i>
+          <div class="own">
+            <span class="cap">Private for each {{ (r.players ?? 1) > 1 ? 'pair of students' : 'student' }}</span>
+            <span class="machine">The room</span>
+            @for (step of steps(); track $index) {
+              <i class="wire" aria-hidden="true"></i>
+              <span class="step">
+                @for (name of step; track name) { <span class="machine">{{ name }}</span> }
+              </span>
+            }
+          </div>
+          @if (r.usesAi) {
+            <i class="wire" aria-hidden="true"></i>
+            <span class="machine outside">AI model<small class="muted">shared by all</small></span>
+          }
+        </div>
+      }
+    </article>
+
+    <aside>
+      <section class="panel" aria-labelledby="fit">
+        <h2 id="fit">Does it fit your class?</h2>
+        <div class="class">
+          <label>Students <input #number class="field" type="number" min="1" max="500" [value]="students()" (input)="setStudents(number.value)" /></label>
+          <label><input #desktop type="checkbox" [checked]="kali()" (change)="kali.set(desktop.checked)" /> Kali in the browser</label>
+        </div>
+        @if (fit(); as fit) {
+          <div class="seats" aria-hidden="true">
+            @for (sits of fit.seats; track $index) { <i [class]="'cell ' + (sits ? 'solved' : 'copied')"></i> }
+          </div>
+          <p class="verdict" [class.error]="!fit.all" aria-live="polite">{{ fit.verdict }}</p>
+          @if (fit.advice) { <p>{{ fit.advice }}</p> }
+          <dl class="numbers">
+            @for (line of fit.numbers; track line.name) {
+              <dt>{{ line.name }}</dt>
+              <dd [class.error]="line.bad">{{ line.value }}</dd>
+            }
+          </dl>
+        } @else if (!students()) {
+          <p class="verdict">How many students?</p>
+        }
+
+        <div class="do">
+          @switch (r.state) {
+            @case ('Installing') {
+              <div role="status">
+                <div class="progress-line busy"><i></i></div>
+                <p>Installing. You can leave this page.</p>
+              </div>
+            }
+            @case ('Installed') {
+              <p class="success got" role="status">Installed</p>
+            }
+            @default {
+              @if (r.state === 'Failed') {
+                <p class="error" role="alert">Installing failed. This is what the server wrote:</p>
+                <pre tabindex="0" aria-label="Log">{{ r.log }}</pre>
+              }
+              <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="install()">
+                {{ r.state === 'Update' ? 'Update' : r.state === 'Failed' ? 'Try again' : 'Install' }}
+              </button>
+              <p class="muted small">
+                {{ r.roomSlug ? 'Yours keeps working until the new version is ready. Past sessions do not change.' : 'It appears in your Rooms. Nothing starts until you use it.' }}
+              </p>
+            }
+          }
+          @if (error()) { <p class="error drop" role="alert">{{ error() }}</p> }
+          @if (r.roomSlug; as mine) {
+            <a class="btn" [class]="r.state === 'Installed' ? 'btn-primary' : 'btn-secondary'" routerLink="/sessions/new" [queryParams]="{ room: mine }">Use it in a new session</a>
+            <a class="btn btn-secondary" [routerLink]="['/rooms', mine]">Try it yourself</a>
+          }
+        </div>
+      </section>
+    </aside>
+  </div>
+} @else if (notFound()) {
+  <div class="empty">
+    <p>The store does not have this room</p>
+    <p>It may have been taken out. If you installed it, it still works and is in your rooms.</p>
+    <a class="btn btn-primary" routerLink="/store">Back to the store</a>
+  </div>
+} @else {
+  <p class="loading">Loading...</p>
+}

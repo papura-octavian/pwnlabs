@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { MyRoom, StoreRoom } from './my-room.model';
+import { MyRoom } from './my-room.model';
 
 @Injectable({ providedIn: 'root' })
 export class MyRoomsApi {
@@ -29,13 +29,5 @@ export class MyRoomsApi {
 
   delete(slug: string): Observable<void> {
     return this.http.delete<void>(`${this.url}/${slug}`);
-  }
-
-  getStore(): Observable<StoreRoom[]> {
-    return this.http.get<StoreRoom[]>(`${this.url}/store`);
-  }
-
-  install(slug: string): Observable<MyRoom> {
-    return this.http.post<MyRoom>(`${this.url}/store/${slug}`, {});
   }
 }

@@ -2,7 +2,7 @@ import { Room } from '../core/api/room.model';
 import { megabytes, memoryOf, memoryOfClass } from './room-memory';
 
 const room = (memoryMb: number | null, maxMemoryMb: number, players = 1) => ({ players, resources: { memoryMb, maxMemoryMb, maxCpu: 0.5 } }) as Room;
-const SERVER = { memoryMb: 16000, desktopLimit: 6, desktopMemoryMb: 700, desktopMaxMemoryMb: 2048 };
+const SERVER = { memoryMb: 16000, labLimit: 10, desktopLimit: 6, desktopMemoryMb: 700, desktopMaxMemoryMb: 2048 };
 
 describe('room memory', () => {
   it('is counted for each student, so a duel is shared by two', () => {

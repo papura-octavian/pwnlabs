@@ -63,6 +63,9 @@ public partial class RoomCatalogSync : IRoomCatalogSync
         {
             if (roomsBySlug.TryGetValue(manifest.Slug, out var room))
             {
+                // Built from the store, not from this folder: it has its own versions.
+                if (room.StoreSlug is not null) continue;
+
                 if (ApplyManifest(room, manifest))
                 {
                     updated++;
@@ -81,7 +84,7 @@ public partial class RoomCatalogSync : IRoomCatalogSync
 
         foreach (var room in roomsBySlug.Values)
         {
-            if (room.IsPublished && !manifestSlugs.Contains(room.Slug))
+            if (room.IsPublished && room.StoreSlug is null && !manifestSlugs.Contains(room.Slug))
             {
                 room.IsPublished = false;
                 unpublished++;
@@ -132,6 +135,11 @@ public partial class RoomCatalogSync : IRoomCatalogSync
         {
             throw new InvalidOperationException(
                 $"Room manifest '{name}' cannot have negative points.");
+        }
+
+        if (manifest.Version < 1)
+        {
+            throw new InvalidOperationException($"Room manifest '{name}': version must be 1 or more, or left out.");
         }
 
         if (manifest.UsualMemoryMb <= 0)
@@ -241,7 +249,8 @@ public partial class RoomCatalogSync : IRoomCatalogSync
             UsesAi = manifest.UsesAi,
             Players = manifest.Players,
             NeedsKali = manifest.NeedsKali,
-            UsualMemoryMb = manifest.UsualMemoryMb
+            UsualMemoryMb = manifest.UsualMemoryMb,
+            Version = manifest.Version
         };
 
         ApplyFlags(room, manifest.Flags);
@@ -275,6 +284,7 @@ public partial class RoomCatalogSync : IRoomCatalogSync
             || room.Players != manifest.Players
             || room.NeedsKali != manifest.NeedsKali
             || room.UsualMemoryMb != manifest.UsualMemoryMb
+            || room.Version != manifest.Version
             || !room.Companions.Select(Key).SequenceEqual(ToCompanions(manifest).Select(Key));
 
         // Flags are matched by key, so a renamed title keeps the same row (and the progress on it).
@@ -301,6 +311,7 @@ public partial class RoomCatalogSync : IRoomCatalogSync
         room.Players = manifest.Players;
         room.NeedsKali = manifest.NeedsKali;
         room.UsualMemoryMb = manifest.UsualMemoryMb;
+        room.Version = manifest.Version;
 
         return true;
     }

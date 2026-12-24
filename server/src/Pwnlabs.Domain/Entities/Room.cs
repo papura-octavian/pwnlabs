@@ -41,11 +41,20 @@ public class Room
     // measured it. The limits of the containers are much higher and come from the configuration.
     public int? UsualMemoryMb { get; set; }
 
-    // Rooms added by a teacher; all of this is empty for the rooms that come with the server.
+    // The version in room.json. The store offers an update when it has a higher one.
+    public int Version { get; set; } = 1;
+
+    // The teacher who made the room; null for the rooms of the store, which belong to nobody and which a teacher
+    // sees after installing them (InstalledRoom).
     public Guid? OwnerId { get; set; }
 
-    // The slug in the package or the store. Slug itself gets a random ending, to stay unique.
+    // The slug in the package, when this server built the room from one. Slug itself can get an ending, to stay
+    // unique. Null for the rooms read from the folder of the catalogue.
     public string? StoreSlug { get; set; }
+
+    /// <summary>The name of the room in the store, the same for all its versions.</summary>
+    public string CatalogSlug => StoreSlug ?? Slug;
+
     public RoomBuildStatus BuildStatus { get; set; } = RoomBuildStatus.Ready;
     public string? BuildLog { get; set; }
     public RoomVerification Verification { get; set; } = RoomVerification.NotTested;

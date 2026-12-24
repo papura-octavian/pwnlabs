@@ -6,13 +6,14 @@
     }
     <span aria-live="polite"><b>{{ count() }}</b> of {{ rooms().length }}</span>
   </p>
+  <ng-content select="[end]" />
 </div>
 
 <div class="line">
   <!-- The same text behind the input, because an input cannot mark single words. -->
   <div #marked class="marked" aria-hidden="true">@for (part of read().parts; track $index) {<span
       [class.yes]="part.word && !part.not" [class.no]="part.word && part.not">{{ part.text }}</span>}<span class="ghost">{{ ghost() }}</span></div>
-  <input #field type="text" aria-label="Filter rooms with words" placeholder="web easy -solved, or part of a title"
+  <input #field type="text" aria-label="Filter rooms with words" [placeholder]="'web easy -' + example() + ', or part of a title'"
     autocomplete="off" autocapitalize="off" spellcheck="false" [value]="line()" (input)="line.set(field.value)"
     (scroll)="marked.scrollLeft = field.scrollLeft" (keydown.tab)="finish($event)" (keydown.enter)="finish($event)" />
 </div>

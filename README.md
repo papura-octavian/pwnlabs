@@ -111,7 +111,7 @@ powershell -ExecutionPolicy Bypass -File .\rooms\build-all.ps1
 
 The orchestrator does not pull images, so a lab starts only if its image is on the Docker host. Run the script again after pulling changes or editing a room. The first run downloads about 2.5 GB for the Kali desktop.
 
-To fill the room store of this server with the rooms of this repository: `powershell -ExecutionPolicy Bypass -Command .\rooms\pack-store.ps1`.
+Teachers install rooms from the **Store** page, which reads `RoomStore:Index` (a folder or an https address). To fill it with the rooms of this repository: `powershell -ExecutionPolicy Bypass -File .\rooms\pack-store.ps1`. When you change a room, raise `"version"` in its `room.json` and pack again: teachers who have it are offered an update.
 
 The rooms with an AI in them (Rubber Stamp, Honey for the Machine) also need [Ollama](https://ollama.com) running on the host with the model from `Labs:AiModel` (default `qwen3.5:9b`, `ollama pull qwen3.5:9b`). To install pwnlabs without AI, set `Labs:AiBaseUrl` to an empty string: those rooms then refuse to start with a clear message.
 
