@@ -19,6 +19,10 @@ public static partial class RoomManifests
     [GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9 .+-]{0,39}$")]
     private static partial Regex TopicPattern();
 
+    // The name of a model in Ollama, for example "qwen3.5:9b" or "hf.co/someone/some-model:Q4_K_M".
+    [GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9._/:-]{0,99}$")]
+    private static partial Regex AiModelPattern();
+
     /// <summary>Throws InvalidOperationException with the reason when the room cannot be used.</summary>
     public static void Validate(RoomManifest manifest)
     {
@@ -48,6 +52,12 @@ public static partial class RoomManifests
         {
             throw new InvalidOperationException(
                 $"Room manifest '{name}' has an invalid topic. Use one short name, for example \"SQL injection\".");
+        }
+
+        if (manifest.AiModel is not null && (!manifest.UsesAi || !AiModelPattern().IsMatch(manifest.AiModel)))
+        {
+            throw new InvalidOperationException(
+                $"Room manifest '{name}': aiModel must be the name of a model in Ollama, for example \"qwen3.5:9b\", next to \"usesAi\": true.");
         }
 
         if (manifest.Points < 0)
@@ -173,6 +183,7 @@ public static partial class RoomManifests
             .Select(c => new RoomCompanion { Name = c.Name, Image = c.Image, Behind = c.Behind, Flags = [.. c.Flags ?? []], MemoryMb = c.MemoryMb })
             .ToList();
         room.UsesAi = manifest.UsesAi;
+        room.AiModel = manifest.AiModel;
         room.Players = manifest.Players;
         room.NeedsKali = manifest.NeedsKali;
         room.UsualMemoryMb = manifest.UsualMemoryMb;

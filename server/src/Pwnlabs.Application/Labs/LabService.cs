@@ -205,12 +205,13 @@ public class LabService : ILabService
         LabAi? ai = null;
         if (room.UsesAi)
         {
-            if (string.IsNullOrWhiteSpace(_options.AiBaseUrl) || string.IsNullOrWhiteSpace(_options.AiModel))
+            var model = _options.AiModelOf(room);
+            if (!_options.HasAi || model == "")
             {
                 throw new ConflictException("This room needs an AI model, and this server has none configured.");
             }
 
-            ai = new LabAi(_options.AiBaseUrl, _options.AiModel);
+            ai = new LabAi(_options.AiBaseUrl, model);
         }
 
         var labIds = players.Select(_ => Guid.CreateVersion7()).ToArray();

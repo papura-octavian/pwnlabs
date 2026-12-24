@@ -53,9 +53,24 @@ public class LabOptions
     // Image of the container that stands between a lab's closed network and this machine.
     public string GatewayImage { get; set; } = "pwnlabs/lab-gateway:latest";
 
-    // Ollama server and model used by the rooms with an AI in them ("usesAi" in room.json).
+    // Ollama server used by the rooms with an AI in them ("usesAi" in room.json).
     // The address is the one seen from inside a container: host.docker.internal is the host.
-    // Empty AiBaseUrl means the installation has no AI, so those rooms cannot be started.
+    // Empty means the installation has no AI, so those rooms cannot be started.
     public string AiBaseUrl { get; set; } = "";
+
+    // The model of a room that names none ("aiModel" in room.json).
     public string AiModel { get; set; } = "";
+
+    // Models a teacher can choose for a room even when they are not on the server yet: they are then downloaded.
+    public List<AiModelOption> AiModels { get; set; } = [];
+
+    public bool HasAi => !string.IsNullOrWhiteSpace(AiBaseUrl);
+    public string AiModelOf(Room room) => string.IsNullOrWhiteSpace(room.AiModel) ? AiModel : room.AiModel;
+}
+
+public record AiModelOption
+{
+    public string Name { get; init; } = "";
+    // What has to be downloaded.
+    public int SizeMb { get; init; }
 }

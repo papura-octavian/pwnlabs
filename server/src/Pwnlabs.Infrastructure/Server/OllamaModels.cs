@@ -14,7 +14,11 @@ public class OllamaModels(IOptions<LabOptions> options, IHttpClientFactory http,
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(5);
 
     private sealed record Tags(List<Tag>? Models);
-    private sealed record Tag(string Name, long Size);
+    private sealed record Tag(string Name, long Size, List<string>? Capabilities);
+    private sealed record PullLine(string? Digest, long Total, long Completed, string? Status, string? Error);
+
+    // Checking a large file after its download takes a while, and Ollama is silent meanwhile.
+    private static readonly TimeSpan PullSilence = TimeSpan.FromMinutes(5);
 
     public async Task<List<InstalledModel>?> GetAsync(CancellationToken ct)
     {
@@ -23,7 +27,7 @@ public class OllamaModels(IOptions<LabOptions> options, IHttpClientFactory http,
         {
             using var client = CreateClient();
             var tags = await client.GetFromJsonAsync<Tags>("api/tags", ct);
-            return tags?.Models?.Select(m => new InstalledModel(m.Name, m.Size / (1024 * 1024))).ToList() ?? [];
+            return tags?.Models?.Select(m => new InstalledModel(m.Name, ToMb(m.Size), m.Capabilities?.Contains("completion") ?? true)).ToList() ?? [];
         }
         catch (Exception ex) when (IsUnreachable(ex, ct))
         {
@@ -48,6 +52,45 @@ public class OllamaModels(IOptions<LabOptions> options, IHttpClientFactory http,
             throw new ConflictException("Ollama did not remove the model.");
         }
     }
+
+    public async Task PullAsync(string name, Func<long, long, Task> report, CancellationToken ct)
+    {
+        using var patience = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        patience.CancelAfter(PullSilence);
+        try
+        {
+            using var client = CreateClient();
+            client.Timeout = Timeout.InfiniteTimeSpan;
+            using var request = new HttpRequestMessage(HttpMethod.Post, "api/pull") { Content = JsonContent.Create(new { model = name }) };
+            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, patience.Token);
+            using var lines = new StreamReader(await response.Content.ReadAsStreamAsync(patience.Token));
+
+            // One line for each step; a model comes in several files.
+            var files = new Dictionary<string, (long Done, long Total)>();
+            var finished = false;
+            while (await lines.ReadLineAsync(patience.Token) is { } text)
+            {
+                patience.CancelAfter(PullSilence);
+                if (text == "") continue;
+                var line = JsonSerializer.Deserialize<PullLine>(text, JsonSerializerOptions.Web)!;
+                if (line.Error is not null) throw new ConflictException($"Ollama could not download {name}: {line.Error}");
+                finished |= line.Status == "success";
+
+                if (line.Digest is null || line.Total == 0) continue;
+                files[line.Digest] = (line.Completed, line.Total);
+                await report(ToMb(files.Values.Sum(f => f.Done)), Math.Max(1, ToMb(files.Values.Sum(f => f.Total))));
+            }
+
+            if (!finished) throw new ConflictException($"Ollama stopped before {name} was downloaded.");
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException or JsonException || ex is OperationCanceledException && !ct.IsCancellationRequested)
+        {
+            logger.LogWarning("The model {Model} was not downloaded: {Reason}", name, ex.Message);
+            throw new ConflictException($"Ollama stopped answering while it downloaded {name}.");
+        }
+    }
+
+    private static long ToMb(long bytes) => bytes / (1024 * 1024);
 
     // The setting is the address a container uses. For this process, the computer itself is 127.0.0.1.
     private HttpClient CreateClient()

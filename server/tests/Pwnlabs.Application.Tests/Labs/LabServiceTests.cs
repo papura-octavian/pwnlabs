@@ -513,8 +513,10 @@ public class LabServiceTests
             s.Companions.Single() == new LabCompanion("target", "pwnlabs/code-runner:latest")));
     }
 
-    [Fact]
-    public async Task StartAsync_AiRoom_PassesTheConfiguredModel()
+    [Theory]
+    [InlineData(null, "small-model")]
+    [InlineData("big-model", "big-model")]
+    public async Task StartAsync_AiRoom_PassesItsModelOrTheConfiguredOne(string? model, string expected)
     {
         // Arrange
         var options = Options.Create(new LabOptions
@@ -526,7 +528,7 @@ public class LabServiceTests
         });
         var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), Substitute.For<IDesktopService>(), _gateway, _sessions, _notifier, _capacity, NullLogger<LabService>.Instance);
         var room = CreateRoom();
-        room.UsesAi = true;
+        (room.UsesAi, room.AiModel) = (true, model);
         _roomRepository.GetPublishedBySlugAsync(room.Slug, Arg.Any<Guid?>()).Returns(room);
         _orchestrator.StartLabAsync(Arg.Any<LabSpec>())
             .Returns(new StartedLab { ContainerId = "container-123", ContainerPort = 55012 });
@@ -536,7 +538,7 @@ public class LabServiceTests
 
         // Assert
         await _orchestrator.Received(1).StartLabAsync(Arg.Is<LabSpec>(s =>
-            s.Ai == new LabAi("http://ollama:11434", "small-model")));
+            s.Ai == new LabAi("http://ollama:11434", expected)));
     }
 
     [Fact]

@@ -97,6 +97,14 @@ public class ServerCapacityTests
         await Assert.ThrowsAsync<ConflictException>(() => _sut.CheckDiskAsync());
     }
 
+    [Fact]
+    public async Task CheckDisk_CountsWhatIsComing()
+    {
+        _hardware.GetFreeDiskMb("/var/lib/docker").Returns(5120 + 6000);
+        await _sut.CheckDiskAsync(6000);
+        await Assert.ThrowsAsync<ConflictException>(() => _sut.CheckDiskAsync(6001));
+    }
+
     private void GivenMemory(long mb) => _orchestrator.GetMachineAsync().Returns(new LabMachine(mb, 8, "/var/lib/docker"));
 
     private static Room RoomOf(int? memoryMb, int players = 1) => new()

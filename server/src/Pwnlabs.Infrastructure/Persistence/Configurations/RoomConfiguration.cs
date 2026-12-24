@@ -75,6 +75,7 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
             .HasMaxLength(16);
         
         builder.Property(r => r.Topic).HasMaxLength(40);
+        builder.Property(r => r.AiModel).HasMaxLength(100);
 
         // Difficulty Configuration
         builder.Property(r => r.Difficulty)

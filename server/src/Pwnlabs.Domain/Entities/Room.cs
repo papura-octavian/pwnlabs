@@ -31,6 +31,9 @@ public class Room
     // True when the room talks to a language model; its main container then gets the model's address.
     public bool UsesAi { get; set; }
 
+    // The model it was tested with, for example "qwen3.5:9b"; null when room.json does not say. Then it uses Labs:AiModel.
+    public string? AiModel { get; set; }
+
     // 2 for a duel: two students share one lab, each through a port of their own.
     public int Players { get; set; } = 1;
 

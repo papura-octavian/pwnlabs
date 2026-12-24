@@ -22,7 +22,7 @@ public class RoomVerifier(
 {
     public async Task<(bool Passed, RoomVerification Verification)> VerifyAsync(Room room, StringBuilder log, CancellationToken ct)
     {
-        if (room.UsesAi && room.OwnerId is null && (labOptions.Value.AiBaseUrl == "" || labOptions.Value.AiModel == ""))
+        if (room.UsesAi && room.OwnerId is null && (!labOptions.Value.HasAi || labOptions.Value.AiModelOf(room) == ""))
         {
             log.AppendLine("Built. It was not started, because this server has no AI model yet.");
             return (true, RoomVerification.NotTested);
@@ -58,9 +58,9 @@ public class RoomVerifier(
         var values = room.Flags.SelectMany(f => room.Players == 1 ? [f.Key] : new[] { $"p1_{f.Key}", $"p2_{f.Key}" })
             .ToDictionary(key => key, _ => flags.Generate());
         var limits = labOptions.Value;
-        var ai = room.UsesAi ? new LabAi(limits.AiBaseUrl, limits.AiModel) : null;
+        var ai = room.UsesAi ? new LabAi(limits.AiBaseUrl, limits.AiModelOf(room)) : null;
 
-        if (ai is not null && (ai.BaseUrl == "" || ai.Model == ""))
+        if (ai is not null && (!limits.HasAi || ai.Model == ""))
         {
             log.AppendLine("The room needs an AI model, and this server has none configured.");
             return false;
