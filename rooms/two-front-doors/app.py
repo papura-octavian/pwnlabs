@@ -84,6 +84,13 @@ def length(headers: dict[str, str]) -> int:
     return size
 
 
+def heard(first: str, headers: dict[str, str], body: bytes, pieces: bool) -> tuple[str, str]:
+    """A line for the page: the request, and how long its message was for the one who read it."""
+    if not pieces and "content-length" not in headers:
+        return first, "no message"
+    return first, f"message of {len(body)} letters, " + ("heard piece by piece" if pieces else "counted")
+
+
 def answer(status: str, body: bytes, kind: str = "text/plain; charset=utf-8", close: bool = False) -> bytes:
     return (f"HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nContent-Length: {len(body)}\r\nCache-Control: no-store\r\n"
             f"Connection: {'close' if close else 'keep-alive'}\r\n\r\n").encode() + body
@@ -97,9 +104,10 @@ def house(connection: socket.socket) -> None:
             while True:
                 raw, first, headers = reader.head()
                 method, path, _ = first.split(" ", 2)
-                body = reader.chunks() if headers.get("transfer-encoding", "").lower() == "chunked" else reader.exactly(length(headers))
+                pieces = headers.get("transfer-encoding", "").lower() == "chunked"
+                body = reader.chunks() if pieces else reader.exactly(length(headers))
                 if not path.startswith(("/static", "/api")):
-                    log["house"].append(first)
+                    log["house"].append(heard(first, headers, body, pieces))
                 got = app.test_client().open(path, method=method, data=body, headers={"Content-Type": headers.get("content-type", "")})
                 connection.sendall(answer(got.status, got.data, got.headers["Content-Type"]))
         except (Closed, ValueError, OSError):
@@ -146,7 +154,7 @@ def guest(connection: socket.socket) -> None:
                 body = reader.exactly(length(headers))
                 path = first.split(" ")[1]
                 if not path.startswith(("/static", "/api")):
-                    log["doorman"].append(first)
+                    log["doorman"].append(heard(first, headers, body, False))
                 if "cellar" in path.lower() or "%" in path:
                     connection.sendall(answer("403 Forbidden", b"Doorman: nobody goes to the cellar.\n"))
                 elif path.startswith(("/static", "/api")):  # pictures and styles have a line of their own

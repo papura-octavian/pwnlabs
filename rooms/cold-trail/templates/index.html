@@ -53,7 +53,7 @@ for (const form of document.querySelectorAll("form")) form.onsubmit = async even
   const message = form.querySelector(".message"), button = form.querySelector("button");
   button.disabled = true; message.className = "message"; message.textContent = "Checking...";
   try {
-    const r = await ask("/api/answer", { key: form.dataset.key, answers: [...form.querySelectorAll("input")].map(i => i.value) });
+    const r = await askInTurn("/api/answer", { key: form.dataset.key, answers: [...form.querySelectorAll("input")].map(i => i.value) }, text => { message.textContent = text; });
     message.textContent = r.correct ? "Correct." : r.message;
     message.classList.add(r.correct ? "good" : "bad");
     if (r.correct) showFlags({ [form.dataset.key]: r.flag });

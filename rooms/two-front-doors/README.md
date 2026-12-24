@@ -8,6 +8,8 @@ The doorman and the house do not measure a message the same way.
 
 Classic HTTP request smuggling (CL.TE): the front proxy trusts `Content-Length`, the back server trusts `Transfer-Encoding: chunked`, over one shared keep-alive connection. A request with both headers lets a hidden `GET /cellar` be left in the buffer and served to the next request.
 
+The page shows for both of them which requests they heard and how each one measured the message. The form on the page cannot win: a browser writes the headers itself and never sends two lengths that disagree. It is there to compare an honest message with one written by hand.
+
 ## Walkthrough (spoilers)
 
 ### The cellar

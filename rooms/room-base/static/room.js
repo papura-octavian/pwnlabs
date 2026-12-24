@@ -21,8 +21,21 @@ async function ask(path, body, seconds = 15) {
     throw new Error("The lab did not answer. Try again; if it keeps happening, check that the lab is still running.");
   }
   const answer = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(answer.error ?? `The lab answered with an error (${response.status}).`);
+  if (!response.ok) throw Object.assign(new Error(answer.error ?? `The lab answered with an error (${response.status}).`), { wait: answer.wait });
   return answer;
+}
+
+/** ask(), for answers with a pause between two tries. One that comes too early is not wrong: `say` tells the
+    player that it waits, and then it is sent by itself. */
+async function askInTurn(path, body, say) {
+  while (true) {
+    try { return await ask(path, body); } catch (error) {
+      if (!error.wait) throw error;
+      say(`Not checked yet: too soon after your last try. It will be checked by itself in ${error.wait} s.`);
+      await new Promise(done => setTimeout(done, error.wait * 1000));
+      say("Checking...");
+    }
+  }
 }
 
 // ---- copying ----
@@ -82,7 +95,7 @@ for (const form of document.querySelectorAll("form[data-answer]")) form.onsubmit
   message.textContent = "Checking...";
   try {
     const fields = [...form.querySelectorAll("input, select, textarea")];
-    const answer = await ask("/api/answer", { key: form.dataset.answer, answers: fields.map(field => field.value) });
+    const answer = await askInTurn("/api/answer", { key: form.dataset.answer, answers: fields.map(field => field.value) }, text => { message.textContent = text; });
     message.textContent = answer.correct ? "Correct." : answer.message;
     message.classList.add(answer.correct ? "good" : "bad");
     if (answer.correct) showFlags(answer.flags);

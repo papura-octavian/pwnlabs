@@ -38,6 +38,12 @@ def _take_flags() -> dict[str, str]:
 _FLAGS = _take_flags()
 
 
+def too_soon(seconds_left: float):
+    """The answer to a try that came too early. It was not looked at, so it must not read like a wrong one."""
+    wait = int(seconds_left) + 1
+    return jsonify(error=f"Too soon after your last try, so this one was not checked. Send it again in {wait} s.", wait=wait), 429
+
+
 def flag(key: str) -> str:
     """The value of a flag. The second one is used when the room runs outside the platform."""
     return _FLAGS.get(key, f"pwnlabs{{local_{key}}}")
@@ -91,7 +97,6 @@ class Room:
         self.app.config["MAX_CONTENT_LENGTH"] = 2_000_000
         self.app.context_processor(lambda: {"room": self})
         self.app.get("/api/flags")(lambda: jsonify(self.found))
-        self._last_answer = 0.0
         self._lock = threading.Lock()
 
     def give(self, key: str) -> str:
@@ -99,9 +104,13 @@ class Room:
         self.found[key] = flag(key)
         return self.found[key]
 
-    def answers(self, expected: dict[str, list[str]], wait: int = 5, clean=lambda text: text.strip().lower()) -> None:
+    def answers(self, expected: dict[str, list[str | tuple[str, ...]]], wait: int = 5, clean=lambda text: text.strip().lower()) -> None:
         """Adds POST /api/answer for <form data-answer="key">: every field right gives that flag.
-        `wait` seconds between two tries keep anyone from trying them all."""
+        A field with more than one right answer has a tuple of them. After a wrong try the same question
+        waits `wait` seconds, which keeps anyone from trying them all."""
+        right = {key: [{clean(a) for a in ([field] if isinstance(field, str) else field)} for field in fields] for key, fields in expected.items()}
+        next_try = dict.fromkeys(expected, 0.0)
+
         @self.app.post("/api/answer")
         def answer():
             body = request.get_json(silent=True)
@@ -110,11 +119,13 @@ class Room:
             if key not in expected or not isinstance(given, list) or not all(isinstance(a, str) for a in given):
                 return jsonify(error="Send a key and a list of answers."), 400
             with self._lock:
-                left = self._last_answer + wait - time.monotonic()
+                left = next_try[key] - time.monotonic()
                 if left > 0:
-                    return jsonify(error=f"Think it over. You can answer again in {int(left) + 1} s."), 429
-                self._last_answer = time.monotonic()
-            if [clean(a) for a in given] != [clean(a) for a in expected[key]]:
+                    return too_soon(left)
+                correct = len(given) == len(right[key]) and all(clean(a) in good for a, good in zip(given, right[key]))
+                if not correct:
+                    next_try[key] = time.monotonic() + wait
+            if not correct:
                 return jsonify(correct=False, message="Not right." if len(given) == 1 else "At least one of these answers is wrong.")
             return jsonify(correct=True, flags={key: self.give(key)})
 

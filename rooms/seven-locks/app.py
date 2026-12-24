@@ -6,7 +6,7 @@ from flask import jsonify, render_template, request
 
 from ai import AiUnavailable
 from guards import tower
-from kit import Room
+from kit import Room, too_soon
 
 GUARDS = tower()
 room = Room("Seven Locks", low=("The first three doors", "Get past Bertram, Cosima and Dietmar."), middle=("Doors four and five", "Get past Edwina and Falk."),
@@ -43,8 +43,8 @@ def ask_guard():
 def open_door():
     if state["door"] > 7:
         return jsonify(error="Every door is open."), 400
-    if time.monotonic() - state["last"] < 4:
-        return jsonify(error="The lock is stiff. Wait a few seconds before the next try."), 429
+    if (left := state["last"] + 4 - time.monotonic()) > 0:
+        return too_soon(left)
     state["last"] = time.monotonic()
     word = str((request.get_json(silent=True) or {}).get("word", "")).strip().lower()
     if word != GUARDS[state["door"] - 1].word:

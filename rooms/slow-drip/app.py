@@ -63,7 +63,8 @@ HOUSE = "".join(f"{address}\t{name}\n" for name, address in sorted(machines.item
 room = Room("Slow Drip", leak=("The leak", "Which computer lets data out, and to which domain?"),
             loot=("What got out", "Put the stolen file together: where stands the most expensive book?"))
 app = room.app
-room.answers({"leak": [leaky, drain], "loot": [NAMES[best].lower(), shelf.lower()]}, clean=lambda t: t.strip().strip(".").lower())
+# The whole name or only the domain somebody had to register: both say who collected the data.
+room.answers({"leak": [leaky, (drain, drain.partition(".")[2])], "loot": [NAMES[best].lower(), shelf.lower()]}, clean=lambda t: t.strip().strip(".").lower())
 
 
 @app.get("/")
