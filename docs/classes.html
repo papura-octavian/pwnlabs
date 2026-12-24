@@ -94,8 +94,22 @@
   </ol>
   <p lang="en">The result is "Verified automatically". Without <code>solve.py</code> the teacher solves the room once, and it becomes "Tested manually". A new version replaces the old one only after it passed; if it fails, the old one stays.</p>
   <p lang="ro">Rezultatul este "Verified automatically". Fara <code>solve.py</code>, profesorul rezolva camera o data si devine "Tested manually". O versiune noua o inlocuieste pe cea veche doar dupa ce a trecut; daca pica, ramane cea veche.</p>
-  <p lang="en"><b>The store</b> is a list of packages (<code>index.json</code>) next to their zip files, at an address or in a folder (<code>RoomStore:Index</code>). Each package is checked against its SHA-256 and then goes through the same steps. <code>rooms/pack-store.ps1</code> packs the rooms of this repository.</p>
-  <p lang="ro"><b>Store-ul</b> este o lista de pachete (<code>index.json</code>) langa fisierele lor zip, la o adresa sau intr-un folder (<code>RoomStore:Index</code>). Fiecare pachet e verificat cu SHA-256 si apoi trece prin aceiasi pasi. <code>rooms/pack-store.ps1</code> impacheteaza camerele din acest repository.</p>
+  <p lang="en"><b>The store</b> is a list of packages (<code>index.json</code>) next to their zip files and pictures, at an https address or in a folder (<code>RoomStore:Index</code>). <code>rooms/pack-store.ps1</code> makes it from the rooms of this repository. Only the API reads it. It asks again after <code>RoomStore:RefreshMinutes</code>, and keeps the last list and the pictures it has shown for when the address does not answer.</p>
+  <p lang="ro"><b>Store-ul</b> este o lista de pachete (<code>index.json</code>) langa fisierele lor zip si pozele lor, la o adresa https sau intr-un folder (<code>RoomStore:Index</code>). <code>rooms/pack-store.ps1</code> o face din camerele acestui repository. Doar API-ul o citeste. Intreaba din nou dupa <code>RoomStore:RefreshMinutes</code> si pastreaza ultima lista si pozele deja afisate pentru cand adresa nu raspunde.</p>
+  <p lang="en">Installing a room happens on this server:</p>
+  <p lang="ro">Instalarea unei camere are loc pe acest server:</p>
+  <ul lang="en">
+    <li>The package is downloaded and compared with its SHA-256, then built and tested like an uploaded room. One lab is enough, because the room was tested before it got into the store. A duel, or a room with an AI model, only has to start.</li>
+    <li>The server keeps one copy of each version. <code>InstalledRooms</code> says which teacher has which version, so the second teacher gets the room at once.</li>
+    <li>A higher <code>version</code> in <code>room.json</code> shows as "Update". The teacher changes to it only after it was built and passed; the others keep the old one.</li>
+    <li>Removing a room takes it out of one list. Its images are deleted when no teacher, unfinished session or running lab needs them. The row stays, so past results do not change.</li>
+  </ul>
+  <ul lang="ro">
+    <li>Pachetul e descarcat si comparat cu SHA-256, apoi construit si testat ca o camera incarcata. Ajunge un singur lab, fiindca a fost testata inainte sa intre in store. Un duel sau o camera cu model AI trebuie doar sa porneasca.</li>
+    <li>Serverul tine o singura copie din fiecare versiune. <code>InstalledRooms</code> spune ce profesor are ce versiune, deci al doilea profesor primeste camera imediat.</li>
+    <li>O <code>version</code> mai mare in <code>room.json</code> apare ca "Update". Profesorul trece la ea doar dupa ce a fost construita si a trecut testul; ceilalti raman pe cea veche.</li>
+    <li>Eliminarea scoate camera dintr-o singura lista. Imaginile se sterg cand nu mai are nevoie de ele niciun profesor, nicio sesiune neterminata si niciun lab pornit. Randul ramane, deci rezultatele vechi nu se schimba.</li>
+  </ul>
   <div class="warn">
   <p lang="en">Building a room runs the teacher's <code>Dockerfile</code> on the server, with internet access, because it installs packages. Memory, time and size are limited, but this is code from a teacher running on your Docker. A server open to unknown teachers should set <code>TeacherRooms:Enabled</code> to <code>false</code> or build on a separate machine.</p>
   <p lang="ro">Construirea unei camere ruleaza <code>Dockerfile</code>-ul profesorului pe server, cu acces la internet, fiindca instaleaza pachete. Memoria, timpul si marimea sunt limitate, dar e cod de la un profesor care ruleaza pe Docker-ul tau. Un server deschis pentru profesori necunoscuti ar trebui sa puna <code>TeacherRooms:Enabled</code> pe <code>false</code> sau sa construiasca pe alta masina.</p>
