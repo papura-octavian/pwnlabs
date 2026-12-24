@@ -245,6 +245,10 @@ aside h3 {
   }
 }
 
+.needs ~ .btn {
+  margin-top: 12px;
+}
+
 .do {
   display: grid;
   gap: 8px;
