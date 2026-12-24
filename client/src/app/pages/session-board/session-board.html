@@ -5,7 +5,7 @@
   <header class="head">
     <div>
       <h1>{{ session.name }}</h1>
-      <p class="muted">{{ session.groupName }}, {{ count(session.studentCount, 'student') }}, {{ count(board.rooms.length, 'room') }}</p>
+      <p class="muted">{{ session.groupName }}, {{ count(session.studentCount, 'student') }}, {{ count(board.rooms.length, 'room') }}{{ session.status === 'Draft' ? kali() : '' }}</p>
       @if (session.isExam) { <p><strong>Exam: students see no hints and no leaderboard</strong></p> }
     </div>
     <p class="clock">
@@ -18,11 +18,9 @@
         }
       }
     </p>
-    @if (session.status === 'Draft') {
-      <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="change('open')">Open session</button>
-    } @else if (session.status === 'Closed') {
+    @if (session.status === 'Closed') {
       <button type="button" class="btn btn-primary" (click)="saveResults(board)">Save results as CSV</button>
-    } @else {
+    } @else if (session.status !== 'Draft') {
       <div class="actions">
         <button type="button" class="btn btn-secondary" [attr.aria-expanded]="asking() === 'time'" (click)="ask('time')">Change time</button>
         @if (session.status === 'Paused') {
@@ -69,16 +67,8 @@
         </ol>
       </section>
       <aside aria-labelledby="ready">
-        <h2 id="ready">Is the server ready?</h2>
-        @for (check of checks(); track check.title) {
-          <div class="check" [class.error]="!check.ok">
-            <app-icon [name]="check.ok ? 'check' : 'alert'" [size]="18" [class.success]="check.ok" />
-            <div><strong>{{ check.title }}</strong><p class="muted small">{{ check.text }}</p></div>
-          </div>
-        } @empty {
-          <p class="line muted">Checking the server...</p>
-        }
-        <p class="line">{{ checksPass() ? 'Students see the session only after you open it.' : 'You can open the session anyway. Students see it only after that.' }}</p>
+        <app-server-ready [check]="check()" [groupId]="session.groupId" [needsKali]="needsKali()" [busy]="busy()"
+          (opened)="change('open')" (desktopChanged)="setDesktop($event)" />
       </aside>
     } @else {
       <section aria-label="Students and rooms">

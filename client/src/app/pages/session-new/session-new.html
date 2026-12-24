@@ -83,19 +83,24 @@
           <p class="muted">They show up here, in the order students see them.</p>
         }
       </div>
-      @if (load(); as load) {
-        <div class="load">
-          <p>Memory for {{ load.students }}: about <strong>{{ load.usual }}</strong>, {{ load.most }} at most. <span class="muted">This server has {{ load.server }}.</span></p>
-          @if (load.tooMuch) {
-            <p class="error small">Not everybody fits at the same time.</p>
-          }
-          @if (load.desktops) {
-            <p class="muted small">That is with {{ load.desktops }}, the most this server runs at the same time.</p>
-          }
-          @if (load.withAi) {
-            <p class="muted small">{{ count(load.withAi, 'room talks', 'rooms talk') }} to the AI model. All students share it, so answers get slower when many ask at once.</p>
+      @if (fit(); as fit) {
+        <div class="fit">
+          <app-seats [students]="fit.students" [fits]="fit.fits" />
+          <p class="verdict" [class.error]="!fit.all" aria-live="polite">{{ fit.title }}</p>
+          <p>{{ fit.text }}</p>
+          @if (fit.fitsWithoutKali) {
+            <button type="button" class="text-btn" (click)="turnKaliOff()">Turn Kali off</button>
           }
         </div>
+      }
+      @if (aiProblem(); as problem) {
+        <div class="ai drop" role="status">
+          <p class="error">{{ problem.title }}</p>
+          <p>{{ problem.text }}</p>
+          <a class="text-btn" routerLink="/rooms">Change a model in Rooms</a>
+        </div>
+      } @else if (withAi()) {
+        <p class="muted small ai">{{ count(withAi(), 'room talks', 'rooms talk') }} to an AI model. All students share it, so answers get slower when many ask at once.</p>
       }
       @if (noRooms() && !chosen().length) {
         <p class="error small" role="alert">Choose at least one room.</p>

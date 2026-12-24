@@ -100,12 +100,26 @@ form {
   }
 }
 
-.load {
-  padding-top: 12px;
+.fit {
+  margin-top: 16px;
+  padding-top: 16px;
   border-top: 1px solid var(--border);
+}
 
-  p + p {
-    margin-top: 6px;
+.verdict {
+  margin: 12px 0 6px;
+  font-size: 22px;
+  font-stretch: 112%;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.ai {
+  margin: 18px 0 0;
+
+  .error {
+    margin-bottom: 4px;
+    font-weight: 600;
   }
 }
 

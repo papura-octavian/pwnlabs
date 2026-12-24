@@ -18,6 +18,11 @@ public interface IServerHardware
 /// <param name="CanChat">False for a model that only makes embeddings, which no room can talk to.</param>
 public record InstalledModel(string Name, long SizeMb, bool CanChat = true)
 {
+    // A model takes its own size in the graphics memory, and some more for the conversation it reads.
+    private const double ConversationShare = 1.15;
+
+    public static long NeededMb(long sizeMb) => (long)Math.Round(sizeMb * ConversationShare);
+
     // For Ollama, "name" and "name:latest" are the same model.
     public bool Is(string name) => Name == name || Name == name + ":latest";
 }

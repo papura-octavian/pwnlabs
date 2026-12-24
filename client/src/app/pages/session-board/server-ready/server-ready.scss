@@ -1,0 +1,68 @@
+:host {
+  display: block;
+}
+
+h2 {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+app-seats {
+  margin-top: 4px;
+}
+
+.verdict {
+  margin: 14px 0 6px;
+  font-size: 26px;
+  font-stretch: 112%;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.bar {
+  display: flex;
+  height: 22px;
+  margin-top: 18px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--raised);
+
+  i {
+    transition: width 0.3s;
+  }
+}
+
+.others {
+  background: var(--muted);
+}
+
+.mine {
+  background: var(--success);
+
+  &.over {
+    background: var(--hatch);
+  }
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  justify-content: space-between;
+  margin: 8px 0 2px;
+}
+
+.problem {
+  margin-top: 18px;
+
+  .error {
+    margin-bottom: 4px;
+    font-weight: 600;
+  }
+}
+
+.open {
+  width: 100%;
+  margin: 18px 0 8px;
+}

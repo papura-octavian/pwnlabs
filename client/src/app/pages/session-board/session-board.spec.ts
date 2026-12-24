@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { SessionsApi } from '../../core/api/sessions-api';
 import { LiveSessions } from '../../core/live/live-sessions';
 import { SessionBoard } from './session-board';
@@ -39,6 +39,7 @@ describe('SessionBoard', () => {
   const api = {
     getBoard: vi.fn(), getLog: vi.fn(() => of([])), extend: vi.fn(() => of(undefined)), change: vi.fn(() => of(undefined)),
     delete: vi.fn(() => of(undefined)), checkServer: vi.fn(),
+    setDesktop: vi.fn(() => of(undefined)),
   };
 
   async function open(data = board()) {
@@ -128,14 +129,28 @@ describe('SessionBoard', () => {
     expect(api.change).toHaveBeenCalledWith('s', 'close');
   });
 
-  it('says before the lesson what the server cannot do', async () => {
+  it('says before the lesson if the class fits, and turns Kali off', async () => {
     api.checkServer.mockReturnValue(of({
-      studentCount: 14, labLimit: 10, labsRunning: 0, memoryNeededMb: 2048, memoryTotalMb: 8192, missingRooms: [], desktopLimit: null,
+      studentCount: 14, hasDesktop: true, fits: 10, neededMb: 9000, memoryMb: 8192, limit: 'Memory', limitCount: 0, fitsWithoutKali: true, others: null,
+      missingRooms: [], ai: null,
     }));
     await open(board('Draft'));
-    const checks = [...page.querySelectorAll('.check')].map((c) => [c.querySelector('strong')?.textContent, c.classList.contains('error')]);
-    expect(checks).toEqual([['10 labs at once, for 14 students', true], ['Enough memory', false], ['All rooms are installed', false]]);
-    expect(page.textContent).toContain('4 students cannot start a lab');
+    expect(page.querySelector('.verdict')!.textContent).toBe('10 of 14 students fit');
+    expect(page.textContent).toContain('Every student gets a Kali desktop');
     expect(page.querySelector('app-board-lines')).toBeNull();
+
+    const button = (text: string) => [...page.querySelectorAll('button')].find((b) => b.textContent!.trim() === text)!;
+    button('Turn Kali off, then all 14 fit').click();
+    expect(api.setDesktop).toHaveBeenCalledWith('s', false);
+    expect(api.checkServer).toHaveBeenCalledTimes(2);
+
+    button('Open it anyway').click();
+    expect(api.change).toHaveBeenCalledWith('s', 'open');
+  });
+
+  it('opens a session also when the server cannot be checked', async () => {
+    api.checkServer.mockReturnValue(throwError(() => new Error()));
+    await open(board('Draft'));
+    expect([...page.querySelectorAll('button')].some((b) => b.textContent!.trim() === 'Open session')).toBe(true);
   });
 });

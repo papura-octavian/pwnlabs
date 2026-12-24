@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
-  LogEntry, ServerCheck, SessionBoard, SessionRequest, SessionSummary, StudentSession, StudentSessionRoom,
+  LogEntry, ServerCheck, SessionAi, SessionBoard, SessionRequest, SessionSummary, StudentSession, StudentSessionRoom,
 } from './session.model';
 
 @Injectable({ providedIn: 'root' })
@@ -30,6 +30,16 @@ export class SessionsApi {
 
   checkServer(id: string): Observable<ServerCheck> {
     return this.http.get<ServerCheck>(`${this.url}/${id}/check`);
+  }
+
+  // The AI models of rooms that are not in a session yet; null when none of them has an AI in it.
+  checkAi(rooms: string[]): Observable<SessionAi | null> {
+    return this.http.post<SessionAi | null>(`${this.url}/ai-check`, { rooms });
+  }
+
+  // Kali in the browser, on or off, before the session opens.
+  setDesktop(id: string, on: boolean): Observable<void> {
+    return this.http.put<void>(`${this.url}/${id}/desktop`, { on });
   }
 
   change(id: string, action: 'open' | 'pause' | 'resume' | 'close'): Observable<void> {

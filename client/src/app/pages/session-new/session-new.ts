@@ -1,9 +1,9 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { EMPTY, catchError, map, startWith, tap } from 'rxjs';
+import { EMPTY, catchError, debounceTime, map, of, startWith, switchMap, tap } from 'rxjs';
 import { GroupsApi } from '../../core/api/groups-api';
 import { RoomsApi } from '../../core/api/rooms-api';
 import { SessionsApi } from '../../core/api/sessions-api';
@@ -12,13 +12,18 @@ import { findRooms, putWord, readLine, sameRooms, vocabulary } from '../../share
 import { RoomFilter } from '../../shared/room-filter/room-filter';
 import { RoomTable } from '../../shared/room-table/room-table';
 import { count } from '../../shared/cells';
-import { megabytes, memoryOfClass } from '../../shared/room-memory';
+import { aiProblem } from '../../shared/ai-problem';
+import { fitOf } from '../../shared/class-fit';
+import { megabytes, memoryOf } from '../../shared/room-memory';
+import { Seats } from '../../shared/seats/seats';
 import { Icon } from '../../shared/icon/icon';
 
 const MIN_MINUTES = 5;
+// Several rooms pressed one after another are one question to the server.
+const AI_CHECK_MS = 200;
 
 @Component({
-  imports: [RoomFilter, RoomTable, Icon, ReactiveFormsModule, RouterLink],
+  imports: [RoomFilter, RoomTable, Icon, ReactiveFormsModule, RouterLink, Seats],
   selector: 'app-session-new',
   styleUrl: './session-new.scss',
   templateUrl: './session-new.html',
@@ -60,25 +65,34 @@ export class SessionNew {
     const rooms = this.chosenRooms().filter((room) => room.needsKali).length;
     return rooms ? count(rooms, 'room needs Kali', 'rooms need Kali') : '';
   });
-  // What the class takes from the server when everyone is in the room that needs the most.
+  // Does the class fit when everyone is in the room that needs the most? A student has one lab at a time.
   private readonly answers = toSignal(this.form.valueChanges.pipe(startWith(null), map(() => this.form.getRawValue())), { requireSync: true });
-  protected readonly load = computed(() => {
+  protected readonly fit = computed(() => {
     const { groupId, hasDesktop } = this.answers();
     const students = this.groups()?.find((group) => group.id === groupId)?.studentCount ?? 0;
     const server = this.server();
-    const rooms = this.chosenRooms();
-    if (!students || !server || !rooms.some((room) => room.resources)) {
+    const rooms = this.chosenRooms().filter((room) => room.resources);
+    if (!students || !server || !rooms.length) {
       return null;
     }
-    const { usual, most } = memoryOfClass(rooms, students, hasDesktop ? server : null);
+    const heaviest = rooms.reduce((a, b) => (memoryOf(b)!.usual > memoryOf(a)!.usual ? b : a));
+    const { fits, needMb, advice, fitsWithoutKali } = fitOf(heaviest, students, hasDesktop, server);
+    const all = fits >= students;
     return {
-      students: count(students, 'student'), usual: megabytes(usual), most: megabytes(most), server: megabytes(server.memoryMb),
-      tooMuch: usual > server.memoryMb,
-      // Kali for some of them only.
-      desktops: hasDesktop && students > server.desktopLimit ? count(server.desktopLimit, 'Kali desktop') : null,
-      withAi: rooms.filter((room) => room.usesAi).length,
+      students, fits, all, fitsWithoutKali,
+      title: all ? (students === 1 ? 'The student fits' : `All ${students} students fit`) : `${fits} of ${count(students, 'student')} ${fits === 1 ? 'fits' : 'fit'}`,
+      text: all ? `They need about ${megabytes(needMb)} of the ${megabytes(server.memoryMb)} the labs of your server may use.` : advice,
     };
   });
+  // The AI models of the chosen rooms: do they fit on the graphics card together?
+  private readonly aiRooms = computed(() => this.chosenRooms().filter((room) => room.usesAi).map((room) => room.slug), { equal: sameList });
+  protected readonly aiProblem = toSignal(
+    toObservable(this.aiRooms).pipe(
+      debounceTime(AI_CHECK_MS),
+      switchMap((slugs) => (slugs.length ? this.sessionsApi.checkAi(slugs).pipe(catchError(() => of(null))) : of(null))),
+      map(aiProblem),
+    ), { initialValue: null });
+  protected readonly withAi = computed(() => this.aiRooms().length);
   protected readonly count = count;
   // The rooms the filter found that a session may have.
   private readonly usable = computed(() => this.found().filter((room) => room.verification !== 'NotTested').map((room) => room.slug));
@@ -100,6 +114,10 @@ export class SessionNew {
     this.line.update((line) => putWord(line, word));
   }
 
+  protected turnKaliOff(): void {
+    this.form.patchValue({ hasDesktop: false });
+  }
+
   protected submit(): void {
     this.form.markAllAsTouched();
     this.noRooms.set(!this.chosenRooms().length);
@@ -118,6 +136,10 @@ export class SessionNew {
       },
     });
   }
+}
+
+function sameList(a: string[], b: string[]): boolean {
+  return a.length === b.length && a.every((slug, i) => slug === b[i]);
 }
 
 // An emptied number field holds null.

@@ -45,10 +45,9 @@ public class SessionServiceTests
         _desktops.GetAllAsync(Arg.Any<Guid?>()).Returns([]);
         _sessions.GetTriedRoomsAsync(Arg.Any<Guid>()).Returns([]);
         _sessions.CountSolvesAsync(Arg.Any<Guid>()).Returns([]);
-        _sut = new SessionService(_sessions, _groups, _rooms,
-            Substitute.For<ILabRepository>(), Substitute.For<ILabOrchestrator>(), _labs,
+        _sut = new SessionService(_sessions, _groups, _rooms, _labs,
             _desktops, Substitute.For<IDesktopService>(), _notifier, Capacity.Of(),
-            Options.Create(_options), Options.Create(new LabOptions { LifetimeMinutes = 60 }), Options.Create(new DesktopOptions()));
+            Options.Create(_options), Options.Create(new LabOptions { LifetimeMinutes = 60 }));
     }
 
     [Fact]
@@ -81,6 +80,19 @@ public class SessionServiceTests
 
         Assert.Equal(SessionStatus.Open, session.Status);
         Assert.Equal(TimeSpan.FromMinutes(50), session.EndsAt - session.OpenedAt);
+    }
+
+    [Fact]
+    public async Task SetDesktopAsync_OnlyBeforeTheSessionOpens()
+    {
+        var draft = GivenSession(SessionStatus.Draft);
+        await _sut.SetDesktopAsync(_teacherId, draft.Id, true);
+        Assert.True(draft.HasDesktop);
+        await _sut.SetDesktopAsync(_teacherId, draft.Id, false);
+        Assert.False(draft.HasDesktop);
+
+        var open = GivenSession(SessionStatus.Open);
+        await Assert.ThrowsAsync<ConflictException>(() => _sut.SetDesktopAsync(_teacherId, open.Id, true));
     }
 
     [Fact]

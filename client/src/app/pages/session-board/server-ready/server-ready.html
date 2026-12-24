@@ -1,0 +1,49 @@
+<h2 id="ready">Is the server ready?</h2>
+@if (check(); as check) {
+  @if (!check.studentCount) {
+    <p class="verdict error">The group has no students yet</p>
+    <p><a [routerLink]="['/groups', groupId()]">Add them to the group</a></p>
+  } @else {
+    <app-seats [students]="check.studentCount" [fits]="check.fits" />
+    <p class="verdict" [class.error]="!all()" aria-live="polite">{{ verdict() }}</p>
+    <p>{{ why() }}</p>
+    <div class="bar" aria-hidden="true">
+      <i class="others" [style.width]="bar().others"></i><i class="mine" [class.over]="bar().over" [style.width]="bar().mine"></i>
+    </div>
+    <p class="legend">
+      @if (check.others; as others) {
+        <span class="muted">{{ others.count === 1 ? 'Another class' : 'Other classes' }}: {{ megabytes(others.neededMb) }}</span>
+      }
+      <span>Your class needs {{ megabytes(check.neededMb) }}</span>
+    </p>
+    <p class="muted small">
+      The server has {{ megabytes(check.memoryMb) }} for labs{{ !check.others ? '' : bar().free ? ', and ' + megabytes(bar().free) + ' are free' : ', and all of it is taken' }}.
+      @if (!all()) { <a routerLink="/server">See the server</a> }
+    </p>
+  }
+  @if (check.hasDesktop && !all() && check.studentCount) {
+    <button type="button" class="text-btn" [disabled]="busy()" (click)="setDesktop(false)">
+      Turn Kali off{{ check.fitsWithoutKali ? ', then all ' + check.studentCount + ' fit' : '' }}
+    </button>
+  } @else if (!check.hasDesktop && (needsKali() || turnedOff())) {
+    <button type="button" class="text-btn" [disabled]="busy()" (click)="setDesktop(true)">Turn Kali on for everybody</button>
+  }
+
+  @if (check.missingRooms.length) {
+    <div class="problem">
+      <p class="error">Some rooms are not installed</p>
+      <p>They cannot start here: {{ check.missingRooms.join(', ') }}.</p>
+    </div>
+  }
+  @if (ai(); as problem) {
+    <div class="problem">
+      <p class="error">{{ problem.title }}</p>
+      <p>{{ problem.text }}</p>
+      <a class="text-btn" routerLink="/rooms">Change a model in Rooms</a>
+    </div>
+  }
+} @else {
+  <p class="loading">Checking the server...</p>
+}
+<button type="button" class="btn btn-primary open" [disabled]="busy()" (click)="opened.emit()">{{ calm() ? 'Open session' : 'Open it anyway' }}</button>
+<p class="muted small">Students see it only after that.</p>

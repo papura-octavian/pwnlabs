@@ -34,6 +34,15 @@ public record ExtendRequest
     public Guid? StudentId { get; init; }
 }
 
+public record DesktopRequest(bool On);
+
+public record AiCheckRequest
+{
+    [Required]
+    [MaxLength(1000)]
+    public List<string> Rooms { get; init; } = [];
+}
+
 public record HintRequest
 {
     [Required]
@@ -85,7 +94,3 @@ public record StudentSession(Guid Id, string Name, string Status, bool IsExam, b
 public record StudentSessionRoom(Guid SessionId, string SessionName, string Status, bool HasDesktop, RoomResponse Room, RoomProgressResponse Progress);
 
 public record LogEntry(DateTime At, string Type, string? Room, string? Detail);
-
-/// <summary>Can this server carry the session? Checked before the lesson.</summary>
-public record ServerCheck(int StudentCount, int LabLimit, int LabsRunning, long MemoryNeededMb, long MemoryTotalMb, List<string> MissingRooms,
-    int? DesktopLimit);

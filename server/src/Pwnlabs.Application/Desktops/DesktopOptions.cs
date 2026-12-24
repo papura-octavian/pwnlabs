@@ -6,8 +6,8 @@ public class DesktopOptions
     // from the memory of the server, and the owner can set another number on the Server page.
     public int Max { get; set; } = 100;
     public int MemoryMb { get; set; } = 2048;
-    // For the estimate a teacher sees: measured with Firefox, a terminal and VS Code open. Without VS Code it is about 400.
-    public int UsualMemoryMb { get; set; } = 1300;
+    // For the estimate a teacher sees: measured with Firefox, a terminal and VS Code open.
+    public int UsualMemoryMb { get; set; } = 1600;
     public double CpuLimit { get; set; } = 2;
 
     // Space for the student's files. It is part of the memory above.
