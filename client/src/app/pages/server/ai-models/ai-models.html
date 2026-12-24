@@ -5,14 +5,16 @@
 
 @if (server().ai; as ai) {
   @if (load(); as load) {
-    <div class="bar" aria-hidden="true"><i [class.over]="!load.fits" [style.width]="load.width"></i></div>
+    <div class="bar" aria-hidden="true">
+      @for (part of load.parts; track part.name) { <i [class.over]="!load.fits" [style.width]="part.width"></i> }
+    </div>
     <p class="takes" [class]="load.fits ? 'success' : 'error'">{{ load.text }}</p>
   } @else if (!server().card) {
     <p class="takes">pwnlabs found no NVIDIA card. The models work without one, but they answer slowly.</p>
   }
-  <p class="muted">All rooms with an AI in them use the same model, and all students share it.</p>
-  @if (ai.model && !used()) {
-    <p class="error missing">Those rooms need {{ ai.model }}, which is not on the server. To bring it, run this there: <code>ollama pull {{ ai.model }}</code></p>
+  <p class="muted">A model comes with the first room that needs it, and all students share it. Every teacher chooses the models of their own rooms, in Rooms.</p>
+  @if (ai.missing.length) {
+    <p class="error missing">Rooms need {{ ai.missing.join(' and ') }}, which {{ ai.missing.length === 1 ? 'is' : 'are' }} not on the server. A teacher who has such a room can download it from More, in Rooms.</p>
   }
 
   <div class="models">
@@ -21,7 +23,7 @@
         <p class="name">{{ model.name }}</p>
         <p>{{ useOf(model) }}</p>
         <p class="muted">About {{ gigabytes(model.needsMb) }} of graphics memory</p>
-        @if (server().isOwner && !model.isUsed) {
+        @if (server().isOwner && !model.rooms) {
           <button type="button" class="text-btn danger" [attr.aria-expanded]="asked() === model.name" (click)="asked.set(asked() === model.name ? null : model.name)">
             Remove, frees {{ gigabytes(model.sizeMb) }}
           </button>

@@ -17,6 +17,7 @@
 }
 
 .bar {
+  display: flex;
   height: 28px;
   margin-top: 14px;
   overflow: hidden;
@@ -27,6 +28,10 @@
     display: block;
     height: 100%;
     background: var(--success);
+
+    + i {
+      border-left: 2px solid var(--bg);
+    }
   }
 
   .over {

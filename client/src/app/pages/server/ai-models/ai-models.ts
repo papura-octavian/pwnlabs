@@ -5,7 +5,7 @@ import { ServerDetails, ServerModel } from '../../../core/api/server.model';
 import { count } from '../../../shared/cells';
 import { gigabytes } from '../../../shared/room-memory';
 
-// The AI models on the server: which one the rooms use, if it fits the graphics card, and the ones nobody needs.
+// The AI models on the server: which ones the rooms use, if they fit the graphics card, and the ones nobody needs.
 @Component({
   selector: 'app-ai-models',
   styleUrl: './ai-models.scss',
@@ -22,29 +22,33 @@ export class AiModels {
   protected readonly error = signal('');
   protected readonly gigabytes = gigabytes;
 
-  protected readonly used = computed(() => this.server().ai?.models.find((model) => model.isUsed) ?? null);
+  protected readonly used = computed(() => this.server().ai?.models.filter((model) => model.rooms > 0) ?? []);
   protected readonly load = computed(() => {
     const card = this.server().card;
-    const model = this.used();
-    if (!card || !model) {
+    const used = this.used();
+    if (!card || !used.length) {
       return null;
     }
-    const fits = model.needsMb <= card.memoryMb;
+    const needsMb = used.reduce((sum, model) => sum + model.needsMb, 0);
+    const largest = used.reduce((a, b) => (b.needsMb > a.needsMb ? b : a));
+    const all = gigabytes(card.memoryMb);
+    // More than the card has: the parts fill the bar and keep their proportions.
+    const parts = used.map((model) => ({ name: model.name, width: `${(100 * model.needsMb) / Math.max(needsMb, card.memoryMb)}%` }));
+    if (largest.needsMb > card.memoryMb) {
+      return { parts, fits: false, text: `${largest.name} needs about ${gigabytes(largest.needsMb)}, more than the card has. It works, but it answers slowly.` };
+    }
+    if (needsMb > card.memoryMb) {
+      return { parts, fits: false, text: `Together they need about ${gigabytes(needsMb)}, more than the ${all} of the card. In the same lesson they take turns and students wait longer.` };
+    }
     return {
-      fits,
-      width: `${Math.min(100, (100 * model.needsMb) / card.memoryMb)}%`,
-      text: fits
-        ? `${model.name} takes about ${gigabytes(model.needsMb)} of the ${gigabytes(card.memoryMb)} while it answers.`
-        : `${model.name} needs about ${gigabytes(model.needsMb)}, more than the card has. It works, but it answers slowly.`,
+      parts, fits: true,
+      text: used.length === 1 ? `${largest.name} takes about ${gigabytes(needsMb)} of the ${all} while it answers.`
+        : `About ${gigabytes(needsMb)} of the ${all} if all of them answer in the same lesson.`,
     };
   });
 
   protected useOf(model: ServerModel): string {
-    const rooms = this.server().ai!.rooms;
-    if (!model.isUsed) {
-      return 'No room uses it';
-    }
-    return rooms ? `Used by ${count(rooms, 'room')}` : 'For the rooms with an AI in them';
+    return model.rooms ? `Used by ${count(model.rooms, 'room')}` : 'No room uses it';
   }
 
   protected remove(model: ServerModel): void {
