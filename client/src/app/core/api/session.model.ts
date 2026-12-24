@@ -115,13 +115,47 @@ export interface LogEntry {
 
 export interface ServerCheck {
   studentCount: number;
-  labLimit: number;
-  labsRunning: number;
-  memoryNeededMb: number;
-  memoryTotalMb: number;
+  hasDesktop: boolean;
+  // How many of the students can work at the same time.
+  fits: number;
+  neededMb: number;
+  // What all the labs of the server may use.
+  memoryMb: number;
+  // What stops the others; null when everybody fits.
+  limit: 'Memory' | 'Labs' | 'Desktops' | null;
+  // For labs and desktops: how many the server allows at the same time.
+  limitCount: number;
+  fitsWithoutKali: boolean;
+  // The classes at work now, of this teacher or of others. Null when there is none.
+  others: OtherClasses | null;
   missingRooms: string[];
-  // Null when the session has no Kali desktops.
-  desktopLimit: number | null;
+  // Null when no room of the session has an AI in it.
+  ai: SessionAi | null;
+}
+
+export interface OtherClasses {
+  count: number;
+  neededMb: number;
+  // When the whole class fits, if it only has to wait for the others.
+  fitsAfter: string | null;
+}
+
+export interface SessionAi {
+  // False when Ollama, which runs the models, does not answer.
+  hasOllama: boolean;
+  models: SessionModel[];
+  // The graphics memory all of them need together.
+  neededMb: number;
+  // Null without a graphics card that is known.
+  cardMb: number | null;
+}
+
+export interface SessionModel {
+  name: string;
+  isHere: boolean;
+  neededMb: number | null;
+  // The rooms of this session that use it; none when only another class does.
+  rooms: string[];
 }
 
 export interface StudentRoom {

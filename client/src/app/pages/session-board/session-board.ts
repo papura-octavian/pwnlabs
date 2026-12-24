@@ -9,21 +9,20 @@ import { LiveSessions } from '../../core/live/live-sessions';
 import { count } from '../../shared/cells';
 import { Countdown } from '../../shared/countdown/countdown';
 import { downloadCsv } from '../../shared/csv';
-import { Icon } from '../../shared/icon/icon';
 import { formatClock } from '../../shared/lab-panel/time-left';
 import { MessageList } from '../../shared/message-list/message-list';
 import { Selection, alertsOf, clock, dayAndClock, logText, readStudents, statusOf } from './board';
 import { BoardLines } from './board-lines';
 import { BoardPanel } from './board-panel';
+import { ServerReady } from './server-ready/server-ready';
 import { FOLD_MS, TimeChange } from './time-change';
-import { gigabytes } from '../../shared/room-memory';
 
 const MINUTE = 60_000;
 
 type Question = 'time' | 'close' | 'delete';
 
 @Component({
-  imports: [RouterLink, BoardLines, BoardPanel, Countdown, Icon, MessageList, TimeChange],
+  imports: [RouterLink, BoardLines, BoardPanel, Countdown, MessageList, ServerReady, TimeChange],
   selector: 'app-session-board',
   styleUrl: './session-board.scss',
   templateUrl: './session-board.html',
@@ -87,42 +86,14 @@ export class SessionBoard {
     return status === 'Closed' ? `Closed ${dayAndClock(this.now(), this.ticking())}` : `Ends ${dayAndClock(this.endsAt(), this.ticking())}`;
   });
 
-  // What would go wrong with this session on this server, in words. The problems come first.
-  protected readonly checks = computed(() => {
-    const check = this.check();
-    if (!check) {
-      return [];
+  // ---- before it opens ----
+  protected readonly needsKali = computed(() => this.board()!.rooms.some((room) => room.needsKali));
+  protected readonly kali = computed(() => {
+    if (this.check()?.hasDesktop) {
+      return '. Every student gets a Kali desktop';
     }
-    const { studentCount: students, labLimit, desktopLimit, memoryNeededMb, memoryTotalMb, missingRooms } = check;
-    const checks: { ok: boolean; title: string; text: string }[] = [];
-    if (students === 0) {
-      checks.push({ ok: false, title: 'The group has no students yet', text: 'Add them on the page of the group.' });
-    }
-    checks.push(labLimit < students
-      ? {
-        ok: false, title: `${count(labLimit, 'lab')} at once, for ${count(students, 'student')}`,
-        text: `${count(students - labLimit, 'student')} cannot start a lab at the same time as the others. The Server page shows where the limit comes from.`,
-      }
-      : { ok: true, title: 'Enough labs', text: `${count(labLimit, 'lab')} can run at once.` });
-    if (desktopLimit !== null) {
-      checks.push(desktopLimit < students
-        ? {
-          ok: false, title: `${count(desktopLimit, 'Kali desktop')}, for ${count(students, 'student')}`,
-          text: `${students - desktopLimit} of them need their own tools.`,
-        }
-        : { ok: true, title: 'Enough Kali desktops', text: `${count(desktopLimit, 'student')} can have Kali in the browser at once.` });
-    }
-    const enough = memoryNeededMb <= memoryTotalMb;
-    checks.push({
-      ok: enough, title: enough ? 'Enough memory' : 'Not enough memory',
-      text: `The labs may need ${gigabytes(memoryNeededMb)}, and all labs of this server may use ${gigabytes(memoryTotalMb)}.`,
-    });
-    checks.push(missingRooms.length
-      ? { ok: false, title: 'Some rooms are not installed', text: `They cannot start here: ${missingRooms.join(', ')}.` }
-      : { ok: true, title: 'All rooms are installed', text: 'Every room of this session can start.' });
-    return checks.sort((a, b) => Number(a.ok) - Number(b.ok));
+    return this.check() && this.needsKali() ? '. Students use their own Kali' : '';
   });
-  protected readonly checksPass = computed(() => this.checks().every((check) => check.ok));
 
   constructor() {
     effect((onCleanup) => {
@@ -139,8 +110,9 @@ export class SessionBoard {
       .pipe(takeUntilDestroyed())
       .subscribe((board) => {
         this.board.set(board);
-        if (board.session.status === 'Draft' && !this.check()) {
-          this.sessionsApi.checkServer(this.id).subscribe((check) => this.check.set(check));
+        // Every time, because another class can open or close meanwhile.
+        if (board.session.status === 'Draft') {
+          this.loadCheck();
         }
         this.loadLog();
       });
@@ -152,6 +124,10 @@ export class SessionBoard {
 
   protected change(action: 'open' | 'pause' | 'resume' | 'close'): void {
     this.run(this.sessionsApi.change(this.id, action), () => this.asking.set(null));
+  }
+
+  protected setDesktop(on: boolean): void {
+    this.run(this.sessionsApi.setDesktop(this.id, on), () => this.loadCheck());
   }
 
   protected extend(minutes: number): void {
@@ -205,6 +181,11 @@ export class SessionBoard {
           ...log.map((entry) => [new Date(entry.at).toLocaleString('sv'), entry.room, logText(entry)]),
         ]));
     }
+  }
+
+  private loadCheck(): void {
+    // Without an answer the last one stays, and the session can be opened.
+    this.sessionsApi.checkServer(this.id).subscribe({ next: (check) => this.check.set(check), error: () => undefined });
   }
 
   private loadLog(): void {
