@@ -23,7 +23,10 @@ export const routes: Routes = [
     { path: 'change-password', data: { bare: true }, loadComponent: () => import('./pages/change-password/change-password').then((m) => m.ChangePassword) },
     { path: 'rooms', loadComponent: () => import('./pages/rooms/rooms').then((m) => m.Rooms), canActivate: [roleGuard('Teacher')] },
     { path: 'rooms/:slug', component: RoomDetail, canActivate: [roleGuard('Teacher')] },
-    { path: 'my-rooms', loadComponent: () => import('./pages/my-rooms/my-rooms').then((m) => m.MyRooms), canActivate: [roleGuard('Teacher')] },
+    // The page this was before the store had one of its own.
+    { path: 'my-rooms', redirectTo: '/rooms' },
+    { path: 'store', loadComponent: () => import('./pages/store/store').then((m) => m.Store), canActivate: [roleGuard('Teacher')] },
+    { path: 'store/:slug', loadComponent: () => import('./pages/store-room/store-room').then((m) => m.StoreRoomPage), canActivate: [roleGuard('Teacher')] },
     { path: 'register', data: { bare: true }, loadComponent: () => import('./pages/register/register').then((m) => m.Register) },
     { path: 'login', data: { bare: true }, component: Login },
     { path: 'labs', loadComponent: () => import('./pages/my-labs/my-labs').then((m) => m.MyLabs), canActivate: [authGuard] },

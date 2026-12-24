@@ -1,4 +1,6 @@
-// A room the teacher made or installed from the store.
+import { Room } from './room.model';
+
+// A room the teacher made, or one from the store that is still being installed.
 export interface MyRoom {
   slug: string;
   title: string;
@@ -8,17 +10,7 @@ export interface MyRoom {
   // There is a version of the room that can be started.
   usable: boolean;
   log: string;
-}
-
-export interface StoreRoom {
-  slug: string;
-  title: string;
-  description: string;
-  category: string;
-  difficulty: string;
-  points: number;
-  topic?: string | null;
-  needsKali?: boolean;
-  usesAi?: boolean;
-  installed: boolean;
+  // Its name in the store; null for a room the teacher made.
+  storeSlug: string | null;
+  room: Room;
 }
