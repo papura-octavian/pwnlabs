@@ -80,9 +80,10 @@ public async Task StartAsync_ActiveLabExists_ThrowsConflictException()
       </ul>
     </div>
     <div>
-      <h3>RoomCatalogSync (28), GroupService (11), SessionService (16), DesktopService (7), AuthService (5), RoomService (7), RoomVerifier (4)</h3>
+      <h3>RoomManifests (25), StoreService (14), GroupService (11), SessionService (30), DesktopService (7), AuthService (5), RoomService (9), RoomVerifier (7)</h3>
       <ul class="soft">
-        <li>RoomCatalogSync.SyncAsync: new slug added; changed manifest updates the room; nothing changed → no save; room without manifest unpublished (an unpublished one left alone); duplicate slug, invalid port or missing image → error; starting account stored, or refused without a password; flags added in manifest order, a new flag added, title and hint updated with the same id, a removed flag deleted; no flags, duplicate key, invalid key (several cases) or flag without title → error</li>
+        <li>RoomManifests: everything in room.json reaches the room; an update keeps the id and the slug; flags in the order of the file, a renamed one keeps its row, a removed one is deleted; a port, topic, flag key, starting account or machine that makes no sense → error</li>
+        <li>StoreService: one build for all teachers who install the same version, an update only after it passed, a room in an open session is not removed, an image deleted in Docker is built again</li>
         <li>SetStarAsync: gives and takes the star of this teacher; a room they cannot see → 404</li>
         <li>GetBySlugAsync: unknown slug → 404; existing room mapped to the response; the starting account; the flags' titles and hints in order</li>
         <li>GetAllAsync: keeps the repository's order</li>
