@@ -6,6 +6,7 @@ using Pwnlabs.Application.Common.Exceptions;
 using Pwnlabs.Application.Rooms.Catalog;
 using Pwnlabs.Application.Rooms.Dtos;
 using Pwnlabs.Application.Rooms.Store;
+using Pwnlabs.Application.Server;
 using Pwnlabs.Domain.Entities;
 using Pwnlabs.Domain.Enums;
 
@@ -40,6 +41,7 @@ public class TeacherRoomService(
     IRoomJobQueue queue,
     IStoreService store,
     ILabRepository labs,
+    IServerCapacity capacity,
     IOptions<TeacherRoomOptions> options) : ITeacherRoomService
 {
     private const int MaxLog = 20_000;
@@ -72,6 +74,7 @@ public class TeacherRoomService(
             throw new ConflictException($"You already have {options.Value.MaxRoomsPerTeacher} rooms. Delete one to add another.");
         }
 
+        await capacity.CheckDiskAsync();
         var package = await packages.ReadAsync(zip, ct);
         try
         {

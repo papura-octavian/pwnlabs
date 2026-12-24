@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using Pwnlabs.Application.Abstractions;
+using Pwnlabs.Application.Common.Exceptions;
 using Pwnlabs.Application.Desktops;
 using Pwnlabs.Application.Labs;
 using Pwnlabs.Domain.Entities;
@@ -26,12 +27,16 @@ public interface IServerCapacity
 {
     Task<ServerLimits> GetLimitsAsync();
     Task<ServerUse> GetUseAsync();
+
+    /// <summary>Refuses a new room when the disk is almost full: Docker, the database and the labs all stop on a full disk.</summary>
+    Task CheckDiskAsync();
 }
 
 /// <summary>How much this server can carry: the limits come from its memory, unless the owner set them.</summary>
 public class ServerCapacity(
     IServerSettingsRepository settings,
     ILabOrchestrator orchestrator,
+    IServerHardware hardware,
     IRoomRepository rooms,
     ILabRepository labs,
     IDesktopRepository desktops,
@@ -62,6 +67,14 @@ public class ServerCapacity(
         var screens = await desktops.CountAsync();
         return new ServerUse(running.Count, screens,
             running.Sum(r => (long)labOptions.Value.UsualStudentMemoryMb(r)) + (long)screens * desktopOptions.Value.UsualMemoryMb);
+    }
+
+    public async Task CheckDiskAsync()
+    {
+        if (hardware.GetFreeDiskMb((await orchestrator.GetMachineAsync()).DataFolder) is { } free && free < options.Value.MinFreeDiskMb)
+        {
+            throw new ConflictException($"The disk of the server has only {free / 1024.0:0.0} GB free. A new room needs at least {options.Value.MinFreeDiskMb / 1024.0:0.#} GB.");
+        }
     }
 
     // In whole GB, because that is how the owner sees and moves it.

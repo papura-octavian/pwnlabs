@@ -6,6 +6,8 @@ using Pwnlabs.Application.Labs;
 using Pwnlabs.Application.Rooms.Catalog;
 using Pwnlabs.Application.Rooms.Store;
 using Pwnlabs.Application.Rooms.Teacher;
+using Pwnlabs.Application.Server;
+using Pwnlabs.Application.Tests.Server;
 using Pwnlabs.Domain.Entities;
 using Pwnlabs.Domain.Enums;
 
@@ -21,6 +23,7 @@ public class StoreServiceTests
     private readonly ILabOrchestrator _orchestrator = Substitute.For<ILabOrchestrator>();
     private readonly Guid _teacher = Guid.NewGuid();
     private readonly List<InstalledRoom> _installed = [];
+    private readonly IServerCapacity _capacity = Capacity.Of();
     private readonly StoreService _sut;
 
     public StoreServiceTests()
@@ -31,7 +34,7 @@ public class StoreServiceTests
         _orchestrator.ImageExistsAsync(Arg.Any<string>()).Returns(true);
         _packages.ReadAsync(Arg.Any<Stream>(), Arg.Any<CancellationToken>()).Returns(_ => PackageOf("shop"));
         GivenStoreVersion(1);
-        _sut = new StoreService(_store, _rooms, _packages, _builder, _queue, _orchestrator,
+        _sut = new StoreService(_store, _rooms, _packages, _builder, _queue, _orchestrator, _capacity,
             Options.Create(new LabOptions { MemoryLimitMb = 128, CpuLimit = 0.5 }));
     }
 
@@ -50,6 +53,17 @@ public class StoreServiceTests
         Assert.Equal(("shop", "shop", RoomBuildStatus.Building), (made.Slug, made.StoreSlug, made.BuildStatus));
         Assert.Equal((_teacher, made.Id), (link!.TeacherId, link.RoomId));
         _queue.Received(1).Add(Arg.Is<RoomJob>(j => j.RoomId == made.Id && j.Package != null));
+    }
+
+    [Fact]
+    public async Task Install_DiskAlmostFull_OnlyRoomsTheServerHas()
+    {
+        _capacity.CheckDiskAsync().Returns(Task.FromException(new ConflictException("The disk is almost full.")));
+        Assert.Equal("The disk is almost full.", await InstallAsync());
+        _queue.DidNotReceive().Add(Arg.Any<RoomJob>());
+
+        GivenVersion(1);
+        Assert.Null(await InstallAsync());
     }
 
     [Fact]

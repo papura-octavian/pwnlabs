@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Options;
 using NSubstitute;
 using Pwnlabs.Application.Abstractions;
+using Pwnlabs.Application.Common.Exceptions;
 using Pwnlabs.Application.Desktops;
 using Pwnlabs.Application.Labs;
 using Pwnlabs.Application.Server;
@@ -14,6 +15,7 @@ public class ServerCapacityTests
 
     private readonly IServerSettingsRepository _settings = Substitute.For<IServerSettingsRepository>();
     private readonly ILabOrchestrator _orchestrator = Substitute.For<ILabOrchestrator>();
+    private readonly IServerHardware _hardware = Substitute.For<IServerHardware>();
     private readonly IRoomRepository _rooms = Substitute.For<IRoomRepository>();
     private readonly ILabRepository _labs = Substitute.For<ILabRepository>();
     private readonly IDesktopRepository _desktops = Substitute.For<IDesktopRepository>();
@@ -26,7 +28,7 @@ public class ServerCapacityTests
         _settings.GetAsync().Returns(_chosen);
         _rooms.GetHeaviestMemoryMbAsync().Returns(171);
         GivenMemory(128 * Gb);
-        _sut = new ServerCapacity(_settings, _orchestrator, _rooms, _labs, _desktops, Options.Create(new ServerOptions()),
+        _sut = new ServerCapacity(_settings, _orchestrator, _hardware, _rooms, _labs, _desktops, Options.Create(new ServerOptions()),
             Options.Create(new LabOptions { MemoryLimitMb = 128, MaxActiveLabsServer = 100 }), Options.Create(_desktopOptions));
     }
 
@@ -83,6 +85,16 @@ public class ServerCapacityTests
         _desktops.CountAsync().Returns(2);
 
         Assert.Equal(new ServerUse(4, 2, 60 + 128 + 80 + 2 * 1300), await _sut.GetUseAsync());
+    }
+
+    [Fact]
+    public async Task CheckDisk_RefusesOnlyWhenItIsAlmostFull()
+    {
+        _hardware.GetFreeDiskMb("/var/lib/docker").Returns(5120, null, 5119);
+
+        await _sut.CheckDiskAsync();
+        await _sut.CheckDiskAsync(); // not known: nobody is stopped for it
+        await Assert.ThrowsAsync<ConflictException>(() => _sut.CheckDiskAsync());
     }
 
     private void GivenMemory(long mb) => _orchestrator.GetMachineAsync().Returns(new LabMachine(mb, 8, "/var/lib/docker"));

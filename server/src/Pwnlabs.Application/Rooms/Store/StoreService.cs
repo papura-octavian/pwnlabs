@@ -5,6 +5,7 @@ using Pwnlabs.Application.Labs;
 using Pwnlabs.Application.Rooms.Catalog;
 using Pwnlabs.Application.Rooms.Dtos;
 using Pwnlabs.Application.Rooms.Teacher;
+using Pwnlabs.Application.Server;
 using Pwnlabs.Domain.Entities;
 using Pwnlabs.Domain.Enums;
 
@@ -52,6 +53,7 @@ public class StoreService(
     IRoomBuilder builder,
     IRoomJobQueue queue,
     ILabOrchestrator orchestrator,
+    IServerCapacity capacity,
     IOptions<LabOptions> labOptions) : IStoreService
 {
     // Two teachers who press Install at the same moment must not make two copies, and a copy must not be
@@ -158,6 +160,7 @@ public class StoreService(
         RoomPackage? package = null;
         if (room?.BuildStatus != RoomBuildStatus.Building)
         {
+            await capacity.CheckDiskAsync();
             await using var zip = await store.OpenAsync(entry, ct);
             package = await packages.ReadAsync(zip, ct);
         }
