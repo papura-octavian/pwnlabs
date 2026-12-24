@@ -37,17 +37,6 @@ public interface IRoomProbe
     Task<bool> AnswersAsync(int port, TimeSpan timeout, CancellationToken ct);
 }
 
-public record StoreRoom(string Slug, string Title, string Description, string Category, string Difficulty, int Points,
-    string File, string Sha256, string? Topic = null, bool NeedsKali = false, bool UsesAi = false);
-
-public interface IRoomStore
-{
-    Task<List<StoreRoom>> GetRoomsAsync(CancellationToken ct);
-
-    /// <summary>The package of a room, after its checksum was compared with the list.</summary>
-    Task<Stream> OpenAsync(StoreRoom room, CancellationToken ct);
-}
-
 /// <summary>One room to build and test, or only to test again when there is no package.</summary>
 public record RoomJob(Guid RoomId, RoomPackage? Package);
 

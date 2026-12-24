@@ -9,6 +9,7 @@ using Pwnlabs.Infrastructure.Security;
 using Pwnlabs.Application.Auth;
 using Pwnlabs.Application.Labs;
 using Pwnlabs.Application.Desktops;
+using Pwnlabs.Application.Rooms.Store;
 using Pwnlabs.Application.Rooms.Teacher;
 using Pwnlabs.Application.Sessions;
 using Pwnlabs.Infrastructure.Labs;

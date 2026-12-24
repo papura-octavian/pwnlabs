@@ -7,7 +7,7 @@ using Pwnlabs.Application.Rooms.Teacher;
 
 namespace Pwnlabs.Api.Controllers;
 
-/// <summary>Rooms a teacher made or installed from the store.</summary>
+/// <summary>Rooms a teacher made. The list also has the ones from the store that are still being installed.</summary>
 [Route("api/v1/my-rooms")]
 [Authorize(Policies.Teacher)]
 public class MyRoomsController(ITeacherRoomService rooms, IRoomPackageReader packages, IOptions<TeacherRoomOptions> options) : ApiController
@@ -44,13 +44,6 @@ public class MyRoomsController(ITeacherRoomService rooms, IRoomPackageReader pac
         await rooms.DeleteAsync(CurrentUserId, slug);
         return NoContent();
     }
-
-    [HttpGet("store")]
-    public Task<List<StoreRoomResponse>> GetStore(CancellationToken ct) => rooms.GetStoreAsync(CurrentUserId, ct);
-
-    [HttpPost("store/{slug}")]
-    public async Task<ActionResult<TeacherRoomResponse>> Install(string slug, CancellationToken ct) =>
-        Accepted(await rooms.InstallAsync(CurrentUserId, slug, ct));
 
     private async Task<ActionResult<TeacherRoomResponse>> ReceiveAsync(IFormFile file, string? slug, CancellationToken ct)
     {

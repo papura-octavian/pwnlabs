@@ -28,6 +28,9 @@ public record RoomResponse
     /// <summary>How the room was tested, for a teacher's own room; null for the rooms of the server.</summary>
     public string? Verification { get; init; }
 
+    /// <summary>The name of the room in the store, for a teacher; null for a room they made and for a student.</summary>
+    public string? StoreSlug { get; init; }
+
     /// <summary>The account the player is given in the room, or null if the room has none.</summary>
     public RoomAccountResponse? StartingAccount { get; init; }
 
