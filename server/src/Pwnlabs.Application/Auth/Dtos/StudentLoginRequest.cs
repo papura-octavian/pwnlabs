@@ -29,4 +29,10 @@ public record ChangePasswordRequest
 }
 
 /// <summary>What the sign-in pages need to know before anyone is signed in.</summary>
-public record AuthOptionsResponse(bool CanRegister);
+/// <param name="CanRegister">Anybody may create a teacher account, without an invitation.</param>
+/// <param name="HasOwner">False on a new installation, until somebody opens the link it shows.</param>
+public record AuthOptionsResponse(bool CanRegister, bool HasOwner);
+
+/// <param name="Name">Whom it is for; null for the owner of a new installation.</param>
+/// <param name="From">The owner who sent it.</param>
+public record InvitationResponse(bool IsOwner, string? Name, string? From);

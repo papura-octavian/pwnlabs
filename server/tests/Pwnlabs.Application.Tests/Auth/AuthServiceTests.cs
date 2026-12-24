@@ -16,11 +16,13 @@ public class AuthServiceTests
     private readonly IRefreshTokenRepository _refreshTokenRepository = Substitute.For<IRefreshTokenRepository>();
     private readonly FeatureOptions _features = new();
     private readonly ISessionRepository _sessions = Substitute.For<ISessionRepository>();
+    private readonly IInvitationRepository _invitations = Substitute.For<IInvitationRepository>();
+    private readonly OwnerSetup _ownerSetup = new();
     private readonly AuthService _sut;
 
     public AuthServiceTests()
     {
-        _sut = new AuthService(_userRepository, _passwordHasher, _tokenService, _refreshTokenRepository, Options.Create(_features), _sessions);
+        _sut = new AuthService(_userRepository, _passwordHasher, _tokenService, _refreshTokenRepository, Options.Create(_features), _sessions, _invitations, _ownerSetup);
     }
 
     // ---------- RegisterAsync ----------
@@ -29,6 +31,8 @@ public class AuthServiceTests
     public async Task RegisterAsync_EmailAlreadyExists_ThrowsConflictException()
     {
         // Arrange
+        GivenOwner();
+        _features.PublicRegistration = true;
         var request = new RegisterRequest
         {
             Username = "alice",
@@ -44,16 +48,83 @@ public class AuthServiceTests
     }
 
     [Fact]
-    public async Task RegisterAsync_RegistrationClosed_OnlyTheFirstAccountIsAllowed()
+    public async Task RegisterAsync_NewInstallation_OnlyItsLinkMakesTheOwner()
     {
-        _features.PublicRegistration = false;
-        var request = new RegisterRequest { Username = "alice", Email = "alice@example.com", Password = "CorrectHorse123" };
+        // Even an open server is not given to its first visitor.
+        _features.PublicRegistration = true;
 
-        await _sut.RegisterAsync(request);
-        _userRepository.AnyAsync().Returns(true);
+        await Assert.ThrowsAsync<ForbiddenException>(() => _sut.RegisterAsync(Alice()));
+        await Assert.ThrowsAsync<ForbiddenException>(() => _sut.RegisterAsync(Alice(InvitationTokens.New())));
+        await _sut.RegisterAsync(Alice(_ownerSetup.Token));
 
-        await Assert.ThrowsAsync<ForbiddenException>(() => _sut.RegisterAsync(request));
-        await _userRepository.Received(1).AddAsync(Arg.Any<User>());
+        await _userRepository.Received(1).AddAsync(Arg.Is<User>(u => u.IsOwner));
+    }
+
+    [Fact]
+    public async Task RegisterAsync_LinkOfTheInstallation_WorksOnce()
+    {
+        GivenOwner();
+        await Assert.ThrowsAsync<ForbiddenException>(() => _sut.RegisterAsync(Alice(_ownerSetup.Token)));
+        await _userRepository.DidNotReceive().AddAsync(Arg.Any<User>());
+    }
+
+    [Fact]
+    public async Task RegisterAsync_ClosedServer_NeedsAnInvitation()
+    {
+        GivenOwner();
+        var invitation = GivenInvitation("h7kq-29xw-m4tz-c8rn");
+
+        await Assert.ThrowsAsync<ForbiddenException>(() => _sut.RegisterAsync(Alice()));
+        await Assert.ThrowsAsync<ForbiddenException>(() => _sut.RegisterAsync(Alice("aaaa-aaaa-aaaa-aaaa")));
+        await _sut.RegisterAsync(Alice(" H7KQ-29xw-m4tz-c8rn"));
+
+        _invitations.Received(1).Remove(invitation);
+        await _userRepository.Received(1).AddAsync(Arg.Is<User>(u => !u.IsOwner && u.FullName == "Alice Pop"));
+    }
+
+    [Fact]
+    public async Task GetInvitationAsync_SaysWhomItIsForAndWhoSentIt()
+    {
+        GivenOwner();
+        GivenInvitation("h7kq-29xw-m4tz-c8rn");
+
+        Assert.Equal(new InvitationResponse(false, "Alice Pop", "maria"), await _sut.GetInvitationAsync("h7kq-29xw-m4tz-c8rn"));
+        await Assert.ThrowsAsync<NotFoundException>(() => _sut.GetInvitationAsync(_ownerSetup.Token));
+    }
+
+    // ---------- Closed accounts ----------
+
+    [Fact]
+    public async Task ClosedAccount_CannotSignInOrStaySignedIn()
+    {
+        var user = new User { Username = "ion", NormalizedUsername = "ion", Email = "ion@example.com", PasswordHash = "h", ClosedAt = DateTime.UtcNow };
+        _userRepository.GetByEmailAsync("ion@example.com").Returns(user);
+        _passwordHasher.Verify("right password", "h").Returns(true);
+        _tokenService.HashToken("cookie").Returns("cookie-hash");
+        _refreshTokenRepository.GetByHashAsync("cookie-hash")
+            .Returns(new RefreshToken { UserId = user.Id, User = user, TokenHash = "cookie-hash", ExpiresAt = DateTime.UtcNow.AddDays(1) });
+
+        var right = await Assert.ThrowsAsync<UnauthorizedException>(() => _sut.LoginAsync(new LoginRequest { Email = "ion@example.com", Password = "right password" }));
+        var wrong = await Assert.ThrowsAsync<UnauthorizedException>(() => _sut.LoginAsync(new LoginRequest { Email = "ion@example.com", Password = "wrong password" }));
+        await Assert.ThrowsAsync<UnauthorizedException>(() => _sut.RefreshAsync("cookie"));
+
+        Assert.Contains("closed", right.Message);
+        Assert.DoesNotContain("closed", wrong.Message);
+        _tokenService.DidNotReceive().CreateAccessToken(Arg.Any<User>());
+    }
+
+    private static RegisterRequest Alice(string? invitation = null) =>
+        new() { Username = "alice", Email = "alice@example.com", Password = "CorrectHorse123", Invitation = invitation };
+
+    private void GivenOwner() =>
+        _userRepository.GetOwnerAsync().Returns(new User { Username = "maria", NormalizedUsername = "maria", PasswordHash = "h", IsOwner = true });
+
+    private Invitation GivenInvitation(string token)
+    {
+        var invitation = new Invitation { Name = "Alice Pop", TokenHash = "hash", ExpiresAt = DateTime.UtcNow.AddDays(7) };
+        _tokenService.HashToken(token).Returns("hash");
+        _invitations.GetByHashAsync("hash", Arg.Any<DateTime>()).Returns(invitation);
+        return invitation;
     }
 
     // ---------- ChangePasswordAsync ----------

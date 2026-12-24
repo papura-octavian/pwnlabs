@@ -8,7 +8,8 @@ public interface IAuthService
     Task<AuthResult> LoginAsync(LoginRequest request);
     Task<AuthResult> StudentLoginAsync(StudentLoginRequest request);
     Task<AuthResult> ChangePasswordAsync(Guid userId, ChangePasswordRequest request);
-    Task<bool> CanRegisterAsync();
+    Task<AuthOptionsResponse> GetOptionsAsync();
+    Task<InvitationResponse> GetInvitationAsync(string token);
     Task<AuthResult> RefreshAsync(string refreshToken);
     Task LogoutAsync(string refreshToken);
 }

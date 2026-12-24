@@ -13,8 +13,18 @@ public class User
     public required string PasswordHash { get; set; }
     public UserRole Role { get; set; } = UserRole.Teacher;
 
-    // Students only: the name from the class list, the teacher who made the account and the group.
+    // The one teacher who looks after the server: memory, teachers, AI models.
+    public bool IsOwner { get; set; }
+
+    // Teachers only: since when the owner closed the account. Nobody can sign in with it, and nothing is deleted.
+    public DateTime? ClosedAt { get; set; }
+
+    // The name from the class list, or the one on the invitation of a teacher.
     public string? FullName { get; set; }
+
+    public string DisplayName => FullName ?? Username;
+
+    // Students only: the teacher who made the account and the group.
     public Guid? TeacherId { get; set; }
     public Guid? GroupId { get; set; }
     public Group? Group { get; set; }

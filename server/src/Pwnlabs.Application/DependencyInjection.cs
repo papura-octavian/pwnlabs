@@ -17,6 +17,8 @@ public static class DependencyInjection
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<ITeacherAccountService, TeacherAccountService>();
+        services.AddSingleton<OwnerSetup>();
         services.AddScoped<IThemeService, ThemeService>();
         services.AddScoped<IGroupService, GroupService>();
         services.AddScoped<ISessionService, SessionService>();
