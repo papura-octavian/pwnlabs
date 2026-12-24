@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { AuthOptions, AuthResponse, ChangePasswordRequest, LoginRequest, RegisterRequest, StudentLoginRequest, UserResponse } from './auth.model';
+import { AuthOptions, AuthResponse, ChangePasswordRequest, Invitation, LoginRequest, RegisterRequest, StudentLoginRequest, UserResponse } from './auth.model';
 
 @Injectable({ providedIn: 'root' })
 export class AuthApi {
@@ -25,6 +25,10 @@ export class AuthApi {
 
   getOptions(): Observable<AuthOptions> {
     return this.http.get<AuthOptions>('/api/v1/auth/options');
+  }
+
+  getInvitation(token: string): Observable<Invitation> {
+    return this.http.get<Invitation>(`/api/v1/auth/invitations/${encodeURIComponent(token)}`);
   }
 
   refresh(): Observable<AuthResponse> {

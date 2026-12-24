@@ -4,7 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
-import { catchError, of } from 'rxjs';
+import { catchError, of, tap } from 'rxjs';
 import { AuthApi } from '../../core/api/auth-api';
 import { AuthStore } from '../../core/auth/auth-store';
 import { Role } from '../../core/auth/token-claims';
@@ -29,7 +29,11 @@ export class Login {
   protected readonly role = signal<Role>(localStorage.getItem(ROLE_STORAGE_KEY) === 'Teacher' ? 'Teacher' : 'Student');
   protected readonly submitting = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
-  private readonly options = toSignal(this.authApi.getOptions().pipe(catchError(() => of(null))));
+  private readonly options = toSignal(this.authApi.getOptions().pipe(
+    // Nobody can log in before there is an owner. That page says what to do.
+    tap(({ hasOwner }) => hasOwner || this.router.navigate(['/register'])),
+    catchError(() => of(null)),
+  ));
   protected readonly canRegister = computed(() => this.options()?.canRegister ?? false);
 
   protected readonly teacherForm = this.fb.group({

@@ -1,45 +1,63 @@
 <app-auth-page>
-  <h1>Create a teacher account</h1>
-
-  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-    <label class="label" for="username">Username</label>
-    <input class="field" id="username" formControlName="username" autocomplete="username" />
-    @if (form.controls.username.touched && form.controls.username.invalid) {
-      <p class="error">3 to 16 characters: letters, digits, _ or -.</p>
+  @if (stop(); as stop) {
+    <h1>{{ stop.title }}</h1>
+    <p class="stop">{{ stop.text }}</p>
+  } @else if (ready()) {
+    <h1>{{ title() }}</h1>
+    @if (invitation(); as invitation) {
+      <p class="intro muted">
+        @if (invitation.isOwner) {
+          This account looks after the server: how much memory the labs use and which teachers may join. You can teach with it too.
+        } @else {
+          {{ invitation.from }} invites you to pwnlabs. Your groups, sessions and results are yours: no other teacher sees them.
+        }
+      </p>
     }
 
-    <label class="label" for="email">Email</label>
-    <input class="field" id="email" formControlName="email" autocomplete="email" type="email"/>
-    @if (form.controls.email.touched && form.controls.email.invalid) {
-      <p class="error">Enter a valid email address.</p>
-    }
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <label class="label" for="username">Username</label>
+      <input class="field" id="username" formControlName="username" autocomplete="username" />
+      @if (form.controls.username.touched && form.controls.username.invalid) {
+        <p class="error">3 to 16 characters: letters, digits, _ or -.</p>
+      }
 
-    <label class="label" for="password">Password</label>
-    <app-password-field>
-      <input #password class="field" id="password" formControlName="password" autocomplete="new-password" type="password" />
-    </app-password-field>
-    @if (form.controls.password.touched && form.controls.password.invalid) {
-      <p class="error">At least 8 characters.</p>
-    } @else {
-      <p class="hint muted">At least 8 characters.</p>
-    }
+      <label class="label" for="email">Email</label>
+      <input class="field" id="email" formControlName="email" autocomplete="email" type="email"/>
+      @if (form.controls.email.touched && form.controls.email.invalid) {
+        <p class="error">Enter a valid email address.</p>
+      }
 
-    <label class="label" for="confirmPassword">Password again</label>
-    <app-password-field>
-      <input #password class="field" id="confirmPassword" formControlName="confirmPassword" autocomplete="new-password" type="password" />
-    </app-password-field>
-    @if (confirmError; as message) {
-      <p class="error">{{ message }}</p>
-    }
+      <label class="label" for="password">Password</label>
+      <app-password-field>
+        <input #password class="field" id="password" formControlName="password" autocomplete="new-password" type="password" />
+      </app-password-field>
+      @if (form.controls.password.touched && form.controls.password.invalid) {
+        <p class="error">At least 8 characters.</p>
+      } @else {
+        <p class="hint muted">At least 8 characters.</p>
+      }
 
-    @if (errorMessage(); as message) {
-      <p class="error failed drop" role="alert">{{ message }}</p>
-    }
+      <label class="label" for="confirmPassword">Password again</label>
+      <app-password-field>
+        <input #password class="field" id="confirmPassword" formControlName="confirmPassword" autocomplete="new-password" type="password" />
+      </app-password-field>
+      @if (confirmError; as message) {
+        <p class="error">{{ message }}</p>
+      }
 
-    <button type="submit" class="btn btn-primary" [disabled]="submitting()">
-      {{ submitting() ? 'Creating account...' : 'Create account' }}
-    </button>
-  </form>
+      @if (errorMessage(); as message) {
+        <p class="error failed drop" role="alert">{{ message }}</p>
+      }
 
-  <p class="after muted">Already have an account? <a routerLink="/login">Log in</a></p>
+      <button type="submit" class="btn btn-primary" [disabled]="submitting()">
+        {{ submitting() ? 'Creating account...' : 'Create account' }}
+      </button>
+    </form>
+  } @else {
+    <p class="loading">Loading...</p>
+  }
+
+  @if (!invitation()?.isOwner) {
+    <p class="after muted">Already have an account? <a routerLink="/login">Log in</a></p>
+  }
 </app-auth-page>

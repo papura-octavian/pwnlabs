@@ -27,6 +27,8 @@ export const routes: Routes = [
     { path: 'my-rooms', redirectTo: '/rooms' },
     { path: 'store', loadComponent: () => import('./pages/store/store').then((m) => m.Store), canActivate: [roleGuard('Teacher')] },
     { path: 'store/:slug', loadComponent: () => import('./pages/store-room/store-room').then((m) => m.StoreRoomPage), canActivate: [roleGuard('Teacher')] },
+    // The link of an invitation, or the one a new installation shows for its owner.
+    { path: 'invite/:token', data: { bare: true }, loadComponent: () => import('./pages/register/register').then((m) => m.Register) },
     { path: 'register', data: { bare: true }, loadComponent: () => import('./pages/register/register').then((m) => m.Register) },
     { path: 'login', data: { bare: true }, component: Login },
     { path: 'labs', loadComponent: () => import('./pages/my-labs/my-labs').then((m) => m.MyLabs), canActivate: [authGuard] },
