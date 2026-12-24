@@ -1,0 +1,88 @@
+@if (list(); as store) {
+  <app-room-filter [rooms]="rooms()" [installed]="installed()" [line]="line()" (lineChange)="setLine($event)">
+    <div>
+      <h1>Store</h1>
+      @if (!store.offline && checked()) {
+        <p class="muted source">Checked {{ checked() }}. <button type="button" class="text-btn" (click)="check()">Check again</button></p>
+      }
+    </div>
+  </app-room-filter>
+
+  @if (store.offline) {
+    <div class="offline" role="alert">
+      <strong>The store does not answer</strong>
+      <p>
+        @if (store.checkedAt) { This is the list from {{ store.checkedAt | date: 'd MMMM, HH:mm' }}. }
+        You cannot install rooms now, but the ones you have work as always.
+        <button type="button" class="text-btn" (click)="check()">Try again</button>
+      </p>
+    </div>
+  }
+  @if (error()) {
+    <p class="error drop" role="alert">{{ error() }}</p>
+  }
+
+  @if (rooms().length) {
+    <div class="bar">
+      <div class="tabs" role="group" aria-label="Order">
+        @for (choice of orders; track choice.name) {
+          <button type="button" [attr.aria-pressed]="order() === choice" (click)="order.set(choice)">{{ choice.name }}</button>
+        }
+      </div>
+      <div aria-live="polite">
+        @if (working(); as rooms) {
+          <span class="muted">Installing {{ count(rooms, 'room') }}. You can leave this page.</span>
+        } @else if (free().length > 1 && !store.offline) {
+          <button type="button" class="text-btn" [disabled]="busy()" (click)="install(free())">Install {{ line() ? 'these' : 'all' }} {{ free().length }}</button>
+        }
+      </div>
+    </div>
+
+    <ul>
+      @for (card of cards(); track card.room.slug) {
+        @let room = card.room;
+        <li>
+          <a class="picture" [routerLink]="['/store', room.slug]" tabindex="-1" aria-hidden="true">
+            @if (card.image) { <img [src]="card.image" alt="" loading="lazy" width="1200" height="675" /> }
+            @if (room.state === 'Installing') { <span class="progress-line busy"><i></i></span> }
+          </a>
+          <div class="name">
+            <a [routerLink]="['/store', room.slug]">{{ room.title }}</a>
+            @switch (room.state) {
+              @case ('Installed') { <span class="success">Installed</span> }
+              @case ('Installing') { <span class="muted">Installing</span> }
+              @default {
+                @let action = room.state === 'Update' ? 'Update' : room.state === 'Failed' ? 'Try again' : 'Install';
+                <button type="button" class="text-btn" [disabled]="busy() || store.offline" [attr.aria-label]="action + ', ' + room.title"
+                  (click)="install([room.slug])">{{ action }}</button>
+              }
+            }
+          </div>
+          <p class="muted">{{ card.info }}</p>
+          @if (room.state === 'Failed') {
+            <p class="error">Installing failed</p>
+          } @else {
+            <p>{{ card.memory }}@if (card.needs) {<span class="muted">, {{ card.needs }}</span>}</p>
+          }
+        </li>
+      } @empty {
+        <li class="none">Nothing fits all of these words. Take one out of the line.</li>
+      }
+    </ul>
+    @if (more() > 0) {
+      <button type="button" class="text-btn" (click)="showMore()">Show {{ more() }} more</button>
+    }
+  } @else if (!store.offline) {
+    <div class="empty">
+      <p>This server has no store yet</p>
+      <p>The person who installed pwnlabs can set its address in RoomStore:Index.</p>
+    </div>
+  }
+} @else {
+  <h1>Store</h1>
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  } @else {
+    <p class="loading">Loading...</p>
+  }
+}
