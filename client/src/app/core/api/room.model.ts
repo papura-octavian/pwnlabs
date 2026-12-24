@@ -28,6 +28,7 @@ export interface RoomResources {
 
 // The machine the labs run on.
 export interface Server {
+  // What the labs and the desktops may use, not all it has.
   memoryMb: number;
   // Labs at the same time.
   labLimit: number;

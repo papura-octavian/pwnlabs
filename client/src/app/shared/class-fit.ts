@@ -19,7 +19,7 @@ export function fitOf(room: Pick<Room, 'resources' | 'players'>, students: numbe
   const labs = Math.ceil(students / players);
 
   const limits = [
-    { most: each ? Math.floor(server.memoryMb / each) : students, advice: `They would need ${megabytes(needMb)} of memory and your server has ${megabytes(server.memoryMb)}.` },
+    { most: each ? Math.floor(server.memoryMb / each) : students, advice: `They would need ${megabytes(needMb)} of memory, and the labs of your server may use ${megabytes(server.memoryMb)}.` },
     { most: server.labLimit * players, advice: `Your server allows ${server.labLimit} labs at the same time.` },
   ];
   if (withKali) {

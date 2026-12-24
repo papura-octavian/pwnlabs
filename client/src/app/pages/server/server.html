@@ -1,0 +1,93 @@
+<h1>Server</h1>
+
+@if (server(); as s) {
+  <p class="found">pwnlabs found {{ found() }}.</p>
+  @if (dockerHasLess()) {
+    <p class="muted note">This computer has {{ gigabytes(s.computerMemoryMb) }}, but Docker gives the labs only {{ gigabytes(s.totalMemoryMb) }} of it. You can raise that in the settings of Docker.</p>
+  }
+  @if (diskIsLow()) {
+    <p class="error note">Only {{ gigabytes(s.freeDiskMb!) }} are free on the disk. Rooms can be installed again when at least {{ gigabytes(s.minFreeDiskMb) }} are free.</p>
+  } @else if (s.freeDiskMb !== null) {
+    <p class="muted note">The disk has {{ gigabytes(s.freeDiskMb) }} free for rooms.</p>
+  }
+  @if (!s.isOwner) {
+    <p class="muted note">{{ s.ownerName }} is the owner of this server. Only the owner can change this page.</p>
+  }
+
+  <section class="memory">
+    <div class="line">
+      <label for="memory">Memory the labs may use</label>
+      <output for="memory">{{ choice().memoryGb }} GB</output>
+    </div>
+    <div class="bar">
+      <i class="allowed" [style.width]="share(choice().memoryGb * 1024)"></i>
+      <i class="used" [style.width]="share(s.use.memoryMb)"></i>
+      @if (s.isOwner) {
+        <input #memory id="memory" type="range" min="1" [max]="mostGb()" step="1" [value]="choice().memoryGb"
+          [attr.aria-valuetext]="choice().memoryGb + ' GB'" (input)="change({ memoryGb: +memory.value })" />
+      }
+    </div>
+    <div class="line under">
+      <span class="success">{{ now() }}</span>
+      <span class="muted">Kept for the computer: {{ gigabytes(s.totalMemoryMb - choice().memoryGb * 1024) }}</span>
+    </div>
+  </section>
+
+  <section class="enough">
+    <h2>That is enough for</h2>
+    <div class="kinds">
+      <div>
+        <p class="students">{{ limits().labsFit }} {{ limits().labsFit === 1 ? 'student' : 'students' }}</p>
+        <p>in rooms they solve in the browser</p>
+        <div class="seats" aria-hidden="true">
+          @for (sits of labSeats(); track $index) { <i [class]="'cell ' + (sits ? 'solved' : 'copied')"></i> }
+        </div>
+      </div>
+      @if (hasKali()) {
+        <div>
+          <p class="students">{{ limits().desktopsFit }} {{ limits().desktopsFit === 1 ? 'student' : 'students' }}</p>
+          <p>with a Kali desktop each</p>
+          <div class="seats" aria-hidden="true">
+            @for (sits of kaliSeats(); track $index) { <i [class]="'cell ' + (sits ? 'solved' : 'copied')"></i> }
+          </div>
+        </div>
+      }
+    </div>
+    <p class="muted counted">
+      Counted with the heaviest room, {{ megabytes(s.studentMb) }} for each student.
+      @if (limits().labs >= s.mostLabs) { More than {{ s.mostLabs }} at once was never tested. }
+    </p>
+
+    <div class="limit">
+      <p>{{ limitText() }}</p>
+      @if (s.isOwner) {
+        <button type="button" class="text-btn" (click)="flipManual()">{{ manual() ? 'Let pwnlabs choose' : 'Set them myself' }}</button>
+      }
+    </div>
+    @if (s.isOwner) {
+      <div class="fold" [class.open]="manual()">
+        <div>
+          <div class="own">
+            <label>Labs <input #labs class="field" type="number" min="1" max="10000" [value]="limits().labs" (change)="change({ labs: number(labs.value, 1) })" /></label>
+            @if (hasKali()) {
+              <label>Kali <input #kali class="field" type="number" min="0" max="10000" [value]="limits().desktops" (change)="change({ desktops: number(kali.value, 0) })" /></label>
+            }
+            @if (limits().problem) { <p class="error" role="alert">{{ limits().problem }}</p> }
+          </div>
+        </div>
+      </div>
+      <div class="save">
+        @if (dirty()) { <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="save()">Save</button> }
+        @if (error()) { <span class="error" role="alert">{{ error() }}</span> }
+        @if (saved()) { <span class="success" role="status">Saved. New labs follow it.</span> }
+      </div>
+    }
+  </section>
+
+  <app-ai-models [server]="s" (changed)="load()" />
+  @if (s.isOwner) { <app-teachers (ownerChanged)="load()" /> }
+} @else if (failed()) {
+  <p class="error note" role="alert">The server could not be read. Is Docker running? Reload the page to try again.</p>
+} @else {
+  <p class="loading note">Loading...</p>
+}
