@@ -99,7 +99,7 @@ def claim():
     with duel.lock:
         left = me.asked_at + WAIT - duel.now()
         if left > 0:
-            return jsonify(error=f"Think again. You can guess in {int(left) + 1} s."), 429
+            return jsonify(error=f"Too soon after your last try, so this guess was not checked. Send it again in {int(left) + 1} s."), 429
         me.asked_at = duel.now()
     return jsonify(stolen=bool(text) and text.lower() == duel.rival_of(me).secret and duel.steal(me, text))
 

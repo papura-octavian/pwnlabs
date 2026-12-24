@@ -4,7 +4,7 @@ import time
 
 from flask import jsonify, render_template, request
 
-from kit import Room
+from kit import Room, too_soon
 from mails import HOME, REASONS, make
 
 MAILS = make()
@@ -31,7 +31,7 @@ def check():
     with lock:
         left = last_try + WAIT - time.monotonic()
         if left > 0:
-            return jsonify(error=f"Have another look. You can hand it in again in {int(left) + 1} s."), 429
+            return too_soon(left)
         last_try = time.monotonic()
     right = sum((g == "keep") == (m["fake"] is None) for g, m in zip(given, MAILS))
     flags = {}

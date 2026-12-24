@@ -41,7 +41,9 @@
   document.querySelectorAll("[name=verdict]").forEach(radio => { radio.onchange = () => { verdicts[open] = radio.value; marks(); }; });
   $("check").onclick = async () => {
     const left = verdicts.filter(v => !v).length; if (left) { $("message").textContent = left === 1 ? "One mail has no decision yet." : `${left} mails have no decision yet.`; return; }
-    try { const answer = await ask("/api/check", { mails: verdicts }); $("message").textContent = answer.message; showFlags(answer.flags); } catch (error) { $("message").textContent = error.message; }
+    $("check").disabled = true;
+    try { const answer = await askInTurn("/api/check", { mails: [...verdicts] }, text => { $("message").textContent = text; }); $("message").textContent = answer.message; showFlags(answer.flags); } catch (error) { $("message").textContent = error.message; }
+    $("check").disabled = false;
   };
   show(0);
 </script>

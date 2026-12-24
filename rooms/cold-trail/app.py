@@ -1,5 +1,4 @@
 """Cold Trail: two log files of a break-in and the questions an investigator has to answer."""
-import os
 import secrets
 import threading
 import time
@@ -7,12 +6,9 @@ import time
 from flask import Flask, Response, jsonify, render_template, request
 
 from incident import Incident
+from kit import flag, too_soon
 
-FLAGS = {
-    "entry": os.environ.pop("PWNLABS_FLAG_ENTRY", "pwnlabs{local_entry}"),
-    "loot": os.environ.pop("PWNLABS_FLAG_LOOT", "pwnlabs{local_loot}"),
-    "backdoor": os.environ.pop("PWNLABS_FLAG_BACKDOOR", "pwnlabs{local_backdoor}"),
-}
+FLAGS = {key: flag(key) for key in ("entry", "loot", "backdoor")}
 QUESTIONS = [
     {
         "key": "entry", "title": "The way in", "goal": "Who broke in, and with which file.",
@@ -45,7 +41,7 @@ QUESTIONS = [
         ],
     },
 ]
-# Seconds between two answers, so nobody can try every IP address in the log.
+# Seconds after a wrong answer to the same question, so nobody can try every IP address in the log.
 COOLDOWN = 5
 
 incident = Incident(secrets.token_hex(16))
@@ -55,7 +51,7 @@ ANSWERS = incident.answers()
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 10_000
 lock = threading.Lock()
-last_try = 0.0
+next_try = dict.fromkeys(ANSWERS, 0.0)
 found: dict[str, str] = {}
 
 
@@ -78,18 +74,19 @@ def download(name: str):
 
 @app.post("/api/answer")
 def answer():
-    global last_try
     body = request.get_json(silent=True)
     key = body.get("key") if isinstance(body, dict) else None
     given = body.get("answers") if isinstance(body, dict) else None
     if key not in ANSWERS or not isinstance(given, list) or not all(isinstance(a, str) for a in given):
         return jsonify(error="Send a key and a list of answers."), 400
     with lock:
-        wait = last_try + COOLDOWN - time.monotonic()
-        if wait > 0:
-            return jsonify(error=f"Think it over. You can answer again in {int(wait) + 1} s."), 429
-        last_try = time.monotonic()
-    if [clean(a) for a in given] != [clean(a) for a in ANSWERS[key]]:
+        left = next_try[key] - time.monotonic()
+        if left > 0:
+            return too_soon(left)
+        correct = [clean(a) for a in given] == [clean(a) for a in ANSWERS[key]]
+        if not correct:
+            next_try[key] = time.monotonic() + COOLDOWN
+    if not correct:
         return jsonify(correct=False, message="At least one of these answers is wrong.")
     found[key] = FLAGS[key]
     return jsonify(correct=True, flag=FLAGS[key])

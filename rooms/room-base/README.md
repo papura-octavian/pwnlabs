@@ -6,7 +6,7 @@ room contains only its own code and text. It is not a room itself: there is no `
 | File | What it gives |
 |---|---|
 | `static/room.css` | colours, fonts and controls, the same as in the client (`client/src/styles.scss`), dark and light |
-| `static/room.js` | `ask()` (requests with a time limit and readable errors), `showFlags()` (the bar at the bottom of the window), `copyButton()` |
+| `static/room.js` | `ask()` (requests with a time limit and readable errors), `askInTurn()` (the same for answers with a pause between two tries: one that comes too early waits and is sent by itself), `showFlags()` (the bar at the bottom of the window), `copyButton()` |
 | `static/editor.js` | `codeEditor()`: Python and YARA colours, search, suggestions, several cursors, Ctrl+S. With `onPasteRefused` the clipboard works only inside the editor |
 | `/static/vendor` (made by the build) | [CodeMirror 5](https://codemirror.net/5/) and the IBM Plex fonts, from npm |
 
