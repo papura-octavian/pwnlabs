@@ -51,6 +51,8 @@ $labSettings = @{
     Labs__BindAddress   = $Address
     Labs__PublicHost    = $Address
     Labs__HostPortRange = $ports[1]
+    # For the link that creates the owner of a new installation.
+    Server__PublicUrl   = "https://${Address}:4200"
 }
 $labSettings.GetEnumerator() | ForEach-Object { Set-Item "env:$($_.Key)" $_.Value }
 
