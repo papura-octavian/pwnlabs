@@ -110,7 +110,7 @@ public class RoomModelServiceTests
     [Fact]
     public async Task Change_ModelThatIsNotHere_IsDownloadedFirst()
     {
-        _models.DownloadAsync("weak:4b", Arg.Any<Func<string, Task>>(), Arg.Any<CancellationToken>()).Returns(Task.FromException(new ConflictException("The disk is almost full.")));
+        _models.DownloadAsync("weak:4b", Arg.Any<Func<string, Task>>(), Arg.Any<CancellationToken>()).Returns(Task.FromException(new ConflictException("The disk is almost full")));
         await _sut.ChangeAsync(_teacher, "locks", "weak:4b", false, default);
         await RunAsync();
         Assert.Equal((ModelTestStatus.Failed, "The disk is almost full."), (_mine.AiTest, _mine.AiTestText));

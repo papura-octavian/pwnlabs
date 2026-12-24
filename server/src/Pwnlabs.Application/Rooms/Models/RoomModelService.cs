@@ -138,11 +138,12 @@ public class RoomModelService(
         }
         catch (ConflictException ex)
         {
-            problem = ex.Message;
+            // The page continues after it with a sentence of its own.
+            problem = ex.Message.TrimEnd('.') + ".";
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
-            problem = $"The room could not be tested: {ex.Message}";
+            problem = $"The room could not be tested: {ex.Message.TrimEnd('.')}.";
         }
         finally
         {
