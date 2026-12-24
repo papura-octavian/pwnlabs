@@ -44,29 +44,39 @@ describe('SessionNew', () => {
     await fixture.whenStable();
   }
 
-  it('estimates the memory for the class, with and without Kali', async () => {
-    const load = () => page.querySelector('.load')?.textContent?.replace(/\s+/g, ' ').trim();
-    expect(load()).toBeUndefined();
+  it('says if the class fits, with and without Kali', async () => {
+    const verdict = () => page.querySelector('.fit .verdict')?.textContent;
+    expect(verdict()).toBeUndefined();
 
-    // The group has 3 students; every room takes 30 MB, and 128 MB at most.
+    // The group has 3 students; every room takes 30 MB.
     await press('Choose all 52');
-    expect(load()).toBe('Memory for 3 students: about 90 MB, 384 MB at most. This server has 15.4 GB.');
-
-    page.querySelector<HTMLInputElement>('[formControlName="hasDesktop"]')!.click();
-    await fixture.whenStable();
-    expect(load()).toContain('about 2.1 GB, 6.4 GB at most');
-  });
-
-  it('says when the server has fewer Kali desktops than students', async () => {
-    await press('Choose all 52');
-    page.querySelector<HTMLInputElement>('[formControlName="hasDesktop"]')!.click();
-    await fixture.whenStable();
-    expect(page.querySelector('.load')!.textContent).not.toContain('That is with');
+    expect(verdict()).toBe('All 3 students fit');
+    expect(page.querySelector('.fit')!.textContent).toContain('about 90 MB of the 15.4 GB');
 
     fixture.componentInstance['server']()!.desktopLimit = 2;
-    page.querySelector<HTMLInputElement>('[formControlName="isExam"]')!.click();
+    page.querySelector<HTMLInputElement>('[formControlName="hasDesktop"]')!.click();
     await fixture.whenStable();
-    expect(page.querySelector('.load')!.textContent).toContain('That is with 2 Kali desktops');
+    expect(verdict()).toBe('2 of 3 students fit');
+    await press('Turn Kali off');
+    expect(verdict()).toBe('All 3 students fit');
+  });
+
+  it('asks about the AI models of the chosen rooms only when they change', async () => {
+    ROOMS[0].usesAi = true;
+    fixture.componentInstance['chosen'].set(['room-0']);
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    const request = http.expectOne('/api/v1/sessions/ai-check');
+    expect(request.request.body).toEqual({ rooms: ['room-0'] });
+    request.flush({ hasOllama: false, neededMb: 0, cardMb: null, models: [{ name: 'q:9b', isHere: false, neededMb: null, rooms: ['Room 0'] }] });
+    await fixture.whenStable();
+    expect(page.querySelector('.ai')!.textContent).toContain('Ollama does not answer');
+
+    fixture.componentInstance['chosen'].set(['room-0', 'room-1']);
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    http.expectNone('/api/v1/sessions/ai-check');
+    ROOMS[0].usesAi = false;
   });
 
   it('makes a session of 24 hours with every room', async () => {
