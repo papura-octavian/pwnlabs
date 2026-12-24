@@ -58,6 +58,9 @@
               <button type="button" class="text-btn danger" [disabled]="busy()" (click)="asked.set(true)">{{ room.storeSlug ? 'Remove' : 'Delete' }}</button>
             }
           </div>
+          @if (room.usesAi && room.storeSlug && (!mine || mine.usable) && shown() === room.slug) {
+            <app-room-model [slug]="room.slug" />
+          }
           @if (mine && logged()) {
             <pre tabindex="0" [attr.aria-label]="'Log of ' + room.title">{{ mine.log || 'Nothing written yet.' }}</pre>
             @if (building) { <div class="progress-line busy"><i></i></div> }
