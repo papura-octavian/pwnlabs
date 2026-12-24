@@ -19,6 +19,8 @@ This folder is a complete, working room. Change it into yours, zip it and upload
 
 If something fails, the page of the room shows the output.
 
+Every field of `room.json`, and how to publish your room for other teachers: https://papura-octavian.github.io/pwnlabs-rooms/make-a-room/
+
 ## Rules of a lab
 
 - The file system is read-only. Only `/tmp` can be written, 16 MB.
