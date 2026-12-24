@@ -84,12 +84,32 @@
           <p class="verdict">How many students?</p>
         }
 
+        @if (r.ai; as ai) {
+          <h3>On your server</h3>
+          <ul class="needs">
+            <li>
+              <i [class]="'cell ' + (ai.hasOllama ? 'solved' : 'copied')" aria-hidden="true"></i>
+              <span>Ollama</span>
+              <span [class]="ai.hasOllama ? 'muted' : 'error'">{{ ai.hasOllama ? 'running' : 'not found' }}</span>
+            </li>
+            <li>
+              <i [class]="'cell ' + (ai.isHere ? 'solved' : 'tried')" aria-hidden="true"></i>
+              <span>{{ ai.model }}</span>
+              <span class="muted">{{ ai.isHere ? 'installed' : ai.hasOllama ? 'comes with the room' : 'needs Ollama first' }}</span>
+            </li>
+          </ul>
+          @if (!ai.hasOllama) {
+            <p>Ollama runs the AI model. Install it on the server from <a href="https://ollama.com/download" target="_blank" rel="noopener">ollama.com</a>, then come back.</p>
+            <button type="button" class="btn btn-secondary" (click)="load()">Check again</button>
+          }
+        }
+
         <div class="do">
           @switch (r.state) {
             @case ('Installing') {
               <div role="status">
                 <div class="progress-line busy"><i></i></div>
-                <p>Installing. You can leave this page.</p>
+                <p>{{ bringsModel() ? 'Installing the room and downloading its model.' : 'Installing.' }} You can leave this page.</p>
               </div>
             }
             @case ('Installed') {
@@ -101,7 +121,7 @@
                 <pre tabindex="0" aria-label="Log">{{ r.log }}</pre>
               }
               <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="install()">
-                {{ r.state === 'Update' ? 'Update' : r.state === 'Failed' ? 'Try again' : 'Install' }}
+                {{ action() }}
               </button>
               <p class="muted small">
                 {{ r.roomSlug ? 'Yours keeps working until the new version is ready. Past sessions do not change.' : 'It appears in your Rooms. Nothing starts until you use it.' }}
