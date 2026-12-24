@@ -33,6 +33,7 @@ public static class DependencyInjection
         services.AddScoped<ITeacherRoomService, TeacherRoomService>();
         services.AddScoped<IStoreService, StoreService>();
         services.AddScoped<IServerCapacity, ServerCapacity>();
+        services.AddScoped<IServerService, ServerService>();
         
         return services;
     }

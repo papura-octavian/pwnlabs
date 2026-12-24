@@ -15,6 +15,7 @@ using Pwnlabs.Application.Server;
 using Pwnlabs.Application.Sessions;
 using Pwnlabs.Infrastructure.Labs;
 using Pwnlabs.Infrastructure.Rooms;
+using Pwnlabs.Infrastructure.Server;
 
 namespace Pwnlabs.Infrastructure;
 
@@ -45,6 +46,8 @@ public static class DependencyInjection
 
         services.Configure<ServerOptions>(configuration.GetSection("Server"));
         services.AddScoped<IServerSettingsRepository, ServerSettingsRepository>();
+        services.AddSingleton<IServerHardware, ServerHardwareReader>();
+        services.AddSingleton<IAiModels, OllamaModels>();
 
         services.AddHealthChecks()
             .AddDbContextCheck<PwnlabsDbContext>();

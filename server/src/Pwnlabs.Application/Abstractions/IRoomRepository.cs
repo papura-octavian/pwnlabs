@@ -26,6 +26,9 @@ public interface IRoomRepository
     /// <summary>What one student needs in the heaviest room that was measured; null when none was.</summary>
     Task<int?> GetHeaviestMemoryMbAsync();
 
+    /// <summary>Rooms this server can start that talk to an AI model. Two versions of a room count once.</summary>
+    Task<int> CountAiRoomsAsync();
+
     void Add(InstalledRoom installed);
     void Remove(InstalledRoom installed);
 

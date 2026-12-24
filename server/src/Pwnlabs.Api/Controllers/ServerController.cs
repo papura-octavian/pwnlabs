@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -16,7 +17,7 @@ public record ServerResponse(long MemoryMb, int LabLimit, int DesktopLimit, int 
 /// <summary>The server itself. Every teacher may read about it; the services let only the owner change something.</summary>
 [Route("api/v1/server")]
 [Authorize(Policies.Teacher)]
-public class ServerController(IServerCapacity capacity, ITeacherAccountService teachers, IOptions<DesktopOptions> desktops) : ApiController
+public class ServerController(IServerCapacity capacity, IServerService server, ITeacherAccountService teachers, IOptions<DesktopOptions> desktops) : ApiController
 {
     /// <summary>What a teacher needs to estimate if a session fits on this server.</summary>
     [HttpGet]
@@ -24,6 +25,25 @@ public class ServerController(IServerCapacity capacity, ITeacherAccountService t
     {
         var limits = await capacity.GetLimitsAsync();
         return new ServerResponse(limits.MemoryMb, limits.LabLimit, limits.DesktopLimit, desktops.Value.UsualMemoryMb, desktops.Value.MemoryMb);
+    }
+
+    /// <summary>The Server page. Slower, because it looks at the computer.</summary>
+    [HttpGet("details")]
+    public Task<ServerDetails> GetDetails(CancellationToken ct) => server.GetAsync(CurrentUserId, ct);
+
+    [HttpPut("settings")]
+    public async Task<IActionResult> Save(ServerSettingsRequest request)
+    {
+        await server.SaveAsync(CurrentUserId, request);
+        return NoContent();
+    }
+
+    // The name of a model can hold a slash, so it is not a part of the address.
+    [HttpDelete("models")]
+    public async Task<IActionResult> RemoveModel([FromQuery, Required] string name, CancellationToken ct)
+    {
+        await server.RemoveModelAsync(CurrentUserId, name, ct);
+        return NoContent();
     }
 
     [HttpGet("teachers")]
