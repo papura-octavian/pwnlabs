@@ -6,7 +6,7 @@ namespace Pwnlabs.Application.Rooms.Store;
 public record StoreEntry(string Slug, string Title, string Description, string Category, string Difficulty, int Points,
     string File, string Sha256, int Version = 1, string? Topic = null, bool NeedsKali = false, bool UsesAi = false,
     int Players = 1, int? MemoryMb = null, string? Image = null, string Author = "pwnlabs",
-    IReadOnlyList<StoreFlag>? Flags = null, IReadOnlyList<StoreMachine>? Machines = null);
+    IReadOnlyList<StoreFlag>? Flags = null, IReadOnlyList<StoreMachine>? Machines = null, string? AiModel = null);
 
 public record StoreFlag(string Title, string Hint);
 

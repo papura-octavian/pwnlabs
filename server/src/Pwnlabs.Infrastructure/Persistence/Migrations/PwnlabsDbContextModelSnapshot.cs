@@ -122,8 +122,28 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("AiModel")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<bool?>("AiModelPassed")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("AiTest")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("AiTestLog")
+                        .HasColumnType("text");
+
+                    b.Property<string>("AiTestText")
+                        .HasColumnType("text");
+
                     b.Property<DateTime>("InstalledAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("NextAiModel")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<Guid?>("NextRoomId")
                         .HasColumnType("uuid");

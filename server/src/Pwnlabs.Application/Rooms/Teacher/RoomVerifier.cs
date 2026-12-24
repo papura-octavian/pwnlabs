@@ -11,6 +11,9 @@ public interface IRoomVerifier
 {
     /// <summary>Starts the room under the same restrictions as a student's lab and solves it. The log says what happened.</summary>
     Task<(bool Passed, RoomVerification Verification)> VerifyAsync(Room room, StringBuilder log, CancellationToken ct);
+
+    /// <summary>Solves a room with another AI model than its own. False also when the room has no solver.</summary>
+    Task<bool> SolveWithAsync(Room room, string model, StringBuilder log, CancellationToken ct);
 }
 
 public class RoomVerifier(
@@ -20,6 +23,20 @@ public class RoomVerifier(
     IOptions<TeacherRoomOptions> options,
     IOptions<LabOptions> labOptions) : IRoomVerifier
 {
+    // A model does not answer the same way twice, so one bad answer is not the end.
+    private const int ModelTries = 2;
+
+    public async Task<bool> SolveWithAsync(Room room, string model, StringBuilder log, CancellationToken ct)
+    {
+        if (room.SolverImage is null) return false;
+        for (var copy = 1; copy <= ModelTries; copy++)
+        {
+            if (await TestCopyAsync(room, copy, log, ct, model)) return true;
+        }
+
+        return false;
+    }
+
     public async Task<(bool Passed, RoomVerification Verification)> VerifyAsync(Room room, StringBuilder log, CancellationToken ct)
     {
         if (room.UsesAi && room.OwnerId is null && (!labOptions.Value.HasAi || labOptions.Value.AiModelOf(room) == ""))
@@ -48,17 +65,19 @@ public class RoomVerifier(
         return (true, RoomVerification.Automatic);
     }
 
-    /// <summary>A model does not answer the same way twice and a duel needs two people, so for those rooms of the
-    /// store it is enough that they start.</summary>
+    /// <summary>If installing the room also solves it. A model does not answer the same way twice and a duel takes long, so
+    /// for those rooms of the store it is enough that they start.</summary>
     public static bool UsesSolver(Room room) => room.OwnerId is not null || room is { UsesAi: false, Players: 1 };
 
-    private async Task<bool> TestCopyAsync(Room room, int copy, StringBuilder log, CancellationToken ct)
+    /// <param name="model">Another AI model than the one of the room.</param>
+    private async Task<bool> TestCopyAsync(Room room, int copy, StringBuilder log, CancellationToken ct, string? model = null)
     {
         var labId = Guid.CreateVersion7();
-        var values = room.Flags.SelectMany(f => room.Players == 1 ? [f.Key] : new[] { $"p1_{f.Key}", $"p2_{f.Key}" })
+        string[] VariablesOf(string key) => room.Players == 1 ? [key] : [$"p1_{key}", $"p2_{key}"];
+        var values = room.Flags.SelectMany(f => VariablesOf(f.Key))
             .ToDictionary(key => key, _ => flags.Generate());
         var limits = labOptions.Value;
-        var ai = room.UsesAi ? new LabAi(limits.AiBaseUrl, limits.AiModelOf(room)) : null;
+        var ai = room.UsesAi ? new LabAi(limits.AiBaseUrl, model ?? limits.AiModelOf(room)) : null;
 
         if (ai is not null && (!limits.HasAi || ai.Model == ""))
         {
@@ -79,12 +98,14 @@ public class RoomVerifier(
             }
 
             log.AppendLine($"Copy {copy}: the room started and answers.");
-            if (room.SolverImage is null) return true;
+            if (room.SolverImage is null || (model is null && !UsesSolver(room))) return true;
 
             var output = await orchestrator.RunSolverAsync(labId, room.SolverImage, room.ContainerPort,
-                TimeSpan.FromSeconds(options.Value.SolverTimeoutSeconds), ct);
+                TimeSpan.FromSeconds(model is null ? options.Value.SolverTimeoutSeconds : options.Value.ModelTestTimeoutSeconds), ct);
 
-            var missing = room.Flags.Where(f => !output.Contains(values[f.Key])).Select(f => f.Key).ToList();
+            // In a duel only one of the two can win, so a flag counts when either of them has it.
+            var missing = room.Flags.Select(f => f.Key)
+                .Where(key => !VariablesOf(key).Any(name => output.Contains(values[name]))).ToList();
             if (missing.Count == 0)
             {
                 log.AppendLine($"Copy {copy}: solve.py found every flag.");

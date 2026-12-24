@@ -20,7 +20,13 @@ public record StoreResponse(DateTime? CheckedAt, bool Offline, List<StoreRoomRes
 /// <param name="Flags">Only when one room is asked for, and the same for the machines.</param>
 public record StoreRoomResponse(string Slug, string Title, string Description, string Author, string Category, string? Topic, string Difficulty, int Points,
     int Players, bool NeedsKali, bool UsesAi, RoomResourcesResponse Resources, int Version, bool HasImage, string State, string? RoomSlug,
-    string? Log = null, IReadOnlyList<StoreFlag>? Flags = null, IReadOnlyList<StoreMachine>? Machines = null);
+    string? Log = null, IReadOnlyList<StoreFlag>? Flags = null, IReadOnlyList<StoreMachine>? Machines = null, StoreRoomAi? Ai = null);
+
+/// <param name="Model">The model the room was tested with.</param>
+/// <param name="HasOllama">False when Ollama, the program that runs the models, does not answer on this server.</param>
+/// <param name="IsHere">The server has the model already.</param>
+/// <param name="SizeMb">Null when nobody knows it before the download.</param>
+public record StoreRoomAi(string Model, bool HasOllama, bool IsHere, long? SizeMb);
 
 /// <param name="Error">Null when the room is installed or on its way.</param>
 public record InstallResponse(string Slug, string? Error);
@@ -54,6 +60,7 @@ public class StoreService(
     IRoomJobQueue queue,
     ILabOrchestrator orchestrator,
     IServerCapacity capacity,
+    IAiModels models,
     IOptions<LabOptions> labOptions) : IStoreService
 {
     // Two teachers who press Install at the same moment must not make two copies, and a copy must not be
@@ -73,8 +80,18 @@ public class StoreService(
         return ToResponse(entry, (await GetInstalledAsync(teacherId)).GetValueOrDefault(slug)) with
         {
             Flags = entry.Flags ?? [],
-            Machines = entry.Machines ?? []
+            Machines = entry.Machines ?? [],
+            Ai = entry.UsesAi ? await GetAiAsync(entry, ct) : null
         };
+    }
+
+    private async Task<StoreRoomAi> GetAiAsync(StoreEntry entry, CancellationToken ct)
+    {
+        var model = string.IsNullOrWhiteSpace(entry.AiModel) ? labOptions.Value.AiModel : entry.AiModel;
+        var installed = await models.GetAsync(ct);
+        var here = installed?.FirstOrDefault(m => m.Is(model));
+        return new StoreRoomAi(model, installed is not null, here is not null,
+            here?.SizeMb ?? labOptions.Value.AiModels.FirstOrDefault(m => m.Name == model)?.SizeMb);
     }
 
     public async Task<byte[]?> GetImageAsync(string slug, CancellationToken ct) => await store.GetImageAsync(await FindAsync(slug, ct), ct);
@@ -107,6 +124,7 @@ public class StoreService(
     public async Task RemoveAsync(Guid teacherId, string slug)
     {
         var mine = (await GetInstalledAsync(teacherId)).GetValueOrDefault(slug) ?? throw new NotFoundException("This room is not installed.");
+        CheckNotTesting(mine);
         rooms.Remove(mine);
         await rooms.SaveChangesAsync();
         await CleanAsync();
@@ -143,6 +161,8 @@ public class StoreService(
     {
         var mine = (await GetInstalledAsync(teacherId)).GetValueOrDefault(entry.Slug);
         if (mine is { Room: { Image: not "" } current } && current.Version >= entry.Version) return;
+
+        CheckNotTesting(mine);
 
         var versions = await rooms.GetVersionsAsync(entry.Slug);
         foreach (var version in versions.Where(v => v.Version >= entry.Version && v is { IsPublished: true, Image: not "" }))
@@ -202,9 +222,17 @@ public class StoreService(
         if (package is not null) queue.Add(new RoomJob(room.Id, package));
     }
 
+    // The test uses the version it started with.
+    private static void CheckNotTesting(InstalledRoom? mine)
+    {
+        if (mine?.AiTest == ModelTestStatus.Running) throw new ConflictException("Wait until the new AI model of this room is tested.");
+    }
+
     private async Task ChangeAsync(InstalledRoom installed, Room room)
     {
         var old = installed.RoomId;
+        // The teacher keeps the AI model they chose, but nobody tried it with this version.
+        installed.AiModelPassed = null;
         installed.RoomId = room.Id;
         installed.NextRoomId = null;
         await rooms.SaveChangesAsync();

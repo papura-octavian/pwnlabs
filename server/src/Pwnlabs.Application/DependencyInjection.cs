@@ -32,6 +32,7 @@ public static class DependencyInjection
         services.AddScoped<IRoomService, RoomService>();
         services.AddScoped<IRoomVerifier, RoomVerifier>();
         services.AddScoped<IRoomModels, RoomModels>();
+        services.AddScoped<IRoomModelService, RoomModelService>();
         services.AddScoped<ITeacherRoomService, TeacherRoomService>();
         services.AddScoped<IStoreService, StoreService>();
         services.AddScoped<IServerCapacity, ServerCapacity>();

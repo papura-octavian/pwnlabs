@@ -205,7 +205,9 @@ public class LabService : ILabService
         LabAi? ai = null;
         if (room.UsesAi)
         {
-            var model = _options.AiModelOf(room);
+            // In a session it is the choice of its teacher.
+            var chosen = await _roomRepository.GetChosenModelAsync(session?.Group?.TeacherId ?? players[0], room);
+            var model = string.IsNullOrEmpty(chosen) ? _options.AiModelOf(room) : chosen;
             if (!_options.HasAi || model == "")
             {
                 throw new ConflictException("This room needs an AI model, and this server has none configured.");

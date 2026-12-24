@@ -542,6 +542,22 @@ public class LabServiceTests
     }
 
     [Fact]
+    public async Task StartAsync_InASession_UsesTheModelItsTeacherChose()
+    {
+        var options = Options.Create(new LabOptions { LifetimeMinutes = 60, MaxActiveLabsPerUser = 1, AiBaseUrl = "http://ollama:11434", AiModel = "usual" });
+        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), Substitute.For<IDesktopService>(), _gateway, _sessions, _notifier, _capacity, NullLogger<LabService>.Instance);
+        var (session, student, _) = GivenDuel();
+        var room = session.Rooms[0].Room!;
+        (room.Players, room.UsesAi) = (1, true);
+        _roomRepository.GetChosenModelAsync(session.Group!.TeacherId, room).Returns("chosen");
+        _orchestrator.StartLabAsync(Arg.Any<LabSpec>()).Returns(new StartedLab { ContainerId = "c", ContainerPort = 1 });
+
+        await sut.StartAsync(student, room.Slug, session.Id);
+
+        await _orchestrator.Received(1).StartLabAsync(Arg.Is<LabSpec>(s => s.Ai!.Model == "chosen"));
+    }
+
+    [Fact]
     public async Task StartAsync_AiRoomWithoutConfiguredModel_ThrowsConflict()
     {
         // Arrange: the default options of these tests have no AI model.

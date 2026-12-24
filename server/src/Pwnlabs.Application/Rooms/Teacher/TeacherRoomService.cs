@@ -175,7 +175,7 @@ public class TeacherRoomService(
 
                 candidate = RoomManifests.CreateRoom(manifest);
                 candidate.OwnerId = room.OwnerId;
-                if (package.SolverContextPath is not null && RoomVerifier.UsesSolver(candidate))
+                if (package.SolverContextPath is not null && (candidate.UsesAi || RoomVerifier.UsesSolver(candidate)))
                 {
                     candidate.SolverImage = await BuildPartAsync(package.SolverContextPath, "solver", "solve.py");
                 }
