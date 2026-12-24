@@ -8,6 +8,7 @@
   "points": 10,
   "image": "pwnlabs/picture-perfect:latest",
   "containerPort": 8080,
+  "usualMemoryMb": 45,
   "isPublished": true,
   "needsKali": true,
   "flags": [

@@ -20,6 +20,7 @@
     <article>
       <h1>{{ r.title }}</h1>
       <p class="facts muted">{{ facts() }}</p>
+      @if (cost(); as cost) { <p class="muted">{{ cost }}</p> }
       @if (!sessionId && authStore.role() === 'Teacher') {
         <p class="teacher">
           <button type="button" class="text-btn" [attr.aria-pressed]="starred()" (click)="stars.toggle(r.slug)">

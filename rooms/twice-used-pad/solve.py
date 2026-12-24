@@ -1,6 +1,7 @@
 """SPOILERS. Solves the room: python solve.py http://127.0.0.1:<port>"""
 import re
 import sys
+import time
 
 import requests
 
@@ -13,4 +14,7 @@ for day in ("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"):
     text = bytes(a ^ b for a, b in zip(both, guess.ljust(len(both)).encode())).decode("latin-1")
     if found := re.match(r"MEET (\w+) AT THE ([A-Z ]+) ON (\w+) AT (\w+)\.", text):
         print(text)
-        print(requests.post(url + "/api/answer", json={"key": "meeting", "answers": list(found.groups())}, timeout=10).json())
+        # A wrong day of the same length can look right too. Then the next answer has to wait a little.
+        while "wait" in (reply := requests.post(url + "/api/answer", json={"key": "meeting", "answers": list(found.groups())}, timeout=10).json()):
+            time.sleep(reply["wait"])
+        print(reply)

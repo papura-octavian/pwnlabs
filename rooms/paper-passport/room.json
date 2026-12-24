@@ -8,6 +8,7 @@
   "points": 40,
   "image": "pwnlabs/paper-passport:latest",
   "containerPort": 8080,
+  "usualMemoryMb": 42,
   "isPublished": true,
   "needsKali": true,
   "flags": [

@@ -104,6 +104,41 @@ public class RoomCatalogSyncTests
         await _roomRepository.Received(1).SaveChangesAsync();
     }
 
+    // ---------- Memory ----------
+
+    [Fact]
+    public async Task SyncAsync_StoresTheMeasuredMemoryOfANewRoom()
+    {
+        GivenManifests(Manifest() with { UsualMemoryMb = 29 });
+        GivenRoomsInDatabase();
+
+        await _sut.SyncAsync(CancellationToken.None);
+
+        _roomRepository.Received(1).Add(Arg.Is<Room>(r => r.UsualMemoryMb == 29));
+    }
+
+    [Fact]
+    public async Task SyncAsync_UpdatesAnExistingRoom_WhenOnlyTheMeasuredMemoryChanged()
+    {
+        var room = RoomFrom(Manifest());
+        GivenManifests(Manifest() with { UsualMemoryMb = 154 });
+        GivenRoomsInDatabase(room);
+
+        await _sut.SyncAsync(CancellationToken.None);
+
+        Assert.Equal(154, room.UsualMemoryMb);
+        await _roomRepository.Received(1).SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task SyncAsync_Throws_WhenTheMeasuredMemoryIsNotAboveZero()
+    {
+        GivenManifests(Manifest() with { UsualMemoryMb = 0 });
+        GivenRoomsInDatabase();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _sut.SyncAsync(CancellationToken.None));
+    }
+
     // ---------- Topic ----------
 
     [Fact]

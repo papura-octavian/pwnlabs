@@ -8,6 +8,7 @@
   "points": 60,
   "image": "pwnlabs/two-front-doors:latest",
   "containerPort": 8080,
+  "usualMemoryMb": 39,
   "isPublished": true,
   "needsKali": true,
   "flags": [

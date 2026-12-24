@@ -16,6 +16,9 @@
   // The port your application listens on. Use one above 1024.
   "containerPort": 8080,
 
+  // Optional: "usualMemoryMb", the memory one lab really uses, in MB. Teachers see it when they choose rooms.
+  // Without it they see the limit.
+
   // true when a browser is not enough and the student needs the tools of a Kali machine.
   "needsKali": false,
 

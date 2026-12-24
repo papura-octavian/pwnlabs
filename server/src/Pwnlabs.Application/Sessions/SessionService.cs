@@ -282,8 +282,7 @@ public class SessionService(
         }
 
         // The worst case: every student at once in the room that needs the most memory.
-        var labMemory = sessionRooms.Select(r => limits.MemoryLimitMb + r.Companions.Sum(c => limits.CompanionMemoryMb(c.MemoryMb)))
-            .DefaultIfEmpty(limits.MemoryLimitMb).Max();
+        var labMemory = sessionRooms.Select(limits.MaxLabMemoryMb).DefaultIfEmpty(limits.MemoryLimitMb).Max();
         var memory = (long)students * limits.MaxActiveLabsPerUser * labMemory;
 
         int? desktopLimit = null;

@@ -8,6 +8,7 @@
   "points": 10,
   "image": "pwnlabs/spot-the-phish:latest",
   "containerPort": 8080,
+  "usualMemoryMb": 36,
   "isPublished": true,
   "flags": [
     {

@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Options;
+using Pwnlabs.Application.Labs;
 using Pwnlabs.Application.Rooms.Dtos;
 using Pwnlabs.Application.Abstractions;
 using Pwnlabs.Application.Common.Exceptions;
@@ -8,10 +10,12 @@ namespace Pwnlabs.Application.Rooms;
 public class RoomService : IRoomService
 {
     private readonly IRoomRepository _roomRepository;
+    private readonly LabOptions _limits;
 
-    public RoomService(IRoomRepository roomRepository)
+    public RoomService(IRoomRepository roomRepository, IOptions<LabOptions> limits)
     {
         _roomRepository = roomRepository;
+        _limits = limits.Value;
     }
 
     public async Task<List<RoomResponse>> GetAllAsync(Guid? teacherId = null)
@@ -21,7 +25,7 @@ public class RoomService : IRoomService
         var responses = new List<RoomResponse>();
         foreach (var room in rooms)
         {
-            responses.Add(ToResponse(room));
+            responses.Add(WithResources(room));
         }
 
         return responses;
@@ -35,7 +39,7 @@ public class RoomService : IRoomService
             throw new NotFoundException("Room not found.");
         }
 
-        return ToResponse(room);
+        return WithResources(room);
     }
 
     public Task<List<string>> GetStarredAsync(Guid teacherId) => _roomRepository.GetStarredSlugsAsync(teacherId);
@@ -47,6 +51,11 @@ public class RoomService : IRoomService
 
         await (starred ? _roomRepository.StarAsync(teacherId, room.Id) : _roomRepository.UnstarAsync(teacherId, room.Id));
     }
+
+    private RoomResponse WithResources(Room room) => ToResponse(room) with
+    {
+        Resources = new RoomResourcesResponse(room.UsualMemoryMb, _limits.MaxLabMemoryMb(room), _limits.CpuLimit * (1 + room.Companions.Count))
+    };
 
     public static RoomResponse ToResponse(Room room)
     {

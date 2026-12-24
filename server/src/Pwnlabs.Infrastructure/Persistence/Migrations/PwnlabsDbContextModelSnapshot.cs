@@ -333,6 +333,9 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                     b.Property<bool>("UsesAi")
                         .HasColumnType("boolean");
 
+                    b.Property<int?>("UsualMemoryMb")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Verification")
                         .IsRequired()
                         .ValueGeneratedOnAdd()

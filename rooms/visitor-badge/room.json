@@ -8,6 +8,7 @@
   "points": 10,
   "image": "pwnlabs/visitor-badge:latest",
   "containerPort": 8080,
+  "usualMemoryMb": 39,
   "isPublished": true,
   "flags": [
     {

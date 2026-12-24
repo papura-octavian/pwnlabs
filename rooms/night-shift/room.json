@@ -8,6 +8,7 @@
   "points": 60,
   "image": "pwnlabs/night-shift:latest",
   "containerPort": 8080,
+  "usualMemoryMb": 92,
   "isPublished": true,
   "needsKali": true,
   "flags": [

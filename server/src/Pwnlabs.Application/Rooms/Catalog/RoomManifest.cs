@@ -22,7 +22,8 @@ public record RoomManifest(
     bool UsesAi = false,
     int Players = 1,
     bool NeedsKali = false,
-    string? Topic = null
+    string? Topic = null,
+    int? UsualMemoryMb = null
 );
 
 /// <summary>

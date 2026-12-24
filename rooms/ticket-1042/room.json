@@ -8,6 +8,7 @@
   "points": 10,
   "image": "pwnlabs/ticket-1042:latest",
   "containerPort": 8080,
+  "usualMemoryMb": 35,
   "isPublished": true,
   "needsKali": true,
   "flags": [

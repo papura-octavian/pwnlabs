@@ -18,6 +18,7 @@ import { LabPanel } from '../../shared/lab-panel/lab-panel';
 import { Icon } from '../../shared/icon/icon';
 import { Countdown } from '../../shared/countdown/countdown';
 import { RoomStrip } from '../../shared/room-strip/room-strip';
+import { megabytes, memoryOf } from '../../shared/room-memory';
 import { count } from '../../shared/cells';
 import { categoryName } from '../../shared/room-filter/room-catalog';
 
@@ -90,6 +91,19 @@ export class RoomDetail {
       categoryName(room.category), room.topic, room.difficulty.toLowerCase(), count(room.points, 'point'),
       room.needsKali ? 'work in Kali' : 'a browser is enough',
     ].filter(Boolean).join(', ');
+  });
+
+  // Only a teacher gets the numbers.
+  protected readonly cost = computed(() => {
+    const room = this.room()!;
+    const memory = memoryOf(room);
+    if (!memory) {
+      return null;
+    }
+    const most = `${megabytes(memory.most)} at most`;
+    const text = room.resources!.memoryMb === null ? most : `about ${megabytes(memory.usual)}, ${most}`;
+    const cores = room.resources!.maxCpu;
+    return `Memory for each student: ${text}. A lab may use ${count(cores, 'processor core')}.${room.usesAi ? ' It also uses the AI model, which all students share.' : ''}`;
   });
 
   // The description may hold several paragraphs, separated by a blank line.

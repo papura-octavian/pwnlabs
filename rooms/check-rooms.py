@@ -3,14 +3,17 @@
     python rooms/check-rooms.py                     every room that has a solve.py
     python rooms/check-rooms.py ticket-1042 ...     only some
     python rooms/check-rooms.py --open ticket-1042  leaves one running and prints its address
+    python rooms/check-rooms.py --measure [...]     also writes the memory a lab used into room.json ("usualMemoryMb")
 
 Nothing here uses the platform: only Docker, the images of the rooms and pwnlabs/solver-base.
 """
 import json
 import pathlib
+import re
 import secrets
 import subprocess
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -106,6 +109,56 @@ class Copy:
             docker("network", "rm", network, check=False)
 
 
+GATEWAY_MB = 2  # the container in front of every lab, which is not started here
+DOCKER_MB = 5  # what Docker itself keeps for every container, on top of what the container uses
+
+
+class Meter(threading.Thread):
+    """Notes the most memory each container of a copy used, once a second."""
+
+    def __init__(self, copy: Copy):
+        super().__init__(daemon=True)
+        self.copy, self.most, self.stats = copy, {}, None
+
+    def run(self) -> None:
+        units = {"KiB": 1 / 1024, "MiB": 1, "GiB": 1024}
+        # Left running, it prints new numbers every second; asked again and again, it would miss short peaks.
+        self.stats = subprocess.Popen(["docker", "stats", "--format", "{{.Name}} {{.MemUsage}}", *self.copy.containers],
+                                      stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace")
+        for line in self.stats.stdout:
+            if found := re.search(r"(roomcheck-\S+) ([\d.]+)(KiB|MiB|GiB)", line):
+                name, size, unit = found.groups()
+                self.most[name] = max(self.most.get(name, 0), float(size) * units[unit])
+
+    def write(self) -> int:
+        """Puts the result into room.json and leaves the rest of the file as it was."""
+        self.stats.kill()
+        total = round(sum(self.most.values())) + GATEWAY_MB + DOCKER_MB * (len(self.copy.containers) + 1)
+        file = ROOMS / self.copy.manifest["slug"] / "room.json"
+        text = file.read_bytes().decode("utf-8")
+        text = re.sub(r'\r?\n  "usualMemoryMb": \d+,', "", text)
+        file.write_bytes(re.sub(r'(\r?\n)(  "containerPort": \d+,)', rf'\1\2\1  "usualMemoryMb": {total},', text, count=1).encode("utf-8"))
+        return total
+
+
+def measure(slug: str) -> bool:
+    copy = Copy(slug)
+    try:
+        copy.start()
+        meter = Meter(copy)
+        meter.start()
+        if (ROOMS / slug / "solve.py").exists():
+            copy.solve()
+        time.sleep(10)
+        print(f"{slug}: {meter.write()} MB", flush=True)
+        return True
+    except Exception as error:
+        print(f"FAILED  {slug}: {error}", flush=True)
+        return False
+    finally:
+        copy.remove()
+
+
 def check(slug: str) -> bool:
     copy, started = Copy(slug), time.time()
     try:
@@ -133,15 +186,19 @@ if __name__ == "__main__":
             copy.start()
             print(slug, "http://" + docker("port", copy.name, str(copy.port)).split()[0], copy.name)
         sys.exit()
-    slugs = sys.argv[1:] or [f.parent.name for f in sorted(ROOMS.glob("*/room.json")) if (f.parent / "solve.py").exists()]
+    run = check
+    if sys.argv[1:2] == ["--measure"]:
+        run = measure
+        del sys.argv[1]
+    slugs = sys.argv[1:] or [f.parent.name for f in sorted(ROOMS.glob("*/room.json")) if run is measure or (f.parent / "solve.py").exists()]
     # Rooms with a model share one GPU, so run those a few at a time; the rest can go five at a time.
     def uses_ai(slug): return json.loads((ROOMS / slug / "room.json").read_text(encoding="utf-8")).get("usesAi")
     plain = [s for s in slugs if not uses_ai(s)]
     ai = [s for s in slugs if uses_ai(s)]
     results = []
     with ThreadPoolExecutor(5) as pool:
-        results += list(pool.map(check, plain))
+        results += list(pool.map(run, plain))
     with ThreadPoolExecutor(2) as pool:
-        results += list(pool.map(check, ai))
-    print(f"{sum(results)} of {len(results)} rooms solved")
+        results += list(pool.map(run, ai))
+    print(f"{sum(results)} of {len(results)} rooms {'measured' if run is measure else 'solved'}")
     sys.exit(0 if all(results) else 1)

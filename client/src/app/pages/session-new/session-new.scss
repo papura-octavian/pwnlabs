@@ -100,6 +100,15 @@ form {
   }
 }
 
+.load {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+
+  p + p {
+    margin-top: 6px;
+  }
+}
+
 .chosen-head {
   display: flex;
   align-items: center;

@@ -8,6 +8,7 @@
   "points": 20,
   "image": "pwnlabs/guestbook:latest",
   "containerPort": 8080,
+  "usualMemoryMb": 171,
   "isPublished": true,
   "flags": [
     {

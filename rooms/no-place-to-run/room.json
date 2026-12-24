@@ -8,6 +8,7 @@
   "points": 60,
   "image": "pwnlabs/no-place-to-run:latest",
   "containerPort": 8080,
+  "usualMemoryMb": 36,
   "isPublished": true,
   "flags": [
     {

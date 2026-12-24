@@ -8,6 +8,7 @@
   "points": 40,
   "image": "pwnlabs/template-bakery:latest",
   "containerPort": 8080,
+  "usualMemoryMb": 36,
   "isPublished": true,
   "flags": [
     {

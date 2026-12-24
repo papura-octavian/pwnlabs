@@ -8,6 +8,7 @@
   "points": 40,
   "image": "pwnlabs/return-ticket:latest",
   "containerPort": 8080,
+  "usualMemoryMb": 35,
   "isPublished": true,
   "flags": [
     {

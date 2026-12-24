@@ -134,6 +134,12 @@ public partial class RoomCatalogSync : IRoomCatalogSync
                 $"Room manifest '{name}' cannot have negative points.");
         }
 
+        if (manifest.UsualMemoryMb <= 0)
+        {
+            throw new InvalidOperationException(
+                $"Room manifest '{name}': usualMemoryMb must be above 0, or left out.");
+        }
+
         if (manifest.StartingAccount is { } account
             && (string.IsNullOrWhiteSpace(account.Username) || string.IsNullOrWhiteSpace(account.Password)))
         {
@@ -234,7 +240,8 @@ public partial class RoomCatalogSync : IRoomCatalogSync
             Companions = ToCompanions(manifest),
             UsesAi = manifest.UsesAi,
             Players = manifest.Players,
-            NeedsKali = manifest.NeedsKali
+            NeedsKali = manifest.NeedsKali,
+            UsualMemoryMb = manifest.UsualMemoryMb
         };
 
         ApplyFlags(room, manifest.Flags);
@@ -267,6 +274,7 @@ public partial class RoomCatalogSync : IRoomCatalogSync
             || room.UsesAi != manifest.UsesAi
             || room.Players != manifest.Players
             || room.NeedsKali != manifest.NeedsKali
+            || room.UsualMemoryMb != manifest.UsualMemoryMb
             || !room.Companions.Select(Key).SequenceEqual(ToCompanions(manifest).Select(Key));
 
         // Flags are matched by key, so a renamed title keeps the same row (and the progress on it).
@@ -292,6 +300,7 @@ public partial class RoomCatalogSync : IRoomCatalogSync
         room.UsesAi = manifest.UsesAi;
         room.Players = manifest.Players;
         room.NeedsKali = manifest.NeedsKali;
+        room.UsualMemoryMb = manifest.UsualMemoryMb;
 
         return true;
     }

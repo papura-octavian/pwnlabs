@@ -8,6 +8,7 @@
   "points": 40,
   "image": "pwnlabs/loose-lips:latest",
   "containerPort": 8080,
+  "usualMemoryMb": 38,
   "isPublished": true,
   "flags": [
     {

@@ -8,6 +8,7 @@
   "points": 40,
   "image": "pwnlabs/three-doors:latest",
   "containerPort": 8080,
+  "usualMemoryMb": 65,
   "isPublished": true,
   "flags": [
     {

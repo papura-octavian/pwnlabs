@@ -9,6 +9,7 @@
   "points": 25,
   "image": "pwnlabs/pwnpad:latest",
   "containerPort": 8351,
+  "usualMemoryMb": 35,
   "needsKali": true,
   "isPublished": true,
   "flags": [

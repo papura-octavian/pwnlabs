@@ -8,6 +8,7 @@
   "points": 40,
   "image": "pwnlabs/locksmith:latest",
   "containerPort": 8080,
+  "usualMemoryMb": 112,
   "isPublished": true,
   "flags": [
     {

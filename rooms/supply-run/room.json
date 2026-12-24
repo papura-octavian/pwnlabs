@@ -8,6 +8,7 @@
   "points": 60,
   "image": "pwnlabs/supply-run:latest",
   "containerPort": 8080,
+  "usualMemoryMb": 54,
   "isPublished": true,
   "flags": [
     {

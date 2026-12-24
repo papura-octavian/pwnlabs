@@ -22,6 +22,9 @@ public record RoomResponse
     /// <summary>True when the room talks to the AI model of the server.</summary>
     public bool UsesAi { get; init; }
 
+    /// <summary>What one lab of the room takes from the server, for teachers; null for a student.</summary>
+    public RoomResourcesResponse? Resources { get; init; }
+
     /// <summary>How the room was tested, for a teacher's own room; null for the rooms of the server.</summary>
     public string? Verification { get; init; }
 
@@ -31,6 +34,11 @@ public record RoomResponse
     /// <summary>The flags hidden in the room, in order (title and hint only, never a value).</summary>
     public List<RoomFlagResponse> Flags { get; init; } = [];
 }
+
+/// <param name="MemoryMb">Memory a lab really used when the room was measured; null when nobody measured it.</param>
+/// <param name="MaxMemoryMb">The limit of all its containers together.</param>
+/// <param name="MaxCpu">Processor cores all its containers may use together.</param>
+public record RoomResourcesResponse(int? MemoryMb, int MaxMemoryMb, double MaxCpu);
 
 public record RoomAccountResponse(string Username, string Password);
 

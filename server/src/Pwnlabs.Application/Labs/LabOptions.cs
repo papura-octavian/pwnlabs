@@ -1,3 +1,5 @@
+using Pwnlabs.Domain.Entities;
+
 namespace Pwnlabs.Application.Labs;
 
 public class LabOptions
@@ -9,6 +11,9 @@ public class LabOptions
 
     public int CompanionMemoryMb(int? asked) =>
         asked is null ? MemoryLimitMb : Math.Clamp(asked.Value, MemoryLimitMb, Math.Max(MemoryLimitMb, MaxCompanionMemoryMb));
+
+    /// <summary>The most memory one lab of this room may take. The gateway in front of it is left out: it stays at a few MB.</summary>
+    public int MaxLabMemoryMb(Room room) => MemoryLimitMb + room.Companions.Sum(c => CompanionMemoryMb(c.MemoryMb));
 
     public long PidsLimit { get; set; }
     public double CpuLimit { get; set; }

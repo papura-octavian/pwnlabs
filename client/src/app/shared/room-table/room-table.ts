@@ -3,9 +3,19 @@ import { RouterLink } from '@angular/router';
 import { Room } from '../../core/api/room.model';
 import { Star } from '../star/star';
 import { categoryName, toSlug } from '../room-filter/room-catalog';
+import { megabytes, memoryOf } from '../room-memory';
 
 // How many rows are added when the end of the list comes near.
 const STEP = 60;
+
+// Memory for one student. A room nobody measured shows its limit.
+function describe(room: Room): { text: string; title: string } | null {
+  const memory = memoryOf(room);
+  return memory && {
+    text: (room.resources!.memoryMb === null ? 'up to ' : '') + megabytes(memory.usual),
+    title: `For each student: ${megabytes(memory.most)} at most`,
+  };
+}
 
 // A list of rooms, long or short: only the rows somebody scrolled to are in the page.
 @Component({
@@ -31,6 +41,7 @@ export class RoomTable {
       room,
       // A category is written in the filter the way the API names it, not the way it is shown.
       category: { name: categoryName(room.category), word: toSlug(room.category) },
+      memory: describe(room),
       values: [
         room.topic ?? '',
         room.difficulty,

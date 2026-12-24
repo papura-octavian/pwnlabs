@@ -8,6 +8,7 @@
   "points": 20,
   "image": "pwnlabs/one-byte-too-many:latest",
   "containerPort": 8080,
+  "usualMemoryMb": 36,
   "isPublished": true,
   "flags": [
     {

@@ -8,6 +8,7 @@
   "points": 40,
   "image": "pwnlabs/packed-lunch:latest",
   "containerPort": 8080,
+  "usualMemoryMb": 35,
   "isPublished": true,
   "needsKali": true,
   "flags": [

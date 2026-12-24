@@ -8,6 +8,7 @@
   "points": 20,
   "image": "pwnlabs/first-step:latest",
   "containerPort": 8080,
+  "usualMemoryMb": 67,
   "isPublished": true,
   "flags": [
     {
