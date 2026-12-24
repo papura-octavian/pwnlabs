@@ -1,4 +1,5 @@
-import { Component, ElementRef, computed, effect, input, linkedSignal, output, viewChild } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, ElementRef, TemplateRef, computed, contentChild, effect, input, linkedSignal, model, output, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Room } from '../../core/api/room.model';
 import { Star } from '../star/star';
@@ -7,6 +8,14 @@ import { megabytes, memoryOf } from '../room-memory';
 
 // How many rows are added when the end of the list comes near.
 const STEP = 60;
+
+// A few words next to the title of a room.
+export interface RoomNote {
+  text: string;
+  kind?: 'busy' | 'failed';
+  // There is nothing to open yet.
+  locked?: boolean;
+}
 
 // Memory for one student. A room nobody measured shows its limit.
 function describe(room: Room): { text: string; title: string } | null {
@@ -18,8 +27,9 @@ function describe(room: Room): { text: string; title: string } | null {
 }
 
 // A list of rooms, long or short: only the rows somebody scrolled to are in the page.
+// With <ng-template let-room> inside the element, every row gets a button that opens that part under it.
 @Component({
-  imports: [RouterLink, Star],
+  imports: [NgTemplateOutlet, RouterLink, Star],
   selector: 'app-room-table',
   styleUrl: './room-table.scss',
   templateUrl: './room-table.html',
@@ -33,6 +43,11 @@ export class RoomTable {
   // A value was clicked; this is its word in the filter.
   readonly picked = output<string>();
 
+  readonly notes = input<ReadonlyMap<string, RoomNote>>(new Map());
+  // The room whose part is open.
+  readonly open = model<string | null>(null);
+  protected readonly more = contentChild<TemplateRef<{ $implicit: Room }>>(TemplateRef);
+
   // Another list starts again from the top.
   private readonly limit = linkedSignal({ source: this.rooms, computation: () => STEP });
   protected readonly hasMore = computed(() => this.rooms().length > this.limit());
@@ -42,6 +57,7 @@ export class RoomTable {
       // A category is written in the filter the way the API names it, not the way it is shown.
       category: { name: categoryName(room.category), word: toSlug(room.category) },
       memory: describe(room),
+      note: this.notes().get(room.slug),
       values: [
         room.topic ?? '',
         room.difficulty,

@@ -63,10 +63,28 @@ tbody th {
     margin: 0 4px 0 -8px;
   }
 
+  .title {
+    color: var(--text);
+  }
+
   .note {
     color: var(--muted);
     font-size: 13px;
     font-weight: 400;
+
+    &[data-kind='busy'] {
+      color: var(--link);
+    }
+
+    &[data-kind='failed'] {
+      color: var(--danger);
+    }
+  }
+
+  a + .note,
+  .title + .note,
+  .sr-only + .note {
+    margin-left: 10px;
   }
 
   > .cell {
@@ -78,8 +96,41 @@ tbody th {
   }
 }
 
-tbody tr:hover > * {
+.away {
+  visibility: hidden;
+}
+
+tbody tr:hover > *,
+tbody tr.lit > * {
   background: var(--surface);
+}
+
+// A row and the part that opens under it are one thing, so the line comes after the part.
+.folds > * {
+  border-bottom: 0;
+}
+
+.under > td {
+  height: auto;
+  padding: 0;
+  white-space: normal;
+}
+
+.part {
+  padding: 0 0 12px 32px;
+}
+
+td.more {
+  width: 1px;
+  padding: 0 0 0 14px;
+  text-align: right;
+
+  button {
+    min-width: 34px;
+    color: var(--link);
+    font-weight: 500;
+    text-align: right;
+  }
 }
 
 td button {
