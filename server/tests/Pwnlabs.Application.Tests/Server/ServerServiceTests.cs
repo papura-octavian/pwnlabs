@@ -27,7 +27,7 @@ public class ServerServiceTests
         _orchestrator.GetMachineAsync().Returns(new LabMachine(16_000, 24, "/var/lib/docker"));
         _hardware.GetAsync().Returns(new ServerHardware(32_000, new GraphicsCard("NVIDIA GeForce RTX 3060 Ti", 8192)));
         _models.GetAsync(Arg.Any<CancellationToken>()).Returns([new InstalledModel("other:27b", 17_000), new InstalledModel("used:9b", 6000)]);
-        _rooms.CountAiRoomsAsync().Returns(7);
+        _rooms.GetModelUseAsync().Returns([new RoomModelUse("locks", null), new RoomModelUse("tower", "used:9b"), new RoomModelUse("harbour", "missing:4b")]);
         _sut = new ServerService(Capacity.Of(), _settings, _hardware, _models, _orchestrator, _rooms, _users, Options.Create(new ServerOptions()),
             Options.Create(new LabOptions { AiModel = "used:9b" }), Options.Create(new DesktopOptions()));
     }
@@ -50,10 +50,11 @@ public class ServerServiceTests
     }
 
     [Fact]
-    public async Task Get_TheModelOfTheRooms_IsFirst()
+    public async Task Get_SaysHowManyRoomsUseAModel_AndWhichIsMissing()
     {
         var ai = (await _sut.GetAsync(_owner.Id, default)).Ai!;
-        Assert.Equal([("used:9b", true), ("other:27b", false)], ai.Models.Select(m => (m.Name, m.IsUsed)));
+        Assert.Equal([("used:9b", 2), ("other:27b", 0)], ai.Models.Select(m => (m.Name, m.Rooms)));
+        Assert.Equal(["missing:4b"], ai.Missing);
     }
 
     [Fact]
@@ -77,7 +78,7 @@ public class ServerServiceTests
     public async Task RemoveModel_OnlyOneThatNoRoomUses()
     {
         await Assert.ThrowsAsync<ConflictException>(() => _sut.RemoveModelAsync(_owner.Id, "used:9b", default));
-        await Assert.ThrowsAsync<NotFoundException>(() => _sut.RemoveModelAsync(_owner.Id, "missing", default));
+        await Assert.ThrowsAsync<NotFoundException>(() => _sut.RemoveModelAsync(_owner.Id, "nowhere", default));
         await _sut.RemoveModelAsync(_owner.Id, "other:27b", default);
         await _models.Received(1).RemoveAsync("other:27b", Arg.Any<CancellationToken>());
     }

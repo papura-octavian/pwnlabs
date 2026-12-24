@@ -59,8 +59,9 @@ public class RoomRepository : IRoomRepository
         .Where(r => r.IsPublished && r.Image != "" && r.UsualMemoryMb != null)
         .MaxAsync(r => r.UsualMemoryMb / r.Players);
 
-    public Task<int> CountAiRoomsAsync() => _db.Rooms
-        .Where(r => r.IsPublished && r.Image != "" && r.UsesAi).Select(r => r.StoreSlug ?? r.Slug).Distinct().CountAsync();
+    public Task<List<RoomModelUse>> GetModelUseAsync() => _db.Rooms
+        .Where(r => r.IsPublished && r.Image != "" && r.UsesAi)
+        .Select(r => new RoomModelUse(r.StoreSlug ?? r.Slug, r.AiModel)).Distinct().ToListAsync();
 
     public void Add(InstalledRoom installed) => _db.InstalledRooms.Add(installed);
 
