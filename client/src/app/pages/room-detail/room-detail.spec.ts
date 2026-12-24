@@ -58,8 +58,7 @@ describe('RoomDetail', () => {
 
     const element: HTMLElement = f.nativeElement;
     expect(element.querySelector('app-lab-panel')).not.toBeNull();
-    expect(element.querySelector('.facts')?.textContent).toContain('Not solved yet');
-    expect(element.querySelector('.flag-list')).toBeNull();
+    expect(element.querySelector('.flags-title')?.textContent).toBe('1 flag to find');
 
     element.querySelector<HTMLButtonElement>('app-lab-panel .stop')!.click();
     await f.whenStable();
@@ -125,17 +124,17 @@ describe('RoomDetail', () => {
       sessionId: 's1', createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + minutes * 60_000).toISOString(),
     });
     http.expectOne('/api/v1/labs').flush([lab(10)]);
-    http.expectOne((r) => r.url.includes('s1')).flush({
+    http.expectOne((r) => r.url.includes('/s1/rooms/')).flush({
       room: { slug: 'parcel-duel', title: 'Parcel Duel', description: 'd', category: 'Web', difficulty: 'Medium', points: 40, players: 2, flags: [] },
       progress: { foundFlags: [], totalFlags: 0, completed: false }, sessionName: 'Lesson', status: 'Open', hasDesktop: false,
     });
     await f.whenStable();
-    expect(f.nativeElement.querySelector('.time-left').textContent).toMatch(/(9:5\d|10:00) left/);
+    expect(f.nativeElement.querySelector('.time-left').textContent).toMatch(/(9:5\d|10 min) left/);
 
     changed.next(0);
     http.expectOne('/api/v1/labs').flush([lab(15)]);
     await f.whenStable();
-    expect(f.nativeElement.querySelector('.time-left').textContent).toMatch(/(14:5\d|15:00) left/);
+    expect(f.nativeElement.querySelector('.time-left').textContent).toContain('15 min left');
   });
 
   it('offers a new lab only when it knows that none runs, follows a pause and ignores old answers', async () => {
@@ -163,7 +162,7 @@ describe('RoomDetail', () => {
     const f = TestBed.createComponent(RoomDetail);
     const element: HTMLElement = f.nativeElement;
     const answer = (status: string) =>
-      http.expectOne((r) => r.url.includes('s1')).flush({
+      http.expectOne((r) => r.url.includes('/s1/rooms/')).flush({
         room: { slug: 'pwnpad', title: 'PwnPad', description: 'd', category: 'Web', difficulty: 'Easy', points: 20, flags: [] },
         progress: { foundFlags: [], totalFlags: 0, completed: false }, sessionName: 'Lesson', status, hasDesktop: false,
       });
@@ -191,7 +190,36 @@ describe('RoomDetail', () => {
     old.flush([lab]);
     await f.whenStable();
     expect(element.querySelector('app-lab-panel')).toBeNull();
-    expect(element.textContent).toContain('Labs can be started only while the session is open');
+    expect(element.textContent).toContain('The session is paused');
+  });
+
+  it('shows where this room is among the rooms of the session', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [RoomDetail],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: LiveSessions, useValue: { watch: (load: () => never) => load() } },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ slug: 'b', sessionId: 's9' }) } } },
+      ],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    const f = TestBed.createComponent(RoomDetail);
+    const element: HTMLElement = f.nativeElement;
+    const room = (slug: string, foundFlags: number) =>
+      ({ slug, title: slug, category: 'Web', difficulty: 'Easy', points: 20, foundFlags, totalFlags: 1, needsKali: false, tried: false });
+    http.expectOne('/api/v1/my-sessions/s9').flush({
+      id: 's9', name: 'Lesson', status: 'Open', isExam: false, hasDesktop: false, endsAt: '2099-01-01T00:00:00Z', pausedAt: null, closedAt: null,
+      rooms: [room('a', 1), room('b', 0), room('c', 0)], hints: [], leaderboard: null,
+    });
+    await f.whenStable();
+
+    expect(element.querySelector('.where')?.textContent).toContain('Room 2 of 3');
+    const cells = [...element.querySelectorAll('app-room-strip a')];
+    expect(cells.map((cell) => [...cell.classList].sort().join(' '))).toEqual(['cell solved', 'cell now tried', 'cell']);
+    expect(cells[2].getAttribute('href')).toBe('/my-sessions/s9/rooms/c');
   });
 
   describe('a room with several flags', () => {
@@ -237,18 +265,18 @@ describe('RoomDetail', () => {
       expect(rows.length).toBe(3);
       expect(rows[0].textContent).toContain('Old history');
       expect(rows[0].textContent).toContain('The past.');
-      expect(rows[0].textContent).toContain('Not found');
+      expect(rows[0].textContent).not.toContain('Found');
       expect(rows[1].classList).toContain('found');
       expect(rows[1].textContent).toContain('Found');
-      expect(element.querySelector('.facts')?.textContent).toContain('1/3 flags');
+      expect(element.querySelector('.flags-title')?.textContent).toBe('1 of 3 flags found');
       expect(element.querySelectorAll('.about p').length).toBe(2);
       http.verify();
     });
 
-    it('shows Completed when every flag is found', async () => {
+    it('marks every flag when the room is completed', async () => {
       const { element, http } = await render({ foundFlags: ['history', 'server', 'premium'], totalFlags: 3, completed: true });
 
-      expect(element.querySelector('.facts')?.textContent).toContain('Completed');
+      expect(element.querySelector('.flags-title')?.textContent).toBe('3 of 3 flags found');
       expect(element.querySelectorAll('.flag.found').length).toBe(3);
       http.verify();
     });
@@ -265,7 +293,7 @@ describe('RoomDetail', () => {
       await f.whenStable();
 
       expect(element.querySelector('.flag-list .flag')?.classList).toContain('found');
-      expect(element.querySelector('.facts')?.textContent).toContain('1/3 flags');
+      expect(element.querySelector('.flags-title')?.textContent).toBe('1 of 3 flags found');
       http.verify();
     });
   });

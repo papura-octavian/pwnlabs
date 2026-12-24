@@ -1,4 +1,4 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { RoomsApi } from '../../core/api/rooms-api';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { LabsApi } from '../../core/api/labs-api';
@@ -8,38 +8,50 @@ import { LiveSessions } from '../../core/live/live-sessions';
 import { AuthStore } from '../../core/auth/auth-store';
 import { Lab, SubmitFlagResponse } from '../../core/api/lab.model';
 import { Room, RoomProgress } from '../../core/api/room.model';
+import { SessionStatus, StudentSession } from '../../core/api/session.model';
+import { RoomStars } from '../../core/room-stars';
+import { RunningLabs } from '../../core/running-labs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MonoTypeOperatorFunction, Observable, catchError, defer, filter, merge, of, tap } from 'rxjs';
+import { EMPTY, MonoTypeOperatorFunction, Observable, catchError, defer, filter, merge, of, tap } from 'rxjs';
 import { LabPanel } from '../../shared/lab-panel/lab-panel';
 import { Icon } from '../../shared/icon/icon';
-import { Star } from '../../shared/star/star';
+import { Countdown } from '../../shared/countdown/countdown';
+import { RoomStrip } from '../../shared/room-strip/room-strip';
+import { count } from '../../shared/cells';
 import { categoryName } from '../../shared/room-filter/room-catalog';
 
 const DUEL_POLL_MS = 3000;
 
+// The session the last room was in, so that its line of rooms stands still while the next room loads.
+let lastSession: { userId?: string; session: StudentSession } | null = null;
+
 @Component({
-  imports: [RouterLink, LabPanel, Icon, Star],
+  imports: [RouterLink, LabPanel, Icon, Countdown, RoomStrip],
   selector: 'app-room-detail',
   styleUrl: './room-detail.scss',
   templateUrl: './room-detail.html',
 })
 export class RoomDetail {
-  protected readonly categoryName = categoryName;
   private readonly roomsApi = inject(RoomsApi);
   private readonly sessionsApi = inject(SessionsApi);
   private readonly params = inject(ActivatedRoute).snapshot.paramMap;
-  private readonly slug = this.params.get('slug')!;
+  protected readonly slug = this.params.get('slug')!;
   // Set when a student opens the room from a session; null when a teacher tries the room.
   protected readonly sessionId = this.params.get('sessionId');
   protected readonly sessionName = signal('');
+  // All the rooms of the session, for the line above the room.
+  protected readonly session = signal<StudentSession | null>(null);
+  protected readonly place = computed(() => (this.session()?.rooms.findIndex((room) => room.slug === this.slug) ?? -1) + 1);
+  protected readonly status = signal<SessionStatus>('Open');
   // Labs can be started only while the session runs.
-  protected readonly canStart = signal(true);
+  protected readonly canStart = computed(() => this.status() === 'Open');
   // The session offers Kali in the browser.
   protected readonly hasDesktop = signal(false);
   private readonly labsApi = inject(LabsApi);
   private readonly usersApi = inject(UsersApi);
   protected readonly authStore = inject(AuthStore);
+  protected readonly stars = inject(RoomStars);
 
   // Null until the server answered. Before that the page cannot know whether to offer a new lab.
   private readonly myLabs = signal<Lab[] | null>(null);
@@ -62,28 +74,51 @@ export class RoomDetail {
   );
 
   protected readonly flags = computed(() => this.room()?.flags ?? []);
-  // Rooms with one flag keep the simple "Solved / Not solved yet" status and no flag list.
-  protected readonly hasSeveralFlags = computed(() => this.flags().length > 1);
   protected readonly foundKeys = computed(() => new Set(this.progress()?.foundFlags ?? []));
   protected readonly foundCount = computed(() => this.flags().filter((f) => this.foundKeys().has(f.key)).length);
   protected readonly completed = computed(() => this.progress()?.completed ?? false);
+  protected readonly flagsTitle = computed(() => {
+    const total = count(this.flags().length, 'flag');
+    return this.foundCount() ? `${this.foundCount()} of ${total} found` : `${total} to find`;
+  });
+  protected readonly starred = computed(() => this.stars.slugs().has(this.slug));
+
+  // "Forensics, medium, 35 points, work in Kali". The topic comes only to teachers.
+  protected readonly facts = computed(() => {
+    const room = this.room()!;
+    return [
+      categoryName(room.category), room.topic, room.difficulty.toLowerCase(), count(room.points, 'point'),
+      room.needsKali ? 'work in Kali' : 'a browser is enough',
+    ].filter(Boolean).join(', ');
+  });
 
   // The description may hold several paragraphs, separated by a blank line.
   protected readonly paragraphs = computed(() =>
     (this.room()?.description ?? '').split(/\n\s*\n/).map((p) => p.trim()).filter((p) => p.length > 0)
   );
 
-  // Which starting account value was just copied ('username' or 'password').
+  // Which value of the starting account was just copied.
   protected readonly copiedField = signal<string | null>(null);
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.stopLooking());
+    const runningLabs = inject(RunningLabs);
+    effect(() => {
+      const labs = this.myLabs();
+      if (labs) {
+        runningLabs.show(labs);
+      }
+    });
     const failed = () => this.notFound.set(true);
 
     if (this.sessionId) {
+      const userId = this.authStore.claims()?.sub;
+      if (lastSession?.session.id === this.sessionId && lastSession.userId === userId) {
+        this.session.set(lastSession.session);
+      }
       // Again after every change in the session: the teacher may have paused it, or given the labs more time.
       inject(LiveSessions)
-        .watch(() => merge(this.loadMyLabs(), this.loadSessionRoom(this.sessionId!)), this.sessionId)
+        .watch(() => merge(this.loadMyLabs(), this.loadSessionRoom(this.sessionId!), this.loadSession(this.sessionId!)), this.sessionId)
         .pipe(takeUntilDestroyed())
         .subscribe();
       return;
@@ -148,6 +183,10 @@ export class RoomDetail {
   // A correct flag in the lab panel: mark it found without asking the server again.
   protected onFlagFound(response: SubmitFlagResponse): void {
     this.changes++;
+    this.session.update((session) => session && {
+      ...session,
+      rooms: session.rooms.map((room) => (room.slug === this.slug ? { ...room, foundFlags: response.foundCount ?? room.foundFlags } : room)),
+    });
     this.progress.update((current) => {
       const found = new Set(current?.foundFlags ?? []);
       if (response.flagKey) {
@@ -189,6 +228,17 @@ export class RoomDetail {
     );
   }
 
+  private loadSession(sessionId: string): Observable<unknown> {
+    return this.sessionsApi.getMySession(sessionId).pipe(
+      // Without the line of rooms the page still works.
+      catchError(() => EMPTY),
+      tap((session) => {
+        this.session.set(session);
+        lastSession = { userId: this.authStore.claims()?.sub, session };
+      }),
+    );
+  }
+
   private loadSessionRoom(sessionId: string): Observable<unknown> {
     return this.sessionsApi.getMyRoom(sessionId, this.slug).pipe(
       this.ifStillCurrent(),
@@ -197,7 +247,7 @@ export class RoomDetail {
           this.room.set(response.room);
           this.progress.set(response.progress);
           this.sessionName.set(response.sessionName);
-          this.canStart.set(response.status === 'Open');
+          this.status.set(response.status);
           this.hasDesktop.set(response.hasDesktop);
         },
         error: (err: HttpErrorResponse) => this.notFound.set(err.status >= 400 && err.status < 500),

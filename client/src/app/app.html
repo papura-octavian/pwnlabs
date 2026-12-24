@@ -1,65 +1,39 @@
-<div class="shell" [class.collapsed]="collapsed()" [class.bare]="bare()" [class.with-appearance]="appearanceOpen() && !bare()">
+<div class="shell" [class.bare]="bare()">
   @if (!bare()) {
-  <aside class="sidebar">
-    <div class="brand-row">
-      <a routerLink="/" class="brand label-text">pwnlabs</a>
-      <button type="button" class="icon-btn" (click)="toggleSidebar()"
-        [attr.aria-label]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'" [attr.aria-expanded]="!collapsed()"
-        [title]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'">
-        <app-icon [name]="collapsed() ? 'panel-open' : 'panel-close'" />
-      </button>
-    </div>
+    <header class="top-bar">
+      <a routerLink="/" class="brand">pwnlabs</a>
 
-    <nav aria-label="Main">
-      @if (authStore.role() === 'Student') {
-        <a [routerLink]="places.link('/my-sessions')" [class.active]="places.isIn('/my-sessions')" class="nav-item" title="Sessions">
-          <app-icon name="clock" /><span class="label-text">Sessions</span>
-        </a>
-      }
-      @if (authStore.role() === 'Teacher') {
-        <a [routerLink]="places.link('/sessions')" [class.active]="places.isIn('/sessions')" class="nav-item" title="Sessions">
-          <app-icon name="clock" /><span class="label-text">Sessions</span>
-        </a>
-        <a [routerLink]="places.link('/groups')" [class.active]="places.isIn('/groups')" class="nav-item" title="Groups">
-          <app-icon name="users" /><span class="label-text">Groups</span>
-        </a>
-      }
-      @if (authStore.role() === 'Teacher') {
-        <a [routerLink]="places.link('/rooms')" [class.active]="places.isIn('/rooms')" class="nav-item" title="Rooms">
-          <app-icon name="grid" /><span class="label-text">Rooms</span>
-        </a>
-        <a routerLink="/my-rooms" routerLinkActive="active" class="nav-item" title="My rooms">
-          <app-icon name="package" /><span class="label-text">My rooms</span>
-        </a>
-      }
-      @if (authStore.isLoggedIn()) {
-        <a routerLink="/labs" routerLinkActive="active" class="nav-item" title="My labs">
-          <app-icon name="terminal" /><span class="label-text">My labs</span>
-        </a>
-      } @else {
-        <a routerLink="/login" routerLinkActive="active" class="nav-item" title="Log in">
-          <app-icon name="log-in" /><span class="label-text">Log in</span>
-        </a>
-      }
-    </nav>
+      <nav aria-label="Main">
+        @for (item of sections(); track item.path) {
+          <a [routerLink]="places.link(item.path)" [class.active]="places.isIn(item.path)"
+            [attr.aria-current]="places.isIn(item.path) ? 'page' : null">{{ item.name }}</a>
+        }
+      </nav>
 
-    <div class="bottom">
-      <button type="button" class="nav-item" [class.active]="appearanceOpen()" [attr.aria-expanded]="appearanceOpen()"
-        (click)="toggleAppearance()" title="Appearance">
-        <app-icon name="palette" /><span class="label-text">Appearance</span>
-      </button>
+      @if (runningLabs.current(); as running) {
+        <a class="running" [routerLink]="running.lab.sessionId
+          ? ['/my-sessions', running.lab.sessionId, 'rooms', running.lab.roomSlug] : ['/rooms', running.lab.roomSlug]">
+          <i class="cell tried now key" aria-hidden="true"></i>{{ running.lab.roomTitle }}, {{ running.minutes }} min
+        </a>
+      }
+
+      <button type="button" class="link appearance-btn" [attr.aria-expanded]="appearanceOpen()" (click)="toggleAppearance()">Appearance</button>
 
       @if (authStore.isLoggedIn()) {
-        <div class="user">
-          <span class="avatar" aria-hidden="true">{{ userName().charAt(0).toUpperCase() }}</span>
-          <a routerLink="/change-password" class="name label-text" title="Change password">{{ userName() }}</a>
-          <button type="button" class="icon-btn logout" (click)="logout()" aria-label="Log out" title="Log out">
-            <app-icon name="log-out" />
-          </button>
+        <div class="account" (keydown.escape)="closeMenu()">
+          <button type="button" class="link name" aria-haspopup="true" [attr.aria-expanded]="menuOpen()" (click)="menuOpen.set(!menuOpen())">{{ userName() }}</button>
+          @if (menuOpen()) {
+            <div class="menu drop">
+              <p><strong>{{ userName() }}</strong><span class="muted">{{ authStore.role() }}</span></p>
+              <a routerLink="/change-password" (click)="menuOpen.set(false)">Change password</a>
+              <button type="button" (click)="logout()">Log out</button>
+            </div>
+          }
         </div>
+      } @else {
+        <a routerLink="/login" class="link">Log in</a>
       }
-    </div>
-  </aside>
+    </header>
   }
 
   <main class="content">

@@ -19,6 +19,7 @@ $index = foreach ($folder in Get-ChildItem $PSScriptRoot -Directory) {
     [ordered]@{
         slug = $manifest.slug; title = $manifest.title; description = $manifest.description
         category = $manifest.category; difficulty = $manifest.difficulty; points = $manifest.points
+        topic = $manifest.topic; needsKali = [bool]$manifest.needsKali; usesAi = [bool]$manifest.usesAi
         file = "$($manifest.slug).zip"; sha256 = (Get-FileHash $zip -Algorithm SHA256).Hash
     }
     Write-Host "Packed $($manifest.slug)"

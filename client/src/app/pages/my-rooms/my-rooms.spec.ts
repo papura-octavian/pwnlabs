@@ -47,6 +47,32 @@ describe('MyRooms', () => {
     expect(page.textContent).toContain('the old version is in use');
   });
 
+  it('opens the log of a room under it, and several at once', () => {
+    const { fixture, page } = open([room({ log: 'first' }), room({ slug: 'b', title: 'B', log: 'second' })]);
+    const logs = () => [...page.querySelectorAll<HTMLButtonElement>('button[aria-expanded]')];
+    const opened = () => [...page.querySelectorAll('.fold.open pre')].map((log) => log.textContent);
+    expect(opened()).toEqual([]);
+
+    logs().forEach((button) => button.click());
+    fixture.detectChanges();
+    expect(opened()).toEqual(['first', 'second']);
+
+    logs()[0].click();
+    fixture.detectChanges();
+    expect(opened()).toEqual(['second']);
+  });
+
+  it('deletes a room only after the question', () => {
+    const { fixture, page } = open([room({})]);
+    page.querySelector<HTMLButtonElement>('.text-btn.danger')!.click();
+    fixture.detectChanges();
+    expect(page.querySelector('.fold.open .ask')?.textContent).toContain('Delete Invoices?');
+    http.expectNone({ method: 'DELETE', url: `${URL}/invoices-abc` });
+
+    page.querySelector<HTMLButtonElement>('.fold.open .btn-danger')!.click();
+    http.expectOne({ method: 'DELETE', url: `${URL}/invoices-abc` });
+  });
+
   it('shows why an upload was refused', () => {
     const { fixture, page } = open([]);
     const input = page.querySelector('input[type=file]') as HTMLInputElement;

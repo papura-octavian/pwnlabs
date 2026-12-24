@@ -1,18 +1,19 @@
 :host {
   display: block;
+  container-type: inline-size;
 }
 
 table {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  font-size: 14px;
   text-align: left;
 }
 
 th,
 td {
-  padding: 0 16px 0 0;
+  padding: 0 14px 0 0;
+  border-bottom: 1px solid var(--border);
   font-weight: 400;
   white-space: nowrap;
 }
@@ -21,40 +22,45 @@ thead th {
   position: sticky;
   top: 0;
   z-index: 1;
-  height: 34px;
-  border-bottom: 1px solid var(--border);
+  height: 36px;
   background: var(--bg);
   color: var(--muted);
   font-size: 13px;
+  font-weight: 500;
 }
 
 tbody th,
 tbody td {
-  height: 38px;
-  border-bottom: 1px solid var(--raised);
+  height: 46px;
   color: var(--muted);
 }
 
 tbody th {
-  width: 30%;
-  font-size: 15px;
-  font-weight: 500;
+  width: 34%;
+  font-weight: 600;
 
   a {
+    display: inline-block;
+    padding: 10px 0;
     color: var(--text);
+
+    &:hover {
+      color: var(--link);
+    }
   }
 
   label {
     display: inline-flex;
-    gap: 10px;
+    gap: 12px;
     align-items: center;
+    min-height: 44px;
     vertical-align: middle;
     color: var(--text);
     cursor: pointer;
   }
 
   app-star {
-    margin: 0 4px 0 -7px;
+    margin: 0 4px 0 -8px;
   }
 
   .note {
@@ -63,9 +69,11 @@ tbody th {
     font-weight: 400;
   }
 
-  > app-icon {
-    margin-left: 8px;
-    color: var(--success);
+  > .cell {
+    display: inline-block;
+    width: 9px;
+    height: 15px;
+    margin-left: 10px;
     vertical-align: -2px;
   }
 }
@@ -75,46 +83,35 @@ tbody tr:hover > * {
 }
 
 td button {
-  padding: 8px 0;
+  min-height: 44px;
+  padding: 0;
   border: 0;
   background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
 
   &:hover {
     color: var(--text);
     text-decoration: underline;
     text-underline-offset: 4px;
   }
-}
 
-.kinds button + button {
-  margin-left: 10px;
+  + button {
+    margin-left: 10px;
+  }
 }
 
 .number {
   padding-right: 4px;
-  font-variant-numeric: tabular-nums;
   text-align: right;
-}
-
-input[type='checkbox'] {
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  accent-color: var(--accent);
 }
 
 .end {
   padding: 14px 0;
   color: var(--muted);
-  font-size: 14px;
 }
 
-// Not enough width for all columns: the list scrolls sideways, and its header stays with it.
-@media (max-width: 1000px) {
-  :host {
+// Not enough width for all columns: the list scrolls sideways.
+@container (max-width: 760px) {
+  .scroll {
     overflow-x: auto;
   }
 }

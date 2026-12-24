@@ -1,35 +1,48 @@
-<header class="page-header">
-  <h1>Sessions</h1>
-</header>
+<h1>Sessions</h1>
 
 @for (session of current(); track session.id) {
-  <a class="panel session" [routerLink]="['/my-sessions', session.id]">
-    <strong>{{ session.name }}</strong>
-    <span class="muted">{{ found(session) }}</span>
-    <span class="time">
-      @if (session.status === 'Paused') { Paused }
-      @else if (session.endsAt) { <app-countdown [until]="session.endsAt" /> left }
-    </span>
-  </a>
+  <section class="panel">
+    <div class="head">
+      <div>
+        <h2><a [routerLink]="['/my-sessions', session.id]">{{ session.name }}</a></h2>
+        <p class="muted">{{ progressText(session) }}</p>
+      </div>
+      @if (session.endsAt) {
+        <p class="clock medium">
+          <app-countdown [until]="session.endsAt" [pausedAt]="session.pausedAt" />
+          <span class="muted">{{ session.status === 'Paused' ? 'paused by your teacher' : 'left' }}</span>
+        </p>
+      }
+      <div class="actions">
+        @if (session.status === 'Open' && next(session); as next) {
+          <a class="btn btn-primary" [routerLink]="['/my-sessions', session.id, 'rooms', next.room.slug]">{{ next.label }}</a>
+        }
+        <a class="btn btn-secondary" [routerLink]="['/my-sessions', session.id]">All rooms</a>
+      </div>
+    </div>
+    <app-room-strip [sessionId]="session.id" [rooms]="session.rooms" [running]="runningLabs.slugIn(session.id)" />
+  </section>
 } @empty {
   @if (loaded()) {
-    <p class="muted">No session is open. When your teacher opens one, it appears here.</p>
+    <div class="empty">
+      <p>No session is open</p>
+      <p>When your teacher opens one, it appears here by itself. You do not have to reload the page.</p>
+    </div>
   } @else {
     <p class="loading">Loading...</p>
   }
 }
 
 @if (past().length) {
-  <h2>Past sessions</h2>
-  <table class="data-table">
-    <tbody>
-      @for (session of past(); track session.id) {
-        <tr>
-          <td><a class="row-link" [routerLink]="['/my-sessions', session.id]">{{ session.name }}</a></td>
-          <td>{{ found(session) }}</td>
-          <td>{{ session.endsAt | date: 'd MMM yyyy' }}</td>
-        </tr>
-      }
-    </tbody>
-  </table>
+  <h2 class="past">Past sessions</h2>
+  @for (session of past(); track session.id) {
+    <a class="row" [routerLink]="['/my-sessions', session.id]">
+      <strong>{{ session.name }}</strong>
+      <span class="strip" aria-hidden="true">
+        @for (cell of session.cells; track $index) { <i [class]="cell.css" [style.--part]="cell.part"></i> }
+      </span>
+      <span>{{ session.found }}</span>
+      <span class="muted">{{ session.day | date: 'd MMM yyyy' }}</span>
+    </a>
+  }
 }

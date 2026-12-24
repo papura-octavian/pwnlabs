@@ -14,6 +14,10 @@ export interface SessionSummary {
   createdAt: string;
   openedAt: string | null;
   endsAt: string | null;
+  closedAt: string | null;
+  studentCount: number;
+  // How many students solved each room, in the order of the rooms.
+  solved: number[];
 }
 
 export interface SessionRequest {
@@ -40,7 +44,9 @@ export interface TeacherMessage {
 export interface BoardRoom {
   slug: string;
   title: string;
+  difficulty: string;
   points: number;
+  needsKali: boolean;
   // The titles of the flags, in order.
   flags: string[];
 }
@@ -60,6 +66,16 @@ export interface FoundFlag {
   at: string;
 }
 
+// One lab from its start to its stop; endedAt is null while it runs.
+export interface RoomVisit {
+  room: number;
+  startedAt: string;
+  endedAt: string | null;
+  wrongAt: string[];
+  // Flags that belong to another student.
+  copied: { at: string; from: string }[];
+}
+
 export interface StudentState {
   studentId: string;
   runningRoom: string | null;
@@ -76,6 +92,8 @@ export interface StudentState {
   labStopsAt: string | null;
   // The student has Kali running, and the teacher can watch it.
   hasScreen: boolean;
+  // Every lab the student started, the oldest first.
+  visits: RoomVisit[];
 }
 
 export interface SessionBoard {
@@ -115,6 +133,8 @@ export interface StudentRoom {
   foundFlags: number;
   totalFlags: number;
   needsKali: boolean;
+  // The student started a lab here at least once.
+  tried: boolean;
 }
 
 export interface StudentSession {
@@ -125,6 +145,7 @@ export interface StudentSession {
   hasDesktop: boolean;
   endsAt: string | null;
   pausedAt: string | null;
+  closedAt: string | null;
   rooms: StudentRoom[];
   hints: Hint[];
   // Null during an exam.

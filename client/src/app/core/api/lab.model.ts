@@ -5,6 +5,13 @@ export interface Lab {
   roomSlug: string;
   roomTitle: string;
   sessionId?: string | null;
+  sessionName?: string | null;
+  needsKali?: boolean;
+  // Kali in the browser can be opened now for this lab.
+  hasDesktop?: boolean;
+  // Only in the list of labs: the progress of the user in this room.
+  foundFlags?: number;
+  totalFlags?: number;
   createdAt: string;
   expiresAt: string;
 }

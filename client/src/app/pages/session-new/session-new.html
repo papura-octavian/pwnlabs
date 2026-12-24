@@ -1,92 +1,96 @@
 <a class="back" routerLink="/sessions">Sessions</a>
-<header class="page-header">
-  <h1>New session</h1>
-  <p class="muted">Students see it only after you open it.</p>
-</header>
+<h1>New session</h1>
 
 @if (groups()?.length === 0) {
-  <p>A session needs a group. <a routerLink="/groups">Create one first</a></p>
+  <div class="empty">
+    <p>A session needs a group</p>
+    <p>A group is your class: its students and the code they sign in with.</p>
+    <a class="btn btn-primary" routerLink="/groups">Create a group</a>
+  </div>
 } @else {
-  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-    <div>
-      <label class="label" for="name">Name</label>
-      <input class="field" id="name" formControlName="name" placeholder="Web security, lesson 3" autocomplete="off" />
-      @if (form.controls.name.touched && form.controls.name.invalid) {
-        <p class="error">Give the session a name.</p>
-      }
-    </div>
-
-    <div class="pair">
-      <div>
-        <label class="label" for="group">Group</label>
-        <select class="field" id="group" formControlName="groupId">
-          <option value="" disabled>Choose a group</option>
-          @for (group of groups(); track group.id) {
-            <option [value]="group.id">{{ group.name }} ({{ group.studentCount }} students)</option>
-          }
-        </select>
-        @if (form.controls.groupId.touched && form.controls.groupId.invalid) {
-          <p class="error">Choose a group.</p>
-        }
-      </div>
-      <div>
-        <span class="label" id="duration">Duration</span>
-        <div class="duration" role="group" aria-labelledby="duration">
-          <input class="field" type="number" formControlName="hours" min="0" aria-label="Hours" /> <span>hours</span>
-          <input class="field" type="number" formControlName="minutes" min="0" aria-label="Minutes" /> <span>minutes</span>
-        </div>
-        @if (form.hasError('tooShort') || form.controls.hours.invalid || form.controls.minutes.invalid) {
-          <p class="error">A session lasts at least 5 minutes.</p>
-        }
-      </div>
-    </div>
-
-    <fieldset>
-      <legend>Rooms</legend>
+  <div class="columns">
+    <section aria-labelledby="pick">
       <app-room-filter [rooms]="rooms()" [(line)]="line">
+        <h2 id="pick">Pick the rooms</h2>
         @if (notChosen().length; as count) {
-          <button type="button" class="plain" (click)="chooseFound()">Choose {{ line() ? 'these' : 'all' }} {{ count }}</button>
+          <button type="button" class="text-btn" (click)="chooseFound()">Choose {{ line() ? 'these' : 'all' }} {{ count }}</button>
         }
       </app-room-filter>
       @if (found().length) {
-        <app-room-table class="catalogue" [rooms]="found()" [chosen]="chosen()" (toggled)="toggle($event)" (picked)="pick($event)" />
+        <app-room-table [rooms]="found()" [chosen]="chosen()" (toggled)="toggle($event)" (picked)="pick($event)" />
       } @else if (rooms().length) {
-        <p class="muted">Nothing fits all of these words. Take one out of the line.</p>
+        <p class="none">Nothing fits all of these words. Take one out of the line.</p>
       }
-      @if (chosenRooms().length) {
-        <div class="chosen">
-          <p>
-            <span aria-live="polite"><b>{{ chosenRooms().length }}</b> chosen, {{ points() }} points</span>
-            <span class="muted">Students see them in this order. Press one to take it out.</span>
-            <button type="button" class="plain" (click)="chosen.set([])">Take all out</button>
-          </p>
-          <ol>
+    </section>
+
+    <form class="panel" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <label class="label" for="name">Name</label>
+      <input class="field" id="name" formControlName="name" placeholder="Web security, lesson 3" autocomplete="off" />
+      @if (form.controls.name.touched && form.controls.name.invalid) {
+        <p class="error small">Give the session a name.</p>
+      }
+
+      <label class="label" for="group">Group</label>
+      <select class="field" id="group" formControlName="groupId">
+        <option value="" disabled>Choose a group</option>
+        @for (group of groups(); track group.id) {
+          <option [value]="group.id">{{ group.name }}, {{ count(group.studentCount, 'student') }}</option>
+        }
+      </select>
+      @if (form.controls.groupId.touched && form.controls.groupId.invalid) {
+        <p class="error small">Choose a group.</p>
+      }
+
+      <span class="label" id="duration">Duration</span>
+      <div class="duration" role="group" aria-labelledby="duration">
+        <input class="field" type="number" formControlName="hours" min="0" aria-label="Hours" /> <span>hours</span>
+        <input class="field" type="number" formControlName="minutes" min="0" aria-label="Minutes" /> <span>minutes</span>
+      </div>
+      @if (form.hasError('tooShort') || form.controls.hours.invalid || form.controls.minutes.invalid) {
+        <p class="error small">A session lasts at least 5 minutes.</p>
+      }
+
+      <label class="option">
+        <input type="checkbox" formControlName="isExam" />
+        <span><strong>Exam</strong><span class="muted small">No hints, no leaderboard, one sign-in for each student.</span></span>
+      </label>
+      <label class="option">
+        <input type="checkbox" formControlName="hasDesktop" />
+        <span><strong>Kali in the browser</strong><span class="muted small">Each student can open a Linux desktop. You can watch their screens.</span></span>
+      </label>
+      @if (kaliRooms() && !form.controls.hasDesktop.value) {
+        <p class="error small note drop">{{ kaliRooms() }} here. Turn it on, or they use their own machine.</p>
+      }
+
+      <div class="chosen">
+        <div class="chosen-head">
+          <h2 aria-live="polite">{{ chosenRooms().length ? count(chosenRooms().length, 'room') + ', ' + points() + ' points' : 'No rooms yet' }}</h2>
+          @if (chosenRooms().length) {
+            <button type="button" class="text-btn" (click)="chosen.set([])">Take all out</button>
+          }
+        </div>
+        @if (chosenRooms().length) {
+          <ol tabindex="0" aria-label="Chosen rooms, in the order students see them">
             @for (room of chosenRooms(); track room.slug) {
               <li>
-                <button type="button" (click)="toggle(room.slug)" [attr.aria-label]="'Take out ' + room.title"><small>{{ $index + 1 }}</small> <span>{{ room.title }}</span></button>
+                <button type="button" (click)="toggle(room.slug)" [attr.aria-label]="'Take out ' + room.title" title="Take it out">
+                  <small class="muted">{{ $index + 1 }}</small> <span>{{ room.title }}</span> <app-icon name="x" [size]="13" />
+                </button>
               </li>
             }
           </ol>
-        </div>
+        } @else {
+          <p class="muted">They show up here, in the order students see them.</p>
+        }
+      </div>
+      @if (noRooms() && !chosen().length) {
+        <p class="error small" role="alert">Choose at least one room.</p>
       }
-    </fieldset>
-
-    <label class="exam">
-      <input type="checkbox" formControlName="isExam" />
-      <span>Exam<span class="muted">No hints, no leaderboard for students, one sign-in for each student.</span></span>
-    </label>
-
-    <label class="exam">
-      <input type="checkbox" formControlName="hasDesktop" />
-      <span>Kali in the browser<span class="muted">Each student can open a Linux desktop with tools. You can watch their screens.</span></span>
-    </label>
-    @if (kaliRooms() && !form.controls.hasDesktop.value) {
-      <p class="note">{{ kaliRooms() }}: students need Kali here. Turn it on, or they use their own machine.</p>
-    }
-
-    @if (errorMessage(); as message) {
-      <p class="error">{{ message }}</p>
-    }
-    <button type="submit" class="btn btn-primary" [disabled]="submitting()">Create session</button>
-  </form>
+      @if (errorMessage(); as message) {
+        <p class="error drop" role="alert">{{ message }}</p>
+      }
+      <button type="submit" class="btn btn-primary" [disabled]="submitting()">Create session</button>
+      <p class="muted small after">Students see it only after you open it.</p>
+    </form>
+  </div>
 }

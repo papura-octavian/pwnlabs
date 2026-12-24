@@ -6,13 +6,13 @@ namespace Pwnlabs.Application.Sessions;
 
 public static class SessionRules
 {
-    /// <summary>When the session ends for this student, with their extra time.</summary>
+    /// <summary>When the session ends for this student, with the time given to them or taken from them.</summary>
     public static DateTime? EndFor(Session session, Guid studentId) =>
         session.EndsAt?.AddMinutes(session.Extensions.FirstOrDefault(e => e.StudentId == studentId)?.Minutes ?? 0);
 
-    /// <summary>When the last student's time is over.</summary>
+    /// <summary>When the last student's time is over. Time taken from one student does not end it for the others.</summary>
     public static DateTime? LastEnd(Session session) =>
-        session.EndsAt?.AddMinutes(session.Extensions.Select(e => e.Minutes).DefaultIfEmpty(0).Max());
+        session.EndsAt?.AddMinutes(session.Extensions.Select(e => e.Minutes).Append(0).Max());
 
     /// <summary>Refuses to start a lab or take a flag outside the time of the session.</summary>
     public static void EnsureCanWork(Session session, Guid studentId, DateTime now)

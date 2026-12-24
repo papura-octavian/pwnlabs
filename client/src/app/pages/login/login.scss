@@ -1,44 +1,12 @@
-:host {
-  display: flex;
-  justify-content: center;
-  padding-top: 48px;
+.tabs {
+  margin-top: 8px;
 }
 
-.auth-card {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  width: 100%;
-  max-width: 400px;
-  padding: 28px;
-}
-
-h1 {
-  font-size: 24px;
-}
-
-form {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.label:not(:first-child) {
-  margin-top: 10px;
-}
-
-.btn {
-  margin-top: 18px;
-}
-
-.switch {
-  font-size: 14px;
-}
-
-.code {
+// It is read from a board across the classroom and typed letter by letter.
+.code.code {
+  height: 68px;
+  font-size: 36px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-}
-
-.code::placeholder {
-  text-transform: none;
 }

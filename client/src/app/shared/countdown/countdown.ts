@@ -4,7 +4,7 @@ import { formatClock } from '../lab-panel/time-left';
 // "41:12", counting down to a moment. While the session is paused the clock stands still.
 @Component({
   selector: 'app-countdown',
-  template: `<span class="mono">{{ text() }}</span>`,
+  template: `{{ text() }}`,
 })
 export class Countdown {
   readonly until = input.required<string>();

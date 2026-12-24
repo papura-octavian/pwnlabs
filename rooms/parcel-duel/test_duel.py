@@ -72,6 +72,15 @@ class ClockTests(unittest.TestCase):
         self.duel.add_time(300, 100)
         self.assertEqual(200, self.seconds_left())
 
+    def test_less_time_shortens_the_duel_only_when_it_would_outlive_the_lab(self):
+        self.in_phase("fight", 400)
+        self.duel.add_time(-300, 2000)
+        self.assertEqual(400, self.seconds_left())
+        self.duel.add_time(-300, 290)
+        self.assertEqual(200, self.seconds_left())
+        self.duel.add_time(-300, 10)
+        self.assertEqual(0, self.seconds_left())
+
     def test_a_finished_duel_stays_finished(self):
         self.in_phase("over", 0)
         self.duel.add_time(300, 5000)
@@ -82,7 +91,7 @@ class ClockTests(unittest.TestCase):
             self.in_phase("fight", 100)
             self.duel.follow_session()  # nothing written yet
             with open(os.path.join(folder, "clock"), "a") as file:
-                file.write("add 300 2000\nnonsense\npause\n")
+                file.write("add 300 2000\nnonsense\nadd -60 1990\npause\n")
             self.duel.follow_session()
             self.duel.follow_session()
             self.assertEqual(400, self.seconds_left())

@@ -1,0 +1,80 @@
+:host {
+  display: block;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px 40px;
+  align-items: flex-end;
+  padding: 22px 24px;
+}
+
+.what {
+  flex: 1 1 240px;
+
+  p {
+    margin: 6px 0 10px;
+  }
+}
+
+h2 {
+  font-size: 28px;
+  font-stretch: 118%;
+  font-weight: 700;
+  line-height: 1.15;
+
+  a {
+    color: var(--text);
+  }
+}
+
+.where {
+  flex: 1 1 280px;
+}
+
+.flag-form {
+  flex: 1 1 320px;
+}
+
+.send {
+  display: flex;
+  gap: 8px;
+}
+
+code {
+  flex: 1;
+  min-width: 0;
+  padding: 0 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  line-height: 42px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  user-select: all;
+}
+
+.field {
+  flex: 1;
+  min-width: 0;
+  background: var(--bg);
+}
+
+// It keeps its place, so that nothing moves when the question opens.
+.away {
+  visibility: hidden;
+}
+
+.result {
+  padding: 0 24px 20px;
+  font-weight: 600;
+}
+
+.confirm {
+  padding: 0 24px 22px;
+}

@@ -1,45 +1,71 @@
-.code {
-  font-size: 20px;
-  letter-spacing: 0.04em;
+.about {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  align-items: center;
 }
 
-.new-accounts {
-  margin-bottom: 28px;
-  padding: 20px;
-  border-color: var(--accent);
+.rename {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 
-  header {
-    display: grid;
-    gap: 8px;
-    margin-bottom: 16px;
+  .field {
+    width: 340px;
+    height: 52px;
+    font-size: 26px;
+    font-weight: 700;
+  }
+
+  .btn {
+    height: 52px;
   }
 }
 
-.actions {
+.code {
   display: flex;
-  gap: 8px;
+  gap: 6px;
+  align-items: center;
+  font-size: 52px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.1;
 }
 
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.danger-box {
+  margin-top: 20px;
+  padding: 16px 20px;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+}
+
+.new-accounts {
+  margin-top: 24px;
+  padding: 20px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface);
+
+  ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+    gap: 0 32px;
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+  }
 
   li {
-    padding: 12px 14px;
-    border: 1px dashed var(--border);
+    padding: 14px 0;
+    border-top: 1px dashed var(--border);
     break-inside: avoid;
   }
 
   dl {
     display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 2px 12px;
-    margin: 6px 0 0;
-    font-size: 14px;
+    grid-template-columns: 90px 1fr;
+    gap: 3px 8px;
+    margin: 8px 0 0;
   }
 
   dt {
@@ -52,20 +78,60 @@
   }
 }
 
-.add {
-  display: grid;
-  justify-items: start;
-  gap: 8px;
-  max-width: 520px;
-  margin-top: 32px;
+.columns {
+  margin-top: 28px;
 }
 
-textarea {
-  resize: vertical;
+.list {
+  margin-top: 10px;
 }
 
-.group-actions {
+.student {
+  border-top: 1px solid var(--border);
+  transition: background-color 0.28s;
+
+  &.asked {
+    background: var(--surface);
+  }
+
+  .row {
+    grid-template-columns: minmax(130px, 1.2fr) minmax(110px, 1fr) minmax(110px, 1fr) auto;
+    min-height: 46px;
+    border: 0;
+  }
+
+  .ask {
+    padding: 4px 8px 14px;
+  }
+}
+
+.buttons {
   display: flex;
-  gap: 16px;
-  margin-top: 40px;
+  gap: 18px;
+}
+
+.none {
+  padding: 12px 8px;
+}
+
+.add {
+  p {
+    margin: 4px 0 12px;
+  }
+
+  textarea {
+    resize: vertical;
+  }
+
+  .btn {
+    width: 100%;
+    margin-top: 8px;
+  }
+}
+
+@media (max-width: 720px) {
+  .student .row {
+    grid-template-columns: 1fr 1fr;
+    padding: 12px 8px;
+  }
 }

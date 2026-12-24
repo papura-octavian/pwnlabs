@@ -4,15 +4,17 @@
 }
 
 button {
-  display: inline-flex;
-  padding: 7px;
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 44px;
+  padding: 0;
   border: 0;
   background: none;
   color: var(--muted);
-  cursor: pointer;
 
   &:hover,
   &.on {
-    color: var(--warning);
+    color: var(--accent);
   }
 }

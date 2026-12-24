@@ -6,7 +6,7 @@ import { AuthStore } from './auth/auth-store';
 const SCROLL_WAIT_MS = 2000;
 
 /**
- * Remembers where the user was in each section of the sidebar and how far down each page, until they
+ * Remembers where the user was in each section of the site and how far down each page, until they
  * log out. So going to My labs and back to Sessions opens the same room again, not the list.
  */
 @Injectable({ providedIn: 'root' })

@@ -38,8 +38,17 @@ describe('Appearance', () => {
     input.dispatchEvent(new Event('input'));
     expect(background()).toBe('#101820');
 
-    button('Close').click();
+    page.querySelector<HTMLButtonElement>('[aria-label="Close"]')!.click();
     expect(background()).toBe('#13171e');
+  });
+
+  it('goes back to the red of the platform, without glow', async () => {
+    button('Red neon').click();
+    button('Back to Red').click();
+    await fixture.whenStable();
+    expect(button('Red').getAttribute('aria-pressed')).toBe('true');
+    expect(button('Red neon').getAttribute('aria-pressed')).toBe('false');
+    expect(document.documentElement.style.getPropertyValue('--glow-mark')).toBe('none');
   });
 
   it('says so when the colours could not be saved', async () => {

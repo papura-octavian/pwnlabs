@@ -6,6 +6,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { AuthStore } from './core/auth/auth-store';
 import { fakeToken } from './core/auth/token-claims';
+import { RunningLabs } from './core/running-labs';
 import { LiveSessions } from './core/live/live-sessions';
 import { EMPTY } from 'rxjs';
 
@@ -36,12 +37,52 @@ describe('App', () => {
     expect(app).toBeTruthy();
   });
 
-  it('shows the user name in the sidebar when logged in', async () => {
-    TestBed.inject(AuthStore).setToken(fakeToken({ username: 'alice', role: 'Teacher' }));
+  async function show(role?: 'Teacher' | 'Student') {
+    if (role) {
+      TestBed.inject(AuthStore).setToken(fakeToken({ sub: 'u1', username: 'alice', role }));
+    }
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
+    return fixture;
+  }
 
-    expect(fixture.nativeElement.querySelector('.user .name').textContent).toContain('alice');
+  const links = (element: HTMLElement) => [...element.querySelectorAll('nav a')].map((a) => a.textContent?.trim());
+
+  it('has the pages of a teacher, or only those of a student', async () => {
+    expect(links((await show('Teacher')).nativeElement)).toEqual(['Sessions', 'Groups', 'Rooms', 'My rooms', 'My labs']);
+    TestBed.inject(AuthStore).setToken(fakeToken({ sub: 'u2', username: 'bob', role: 'Student' }));
+    expect(links((await show()).nativeElement)).toEqual(['Sessions', 'My labs']);
+  });
+
+  it('opens the menu of the account under its name, and closes it with Escape', async () => {
+    const fixture = await show('Teacher');
+    const name: HTMLButtonElement = fixture.nativeElement.querySelector('.account .name');
+    expect(name.textContent).toContain('alice');
+
+    name.click();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('.menu').textContent).toContain('Change password');
+
+    name.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('.menu')).toBeNull();
+  });
+
+  it('shows the lab that runs, with its time, on every page', async () => {
+    const fixture = await show('Student');
+    const expiresAt = new Date(Date.now() + 40.9 * 60_000).toISOString();
+    TestBed.inject(RunningLabs).show([
+      { id: 'l1', url: '', status: 'Running', roomSlug: 'cold-trail', roomTitle: 'Cold Trail', sessionId: 's1', createdAt: '', expiresAt },
+    ]);
+    await fixture.whenStable();
+
+    const link: HTMLAnchorElement = fixture.nativeElement.querySelector('.running');
+    expect(link.textContent?.trim()).toBe('Cold Trail, 41 min');
+    expect(link.getAttribute('href')).toBe('/my-sessions/s1/rooms/cold-trail');
+
+    TestBed.inject(AuthStore).clear();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('.running')).toBeNull();
   });
 
   it('shows only the page on a route marked as bare', async () => {
@@ -50,23 +91,11 @@ describe('App', () => {
 
     await router.navigateByUrl('/kali');
     await fixture.whenStable();
-    expect(fixture.nativeElement.querySelector('.sidebar')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.top-bar')).toBeNull();
     expect(fixture.nativeElement.textContent.trim()).toBe('page');
 
     await router.navigateByUrl('/normal');
     await fixture.whenStable();
-    expect(fixture.nativeElement.querySelector('.sidebar')).not.toBeNull();
-  });
-
-  it('collapses the sidebar and remembers it', async () => {
-    localStorage.setItem('pwnlabs-sidebar', 'expanded');
-    const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
-
-    fixture.nativeElement.querySelector('.brand-row button').click();
-    await fixture.whenStable();
-
-    expect(fixture.nativeElement.querySelector('.shell').classList).toContain('collapsed');
-    expect(localStorage.getItem('pwnlabs-sidebar')).toBe('collapsed');
+    expect(fixture.nativeElement.querySelector('.top-bar')).not.toBeNull();
   });
 });

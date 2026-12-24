@@ -1,10 +1,12 @@
 import { Component, ElementRef, afterNextRender, computed, inject, output, signal, viewChild } from '@angular/core';
 import { ThemeStore } from '../../core/theme/theme-store';
-import { DARK, PRESETS, Theme, cssVariables, sameTheme } from '../../core/theme/theme-colors';
+import { Icon } from '../icon/icon';
+import { DEFAULT, PRESETS, Theme, cssVariables, sameTheme } from '../../core/theme/theme-colors';
 
 // The panel where a user picks the colours of the platform. The page behind it follows at once;
 // closing the panel without saving brings the old colours back.
 @Component({
+  imports: [Icon],
   selector: 'app-appearance',
   styleUrl: './appearance.scss',
   templateUrl: './appearance.html',
@@ -42,8 +44,8 @@ export class Appearance {
     this.pick({ ...this.theme(), [key]: key === 'glow' ? Number(value) : value });
   }
 
-  protected backToDark(): void {
-    this.pick(DARK);
+  protected backToDefault(): void {
+    this.pick(DEFAULT);
   }
 
   protected save(): void {

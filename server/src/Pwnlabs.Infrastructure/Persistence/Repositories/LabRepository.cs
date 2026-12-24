@@ -32,6 +32,8 @@ public class LabRepository : ILabRepository
     {
         return await _db.LabInstances
             .Include(l => l.Room)
+            .Include(l => l.Session)
+            .Include(l => l.Flags)
             .Where(l => l.UserId == userId && l.Status == LabStatus.Running)
             .OrderByDescending(l => l.CreatedAt)
             .ToListAsync();

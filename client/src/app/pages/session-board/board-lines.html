@@ -1,0 +1,78 @@
+<div class="bar">
+  <div class="tabs" role="group" aria-label="Show">
+    <button type="button" [attr.aria-pressed]="!byTime()" (click)="show(false)">By room</button>
+    <button type="button" [attr.aria-pressed]="byTime()" (click)="show(true)">By time</button>
+  </div>
+  <p class="readout" [class.muted]="!pointed()">{{ readout() }}</p>
+  <div class="tabs sort" role="group" aria-label="Sort students">
+    <span class="muted">Sort by</span>
+    @for (option of sorts; track option.id) {
+      <button type="button" [attr.aria-pressed]="sort() === option.id" (click)="sort.set(option.id)">{{ option.name }}</button>
+    }
+  </div>
+</div>
+
+<div class="scroll">
+  <div class="table" (mouseleave)="pointed.set(null)">
+    <div class="columns-head">
+      <span>Student</span><span class="points">Points</span>
+      <div class="over">
+        @if (byTime()) {
+          @for (tick of ticks(); track tick.at) {
+            <span class="tick" [class.first]="$first" [style.left.%]="tick.left">{{ clock(tick.at) }}</span>
+          }
+          <span class="tick last">{{ closed() ? 'End' : 'Now' }}</span>
+        } @else {
+          <div class="strip bars">
+            @for (bar of bars(); track bar.index) {
+              <button type="button" [attr.aria-label]="bar.label" [class.lit]="litRoom() === bar.index"
+                (click)="picked.emit({ kind: 'room', room: bar.index })" (mouseenter)="pointed.set({ room: bar.index, text: bar.label })"
+                (focus)="pointed.set({ room: bar.index, text: bar.label })" (blur)="pointed.set(null)">
+                @if (named()) { <span class="name">{{ bar.title }}</span> }
+                <i class="tried" [style.height.px]="bar.tried"></i><i class="solved" [style.height.px]="bar.solved"></i>
+              </button>
+            }
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="lines" [style.height.px]="students().length * rowHeight" (mouseenter)="inside.set(true)" (mouseleave)="inside.set(false)">
+      <div class="band-frame" aria-hidden="true">
+        <div><i class="band" [style.left.%]="(100 * (litRoom() ?? 0)) / board().rooms.length" [style.width.%]="100 / board().rooms.length"
+          [style.opacity]="litRoom() === null ? 0 : 0.9"></i></div>
+      </div>
+      @for (student of students(); track student.id) {
+        @let status = statuses().get(student.id)!;
+        <div class="line" [class.picked]="pickedId() === student.id" [style.transform]="'translateY(' + place().get(student.id)! * rowHeight + 'px)'">
+          <div class="who">
+            <button type="button" [attr.aria-expanded]="pickedId() === student.id" (click)="pick(student.id)">
+              <strong>{{ student.name }}</strong>
+              <span [class]="status.tone === 'danger' ? 'error' : status.tone">{{ status.note }}</span>
+            </button>
+            @if (student.state?.hasScreen && !closed()) {
+              <a [routerLink]="['/sessions', board().session.id, 'watch', student.id]" target="_blank"
+                [attr.aria-label]="'Watch the screen of ' + student.name" title="Watch the screen"><app-icon name="screen" [size]="17" /></a>
+            }
+          </div>
+          <span class="points">{{ student.points }}</span>
+          <!-- One listener for the whole line: a class with many rooms has thousands of blocks. The same is in the panel, for the keyboard. -->
+          <div class="blocks" aria-hidden="true" (mouseover)="point(student, $event)" (click)="pickBlock(student, $event)">
+            @for (block of blocks().get(student.id); track block.key) {
+              <i [class]="block.css" [class.hit]="fresh().has(student.id + block.room)" [attr.data-room]="block.room"
+                [style.left.%]="block.left" [style.width]="block.width" [style.--part]="block.part"></i>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</div>
+
+<div class="legend muted" aria-hidden="true">
+  <span><i class="cell key solved"></i>All flags</span>
+  <span><i class="cell key some"></i>Some flags</span>
+  <span><i class="cell key tried"></i>Tried, no flag</span>
+  @if (!closed()) { <span><i class="cell key now"></i>Working there now</span> }
+  <span><i class="cell key copied"></i>Sent a flag of someone else</span>
+</div>

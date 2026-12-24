@@ -49,8 +49,13 @@ public class SessionService(
 {
     // ---------- Teacher ----------
 
-    public async Task<List<SessionSummary>> GetAllAsync(Guid teacherId) =>
-        (await sessions.GetByTeacherAsync(teacherId)).Select(ToSummary).ToList();
+    public async Task<List<SessionSummary>> GetAllAsync(Guid teacherId)
+    {
+        var solves = (await sessions.CountSolvesAsync(teacherId)).ToDictionary(s => (s.SessionId, s.RoomId), s => s.Students);
+        return (await sessions.GetByTeacherAsync(teacherId))
+            .Select(s => ToSummary(s, s.Rooms.OrderBy(r => r.Order).Select(r => solves.GetValueOrDefault((s.Id, r.RoomId))).ToList()))
+            .ToList();
+    }
 
     public async Task<SessionSummary> CreateAsync(Guid teacherId, SessionRequest request)
     {
@@ -86,7 +91,7 @@ public class SessionService(
         sessions.Add(session);
         await sessions.SaveChangesAsync();
         session.Group = group;
-        return ToSummary(session);
+        return ToSummary(session, session.Rooms.Select(_ => 0).ToList());
     }
 
     public async Task DeleteAsync(Guid teacherId, Guid sessionId)
@@ -149,10 +154,18 @@ public class SessionService(
             if (session.Status is not (SessionStatus.Open or SessionStatus.Paused)) Require(session, SessionStatus.Open);
 
             before = session.Group!.Students.ToDictionary(s => s.Id, s => SessionRules.EndFor(session, s.Id));
+            var now = session.PausedAt ?? DateTime.UtcNow;
+
+            // Taking away more than what is left would close the session by surprise; Close session is for that.
+            void RequireTimeLeft(DateTime? end)
+            {
+                if (request.Minutes < 0 && end <= now) throw new ConflictException("There is not that much time left.");
+            }
 
             if (request.StudentId is null)
             {
                 session.EndsAt = session.EndsAt!.Value.AddMinutes(request.Minutes);
+                RequireTimeLeft(session.EndsAt);
             }
             else
             {
@@ -165,15 +178,15 @@ public class SessionService(
                 }
 
                 extension.Minutes += request.Minutes;
+                RequireTimeLeft(SessionRules.EndFor(session, request.StudentId.Value));
             }
 
-            // A lab that was cut to the end of the session gets the extra time too.
+            // A lab that was cut to the end of the session gets the extra time too, and none outlives a nearer end.
             foreach (var lab in await sessions.GetRunningLabsAsync(session.Id))
             {
-                if (before.GetValueOrDefault(lab.UserId) is { } oldEnd && lab.ExpiresAt >= oldEnd)
-                {
-                    lab.ExpiresAt = LabEnd(session, lab.UserId, lab.CreatedAt);
-                }
+                if (before.GetValueOrDefault(lab.UserId) is not { } oldEnd) continue;
+                var end = LabEnd(session, lab.UserId, lab.CreatedAt);
+                if (lab.ExpiresAt >= oldEnd || lab.ExpiresAt > end) lab.ExpiresAt = end;
             }
         });
 
@@ -182,8 +195,8 @@ public class SessionService(
         {
             var added = duel.Min(l => SessionRules.EndFor(session, l.UserId)) - duel.Min(l => before.GetValueOrDefault(l.UserId));
             var labLeft = duel.Min(l => l.ExpiresAt) - (session.PausedAt ?? DateTime.UtcNow);
-            return added > TimeSpan.Zero && labLeft > TimeSpan.Zero
-                ? $"add {(int)added.Value.TotalSeconds} {(int)labLeft.TotalSeconds}"
+            return added is { } change && change != TimeSpan.Zero && labLeft > TimeSpan.Zero
+                ? $"add {(int)change.TotalSeconds} {(int)labLeft.TotalSeconds}"
                 : null;
         });
     }
@@ -233,11 +246,14 @@ public class SessionService(
                 own.FirstOrDefault(e => e.Type == SessionEventType.LabStarted)?.At,
                 found,
                 solved ? lab!.ExpiresAt : null,
-                withScreen.Contains(student.Id));
+                withScreen.Contains(student.Id),
+                Visits(ordered, own, running.Where(l => l.UserId == student.Id).Select(l => l.RoomId).ToHashSet()));
         }).ToList();
+        var rows = Rows(session, captures);
+        var solvedBy = ordered.Select((room, i) => rows.Count(row => room.Flags.Count > 0 && row.Found[i] == room.Flags.Count)).ToList();
 
-        return new SessionBoard(ToSummary(session), session.PausedAt, session.ClosedAt, BoardRooms(session),
-            Rows(session, captures), states, Hints(session));
+        return new SessionBoard(ToSummary(session, solvedBy), session.PausedAt, session.ClosedAt, BoardRooms(session),
+            rows, states, Hints(session));
     }
 
     public async Task<List<LogEntry>> GetLogAsync(Guid teacherId, Guid sessionId, Guid studentId)
@@ -300,16 +316,18 @@ public class SessionService(
     public async Task<List<StudentSession>> GetForStudentAsync(Guid studentId)
     {
         var result = new List<StudentSession>();
+        var tried = (await sessions.GetTriedRoomsAsync(studentId)).ToHashSet();
         foreach (var session in await sessions.GetForStudentAsync(studentId))
         {
-            result.Add(await ToStudentSessionAsync(session, studentId, withLeaderboard: false));
+            result.Add(await ToStudentSessionAsync(session, studentId, tried, withLeaderboard: false));
         }
 
         return result;
     }
 
     public async Task<StudentSession> GetForStudentAsync(Guid studentId, Guid sessionId) =>
-        await ToStudentSessionAsync(await FindForStudentAsync(studentId, sessionId), studentId, withLeaderboard: true);
+        await ToStudentSessionAsync(await FindForStudentAsync(studentId, sessionId), studentId,
+            (await sessions.GetTriedRoomsAsync(studentId)).ToHashSet(), withLeaderboard: true);
 
     public async Task<StudentSessionRoom> GetRoomForStudentAsync(Guid studentId, Guid sessionId, string slug)
     {
@@ -333,16 +351,17 @@ public class SessionService(
         });
     }
 
-    private async Task<StudentSession> ToStudentSessionAsync(Session session, Guid studentId, bool withLeaderboard)
+    private async Task<StudentSession> ToStudentSessionAsync(Session session, Guid studentId, HashSet<TriedRoom> tried, bool withLeaderboard)
     {
         var rows = await RowsAsync(session);
         var own = rows.First(r => r.StudentId == studentId);
 
         var studentRooms = Ordered(session).Select((room, i) => new StudentRoom(room.Slug, room.Title, room.Category.ToString(),
-            room.Difficulty.ToString(), room.Points, own.Found[i], room.Flags.Count, room.NeedsKali)).ToList();
+            room.Difficulty.ToString(), room.Points, own.Found[i], room.Flags.Count, room.NeedsKali,
+            tried.Contains(new TriedRoom(session.Id, room.Id)))).ToList();
 
         return new StudentSession(session.Id, session.Name, session.Status.ToString(), session.IsExam, session.HasDesktop,
-            SessionRules.EndFor(session, studentId), session.PausedAt, studentRooms, Hints(session),
+            SessionRules.EndFor(session, studentId), session.PausedAt, session.ClosedAt, studentRooms, Hints(session),
             withLeaderboard && !session.IsExam ? rows : null);
     }
 
@@ -430,12 +449,48 @@ public class SessionService(
             .Select(c => new FoundFlag(places[c.RoomFlagId].Room, places[c.RoomFlagId].Flag, c.CapturedAt)).ToList();
     }
 
+    /// <summary>The labs of one student, read from the log. A lab whose stop is missing ends with the last thing known about it.</summary>
+    private static List<RoomVisit> Visits(List<Room> ordered, List<SessionEvent> events, HashSet<Guid> running)
+    {
+        var places = ordered.Select((room, i) => (room.Id, i)).ToDictionary(x => x.Id, x => x.i);
+        var visits = new List<(RoomVisit Visit, DateTime LastAt)>();
+
+        foreach (var entry in events)
+        {
+            if (entry.RoomId is not { } roomId || !places.TryGetValue(roomId, out var room)) continue;
+            var at = visits.FindLastIndex(v => v.Visit.Room == room);
+
+            if (entry.Type == SessionEventType.LabStarted)
+            {
+                if (at >= 0 && visits[at].Visit.EndedAt is null) End(at, visits[at].LastAt);
+                visits.Add((new RoomVisit(room, entry.At, null, [], []), entry.At));
+                continue;
+            }
+
+            if (at < 0) continue;
+            if (entry.Type == SessionEventType.WrongFlag) visits[at].Visit.WrongAt.Add(entry.At);
+            if (entry.Type == SessionEventType.ForeignFlag) visits[at].Visit.Copied.Add(new CopiedFlag(entry.At, entry.Detail ?? ""));
+            if (entry.Type == SessionEventType.LabStopped) End(at, entry.At);
+            else visits[at] = (visits[at].Visit, entry.At);
+        }
+
+        for (var i = 0; i < visits.Count; i++)
+        {
+            var last = visits.FindLastIndex(v => v.Visit.Room == visits[i].Visit.Room) == i;
+            if (visits[i].Visit.EndedAt is null && !(last && running.Contains(ordered[visits[i].Visit.Room].Id))) End(i, visits[i].LastAt);
+        }
+
+        return visits.Select(v => v.Visit).ToList();
+
+        void End(int index, DateTime at) => visits[index] = (visits[index].Visit with { EndedAt = at }, at);
+    }
+
     private static IEnumerable<RoomFlag> FlagsOf(Room room) => room.Flags.OrderBy(f => f.Order);
 
     private static List<Room> Ordered(Session session) => session.Rooms.OrderBy(r => r.Order).Select(r => r.Room!).ToList();
 
     private static List<BoardRoom> BoardRooms(Session session) =>
-        Ordered(session).Select(r => new BoardRoom(r.Slug, r.Title, r.Points, FlagsOf(r).Select(f => f.Title).ToList())).ToList();
+        Ordered(session).Select(r => new BoardRoom(r.Slug, r.Title, r.Difficulty.ToString(), r.Points, r.NeedsKali, FlagsOf(r).Select(f => f.Title).ToList())).ToList();
 
     private static List<HintResponse> Hints(Session session) =>
         session.Hints.OrderByDescending(h => h.SentAt).Select(h => new HintResponse(h.Text, h.SentAt)).ToList();
@@ -446,6 +501,6 @@ public class SessionService(
     private async Task<Session> FindForStudentAsync(Guid studentId, Guid sessionId) =>
         await sessions.GetForStudentAsync(studentId, sessionId) ?? throw new NotFoundException("Session not found.");
 
-    private static SessionSummary ToSummary(Session s) => new(s.Id, s.Name, s.GroupId, s.Group?.Name ?? "", s.Status.ToString(),
-        s.IsExam, s.DurationMinutes, s.Rooms.Count, s.CreatedAt, s.OpenedAt, s.EndsAt);
+    private static SessionSummary ToSummary(Session s, List<int> solved) => new(s.Id, s.Name, s.GroupId, s.Group?.Name ?? "", s.Status.ToString(),
+        s.IsExam, s.DurationMinutes, s.Rooms.Count, s.CreatedAt, s.OpenedAt, s.EndsAt, s.ClosedAt, s.Group?.Students.Count ?? 0, solved);
 }

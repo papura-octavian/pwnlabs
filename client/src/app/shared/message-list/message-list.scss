@@ -1,13 +1,15 @@
 :host {
-  display: grid;
-  gap: 6px;
-  justify-items: start;
+  display: block;
 }
 
-time {
-  margin-right: 6px;
+p {
+  display: flex;
+  gap: 12px;
+  padding: 10px 6px;
+  border-top: 1px solid var(--border);
 }
 
 .text {
+  min-width: 0;
   overflow-wrap: anywhere;
 }

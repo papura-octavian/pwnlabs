@@ -1,32 +1,59 @@
-<header class="page-header">
+<header class="head">
   <h1>Sessions</h1>
-  <p class="muted">A session gives one group a set of rooms for a limited time.</p>
-  <a class="btn btn-primary" routerLink="/sessions/new">New session</a>
+  @if (sessions()?.length) {
+    <a class="btn btn-primary" routerLink="/sessions/new">New session</a>
+  }
 </header>
 
 @if (sessions(); as list) {
-  @if (list.length) {
-    <table class="data-table">
-      <thead>
-        <tr><th>Session</th><th>Group</th><th>Status</th><th>Opened</th><th class="number">Rooms</th></tr>
-      </thead>
-      <tbody>
-        @for (session of list; track session.id) {
-          <tr>
-            <td>
-              <a class="row-link" [routerLink]="['/sessions', session.id]">{{ session.name }}</a>
-              @if (session.isExam) { <span class="muted">Exam</span> }
-            </td>
-            <td>{{ session.groupName }}</td>
-            <td><span class="status" [attr.data-status]="session.status">{{ session.status }}</span></td>
-            <td>{{ session.openedAt ? (session.openedAt | date: 'd MMM, HH:mm') : 'Not yet' }}</td>
-            <td class="number">{{ session.roomCount }}</td>
-          </tr>
+  @if (!list.length) {
+    <div class="empty">
+      <p>You have no sessions yet</p>
+      <p>A session gives one group a set of rooms for a limited time. You see live what each student does.</p>
+      <a class="btn btn-primary" routerLink="/sessions/new">Make the first session</a>
+    </div>
+  }
+
+  @for (session of running(); track session.id) {
+    <section class="panel">
+      <div class="head">
+        <div>
+          <h2><a [routerLink]="['/sessions', session.id]">{{ session.name }}</a></h2>
+          <p class="muted">{{ session.groupName }}, {{ count(session.studentCount, 'student') }}, {{ count(session.roomCount, 'room') }}{{ session.isExam ? ', exam' : '' }}</p>
+        </div>
+        @if (session.status === 'Paused') {
+          <p class="clock medium"><strong>Paused</strong></p>
+        } @else if (session.endsAt) {
+          <p class="clock medium"><app-countdown [until]="session.endsAt" /> <span class="muted">left</span></p>
         }
-      </tbody>
-    </table>
-  } @else {
-    <p class="muted">You have no sessions yet.</p>
+        <a class="btn btn-primary" [routerLink]="['/sessions', session.id]">Open the board</a>
+      </div>
+      <app-solved-bars [solved]="session.solved" [students]="session.studentCount" />
+    </section>
+  }
+
+  @if (drafts().length) {
+    <h2 class="part">Not opened yet</h2>
+    @for (session of drafts(); track session.id) {
+      <a class="row" [routerLink]="['/sessions', session.id]">
+        <strong>{{ session.name }}</strong>
+        <span>{{ session.groupName }}</span>
+        <span>{{ count(session.roomCount, 'room') }}{{ session.isExam ? ', exam' : '' }}</span>
+        <span class="muted">{{ formatDuration(session.durationMinutes) }}</span>
+      </a>
+    }
+  }
+
+  @if (closed().length) {
+    <h2 class="part">Closed</h2>
+    @for (session of closed(); track session.id) {
+      <a class="row" [routerLink]="['/sessions', session.id]">
+        <span><strong>{{ session.name }}</strong>@if (session.isExam) {<span class="muted">, exam</span>}</span>
+        <span>{{ session.groupName }}</span>
+        <app-solved-bars [solved]="session.solved" [students]="session.studentCount" />
+        <span class="muted">{{ session.closedAt ?? session.endsAt | date: 'd MMM yyyy' }}</span>
+      </a>
+    }
   }
 } @else {
   <p class="loading">Loading...</p>

@@ -46,18 +46,23 @@ describe('Kali', () => {
 
   it('stops Kali only after the student confirms', async () => {
     const { fixture, http, element } = await render(true);
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
     const stop = element.querySelector<HTMLButtonElement>('.controls .stop')!;
 
     stop.click();
+    await fixture.whenStable();
+    element.querySelector<HTMLButtonElement>('.question .keep')!.click();
+    await fixture.whenStable();
+    expect(element.querySelector('.question')).toBeNull();
     http.expectNone({ method: 'DELETE', url });
+
     stop.click();
+    await fixture.whenStable();
+    element.querySelector<HTMLButtonElement>('.question .btn-danger')!.click();
     http.expectOne({ method: 'DELETE', url }).flush(null);
     await fixture.whenStable();
 
     expect(element.querySelector('app-screen')).toBeNull();
     expect(element.textContent).toContain('Start Kali');
-    confirm.mockRestore();
   });
 
   it('says before the start that the teacher can watch', async () => {

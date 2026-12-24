@@ -17,5 +17,8 @@ export interface StoreRoom {
   category: string;
   difficulty: string;
   points: number;
+  topic?: string | null;
+  needsKali?: boolean;
+  usesAi?: boolean;
   installed: boolean;
 }

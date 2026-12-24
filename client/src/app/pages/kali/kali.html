@@ -6,17 +6,36 @@
         [attr.aria-label]="isFullScreen() ? 'Leave full screen' : 'Full screen'" [title]="isFullScreen() ? 'Leave full screen' : 'Full screen'">
         <app-icon [name]="isFullScreen() ? 'minimize' : 'maximize'" [size]="16" />
       </button>
-      <button type="button" class="stop" (click)="stop()" aria-label="Stop Kali" title="Stop Kali">
+      <button type="button" class="stop" (click)="asking.set(true)" aria-label="Stop Kali" title="Stop Kali">
         <app-icon name="power" [size]="16" />
       </button>
     </div>
+    @if (asking()) {
+      <div class="question drop" role="alertdialog" aria-labelledby="stop-kali" (keydown.escape)="asking.set(false)">
+        <p id="stop-kali">Stop Kali? The files you saved in it are lost.</p>
+        <div class="actions">
+          <button #keep type="button" class="btn btn-secondary keep" (click)="asking.set(false)">Keep it on</button>
+          <button type="button" class="btn btn-danger" (click)="stop()">Stop Kali</button>
+        </div>
+      </div>
+    }
   } @else {
     <section class="start">
       <h1>Kali</h1>
       <p>A Linux desktop with Firefox, Burp Suite, nmap, sqlmap and other tools. It reaches only your labs, not the internet.</p>
-      <p class="muted">Your teacher can watch this screen at any time during the session. Kali stops 15 minutes after you close this tab, and its files are lost.</p>
-      <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="start()">{{ busy() ? 'Starting...' : 'Start Kali' }}</button>
-      @if (message()) { <p class="error" role="alert">{{ message() }}</p> }
+      <ul>
+        <li>Your teacher can watch this screen at any time during the session.</li>
+        <li>Kali stops 15 minutes after you close this tab, and its files are lost.</li>
+      </ul>
+      @if (busy()) {
+        <div role="status">
+          <div class="progress-line busy"><span></span></div>
+          <p>Starting Kali. This takes a few seconds.</p>
+        </div>
+      } @else {
+        <button type="button" class="btn btn-primary" (click)="start()">Start Kali</button>
+      }
+      @if (message()) { <p class="error drop" role="alert">{{ message() }}</p> }
     </section>
   }
 } @else {

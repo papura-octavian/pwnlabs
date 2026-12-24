@@ -1,14 +1,16 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { Observable } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { GroupsApi } from '../../core/api/groups-api';
 import { GroupDetail as Group, Student, StudentCredentials } from '../../core/api/group.model';
+import { count } from '../../shared/cells';
 import { downloadCsv } from '../../shared/csv';
+import { Icon } from '../../shared/icon/icon';
 
 @Component({
-  imports: [RouterLink, DatePipe],
+  imports: [RouterLink, DatePipe, Icon],
   selector: 'app-group-detail',
   styleUrl: './group-detail.scss',
   templateUrl: './group-detail.html',
@@ -16,6 +18,7 @@ import { downloadCsv } from '../../shared/csv';
 export class GroupDetail {
   private readonly groupsApi = inject(GroupsApi);
   private readonly router = inject(Router);
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id')!;
 
   protected readonly group = signal<Group | null>(null);
@@ -23,6 +26,13 @@ export class GroupDetail {
   protected readonly nameCount = computed(() => this.nameList().length);
   protected readonly busy = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
+  protected readonly renaming = signal(false);
+  protected readonly deleting = signal(false);
+  protected readonly copied = signal(false);
+  protected readonly count = count;
+  // The question under a student. It stays there while it closes, so its text does not vanish first.
+  protected readonly asked = signal<{ student: Student; kind: 'reset' | 'remove' } | null>(null);
+  protected readonly asking = signal(false);
   // Generated accounts with their passwords. They exist only on this page, until it is closed.
   protected readonly credentials = signal<StudentCredentials[]>([]);
   protected readonly signInAddress = `${location.origin}/login`;
@@ -45,36 +55,55 @@ export class GroupDetail {
     });
   }
 
-  protected resetPassword(student: Student): void {
-    if (confirm(`Give ${student.fullName} a new password? The current one stops working.`)) {
+  protected ask(student: Student, kind: 'reset' | 'remove'): void {
+    this.asked.set({ student, kind });
+    this.asking.set(true);
+  }
+
+  protected confirm(): void {
+    const { student, kind } = this.asked()!;
+    if (kind === 'reset') {
       this.run(this.groupsApi.resetPassword(this.id, student.id), (created) => {
         this.credentials.set([created]);
+        this.asking.set(false);
         this.load();
       });
-    }
-  }
-
-  protected removeStudent(student: Student): void {
-    if (confirm(`Delete the account of ${student.fullName}, with all their results? This cannot be undone.`)) {
+    } else {
       this.run(this.groupsApi.removeStudent(this.id, student.id), () => {
         this.credentials.update((list) => list.filter((c) => c.id !== student.id));
+        this.asking.set(false);
         this.load();
       });
     }
   }
 
-  protected rename(group: Group): void {
-    const name = prompt('Name of the group', group.name)?.trim();
-    if (name && name !== group.name) {
-      this.run(this.groupsApi.rename(this.id, name.slice(0, 60)), () => this.load());
-    }
+  protected startRenaming(): void {
+    this.renaming.set(true);
+    setTimeout(() => this.element.nativeElement.querySelector<HTMLInputElement>('.rename input')?.select());
   }
 
-  protected deleteGroup(group: Group): void {
-    const students = group.students.length === 1 ? '1 student account' : `${group.students.length} student accounts`;
-    if (confirm(`Delete ${group.name}, with ${students} and all their results? This cannot be undone.`)) {
-      this.run(this.groupsApi.delete(this.id), () => this.router.navigate(['/groups']));
+  protected rename(event: Event, value: string): void {
+    event.preventDefault();
+    const name = value.trim();
+    if (!name || name === this.group()?.name) {
+      this.renaming.set(false);
+      return;
     }
+    this.run(this.groupsApi.rename(this.id, name), () => {
+      this.group.update((group) => group && { ...group, name });
+      this.renaming.set(false);
+    });
+  }
+
+  protected deleteGroup(): void {
+    this.run(this.groupsApi.delete(this.id), () => this.router.navigate(['/groups']));
+  }
+
+  protected copyCode(group: Group): void {
+    navigator.clipboard?.writeText(group.classCode).then(() => {
+      this.copied.set(true);
+      setTimeout(() => this.copied.set(false), 1500);
+    });
   }
 
   protected download(group: Group): void {

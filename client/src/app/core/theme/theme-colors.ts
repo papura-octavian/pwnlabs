@@ -12,6 +12,7 @@ export interface Preset extends Theme {
 }
 
 export const PRESETS: readonly Preset[] = [
+  { name: 'Red', background: '#0c0c0e', accent: '#ff2e43', text: '#ebe9ea', glow: 0 },
   { name: 'Dark', background: '#13171e', accent: '#5b8def', text: '#dde4ee', glow: 0 },
   { name: 'Light', background: '#f4f6f9', accent: '#2b5fcf', text: '#17202b', glow: 0 },
   { name: 'Red neon', background: '#0c0c0e', accent: '#ff2e43', text: '#ebe9ea', glow: 70 },
@@ -22,8 +23,10 @@ export const PRESETS: readonly Preset[] = [
   { name: 'Rose', background: '#f8f1f4', accent: '#c2185b', text: '#2a1820', glow: 0 },
 ];
 
-export const DARK = PRESETS[0];
-export const LIGHT = PRESETS[1];
+// Who never picked a theme gets this one. Its colours also stand in styles.scss, for the moment before Angular starts.
+export const DEFAULT = PRESETS[0];
+export const DARK = PRESETS[1];
+export const LIGHT = PRESETS[2];
 
 // Body text on its background, as WCAG AA asks.
 const MIN_CONTRAST = 4.5;

@@ -1,37 +1,31 @@
-<header class="page-header">
-  <h1>Groups</h1>
-  <p class="muted">Students sign in with the class code of their group.</p>
-</header>
+<h1>Groups</h1>
 
-<form class="inline-form" (submit)="create($event, name)">
+@if (groups()?.length === 0) {
+  <p class="first">Make your first group</p>
+  <p class="muted explain">A group is one class. After you name it, you paste the class list and every student gets a username and a password.</p>
+}
+
+<form (submit)="create($event, name)">
   <label class="sr-only" for="group-name">Name of the new group</label>
   <input #name class="field" id="group-name" maxlength="60" placeholder="New group, for example 12B" autocomplete="off" />
   <button type="submit" class="btn btn-primary" [disabled]="creating()">Create group</button>
 </form>
 
 @if (errorMessage(); as message) {
-  <p class="error">{{ message }}</p>
+  <p class="error" role="alert">{{ message }}</p>
 }
 
-@if (groups(); as list) {
-  @if (list.length) {
-    <table class="data-table">
-      <thead>
-        <tr><th>Group</th><th>Class code</th><th class="number">Students</th></tr>
-      </thead>
-      <tbody>
-        @for (group of list; track group.id) {
-          <tr>
-            <td><a class="row-link" [routerLink]="['/groups', group.id]">{{ group.name }}</a></td>
-            <td class="mono">{{ group.classCode }}</td>
-            <td class="number">{{ group.studentCount }}</td>
-          </tr>
-        }
-      </tbody>
-    </table>
-  } @else {
-    <p class="muted">You have no groups yet. Create one, then paste the class list into it.</p>
-  }
-} @else if (!errorMessage()) {
-  <p class="loading">Loading...</p>
+@for (group of groups(); track group.id) {
+  <div class="row">
+    <a [routerLink]="['/groups', group.id]">{{ group.name }}</a>
+    <span class="code">
+      <span>{{ group.classCode }}</span>
+      <button type="button" class="copy" [attr.aria-label]="'Copy the class code of ' + group.name" (click)="copy(group)">
+        <app-icon name="copy" [size]="16" /><span class="success" aria-live="polite">{{ copied() === group.id ? 'Copied' : '' }}</span>
+      </button>
+    </span>
+    <span class="muted">{{ group.studentCount ? count(group.studentCount, 'student') : 'No students yet' }}</span>
+  </div>
+} @empty {
+  @if (!groups() && !errorMessage()) { <p class="loading">Loading...</p> }
 }

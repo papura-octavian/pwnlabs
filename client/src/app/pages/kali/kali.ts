@@ -1,4 +1,4 @@
-import { Component, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, effect, inject, signal, viewChild } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
@@ -7,7 +7,7 @@ import { LiveSessions } from '../../core/live/live-sessions';
 import { Icon } from '../../shared/icon/icon';
 import { Screen } from '../../shared/screen/screen';
 
-// Only the screen of Kali, in a tab of its own: its route has no sidebar (see `bare` in app.routes.ts).
+// Only the screen of Kali, in a tab of its own: its route has no bar at the top (see `bare` in app.routes.ts).
 @Component({
   imports: [Icon, Screen],
   selector: 'app-kali',
@@ -21,11 +21,16 @@ export class Kali {
   protected readonly sessionId = inject(ActivatedRoute).snapshot.paramMap.get('id')!;
   protected readonly desktop = signal<Desktop | null>(null);
   protected readonly busy = signal(false);
+  // Asked to stop, not confirmed yet.
+  protected readonly asking = signal(false);
+  private readonly keep = viewChild<ElementRef<HTMLButtonElement>>('keep');
   protected readonly message = signal('');
   private readonly screen = viewChild(Screen);
   protected readonly isFullScreen = signal(false);
 
   constructor() {
+    // Otherwise the keys would still go to Kali, under the question.
+    effect(() => this.keep()?.nativeElement.focus());
     inject(LiveSessions).watch(() => this.api.get(this.sessionId), this.sessionId).pipe(takeUntilDestroyed())
       .subscribe((desktop) => this.desktop.set(desktop));
   }
@@ -50,9 +55,8 @@ export class Kali {
   }
 
   protected stop(): void {
-    if (confirm('Stop Kali? The files you saved in it are lost.')) {
-      this.api.stop(this.sessionId).subscribe(() => this.desktop.set({ isRunning: false }));
-    }
+    this.asking.set(false);
+    this.api.stop(this.sessionId).subscribe(() => this.desktop.set({ isRunning: false }));
   }
 
   protected toggleFullScreen(): void {
