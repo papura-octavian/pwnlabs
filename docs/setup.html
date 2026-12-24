@@ -171,7 +171,7 @@ npm start</pre>
   <ul lang="en">
     <li><b>Memory for the labs:</b> all that Docker has, without <code>Server:KeptMemoryShare</code> (an eighth) and at least <code>Server:MinKeptMemoryMb</code> (2048), rounded down to whole GB. On Windows, Docker Desktop gets only a part of the RAM; raise it in <code>.wslconfig</code> or in its settings.</li>
     <li><b>Labs at once:</b> that memory ÷ what a student needs in the heaviest measured room, at most <code>Labs:MaxActiveLabsServer</code> (100, because more were never tested).</li>
-    <li><b>Kali desktops at once:</b> the same, with <code>Desktops:UsualMemoryMb</code> (1300) added for each student, at most <code>Desktops:Max</code> (100; 0 turns them off).</li>
+    <li><b>Kali desktops at once:</b> the same, with <code>Desktops:UsualMemoryMb</code> (1600) added for each student, at most <code>Desktops:Max</code> (100; 0 turns them off).</li>
     <li><b>Both together:</b> before a start, the usual memory of everything that runs is added up, so labs and desktops never plan more than the memory they may use.</li>
     <li><b>Disk:</b> with less than <code>Server:MinFreeDiskMb</code> (5120) free, no new room is installed.</li>
     <li><b>Docker networks:</b> every lab needs two or more, and Docker's own ranges allow only around 30. The API cuts small ones from <code>Labs:NetworkPool</code> (<code>10.213.0.0/16</code>), enough for thousands. Change it if your network already uses that range.</li>
@@ -180,7 +180,7 @@ npm start</pre>
   <ul lang="ro">
     <li><b>Memoria pentru lab-uri:</b> tot ce are Docker, fara <code>Server:KeptMemoryShare</code> (o optime) si cel putin <code>Server:MinKeptMemoryMb</code> (2048), rotunjit in jos la GB intregi. Pe Windows, Docker Desktop primeste doar o parte din RAM; o maresti in <code>.wslconfig</code> sau in setarile lui.</li>
     <li><b>Lab-uri simultan:</b> memoria aceasta ÷ cat ii trebuie unui elev in cea mai grea camera masurata, cel mult <code>Labs:MaxActiveLabsServer</code> (100, pentru ca mai multe nu au fost testate niciodata).</li>
-    <li><b>Desktop-uri Kali simultan:</b> la fel, cu <code>Desktops:UsualMemoryMb</code> (1300) in plus pentru fiecare elev, cel mult <code>Desktops:Max</code> (100; 0 le opreste).</li>
+    <li><b>Desktop-uri Kali simultan:</b> la fel, cu <code>Desktops:UsualMemoryMb</code> (1600) in plus pentru fiecare elev, cel mult <code>Desktops:Max</code> (100; 0 le opreste).</li>
     <li><b>Impreuna:</b> inainte de o pornire se aduna memoria obisnuita a tot ce ruleaza, deci lab-urile si desktop-urile nu planifica niciodata mai mult decat au voie.</li>
     <li><b>Discul:</b> cu mai putin de <code>Server:MinFreeDiskMb</code> (5120) liber, nu se mai instaleaza nicio camera noua.</li>
     <li><b>Retelele Docker:</b> fiecare lab are nevoie de doua sau mai multe, iar intervalele Docker permit doar in jur de 30. API-ul taie unele mici din <code>Labs:NetworkPool</code> (<code>10.213.0.0/16</code>), destule pentru mii. Il schimbi daca reteaua ta foloseste deja intervalul.</li>
