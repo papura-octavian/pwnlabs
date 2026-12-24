@@ -59,8 +59,8 @@ public class SessionCheckServiceTests
 
         var kali = await CheckAsync(ClassOf(20, kali: true), desktops: 7);
         Assert.Equal((7, "Desktops", 7), (kali.Fits, kali.Limit, kali.LimitCount));
-        // Seven desktops at most, so the class does not need memory for more.
-        Assert.Equal(20 * 100 + 7 * 1000, kali.NeededMb);
+        // The whole class, not only the seven who may have a desktop: it stands next to how many fit.
+        Assert.Equal(20 * (100 + 1000), kali.NeededMb);
     }
 
     [Fact]

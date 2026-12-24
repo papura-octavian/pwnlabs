@@ -12,7 +12,7 @@ public enum ServerLimit { Memory, Labs, Desktops }
 
 /// <summary>Can this server carry the session now? Only a warning: the teacher can open it anyway.</summary>
 /// <param name="Fits">How many of the students can work at the same time.</param>
-/// <param name="NeededMb">What the whole class needs.</param>
+/// <param name="NeededMb">What the whole class needs, with Kali for every student when it is on.</param>
 /// <param name="MemoryMb">What all the labs of the server may use.</param>
 /// <param name="Limit">What stops the others: Memory, Labs or Desktops. Null when everybody fits.</param>
 /// <param name="LimitCount">For labs and desktops: how many the server allows at the same time.</param>
@@ -77,10 +77,10 @@ public class SessionCheckService(
         var (fits, limit) = Fit(mine, LeftBy(others, limits));
         var all = fits >= mine.Students;
 
-        return new ServerCheck(mine.Students, mine.HasDesktop, fits, NeedOf(mine, limits), limits.MemoryMb,
+        return new ServerCheck(mine.Students, mine.HasDesktop, fits, mine.Students * EachOf(mine), limits.MemoryMb,
             all ? null : limit.ToString(), all ? 0 : limit switch { ServerLimit.Labs => limits.LabLimit, ServerLimit.Desktops => limits.DesktopLimit, _ => 0 },
             !all && mine.HasDesktop && FitsAll(mine with { HasDesktop = false }, others, limits),
-            others.Count == 0 ? null : new OtherClasses(others.Count, others.Sum(c => NeedOf(c, limits)), all ? null : FitsAfter(mine, others, limits)),
+            others.Count == 0 ? null : new OtherClasses(others.Count, others.Sum(c => TakenBy(c, limits)), all ? null : FitsAfter(mine, others, limits)),
             await GetMissingAsync(session), await GetAiAsync(teacherId, session.Rooms.Select(r => r.Room!), openSessions, ct));
     }
 
@@ -96,17 +96,20 @@ public class SessionCheckService(
         session.HasDesktop, SessionRules.LastEnd(session));
 
     // No more desktops than the server starts.
-    private long NeedOf(Class c, ServerLimits limits) =>
+    private long EachOf(Class c) => c.StudentMb + (c.HasDesktop ? _desktops.UsualMemoryMb : 0);
+
+    // A class at work never has more desktops than the server allows, also when more students would need one.
+    private long TakenBy(Class c, ServerLimits limits) =>
         c.Students * c.StudentMb + (c.HasDesktop ? (long)Math.Min(c.Students, limits.DesktopLimit) * _desktops.UsualMemoryMb : 0);
 
     private Left LeftBy(IReadOnlyCollection<Class> others, ServerLimits limits) => new(
-        Math.Max(0, limits.MemoryMb - others.Sum(c => NeedOf(c, limits))),
+        Math.Max(0, limits.MemoryMb - others.Sum(c => TakenBy(c, limits))),
         Math.Max(0, limits.LabLimit - others.Sum(c => c.Students * LabsEach)),
         Math.Max(0, limits.DesktopLimit - others.Where(c => c.HasDesktop).Sum(c => c.Students)));
 
     private (int Students, ServerLimit Limit) Fit(Class mine, Left left)
     {
-        var each = Math.Max(1, mine.StudentMb + (mine.HasDesktop ? _desktops.UsualMemoryMb : 0));
+        var each = Math.Max(1, EachOf(mine));
         var most = new List<(long Students, ServerLimit Limit)> { (left.MemoryMb / each, ServerLimit.Memory), (left.Labs / LabsEach, ServerLimit.Labs) };
         if (mine.HasDesktop) most.Add((left.Desktops, ServerLimit.Desktops));
 
