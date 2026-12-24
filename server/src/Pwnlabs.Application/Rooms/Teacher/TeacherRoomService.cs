@@ -81,7 +81,7 @@ public class TeacherRoomService(
             if (room is null)
             {
                 // Two teachers may both have a room called "sql-basics".
-                room = RoomCatalogSync.CreateRoom(package.Manifest with
+                room = RoomManifests.CreateRoom(package.Manifest with
                 {
                     Slug = $"{package.Manifest.Slug}-{RandomNumberGenerator.GetString("abcdefghjkmnpqrstuvwxyz23456789", 6)}",
                     Image = ""
@@ -168,7 +168,7 @@ public class TeacherRoomService(
                     Companions = package.Manifest.Companions?.Select(c => c with { Image = others.GetValueOrDefault(c.Image, c.Image) }).ToList()
                 };
 
-                candidate = RoomCatalogSync.CreateRoom(manifest);
+                candidate = RoomManifests.CreateRoom(manifest);
                 candidate.OwnerId = room.OwnerId;
                 if (package.SolverContextPath is not null && RoomVerifier.UsesSolver(candidate))
                 {
@@ -184,7 +184,7 @@ public class TeacherRoomService(
                 if (manifest is not null)
                 {
                     var old = RoomImages.Built(room);
-                    RoomCatalogSync.ApplyManifest(room, manifest);
+                    RoomManifests.Apply(room, manifest);
                     room.SolverImage = candidate.SolverImage;
                     room.Verification = verification;
                     await RemoveImagesAsync(old);

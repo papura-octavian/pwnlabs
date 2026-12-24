@@ -62,18 +62,27 @@ public class StoreServiceTests
     }
 
     [Fact]
-    public async Task Install_RoomOfTheCatalogueWithoutItsImage_IsBuiltFromTheStore()
+    public async Task Install_RoomWhoseImageWasDeletedInDocker_IsBuiltAgainInTheSameRow()
     {
-        GivenVersion(1, storeSlug: null);
+        var room = GivenVersion(1);
         _orchestrator.ImageExistsAsync(Arg.Any<string>()).Returns(false);
+
+        await InstallAsync();
+
+        _rooms.DidNotReceive().Add(Arg.Any<Room>());
+        _queue.Received(1).Add(Arg.Is<RoomJob>(j => j.RoomId == room.Id && j.Package != null));
+    }
+
+    [Fact]
+    public async Task Install_WhenAnOldRoomOfThisServerHasTheName_GetsAnotherSlug()
+    {
+        GivenVersion(1, storeSlug: null).IsPublished = false;
         Room? made = null;
         _rooms.Add(Arg.Do<Room>(r => made = r));
 
         await InstallAsync();
 
-        // The slug is taken by the row of the catalogue.
         Assert.Equal(("shop-v1", "shop"), (made!.Slug, made.StoreSlug));
-        _queue.Received(1).Add(Arg.Any<RoomJob>());
     }
 
     [Fact]

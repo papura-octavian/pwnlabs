@@ -28,7 +28,7 @@ pwnlabs/
 │       ├── Pwnlabs.Application/     # Use cases, interfaces, DTOs
 │       ├── Pwnlabs.Infrastructure/  # Database, Docker, external services
 │       └── Pwnlabs.Api/             # HTTP layer (controllers, Program.cs)
-├── rooms/                       # Vulnerable rooms and the images around them
+├── rooms/                       # Base images: lab gateway, room-base, Kali desktop...
 ├── room-template/               # What teachers start a new room from
 ├── docs/                        # Documentation (open docs/index.html)
 ├── docker-compose.yml           # Local PostgreSQL
@@ -103,15 +103,15 @@ Health check: `https://localhost:7173/health`
 docker exec -it pwnlabs-db psql -U pwnlabs -d pwnlabs
 ```
 
-### 7. Build the room images
+### 7. Build the base images
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\rooms\build-all.ps1
 ```
 
-The orchestrator does not pull images, so a lab starts only if its image is on the Docker host. Run the script again after pulling changes or editing a room. The first run downloads about 2.5 GB for the Kali desktop.
+These are the images that pwnlabs and its rooms stand on. Run the script again after pulling changes. The first run downloads about 2.5 GB for the Kali desktop.
 
-Teachers install rooms from the **Store** page, which reads `RoomStore:Index` (a folder or an https address). To fill it with the rooms of this repository: `powershell -ExecutionPolicy Bypass -File .\rooms\pack-store.ps1`. When you change a room, raise `"version"` in its `room.json` and pack again: teachers who have it are offered an update.
+Teachers install rooms from the **Store** page, and the server builds and tests them. The rooms are in their own public repository, [pwnlabs-rooms](https://github.com/papura-octavian/pwnlabs-rooms), which publishes the list. To use a list of your own, make it there with `python tools/pack.py` and point `RoomStore:Index` to the `index.json` in its `site` folder.
 
 The rooms with an AI in them (Rubber Stamp, Honey for the Machine) also need [Ollama](https://ollama.com) running on the host with the model from `Labs:AiModel` (default `qwen3.5:9b`, `ollama pull qwen3.5:9b`). To install pwnlabs without AI, set `Labs:AiBaseUrl` to an empty string: those rooms then refuse to start with a clear message.
 

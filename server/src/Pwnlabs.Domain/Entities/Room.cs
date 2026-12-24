@@ -37,7 +37,7 @@ public class Room
     // True when the room cannot be solved with a browser alone, only with the tools of a Kali machine.
     public bool NeedsKali { get; set; }
 
-    // Memory one lab of this room really uses, as measured by rooms/check-rooms.py --measure; null when nobody
+    // Memory one lab of this room really uses, as measured by tools/check.py --measure of pwnlabs-rooms; null when nobody
     // measured it. The limits of the containers are much higher and come from the configuration.
     public int? UsualMemoryMb { get; set; }
 
@@ -49,7 +49,7 @@ public class Room
     public Guid? OwnerId { get; set; }
 
     // The slug in the package, when this server built the room from one. Slug itself can get an ending, to stay
-    // unique. Null for the rooms read from the folder of the catalogue.
+    // unique.
     public string? StoreSlug { get; set; }
 
     /// <summary>The name of the room in the store, the same for all its versions.</summary>

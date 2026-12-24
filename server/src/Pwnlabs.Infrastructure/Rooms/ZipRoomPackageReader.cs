@@ -3,6 +3,7 @@ using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Options;
 using Pwnlabs.Application.Common.Exceptions;
@@ -20,6 +21,15 @@ public partial class ZipRoomPackageReader(IOptions<TeacherRoomOptions> options) 
     private const int MaxFiles = 2000;
     private const string Solver = "solve.py";
     private const string Companions = "companions/";
+    private static readonly JsonSerializerOptions ManifestOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        // A missing field or an explicit null fails instead of silently becoming null/0.
+        RespectNullableAnnotations = true,
+        RespectRequiredConstructorParameters = true,
+        Converters = { new JsonStringEnumConverter(allowIntegerValues: false) }
+    };
+
     private static readonly string WorkFolder = Path.Combine(Path.GetTempPath(), "pwnlabs-rooms");
 
     [GeneratedRegex("^[a-z0-9]+(-[a-z0-9]+)*$")]
@@ -146,7 +156,7 @@ public partial class ZipRoomPackageReader(IOptions<TeacherRoomOptions> options) 
             var json = JsonNode.Parse(file.AsSpan().TrimStart("\uFEFF"u8), documentOptions: new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true })!.AsObject();
             json["image"] = "built-by-pwnlabs";
             json["isPublished"] = true;
-            var manifest = json.Deserialize<RoomManifest>(FileRoomManifestSource.JsonOptions)!;
+            var manifest = json.Deserialize<RoomManifest>(ManifestOptions)!;
 
             if (manifest.Slug.Length > 40 || !SlugPattern().IsMatch(manifest.Slug))
             {

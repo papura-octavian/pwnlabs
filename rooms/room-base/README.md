@@ -39,4 +39,4 @@ COPY templates ./templates
 docker build -t pwnlabs/room-base:latest rooms/room-base
 ```
 
-Build it before the rooms that use it. `rooms/build-all.ps1` does this in the right order.
+`rooms/build-all.ps1` does this too. The rooms that use it are in [pwnlabs-rooms](https://github.com/papura-octavian/pwnlabs-rooms).

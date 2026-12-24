@@ -67,14 +67,6 @@ public class RoomRepository : IRoomRepository
         }
     }
 
-    public async Task<List<Room>> GetAllAsync()
-    {
-        return await _db.Rooms
-            .Include(r => r.Flags)
-            .Where(r => r.OwnerId == null)
-            .ToListAsync();
-    }
-
     public Task<Room?> GetByIdAsync(Guid id) => _db.Rooms.Include(r => r.Flags).FirstOrDefaultAsync(r => r.Id == id);
 
     public Task<List<Room>> GetByOwnerAsync(Guid teacherId) =>

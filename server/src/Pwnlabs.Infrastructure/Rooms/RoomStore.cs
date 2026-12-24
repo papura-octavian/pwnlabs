@@ -10,7 +10,7 @@ using Pwnlabs.Application.Rooms.Teacher;
 namespace Pwnlabs.Infrastructure.Rooms;
 
 /// <summary>
-/// Reads the store from a folder or from a web address; see rooms/pack-store.ps1 for how it is made. What comes
+/// Reads the store from a folder or from a web address; tools/pack.py of the pwnlabs-rooms repository makes it. What comes
 /// from the web is kept on the disk, so the list and its pictures still show when the address does not answer.
 /// </summary>
 public partial class RoomStore(IOptions<RoomStoreOptions> options, IOptions<TeacherRoomOptions> limits, IHttpClientFactory http,

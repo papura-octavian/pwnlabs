@@ -1,6 +1,6 @@
 namespace Pwnlabs.Application.Rooms.Store;
 
-/// <summary>One room in the list of the store (index.json, made by rooms/pack-store.ps1).</summary>
+/// <summary>One room in the list of the store (index.json, made by tools/pack.py of pwnlabs-rooms).</summary>
 /// <param name="File">The package, next to the list.</param>
 /// <param name="Image">A picture of the first page, next to the list; null when the room has none.</param>
 public record StoreEntry(string Slug, string Title, string Description, string Category, string Difficulty, int Points,

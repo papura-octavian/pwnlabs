@@ -25,7 +25,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
 
 builder.Services.AddInfrastructure(builder.Configuration);
-builder.Services.ResolveRoomCatalogPath(builder.Environment.ContentRootPath);
+builder.Services.ResolveRoomPaths(builder.Environment.ContentRootPath);
 
 var jwtOptions = builder.Configuration.GetSection("Jwt").Get<JwtOptions>()
     ?? throw new InvalidOperationException("Jwt section is not configured.");
@@ -86,8 +86,6 @@ builder.Services.AddHostedService<LabExpirationWorker>();
 builder.Services.AddHostedService<RoomBuildWorker>();
 
 var app = builder.Build();
-
-await app.SyncRoomCatalogAsync();
 
 // Behind a proxy on this machine (such as the Angular dev server) the address of the visitor is in
 // X-Forwarded-For. The header is believed only when it comes from the machine itself.

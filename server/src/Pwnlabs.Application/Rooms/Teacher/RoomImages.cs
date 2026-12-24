@@ -23,7 +23,7 @@ public static class RoomImages
     {
         try
         {
-            RoomCatalogSync.Validate(package.Manifest);
+            RoomManifests.Validate(package.Manifest);
         }
         catch (InvalidOperationException ex)
         {

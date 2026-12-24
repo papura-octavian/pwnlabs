@@ -11,9 +11,6 @@ public interface IRoomRepository
     Task<List<Room>> GetByOwnerAsync(Guid teacherId);
     Task<List<Room>> GetBuildingAsync();
 
-    /// <summary>Every room that belongs to nobody, published or not (used by the catalogue sync).</summary>
-    Task<List<Room>> GetAllAsync();
-
     /// <summary>What a teacher installed from the store, with the rooms.</summary>
     Task<List<InstalledRoom>> GetInstalledAsync(Guid teacherId);
 

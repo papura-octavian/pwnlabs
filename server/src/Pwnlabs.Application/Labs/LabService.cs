@@ -179,7 +179,7 @@ public class LabService : ILabService
 
         if (room.Flags.Count == 0)
         {
-            // The catalogue sync refuses a manifest without flags, so this is a broken room row.
+            // A room.json without flags is refused, so this is a broken room row.
             throw new InvalidOperationException($"Room '{room.Slug}' has no flags.");
         }
 

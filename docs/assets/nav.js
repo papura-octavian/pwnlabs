@@ -4,6 +4,8 @@
 window.PWNLABS_DOCS = {
   repo: 'https://github.com/papura-octavian/pwnlabs',
   branch: 'main',
+  // Paths that begin with "pwnlabs-rooms/" are files of this repository.
+  roomsRepo: 'https://github.com/papura-octavian/pwnlabs-rooms',
   // The commit the docs were last checked against. Update it when you refresh the docs.
   snapshot: { commit: 'ebe8663', date: { en: 'December 2026', ro: 'decembrie 2026' } },
 
