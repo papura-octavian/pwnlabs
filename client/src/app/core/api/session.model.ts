@@ -94,6 +94,8 @@ export interface StudentState {
   hasScreen: boolean;
   // Every lab the student started, the oldest first.
   visits: RoomVisit[];
+  // In an exam: when the student signed in while another device was signed in.
+  otherDevicesAt: string[];
 }
 
 export interface SessionBoard {
@@ -108,7 +110,8 @@ export interface SessionBoard {
 
 export interface LogEntry {
   at: string;
-  type: 'LabStarted' | 'LabStopped' | 'WrongFlag' | 'FlagFound' | 'RoomCompleted' | 'ForeignFlag' | 'DesktopStarted' | 'ScreenWatched';
+  type: 'LabStarted' | 'LabStopped' | 'WrongFlag' | 'FlagFound' | 'RoomCompleted' | 'ForeignFlag' | 'DesktopStarted' | 'ScreenWatched'
+    | 'OtherDevice';
   room: string | null;
   detail: string | null;
 }

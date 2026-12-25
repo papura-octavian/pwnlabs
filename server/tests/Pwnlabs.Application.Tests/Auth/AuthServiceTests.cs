@@ -5,6 +5,7 @@ using Pwnlabs.Application.Auth;
 using Pwnlabs.Application.Auth.Dtos;
 using Pwnlabs.Application.Common.Exceptions;
 using Pwnlabs.Domain.Entities;
+using Pwnlabs.Domain.Enums;
 
 namespace Pwnlabs.Application.Tests.Auth;
 
@@ -18,11 +19,12 @@ public class AuthServiceTests
     private readonly ISessionRepository _sessions = Substitute.For<ISessionRepository>();
     private readonly IInvitationRepository _invitations = Substitute.For<IInvitationRepository>();
     private readonly OwnerSetup _ownerSetup = new();
+    private readonly ISessionNotifier _notifier = Substitute.For<ISessionNotifier>();
     private readonly AuthService _sut;
 
     public AuthServiceTests()
     {
-        _sut = new AuthService(_userRepository, _passwordHasher, _tokenService, _refreshTokenRepository, Options.Create(_features), _sessions, _invitations, _ownerSetup, Options.Create(new SignInOptions()));
+        _sut = new AuthService(_userRepository, _passwordHasher, _tokenService, _refreshTokenRepository, Options.Create(_features), _sessions, _invitations, _ownerSetup, Options.Create(new SignInOptions()), _notifier);
     }
 
     // ---------- RegisterAsync ----------
@@ -185,16 +187,104 @@ public class AuthServiceTests
         await _refreshTokenRepository.DidNotReceive().RevokeAllForUserAsync(Arg.Any<Guid>());
     }
 
-    [Theory]
-    [InlineData(11)]
-    [InlineData(null)]
-    public async Task RefreshAsync_OldCookieOrSignedOut_SignsOutEveryDevice(int? replacedSecondsAgo)
+    [Fact]
+    public async Task RefreshAsync_OldCookie_SignsOutEveryDevice()
     {
-        GivenUsedToken(replacedSecondsAgo);
+        GivenUsedToken(replacedSecondsAgo: 11);
 
         await Assert.ThrowsAsync<UnauthorizedException>(() => _sut.RefreshAsync("cookie"));
 
         await _refreshTokenRepository.Received(1).RevokeAllForUserAsync(Arg.Any<Guid>());
+    }
+
+    [Fact]
+    public async Task RefreshAsync_SignedOutDevice_IsRefusedAndLeavesTheOthersAlone()
+    {
+        GivenUsedToken(replacedSecondsAgo: null);
+
+        await Assert.ThrowsAsync<UnauthorizedException>(() => _sut.RefreshAsync("cookie"));
+
+        await _refreshTokenRepository.DidNotReceive().RevokeAllForUserAsync(Arg.Any<Guid>());
+    }
+
+    // ---------- StudentLoginAsync in an exam ----------
+
+    private readonly StudentLoginRequest _anaSignsIn = new() { ClassCode = "ABC", Username = "ana.pop", Password = "right" };
+
+    // Ana, whose exam opened 20 minutes ago. An access token lives 15.
+    private (User Ana, Session Exam) GivenExam(bool signedInElsewhere)
+    {
+        var ana = new User { Username = "ana.pop", NormalizedUsername = "ana.pop", PasswordHash = "h", GroupId = Guid.NewGuid() };
+        var exam = new Session { GroupId = ana.GroupId.Value, Name = "Exam", IsExam = true, Status = SessionStatus.Open, OpenedAt = DateTime.UtcNow.AddMinutes(-20) };
+        _userRepository.GetStudentAsync("ABC", "ana.pop").Returns(ana);
+        _passwordHasher.Verify("right", "h").Returns(true);
+        _tokenService.AccessTokenLifetime.Returns(TimeSpan.FromMinutes(15));
+        _tokenService.CreateAccessToken(ana).Returns(new AuthResponse());
+        _tokenService.GenerateRefreshToken().Returns(new RefreshTokenResult { Token = "next", TokenHash = "h", ExpiresAt = DateTime.UtcNow });
+        _sessions.GetOpenExamsAsync(ana.GroupId.Value).Returns([exam]);
+        _refreshTokenRepository.IsSignedInAsync(ana.Id, exam.OpenedAt.Value.AddMinutes(-15)).Returns(signedInElsewhere);
+        return (ana, exam);
+    }
+
+    private void GivenCookie(Guid userId, DateTime? revokedAt = null)
+    {
+        _tokenService.HashToken("cookie").Returns("cookie-hash");
+        _refreshTokenRepository.GetByHashAsync("cookie-hash").Returns(new RefreshToken
+        {
+            UserId = userId, TokenHash = "cookie-hash", ExpiresAt = DateTime.UtcNow.AddDays(1), RevokedAt = revokedAt
+        });
+    }
+
+    private void AssertTold(Session exam, int times)
+    {
+        _sessions.Received(times).AddEvent(Arg.Is<SessionEvent>(e => e.SessionId == exam.Id && e.Type == SessionEventType.OtherDevice));
+        _notifier.Received(times).ChangedAsync(exam);
+    }
+
+    [Fact]
+    public async Task StudentLoginAsync_SecondDeviceInAnExam_IsToldToTheTeacherAndEndsTheFirst()
+    {
+        var (ana, exam) = GivenExam(signedInElsewhere: true);
+
+        await _sut.StudentLoginAsync(_anaSignsIn, null);
+
+        AssertTold(exam, times: 1);
+        await _refreshTokenRepository.Received(1).RevokeAllForUserAsync(ana.Id);
+    }
+
+    [Fact]
+    public async Task StudentLoginAsync_FirstDeviceInAnExam_IsNothingToTell()
+    {
+        var (_, exam) = GivenExam(signedInElsewhere: false);
+
+        await _sut.StudentLoginAsync(_anaSignsIn, null);
+
+        AssertTold(exam, times: 0);
+    }
+
+    [Fact]
+    public async Task StudentLoginAsync_AgainInTheSameBrowser_IsNotAnotherDevice()
+    {
+        var (ana, exam) = GivenExam(signedInElsewhere: true);
+        GivenCookie(ana.Id);
+
+        await _sut.StudentLoginAsync(_anaSignsIn, "cookie");
+
+        AssertTold(exam, times: 0);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task StudentLoginAsync_CookieOfSomebodyElseOrSignedOut_IsAnotherDevice(bool ofSomebodyElse)
+    {
+        var (ana, exam) = GivenExam(signedInElsewhere: true);
+        if (ofSomebodyElse) GivenCookie(Guid.NewGuid());
+        else GivenCookie(ana.Id, revokedAt: DateTime.UtcNow);
+
+        await _sut.StudentLoginAsync(_anaSignsIn, "cookie");
+
+        AssertTold(exam, times: 1);
     }
 
     // ---------- LoginAsync ----------

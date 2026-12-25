@@ -10,7 +10,7 @@ const visit = (room: number, start: number, end: number | null, wrong: number[] 
 });
 const state = (studentId: string, visits: ReturnType<typeof visit>[], found: [number, number, number][] = [], more = {}) => ({
   studentId, visits, found: found.map(([room, flag, minute]) => ({ room, flag, at: at(minute) })),
-  isIdle: false, lastActivityAt: null, labStopsAt: null, extraMinutes: 0, hasScreen: false, ...more,
+  isIdle: false, lastActivityAt: null, labStopsAt: null, extraMinutes: 0, hasScreen: false, otherDevicesAt: [], ...more,
 });
 
 function board(status: string, students: ReturnType<typeof state>[]): SessionBoard {
@@ -63,6 +63,21 @@ describe('board', () => {
     expect(alerts[0].what).toBe('Sent a flag that belongs to works, in Beta');
     expect(alerts[0].open).toEqual({ kind: 'student', id: 'copied', room: 1 });
     expect(alerts[3].what).toBe('2 of 3 students left this room without all its flags');
+  });
+
+  it('tells who signed in on another device in an exam, under the copied flags', () => {
+    const b = board('Open', [
+      state('once', [visit(0, 50, null)], [], { otherDevicesAt: [at(20)] }),
+      state('often', [visit(0, 50, null)], [], { otherDevicesAt: [at(20), at(45)] }),
+      state('copied', [visit(1, 1, 5, [], 'once')]),
+      state('works', [visit(0, 50, null)]),
+    ]);
+    const { students, statuses } = read(b);
+    const alerts = alertsOf(b, students, statuses, now);
+    expect(alerts.map((a) => a.who)).toEqual(['copied', 'once', 'often']);
+    expect(alerts[1]).toMatchObject({ danger: true, open: { kind: 'student', id: 'once' } });
+    expect(alerts[1].what).toMatch(/^Signed in on another device at \d\d:20$/);
+    expect(alerts[2].what).toMatch(/^Signed in on another device 2 times, last at \d\d:45$/);
   });
 
   it('counts who tried and who solved each room', () => {

@@ -3,6 +3,7 @@ using Pwnlabs.Application.Abstractions;
 using Pwnlabs.Application.Auth.Dtos;
 using Pwnlabs.Application.Common.Exceptions;
 using Pwnlabs.Domain.Entities;
+using Pwnlabs.Domain.Enums;
 
 namespace Pwnlabs.Application.Auth;
 
@@ -17,6 +18,7 @@ public class AuthService : IAuthService
     private readonly IInvitationRepository _invitations;
     private readonly OwnerSetup _ownerSetup;
     private readonly SignInOptions _signIn;
+    private readonly ISessionNotifier _notifier;
     private const string InvitationIsOld = "This invitation no longer works.";
 
     public AuthService(
@@ -28,7 +30,8 @@ public class AuthService : IAuthService
         ISessionRepository sessions,
         IInvitationRepository invitations,
         OwnerSetup ownerSetup,
-        IOptions<SignInOptions> signIn
+        IOptions<SignInOptions> signIn,
+        ISessionNotifier notifier
     )
     {
         _userRepository = userRepository;
@@ -40,6 +43,7 @@ public class AuthService : IAuthService
         _invitations = invitations;
         _ownerSetup = ownerSetup;
         _signIn = signIn.Value;
+        _notifier = notifier;
     }
 
     // Before there is an owner, nobody can register without the link of the installation, or the first visitor
@@ -125,13 +129,13 @@ public class AuthService : IAuthService
         return await SignInAsync(user, request.Password, "Invalid email or password.");
     }
 
-    public async Task<AuthResult> StudentLoginAsync(StudentLoginRequest request)
+    public async Task<AuthResult> StudentLoginAsync(StudentLoginRequest request, string? refreshToken)
     {
         var classCode = request.ClassCode.Trim().ToUpperInvariant();
         var username = request.Username.Trim().ToLowerInvariant();
         var user = await _userRepository.GetStudentAsync(classCode, username);
 
-        return await SignInAsync(user, request.Password, "Invalid class code, username or password.");
+        return await SignInAsync(user, request.Password, "Invalid class code, username or password.", refreshToken);
     }
 
     public async Task<AuthResult> ChangePasswordAsync(Guid userId, ChangePasswordRequest request)
@@ -156,7 +160,7 @@ public class AuthService : IAuthService
         return await IssueTokensAsync(user);
     }
 
-    private async Task<AuthResult> SignInAsync(User? user, string password, string error)
+    private async Task<AuthResult> SignInAsync(User? user, string password, string error, string? refreshToken = null)
     {
         if (user is null)
         {
@@ -176,13 +180,38 @@ public class AuthService : IAuthService
         user.LastLoginAt = DateTime.UtcNow;
 
         // One sign-in per student in an exam: the other devices are signed out when their access token ends.
-        if (user.GroupId is not null && await _sessions.HasOpenExamAsync(user.GroupId.Value))
+        var exams = user.GroupId is { } groupId ? await _sessions.GetOpenExamsAsync(groupId) : [];
+        var toTell = await LogOtherDeviceAsync(user, exams, refreshToken);
+        if (exams.Count > 0) await _refreshTokenRepository.RevokeAllForUserAsync(user.Id);
+
+        var result = await IssueTokensAsync(user);
+        foreach (var exam in toTell) await _notifier.ChangedAsync(exam);
+        return result;
+    }
+
+    // Writes in the log of each exam that another device was in use there. Returns those exams; the caller saves.
+    private async Task<List<Session>> LogOtherDeviceAsync(User user, List<Session> exams, string? refreshToken)
+    {
+        if (exams.Count == 0 || await IsSignedInHereAsync(user, refreshToken)) return [];
+
+        var found = new List<Session>();
+        foreach (var exam in exams)
         {
-            await _refreshTokenRepository.RevokeAllForUserAsync(user.Id);
+            // A page that was open when the exam started may have got its token up to one lifetime before.
+            // An older one was left signed in somewhere, for example at home, and nobody uses it.
+            if (!await _refreshTokenRepository.IsSignedInAsync(user.Id, exam.OpenedAt!.Value - _tokenService.AccessTokenLifetime)) continue;
+            _sessions.AddEvent(new SessionEvent { SessionId = exam.Id, StudentId = user.Id, Type = SessionEventType.OtherDevice });
+            found.Add(exam);
         }
 
-        return await IssueTokensAsync(user);
+        return found;
     }
+
+    // The same browser can ask for the password again, for example after it lost the connection for a moment.
+    private async Task<bool> IsSignedInHereAsync(User user, string? refreshToken) =>
+        !string.IsNullOrEmpty(refreshToken)
+        && await _refreshTokenRepository.GetByHashAsync(_tokenService.HashToken(refreshToken)) is { RevokedAt: null } stored
+        && stored.UserId == user.Id && stored.ExpiresAt > DateTime.UtcNow;
 
     public async Task<AuthResult> RefreshAsync(string refreshToken)
     {
@@ -198,7 +227,9 @@ public class AuthService : IAuthService
         var otherTab = stored.ReplacedAt > now.AddSeconds(-_signIn.SharedCookieSeconds);
         if (stored.RevokedAt is not null && !otherTab)
         {
-            await _refreshTokenRepository.RevokeAllForUserAsync(stored.UserId);
+            // Exchanged long ago and shown again: somebody copied it. A device that was signed out is only refused,
+            // or it would take with it the one that signed in after it.
+            if (stored.ReplacedAt is not null) await _refreshTokenRepository.RevokeAllForUserAsync(stored.UserId);
             throw new UnauthorizedException("Invalid refresh token.");
         }
 

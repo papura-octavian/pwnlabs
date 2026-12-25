@@ -20,9 +20,11 @@ public class JwtTokenService : ITokenService
         _options = options.Value;
     }
 
+    public TimeSpan AccessTokenLifetime => TimeSpan.FromMinutes(_options.AccessTokenMinutes);
+
     public AuthResponse CreateAccessToken(User user)
     {
-        var expiresAt = DateTime.UtcNow.AddMinutes(_options.AccessTokenMinutes);
+        var expiresAt = DateTime.UtcNow.Add(AccessTokenLifetime);
 
         var claims = new List<Claim>
         {

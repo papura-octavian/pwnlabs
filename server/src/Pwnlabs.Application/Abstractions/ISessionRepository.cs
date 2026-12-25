@@ -29,7 +29,9 @@ public interface ISessionRepository
 
     /// <summary>The other sessions of every teacher that take a part of the server now: open or paused.</summary>
     Task<List<Session>> GetOthersAtWorkAsync(Guid sessionId);
-    Task<bool> HasOpenExamAsync(Guid groupId);
+
+    /// <summary>The exams of a group that are open or paused, with the group.</summary>
+    Task<List<Session>> GetOpenExamsAsync(Guid groupId);
 
     Task<List<FlagCapture>> GetCapturesAsync(Guid sessionId);
     Task<List<LabInstance>> GetRunningLabsAsync(Guid sessionId);

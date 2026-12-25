@@ -181,7 +181,7 @@ export function roomStats(rooms: BoardRoom[], students: Student[]): RoomStats[] 
   });
 }
 
-// What a teacher should look at first: copied flags, who does nothing, who is stuck, rooms that many gave up.
+// What a teacher should look at first: copied flags, a second device in an exam, who does nothing, who is stuck, rooms that many gave up.
 export function alertsOf(board: SessionBoard, students: Student[], statuses: Map<string, Status>, now: number): Alert[] {
   const alerts: Alert[] = [];
   const first = students.reduce<Student | null>((best, student) => (student.points > (best?.points ?? 0) ? student : best), null);
@@ -200,6 +200,16 @@ export function alertsOf(board: SessionBoard, students: Student[], statuses: Map
           open: { kind: 'student', id: student.id, room: work.room },
         });
       }
+    }
+  }
+  for (const student of students) {
+    const times = student.state?.otherDevicesAt ?? [];
+    if (times.length) {
+      const last = dayAndClock(Date.parse(times.at(-1)!), now);
+      alerts.push({
+        who: student.name, what: `Signed in on another device ${times.length > 1 ? `${times.length} times, last ` : ''}at ${last}`, danger: true,
+        open: { kind: 'student', id: student.id },
+      });
     }
   }
   for (const student of students) {
@@ -293,10 +303,11 @@ const LOG_TEXT: Record<LogEntry['type'], string> = {
   ForeignFlag: 'Sent a flag that belongs to',
   DesktopStarted: 'Started Kali',
   ScreenWatched: 'You watched the screen',
+  OtherDevice: 'Signed in on another device',
 };
 
 export const logText = (entry: LogEntry) => (entry.detail ? `${LOG_TEXT[entry.type]} ${entry.detail}` : LOG_TEXT[entry.type]);
 
 // The colour of an event: a class of styles.scss.
 export const logTone = (type: LogEntry['type']) =>
-  type === 'ForeignFlag' ? 'error' : type === 'FlagFound' || type === 'RoomCompleted' ? 'success' : type === 'WrongFlag' ? 'muted' : '';
+  type === 'ForeignFlag' || type === 'OtherDevice' ? 'error' : type === 'FlagFound' || type === 'RoomCompleted' ? 'success' : type === 'WrongFlag' ? 'muted' : '';

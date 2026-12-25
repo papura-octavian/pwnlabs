@@ -8,7 +8,7 @@ import { SessionBoard } from './session-board';
 const from = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
 const student = (id: string, visits: unknown[] = [], found: unknown[] = []) => ({
   studentId: id, runningRoom: null, lastActivityAt: null, isIdle: false, wrongFlags: 0, flagsFrom: [], extraMinutes: 0, startedAt: null,
-  found, labStopsAt: null, hasScreen: false, visits,
+  found, labStopsAt: null, hasScreen: false, visits, otherDevicesAt: [],
 });
 
 function board(status = 'Open') {

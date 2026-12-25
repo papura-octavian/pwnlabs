@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using Pwnlabs.Application.Abstractions;
+using Pwnlabs.Application.Auth;
 using Pwnlabs.Application.Common.Exceptions;
 using Pwnlabs.Application.Desktops;
 using Pwnlabs.Application.Labs;
@@ -45,7 +46,9 @@ public class SessionService(
     ISessionNotifier notifier,
     IServerCapacity capacity,
     IOptions<SessionOptions> options,
-    IOptions<LabOptions> labOptions) : ISessionService
+    IOptions<LabOptions> labOptions,
+    IRefreshTokenRepository refreshTokens,
+    IOptions<SignInOptions> signIn) : ISessionService
 {
     // ---------- Teacher ----------
 
@@ -114,13 +117,19 @@ public class SessionService(
         });
     }
 
-    public Task OpenAsync(Guid teacherId, Guid sessionId) => ChangeAsync(teacherId, sessionId, session =>
+    public Task OpenAsync(Guid teacherId, Guid sessionId) => ChangeAsync(teacherId, sessionId, async session =>
     {
         Require(session, SessionStatus.Draft);
         session.Status = SessionStatus.Open;
         session.OpenedAt = DateTime.UtcNow;
         session.EndsAt = session.OpenedAt.Value.AddMinutes(session.DurationMinutes);
-        return Task.CompletedTask;
+
+        // Two devices signed in before the exam would otherwise both stay in it, and nobody would know.
+        if (session.IsExam)
+        {
+            await refreshTokens.KeepNewestAsync(session.Group!.Students.Select(s => s.Id).ToList(),
+                TimeSpan.FromSeconds(signIn.Value.SharedCookieSeconds));
+        }
     });
 
     public async Task PauseAsync(Guid teacherId, Guid sessionId)
@@ -258,7 +267,8 @@ public class SessionService(
                 found,
                 solved ? lab!.ExpiresAt : null,
                 withScreen.Contains(student.Id),
-                Visits(ordered, own, running.Where(l => l.UserId == student.Id).Select(l => l.RoomId).ToHashSet()));
+                Visits(ordered, own, running.Where(l => l.UserId == student.Id).Select(l => l.RoomId).ToHashSet()),
+                own.Where(e => e.Type == SessionEventType.OtherDevice).Select(e => e.At).ToList());
         }).ToList();
         var rows = Rows(session, captures);
         var solvedBy = ordered.Select((room, i) => rows.Count(row => room.Flags.Count > 0 && row.Found[i] == room.Flags.Count)).ToList();
