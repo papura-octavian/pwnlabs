@@ -112,8 +112,8 @@ export const GUIDE_TOPICS: TopicGroup[] = [
         text: 'No hints, no leaderboard, one sign-in for each student.',
         lead: 'Tick "Exam" when you make the session. Everything else works as in a lesson.',
         parts: [
-          { title: 'What changes', text: 'Students see no hints and no leaderboard. An account works in one place at a time: signing in somewhere else ends the first one.' },
-          { title: 'What helps against copying', text: 'Every student has flags of their own, so passing one on does not work, and you see who tried.' },
+          { title: 'What changes', text: 'Students see no hints and no leaderboard. An account works in one place at a time: signing in somewhere else ends the first one, in at most 15 minutes.' },
+          { title: 'What helps against copying', text: 'Every student has flags of their own, so passing one on does not work, and you see who tried. You also see who signed in on another device, under "Worth a look". It can be innocent, such as a computer that broke, so ask first.' },
           { title: 'More time for one student', text: 'Press their name on the board, then "Change time". Only their session gets longer.' },
         ],
         link: { text: 'New session', path: '/sessions/new' },

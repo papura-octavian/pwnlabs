@@ -138,8 +138,8 @@ var token = new JsonWebTokenHandler().CreateToken(descriptor);</pre>
 <!-- ===================== REFRESH ===================== -->
 <section id="refresh" data-nav="Refresh, rotation, reuse|Refresh, rotire, refolosire">
   <h2><span lang="en">Refresh: rotation and reuse detection</span><span lang="ro">Refresh: rotire si detectarea refolosirii</span></h2>
-  <p lang="en">Every refresh token can be used <b>once</b>. Using it gives a new pair and marks the old one with <code>RevokedAt</code> (<b>rotation</b>). If a revoked token shows up again, two parties hold the same token, so one of them stole it. The server cannot tell which, so it revokes <b>every</b> session of that user (<b>reuse detection</b>): the thief is out, and the real user simply logs in again.</p>
-  <p lang="ro">Fiecare refresh token poate fi folosit <b>o singura data</b>. Folosirea lui da o pereche noua si il marcheaza pe cel vechi cu <code>RevokedAt</code> (<b>rotire</b>). Daca un token revocat apare din nou, doua parti au acelasi token, deci una l-a furat. Serverul nu stie care, asa ca revoca <b>toate</b> sesiunile acelui utilizator (<b>detectarea refolosirii</b>): hotul e scos, iar utilizatorul real doar se logheaza din nou.</p>
+  <p lang="en">Every refresh token can be used <b>once</b>. Using it gives a new pair and marks the old one with <code>RevokedAt</code> (<b>rotation</b>). If an exchanged token shows up again, two parties hold the same token, so one of them stole it. The server cannot tell which, so it revokes <b>every</b> session of that user (<b>reuse detection</b>): the thief is out, and the real user simply logs in again.</p>
+  <p lang="ro">Fiecare refresh token poate fi folosit <b>o singura data</b>. Folosirea lui da o pereche noua si il marcheaza pe cel vechi cu <code>RevokedAt</code> (<b>rotire</b>). Daca un token deja schimbat apare din nou, doua parti au acelasi token, deci una l-a furat. Serverul nu stie care, asa ca revoca <b>toate</b> sesiunile acelui utilizator (<b>detectarea refolosirii</b>): hotul e scos, iar utilizatorul real doar se logheaza din nou.</p>
   <figure>
     <div class="fig"><div class="seq"><script type="application/json">
 { "aria": "Refresh sequence with reuse detection",
@@ -149,7 +149,7 @@ var token = new JsonWebTokenHandler().CreateToken(descriptor);</pre>
     { "f": 0, "t": 1, "en": "POST /auth/refresh + cookie" },
     { "f": 1, "t": 2, "en": "RefreshAsync(token)" },
     { "f": 2, "t": 3, "en": "SELECT by SHA-256(token)", "ro": "SELECT dupa SHA-256(token)" },
-    { "note": [1, 3], "en": "if RevokedAt is already set, and not by another tab a moment ago", "ro": "daca RevokedAt e deja setat, si nu de alt tab acum o clipa" },
+    { "note": [1, 3], "en": "if it was exchanged before, and not by another tab a moment ago", "ro": "daca a fost schimbat deja, si nu de alt tab acum o clipa" },
     { "f": 2, "t": 3, "en": "revoke ALL user's tokens", "ro": "revoca TOATE token-urile", "hl": true },
     { "f": 1, "t": 0, "en": "401", "reply": true, "hl": true },
     { "note": [1, 3], "en": "otherwise, if not expired: rotate", "ro": "altfel, daca nu a expirat: rotire" },
@@ -164,9 +164,10 @@ if (stored is null) throw new UnauthorizedException("Invalid refresh token.");
 
 var now = DateTime.UtcNow;
 var otherTab = stored.ReplacedAt &gt; now.AddSeconds(-_signIn.SharedCookieSeconds);
-if (stored.RevokedAt is not null &amp;&amp; !otherTab)          <span class="c">// reuse: someone presents a used token</span>
+if (stored.RevokedAt is not null &amp;&amp; !otherTab)
 {
-    await _refreshTokenRepository.RevokeAllForUserAsync(stored.UserId);
+    if (stored.ReplacedAt is not null)                    <span class="c">// reuse: someone presents an exchanged token</span>
+        await _refreshTokenRepository.RevokeAllForUserAsync(stored.UserId);
     throw new UnauthorizedException("Invalid refresh token.");
 }
 if (stored.ExpiresAt &lt;= now) throw new UnauthorizedException("Invalid refresh token.");
@@ -176,8 +177,8 @@ stored.ReplacedAt ??= now;
 return await IssueTokensAsync(stored.User!);</pre>
   <p lang="en">The revocation of the old token and the insert of the new one are saved by the same <code>SaveChangesAsync</code> call inside <code>IssueTokensAsync</code>, because both entities are tracked by the same <code>DbContext</code>.</p>
   <p lang="ro">Revocarea token-ului vechi si inserarea celui nou sunt salvate de acelasi apel <code>SaveChangesAsync</code> din <code>IssueTokensAsync</code>, pentru ca ambele entitati sunt urmarite de acelasi <code>DbContext</code>.</p>
-  <p lang="en"><b>Several tabs</b> share the cookie, so two of them can send the same token at once. <code>ReplacedAt</code> says that the token was exchanged, not that the user was signed out, and for <code>SignIn:SharedCookieSeconds</code> (10) after that it still gives a new pair. <code>RevokeAllForUserAsync</code> clears it, so a new password or a closed account ends every token at once. <code>LabExpirationWorker</code> deletes the tokens that expired.</p>
-  <p lang="ro"><b>Mai multe tab-uri</b> impart cookie-ul, deci doua dintre ele pot trimite acelasi token deodata. <code>ReplacedAt</code> spune ca token-ul a fost schimbat, nu ca utilizatorul a fost scos, iar timp de <code>SignIn:SharedCookieSeconds</code> (10) dupa aceea da in continuare o pereche noua. <code>RevokeAllForUserAsync</code> il sterge, deci o parola noua sau un cont inchis opreste imediat toate token-urile. <code>LabExpirationWorker</code> sterge token-urile expirate.</p>
+  <p lang="en"><b>Several tabs</b> share the cookie, so two of them can send the same token at once. <code>ReplacedAt</code> says that the token was exchanged, not that the user was signed out, and for <code>SignIn:SharedCookieSeconds</code> (10) after that it still gives a new pair. <code>RevokeAllForUserAsync</code> clears it, so a new password or a closed account ends every token at once. A device that was signed out this way is only refused: the user may have signed in again on another one, which must stay. <code>LabExpirationWorker</code> deletes the tokens that expired.</p>
+  <p lang="ro"><b>Mai multe tab-uri</b> impart cookie-ul, deci doua dintre ele pot trimite acelasi token deodata. <code>ReplacedAt</code> spune ca token-ul a fost schimbat, nu ca utilizatorul a fost scos, iar timp de <code>SignIn:SharedCookieSeconds</code> (10) dupa aceea da in continuare o pereche noua. <code>RevokeAllForUserAsync</code> il sterge, deci o parola noua sau un cont inchis opreste imediat toate token-urile. Un dispozitiv scos asa e doar refuzat: poate utilizatorul s-a logat intre timp pe altul, care trebuie sa ramana. <code>LabExpirationWorker</code> sterge token-urile expirate.</p>
   <h3>Logout</h3>
   <p lang="en">Revokes the current token (if the cookie is there and still valid), deletes the cookie with the same options it was set with (otherwise the browser would not match it) and returns 204.</p>
   <p lang="ro">Revoca token-ul curent (daca exista cookie-ul si e inca valid), sterge cookie-ul cu aceleasi optiuni cu care a fost setat (altfel browserul nu l-ar potrivi) si raspunde 204.</p>
