@@ -91,10 +91,8 @@
     <thead><tr><th><span lang="en">Gap</span><span lang="ro">Lipsa</span></th><th><span lang="en">Details</span><span lang="ro">Detalii</span></th></tr></thead>
     <tbody>
       <tr><td><span lang="en">lab URL works only on the Docker machine, a VM or the local network</span><span lang="ro">URL-ul lab-ului merge doar pe masina cu Docker, intr-un VM sau in reteaua locala</span></td><td><a href="labs.html#limits">Labs → Limits</a></td></tr>
-      <tr><td><span lang="en">user enumeration, no HSTS</span><span lang="ro">enumerare utilizatori, fara HSTS</span></td><td><a href="security.html">Security</a></td></tr>
-      <tr><td><code>LastLoginAt</code>, <code>EmailConfirmed</code></td><td><span lang="en">columns exist, nothing sets or uses them</span><span lang="ro">coloanele exista, nimic nu le seteaza sau foloseste</span></td></tr>
-      <tr><td><span lang="en">expired refresh tokens are never deleted</span><span lang="ro">refresh token-urile expirate nu sunt sterse niciodata</span></td><td><span lang="en">the table only grows; a cleanup in the background worker would fix it</span><span lang="ro">tabelul doar creste; o curatare in worker-ul de fundal ar rezolva</span></td></tr>
-      <tr><td><span lang="en">two tabs refreshing at once</span><span lang="ro">doua tab-uri care fac refresh simultan</span></td><td><span lang="en">looks like token reuse and logs the user out; see <a href="defense.html#questions">Defense prep</a></span><span lang="ro">arata ca o refolosire de token si delogheaza utilizatorul; vezi <a href="defense.html#questions">Pregatire sustinere</a></span></td></tr>
+      <tr><td><span lang="en">registration tells that an email exists</span><span lang="ro">inregistrarea spune ca un email exista</span></td><td><a href="security.html">Security</a></td></tr>
+      <tr><td><code>EmailConfirmed</code></td><td><span lang="en">the column exists, nothing sets or uses it</span><span lang="ro">coloana exista, nimic nu o seteaza sau foloseste</span></td></tr>
       <tr><td><span lang="en">tests</span><span lang="ro">teste</span></td><td><a href="testing.html#gaps">Testing → Not tested yet</a></td></tr>
       <tr><td><span lang="en">client states</span><span lang="ro">stari in client</span></td><td><a href="frontend.html#gaps">Angular client → Known gaps</a></td></tr>
     </tbody>

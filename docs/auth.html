@@ -149,7 +149,7 @@ var token = new JsonWebTokenHandler().CreateToken(descriptor);</pre>
     { "f": 0, "t": 1, "en": "POST /auth/refresh + cookie" },
     { "f": 1, "t": 2, "en": "RefreshAsync(token)" },
     { "f": 2, "t": 3, "en": "SELECT by SHA-256(token)", "ro": "SELECT dupa SHA-256(token)" },
-    { "note": [1, 3], "en": "if RevokedAt is already set: the token was used before", "ro": "daca RevokedAt e deja setat: token-ul a mai fost folosit" },
+    { "note": [1, 3], "en": "if RevokedAt is already set, and not by another tab a moment ago", "ro": "daca RevokedAt e deja setat, si nu de alt tab acum o clipa" },
     { "f": 2, "t": 3, "en": "revoke ALL user's tokens", "ro": "revoca TOATE token-urile", "hl": true },
     { "f": 1, "t": 0, "en": "401", "reply": true, "hl": true },
     { "note": [1, 3], "en": "otherwise, if not expired: rotate", "ro": "altfel, daca nu a expirat: rotire" },
@@ -162,17 +162,22 @@ var token = new JsonWebTokenHandler().CreateToken(descriptor);</pre>
 var stored = await _refreshTokenRepository.GetByHashAsync(hash);
 if (stored is null) throw new UnauthorizedException("Invalid refresh token.");
 
-if (stored.RevokedAt is not null)                         <span class="c">// reuse: someone presents a used token</span>
+var now = DateTime.UtcNow;
+var otherTab = stored.ReplacedAt &gt; now.AddSeconds(-_signIn.SharedCookieSeconds);
+if (stored.RevokedAt is not null &amp;&amp; !otherTab)          <span class="c">// reuse: someone presents a used token</span>
 {
     await _refreshTokenRepository.RevokeAllForUserAsync(stored.UserId);
     throw new UnauthorizedException("Invalid refresh token.");
 }
-if (stored.ExpiresAt &lt;= DateTime.UtcNow) throw new UnauthorizedException("Invalid refresh token.");
+if (stored.ExpiresAt &lt;= now) throw new UnauthorizedException("Invalid refresh token.");
 
-stored.RevokedAt = DateTime.UtcNow;                       <span class="c">// rotation: saved together with the new token</span>
+stored.RevokedAt ??= now;                                 <span class="c">// rotation: saved together with the new token</span>
+stored.ReplacedAt ??= now;
 return await IssueTokensAsync(stored.User!);</pre>
   <p lang="en">The revocation of the old token and the insert of the new one are saved by the same <code>SaveChangesAsync</code> call inside <code>IssueTokensAsync</code>, because both entities are tracked by the same <code>DbContext</code>.</p>
   <p lang="ro">Revocarea token-ului vechi si inserarea celui nou sunt salvate de acelasi apel <code>SaveChangesAsync</code> din <code>IssueTokensAsync</code>, pentru ca ambele entitati sunt urmarite de acelasi <code>DbContext</code>.</p>
+  <p lang="en"><b>Several tabs</b> share the cookie, so two of them can send the same token at once. <code>ReplacedAt</code> says that the token was exchanged, not that the user was signed out, and for <code>SignIn:SharedCookieSeconds</code> (10) after that it still gives a new pair. <code>RevokeAllForUserAsync</code> clears it, so a new password or a closed account ends every token at once. <code>LabExpirationWorker</code> deletes the tokens that expired.</p>
+  <p lang="ro"><b>Mai multe tab-uri</b> impart cookie-ul, deci doua dintre ele pot trimite acelasi token deodata. <code>ReplacedAt</code> spune ca token-ul a fost schimbat, nu ca utilizatorul a fost scos, iar timp de <code>SignIn:SharedCookieSeconds</code> (10) dupa aceea da in continuare o pereche noua. <code>RevokeAllForUserAsync</code> il sterge, deci o parola noua sau un cont inchis opreste imediat toate token-urile. <code>LabExpirationWorker</code> sterge token-urile expirate.</p>
   <h3>Logout</h3>
   <p lang="en">Revokes the current token (if the cookie is there and still valid), deletes the cookie with the same options it was set with (otherwise the browser would not match it) and returns 204.</p>
   <p lang="ro">Revoca token-ul curent (daca exista cookie-ul si e inca valid), sterge cookie-ul cu aceleasi optiuni cu care a fost setat (altfel browserul nu l-ar potrivi) si raspunde 204.</p>
