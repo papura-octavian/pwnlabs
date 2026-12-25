@@ -95,7 +95,7 @@
           @if (!labsLoaded()) {
             <p class="loading">Loading...</p>
           } @else if (!canStart()) {
-            <p><strong>{{ status() === 'Paused' ? 'The session is paused. You can start a lab when your teacher continues it.' : 'Labs can be started only while the session is open.' }}</strong></p>
+            <p><strong>{{ status() === 'Paused' ? 'The session is paused. You can start a lab when your teacher continues it.' : 'Labs can be started only while the session is running.' }}</strong></p>
           } @else if (waiting()) {
             <div role="status">
               <div class="progress-line busy"><span></span></div>

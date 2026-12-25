@@ -29,7 +29,7 @@ describe('ServerReady', () => {
     const text = show(check());
     expect(text).toContain('All 26 students fitNo other class is using the server.');
     expect(text).toContain('The server has 16.0 GB for labs.');
-    expect(open()).toBe('Open session');
+    expect(open()).toBe('Start session');
     expect(page.querySelectorAll('.solved').length).toBe(26);
   });
 
@@ -43,7 +43,7 @@ describe('ServerReady', () => {
     expect(text).toContain('and 2.0 GB are free');
     expect(page.querySelector<HTMLElement>('.mine')!.style.width).toBe('12.5%');
     expect(page.querySelector('.mine')!.classList).toContain('over');
-    expect(open()).toBe('Open it anyway');
+    expect(open()).toBe('Start it anyway');
 
     expect(show(check({ fits: 13, limit: 'Memory', others: { ...others, count: 2 } }))).toContain('2 other classes are using the server. After about 11:30, all 26 fit.');
     expect(show(check({ fits: 0, limit: 'Memory', others: { ...others, neededMb: 20_000 } }))).toContain('16.0 GB for labs, and all of it is taken.');
@@ -80,9 +80,9 @@ describe('ServerReady', () => {
     const text = show(check({ missingRooms: ['Back Room'], ai }));
     expect(text).toContain('They cannot start here: Back Room.');
     expect(text).toContain('Ollama does not answer');
-    expect(open()).toBe('Open it anyway');
+    expect(open()).toBe('Start it anyway');
     expect(show(check({ studentCount: 0, fits: 0 }))).toContain('The group has no students yet');
     show(null);
-    expect(open()).toBe('Open session');
+    expect(open()).toBe('Start session');
   });
 });

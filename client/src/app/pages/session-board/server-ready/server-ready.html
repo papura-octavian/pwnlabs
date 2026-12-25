@@ -41,5 +41,5 @@
 } @else {
   <p class="loading">Checking the server...</p>
 }
-<button type="button" class="btn btn-primary open" [disabled]="busy()" (click)="opened.emit()">{{ calm() ? 'Open session' : 'Open it anyway' }}</button>
+<button type="button" class="btn btn-primary open" [disabled]="busy()" (click)="opened.emit()">{{ calm() ? 'Start session' : 'Start it anyway' }}</button>
 <p class="muted small">Students see it only after that.</p>

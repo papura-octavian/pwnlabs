@@ -77,7 +77,7 @@ export class SessionBoard {
   });
   protected readonly opened = computed(() => {
     const { openedAt } = this.board()!.session;
-    return openedAt ? `Opened ${dayAndClock(Date.parse(openedAt), this.ticking())}` : 'Not opened yet';
+    return openedAt ? `Started ${dayAndClock(Date.parse(openedAt), this.ticking())}` : 'Not started yet';
   });
   protected readonly ends = computed(() => {
     const { status } = this.board()!.session;

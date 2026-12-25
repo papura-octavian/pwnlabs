@@ -144,13 +144,13 @@ describe('SessionBoard', () => {
     expect(api.setDesktop).toHaveBeenCalledWith('s', false);
     expect(api.checkServer).toHaveBeenCalledTimes(2);
 
-    button('Open it anyway').click();
+    button('Start it anyway').click();
     expect(api.change).toHaveBeenCalledWith('s', 'open');
   });
 
   it('opens a session also when the server cannot be checked', async () => {
     api.checkServer.mockReturnValue(throwError(() => new Error()));
     await open(board('Draft'));
-    expect([...page.querySelectorAll('button')].some((b) => b.textContent!.trim() === 'Open session')).toBe(true);
+    expect([...page.querySelectorAll('button')].some((b) => b.textContent!.trim() === 'Start session')).toBe(true);
   });
 });
