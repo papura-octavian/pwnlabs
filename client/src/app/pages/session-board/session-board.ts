@@ -2,7 +2,7 @@ import { Component, DestroyRef, computed, effect, inject, linkedSignal, signal, 
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Observable, catchError, throwError } from 'rxjs';
+import { Observable, catchError, finalize, throwError } from 'rxjs';
 import { SessionsApi } from '../../core/api/sessions-api';
 import { LogEntry, ServerCheck, SessionBoard as Board } from '../../core/api/session.model';
 import { LiveSessions } from '../../core/live/live-sessions';
@@ -36,6 +36,7 @@ export class SessionBoard {
   protected readonly clock = clock;
   protected readonly board = signal<Board | null>(null);
   protected readonly check = signal<ServerCheck | null>(null);
+  protected readonly checking = signal(false);
   protected readonly busy = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly selected = signal<Selection | null>(null);
@@ -76,7 +77,7 @@ export class SessionBoard {
   });
   protected readonly opened = computed(() => {
     const { openedAt } = this.board()!.session;
-    return openedAt ? `Opened ${dayAndClock(Date.parse(openedAt), this.ticking())}` : 'Not opened yet';
+    return openedAt ? `Started ${dayAndClock(Date.parse(openedAt), this.ticking())}` : 'Not started yet';
   });
   protected readonly ends = computed(() => {
     const { status } = this.board()!.session;
@@ -183,9 +184,11 @@ export class SessionBoard {
     }
   }
 
-  private loadCheck(): void {
+  protected loadCheck(): void {
+    this.checking.set(true);
     // Without an answer the last one stays, and the session can be opened.
-    this.sessionsApi.checkServer(this.id).subscribe({ next: (check) => this.check.set(check), error: () => undefined });
+    this.sessionsApi.checkServer(this.id).pipe(finalize(() => this.checking.set(false)))
+      .subscribe({ next: (check) => this.check.set(check), error: () => undefined });
   }
 
   private loadLog(): void {

@@ -33,7 +33,7 @@
   }
 
   @if (drafts().length) {
-    <h2 class="part">Not opened yet</h2>
+    <h2 class="part">Not started yet</h2>
     @for (session of drafts(); track session.id) {
       <a class="row" [routerLink]="['/sessions', session.id]">
         <strong>{{ session.name }}</strong>

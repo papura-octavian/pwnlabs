@@ -42,13 +42,13 @@ export class LabPanel {
 
   protected readonly addressText = computed(() => {
     if (this.inKali()) {
-      return 'This room needs Kali. Use this address there:';
+      return 'This room is best done in Kali. Use this address there:';
     }
     if (this.kaliSessionId()) {
       return 'This address works only outside Kali:';
     }
     if (this.needsKali()) {
-      return 'This room needs Kali. Open this address from your own Kali machine:';
+      return 'This room is best done in Kali. Open this address from your own Kali machine:';
     }
     return this.hasKali() ? 'The address of your lab, outside Kali:' : 'The address of your lab:';
   });

@@ -7,7 +7,7 @@ const STEP_MS = 7000;
 const STEPS = [
   { title: 'Get rooms', text: 'A room is one exercise. Install a few from the store: ten easy ones are ready for a first lesson.', link: 'Open the store', path: '/store' },
   { title: 'Make a group', text: 'Paste the names of your class. pwnlabs makes the accounts and one class code. Print them or save them, because the passwords are shown only once.', link: 'Make a group', path: '/groups' },
-  { title: 'Start a session', text: 'Choose the group, the rooms and how long it takes. Students see it when you press Open session.', link: 'New session', path: '/sessions/new' },
+  { title: 'Start a session', text: 'Choose the group, the rooms and how long it takes. Students see it when you press Start session.', link: 'New session', path: '/sessions/new' },
   { title: 'Watch them work', text: 'Every line is a student, every block is a room. Blocks fill as flags are found, and the ones who need help stand in a list of their own.', link: 'How to read the board', path: '/guide/board' },
   { title: 'Keep the results', text: 'When the time is over the labs stop. The board stays, and you can save it for your grades.', link: 'See your sessions', path: '/sessions' },
 ];

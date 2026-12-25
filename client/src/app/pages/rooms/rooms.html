@@ -6,13 +6,17 @@
       <h1>Rooms</h1>
       <div end class="actions">
         <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="chooseFile(file)">Upload a room</button>
+        <button type="button" class="btn btn-secondary" (click)="downloadTemplate()">Download room template</button>
         <a class="btn btn-primary" routerLink="/store">Open the store</a>
       </div>
     </app-room-filter>
   } @else {
     <div class="head">
       <h1>Rooms</h1>
-      <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="chooseFile(file)">Upload a room</button>
+      <div class="actions">
+        <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="chooseFile(file)">Upload a room</button>
+        <button type="button" class="btn btn-secondary" (click)="downloadTemplate()">Download room template</button>
+      </div>
     </div>
   }
   @if (error()) {
@@ -94,9 +98,6 @@
       </div>
     </section>
   }
-  <p class="muted make">
-    Do you want to make one? <button type="button" class="text-btn" (click)="downloadTemplate()">Download the template</button>, change it and upload it.
-  </p>
 } @else {
   <h1>Rooms</h1>
   @if (error()) {

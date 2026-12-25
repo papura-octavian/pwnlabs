@@ -42,7 +42,10 @@ export class Store {
 
   protected readonly list = signal<StoreList | null>(null);
   protected readonly rooms = computed(() => this.list()?.rooms ?? []);
-  protected readonly installed = computed(() => new Set(this.rooms().filter((room) => room.roomSlug).map((room) => room.slug)));
+  protected readonly marks = computed(() => {
+    const slugs = (has: (room: StoreRoom) => boolean) => new Set(this.rooms().filter(has).map((room) => room.slug));
+    return { installed: slugs((room) => !!room.roomSlug), updates: slugs((room) => room.state === 'Update') };
+  });
   protected readonly checked = computed(() => {
     const at = this.list()?.checkedAt;
     return at ? ago(at) : null;
@@ -52,7 +55,7 @@ export class Store {
   protected readonly orders = ORDERS;
   protected readonly order = signal(ORDERS[0]);
   private readonly found = computed(() => {
-    const words = vocabulary(this.rooms(), null, new Set(), this.installed());
+    const words = vocabulary(this.rooms(), null, new Set(), this.marks());
     return (findRooms(this.rooms(), readLine(this.line(), words)) as StoreRoom[]).sort(this.order().compare);
   });
   // Another line or order starts again from the top.

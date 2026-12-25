@@ -48,6 +48,14 @@ describe('StoreRoomPage', () => {
     expect(page.querySelector('.verdict')!.textContent).toBe('All 8 students fit');
   });
 
+  it('asks about Kali only for a room that needs it', () => {
+    expect(open(room()).page.querySelector('.class [type=checkbox]')).toBeNull();
+    const { fixture, page } = open(room({ needsKali: true }));
+    page.querySelector<HTMLInputElement>('.class [type=checkbox]')!.click();
+    fixture.detectChanges();
+    expect(page.querySelector('.verdict')!.textContent).toBe('6 of 30 students fit');
+  });
+
   it('draws the machines only when there are several', () => {
     expect(open(room()).page.querySelectorAll('.own .machine').length).toBe(3);
     TestBed.resetTestingModule();

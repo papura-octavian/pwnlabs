@@ -88,14 +88,14 @@
           }
           @if (r.needsKali && canStart()) {
             <p class="muted">
-              This room needs Kali. {{ hasDesktop() ? 'You can open it from here once the lab runs.' : 'Use your own Kali machine.' }}
+              This room is best done in Kali, where its tools are. {{ hasDesktop() ? 'You can open it from here once the lab runs.' : 'Use your own Kali machine.' }}
             </p>
           }
 
           @if (!labsLoaded()) {
             <p class="loading">Loading...</p>
           } @else if (!canStart()) {
-            <p><strong>{{ status() === 'Paused' ? 'The session is paused. You can start a lab when your teacher continues it.' : 'Labs can be started only while the session is open.' }}</strong></p>
+            <p><strong>{{ status() === 'Paused' ? 'The session is paused. You can start a lab when your teacher continues it.' : 'Labs can be started only while the session is running.' }}</strong></p>
           } @else if (waiting()) {
             <div role="status">
               <div class="progress-line busy"><span></span></div>

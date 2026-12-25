@@ -71,7 +71,7 @@ export class StoreRoomPage {
       { name: 'Memory (RAM)', value: `${measured ? '' : 'up to '}${megabytes(memory.usual)} for each student`, more: `never more than ${megabytes(memory.most)}` },
       { name: 'Processor', value: cores === 0.5 ? 'Half a core' : count(cores, 'core'), more: `at most, for each ${duel ? 'pair' : 'student'}` },
       room.needsKali
-        ? { name: 'Where students work', value: 'In Kali', more: 'yours in the browser, or their own' }
+        ? { name: 'Where students work', value: 'Best in Kali', more: 'yours in the browser, or their own' }
         : { name: 'Where students work', value: 'In the browser', more: 'nothing to install for them' },
       { name: 'Machines', value: `${machines} in each lab`, more: duel ? 'two students share them' : machines > 1 ? 'every student gets all of them' : 'every student gets their own' },
       ...(room.ai ? [{ name: 'AI model', value: room.ai.model, more: 'one for the whole class, it answers one student at a time' }] : []),

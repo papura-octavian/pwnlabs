@@ -32,7 +32,7 @@ describe('Sessions', () => {
     expect(page.querySelector('.panel h2')?.textContent).toBe('Marathon');
     const bars = [...page.querySelectorAll<HTMLElement>('.panel app-solved-bars b')].map((bar) => bar.style.height);
     expect(bars).toEqual(['100%', '25%']);
-    expect([...page.querySelectorAll('.part')].map((part) => part.textContent)).toEqual(['Not opened yet', 'Closed']);
+    expect([...page.querySelectorAll('.part')].map((part) => part.textContent)).toEqual(['Not started yet', 'Closed']);
     expect(page.querySelectorAll('.row').length).toBe(2);
   });
 

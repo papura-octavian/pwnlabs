@@ -2,6 +2,7 @@ import { Component, computed, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ServerCheck } from '../../../core/api/session.model';
 import { aiProblem } from '../../../shared/ai-problem';
+import { AiWarning } from '../../../shared/ai-warning/ai-warning';
 import { count } from '../../../shared/cells';
 import { megabytes } from '../../../shared/room-memory';
 import { Seats } from '../../../shared/seats/seats';
@@ -9,7 +10,7 @@ import { dayAndClock } from '../board';
 
 // Before the lesson: does this class fit on the server now, next to the others? It warns, and never stops anybody.
 @Component({
-  imports: [RouterLink, Seats],
+  imports: [AiWarning, RouterLink, Seats],
   selector: 'app-server-ready',
   styleUrl: './server-ready.scss',
   templateUrl: './server-ready.html',
@@ -20,6 +21,8 @@ export class ServerReady {
   // Some rooms of the session cannot be solved with a browser.
   readonly needsKali = input(false);
   readonly busy = input(false);
+  readonly checking = input(false);
+  readonly checkAgain = output<void>();
   readonly opened = output<void>();
   readonly desktopChanged = output<boolean>();
 

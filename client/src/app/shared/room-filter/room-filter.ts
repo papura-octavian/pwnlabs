@@ -1,7 +1,7 @@
 import { Component, computed, inject, input, model } from '@angular/core';
 import { Room } from '../../core/api/room.model';
 import { RoomStars } from '../../core/room-stars';
-import { Word, WordGroup, complete, completions, countWord, findRooms, putWord, readLine, vocabulary } from './room-catalog';
+import { StoreMarks, Word, WordGroup, complete, completions, countWord, findRooms, putWord, readLine, vocabulary } from './room-catalog';
 
 // The most used topics; the others are found by typing.
 const TOPICS_SHOWN = 5;
@@ -10,7 +10,7 @@ const ROWS: { name: string; groups: WordGroup[] }[] = [
   { name: 'Category', groups: ['category'] },
   { name: 'Topic', groups: ['topic'] },
   { name: 'Level', groups: ['level'] },
-  { name: 'Also', groups: ['needs', 'kind', 'mark', 'progress'] },
+  { name: 'Also', groups: ['needs', 'kind', 'mark', 'update', 'progress'] },
 ];
 
 // A list of rooms is filtered by a line of words, for example "web easy -solved".
@@ -25,12 +25,12 @@ export class RoomFilter {
   readonly rooms = input.required<Room[]>();
   // The rooms the user solved; null where that is not known, and then there is no word for it.
   readonly solved = input<ReadonlySet<string> | null>(null);
-  // Only in the store: the rooms the teacher has already.
-  readonly installed = input<ReadonlySet<string> | null>(null);
+  // Only in the store: the rooms the teacher has already, and those with a newer version.
+  readonly store = input<StoreMarks | null>(null);
   readonly line = model.required<string>();
 
   private readonly stars = inject(RoomStars);
-  private readonly words = computed(() => vocabulary(this.rooms(), this.solved(), this.stars.slugs(), this.installed()));
+  private readonly words = computed(() => vocabulary(this.rooms(), this.solved(), this.stars.slugs(), this.store()));
   protected readonly example = computed(() => (this.solved() ? 'solved' : 'duel'));
   protected readonly read = computed(() => readLine(this.line(), this.words()));
   protected readonly count = computed(() => findRooms(this.rooms(), this.read()).length);

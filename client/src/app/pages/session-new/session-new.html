@@ -94,11 +94,7 @@
         </div>
       }
       @if (aiProblem(); as problem) {
-        <div class="ai drop" role="status">
-          <p class="error">{{ problem.title }}</p>
-          <p>{{ problem.text }}</p>
-          <a class="text-btn" routerLink="/rooms">Change a model in Rooms</a>
-        </div>
+        <app-ai-warning class="ai drop" [problem]="problem" [checking]="checkingAi()" (again)="checkAiAgain()" />
       } @else if (withAi()) {
         <p class="muted small ai">{{ count(withAi(), 'room talks', 'rooms talk') }} to an AI model. All students share it, so answers get slower when many ask at once.</p>
       }
@@ -109,7 +105,7 @@
         <p class="error drop" role="alert">{{ message }}</p>
       }
       <button type="submit" class="btn btn-primary" [disabled]="submitting()">Create session</button>
-      <p class="muted small after">Students see it only after you open it.</p>
+      <p class="muted small after">Students see it only after you start it.</p>
     </form>
   </div>
 }

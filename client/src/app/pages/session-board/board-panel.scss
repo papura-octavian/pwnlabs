@@ -85,8 +85,9 @@ h2 {
     background: none;
     text-align: left;
 
+    // Paler than the empty flags in it.
     &:hover {
-      background: var(--raised);
+      background: var(--surface);
     }
 
     > .muted {

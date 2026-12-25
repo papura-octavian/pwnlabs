@@ -4,6 +4,8 @@ import { gigabytes } from './room-memory';
 export interface Problem {
   title: string;
   text: string;
+  // Another model for a room would solve it.
+  inRooms: boolean;
 }
 
 const MOST_NAMES = 2;
@@ -30,11 +32,11 @@ export function aiProblem(ai: SessionAi | null | undefined): Problem | null {
   }
   if (!ai.hasOllama) {
     const rooms = ai.models.flatMap((model) => model.rooms);
-    return { title: 'Ollama does not answer', text: `It runs the AI models, and ${roomsOf(rooms)} cannot be solved without it.` };
+    return { title: 'Ollama does not answer', text: `It runs the AI models, and ${roomsOf(rooms)} cannot be solved without it.`, inRooms: false };
   }
   const missing = ai.models.filter((model) => !model.isHere && model.rooms.length);
   if (missing.length) {
-    return { title: 'An AI model is not on the server', text: `${sentence(list(missing.map(uses)))} Download it in Rooms, under More.` };
+    return { title: 'An AI model is not on the server', text: `${sentence(list(missing.map(uses)))} Download it in Rooms, under More.`, inRooms: true };
   }
   if (ai.cardMb === null || ai.neededMb <= ai.cardMb) {
     return null;
@@ -44,10 +46,12 @@ export function aiProblem(ai: SessionAi | null | undefined): Problem | null {
     return {
       title: `${ai.models[0].name} is too large for the graphics card`,
       text: `It needs about ${needed} and the card has ${card}. It works, but it answers slowly.`,
+      inRooms: true,
     };
   }
   return {
     title: `${ai.models.length === 2 ? 'Two' : ai.models.length} AI models do not fit together`,
     text: `${sentence(list(ai.models.map(uses)))} They need about ${needed} and the graphics card has ${card}, so they take turns and students wait longer.`,
+    inRooms: true,
   };
 }
