@@ -1,4 +1,4 @@
-import { Component, DestroyRef, computed, effect, inject, linkedSignal, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, Injector, linkedSignal, signal, viewChild } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -49,6 +49,8 @@ export class SessionBoard {
     computation: (asking, before) => asking ?? before?.value ?? null,
   });
   private readonly panel = viewChild(BoardPanel);
+  private readonly details = viewChild<ElementRef<HTMLElement>>('details');
+  private readonly injector = inject(Injector);
 
   private readonly ticking = signal(Date.now());
   // The moment the board shows: it stands still while the session is paused, and after its end.
@@ -158,6 +160,17 @@ export class SessionBoard {
     this.log.set([]);
     this.selected.set(selection);
     this.loadLog();
+    if (selection) {
+      afterNextRender(() => this.showDetails(), { injector: this.injector });
+    }
+  }
+
+  // Next to the students the details are always in sight. On a narrow screen they are under them, maybe far down.
+  private showDetails(): void {
+    const details = this.details()?.nativeElement;
+    if (details && details.getBoundingClientRect().top > window.innerHeight * 0.6) {
+      details.scrollIntoView({ behavior: 'smooth' });
+    }
   }
 
   protected saveResults(board: Board): void {

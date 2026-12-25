@@ -38,6 +38,32 @@ form {
   }
 }
 
+.to-form {
+  display: none;
+}
+
+// The form is under the rooms here, not next to them.
+@media (max-width: 1083px) {
+  form {
+    position: static;
+    max-height: none;
+    scroll-margin-top: 12px;
+  }
+
+  .to-form {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-top: 1px solid var(--border);
+    background: var(--bg);
+  }
+}
+
 .duration {
   display: flex;
   gap: 8px;

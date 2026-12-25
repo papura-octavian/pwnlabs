@@ -87,6 +87,16 @@
   }
 }
 
+@media (max-width: 720px) {
+  .question {
+    justify-content: flex-start;
+  }
+
+  aside {
+    scroll-margin-top: 12px;
+  }
+}
+
 .alert {
   display: block;
   width: 100%;
