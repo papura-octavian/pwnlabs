@@ -64,7 +64,7 @@ export class SessionNew {
   protected readonly points = computed(() => this.chosenRooms().reduce((sum, room) => sum + room.points, 0));
   protected readonly kaliRooms = computed(() => {
     const rooms = this.chosenRooms().filter((room) => room.needsKali).length;
-    return rooms ? count(rooms, 'room needs Kali', 'rooms need Kali') : '';
+    return rooms ? count(rooms, 'room is best done in Kali', 'rooms are best done in Kali') : '';
   });
   // Does the class fit when everyone is in the room that needs the most? A student has one lab at a time.
   private readonly answers = toSignal(this.form.valueChanges.pipe(startWith(null), map(() => this.form.getRawValue())), { requireSync: true });

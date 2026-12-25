@@ -76,7 +76,7 @@ export class MySession {
       : isSolved(room) ? 'Solved. '
       : room.foundFlags ? 'Some flags. '
       : room.tried ? 'Tried. ' : '';
-    return `${state}${categoryName(room.category)}, ${room.difficulty.toLowerCase()}${room.needsKali ? ', needs Kali' : ''}`;
+    return `${state}${categoryName(room.category)}, ${room.difficulty.toLowerCase()}${room.needsKali ? ', best in Kali' : ''}`;
   }
 
   private load() {

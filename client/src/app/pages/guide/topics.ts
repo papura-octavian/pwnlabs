@@ -30,7 +30,7 @@ export const GUIDE_TOPICS: TopicGroup[] = [
         lead: 'A room is one thing to break into: a website, a file, a locked program. Every student gets a private copy of it, with flags of their own.',
         parts: [
           { title: 'Find one', text: 'Type words in the line at the top of the store, for example "web easy". Press a word to add it, press it again to leave those rooms out.' },
-          { title: 'See what it asks for', text: 'The page of a room says how hard it is, whether a browser is enough or students need Kali, and how many of your students fit on the server.' },
+          { title: 'See what it asks for', text: 'The page of a room says how hard it is, whether a browser is enough or it is best done in Kali, and how many of your students fit on the server.' },
           { title: 'Try it yourself first', text: 'Open the room from Rooms and start a lab. It is the same one your students get, only with other flags.' },
           { title: 'Updates', text: 'When a room has a newer version, the store shows Update. Press "update-available" under the line to see only those. A session that is already made keeps the version it has.' },
         ],

@@ -84,12 +84,12 @@ export class RoomDetail {
   });
   protected readonly starred = computed(() => this.stars.slugs().has(this.slug));
 
-  // "Forensics, medium, 35 points, work in Kali". The topic comes only to teachers.
+  // "Forensics, medium, 35 points, best in Kali". The topic comes only to teachers.
   protected readonly facts = computed(() => {
     const room = this.room()!;
     return [
       categoryName(room.category), room.topic, room.difficulty.toLowerCase(), count(room.points, 'point'),
-      room.needsKali ? 'work in Kali' : 'a browser is enough',
+      room.needsKali ? 'best in Kali' : 'a browser is enough',
     ].filter(Boolean).join(', ');
   });
 
