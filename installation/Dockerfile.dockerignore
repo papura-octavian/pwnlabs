@@ -1,0 +1,10 @@
+*
+!client
+!server/src
+!room-template
+client/node_modules
+client/dist
+client/certs
+client/.angular
+**/bin
+**/obj

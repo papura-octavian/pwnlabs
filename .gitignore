@@ -437,3 +437,7 @@ node_modules/
 # VS Code
 /.vscode
 
+# An installed pwnlabs (pwnlabs.ps1, pwnlabs.sh): the program, its certificate and its log
+/app/
+/app.new/
+/data/
