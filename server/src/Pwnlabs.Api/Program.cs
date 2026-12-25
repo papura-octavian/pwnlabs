@@ -86,7 +86,11 @@ builder.Services.AddHostedService<LabExpirationWorker>();
 builder.Services.AddHostedService<RoomBuildWorker>();
 builder.Services.AddHostedService<OwnerLink>();
 
+builder.UseOwnCertificate();
+
 var app = builder.Build();
+
+await app.UpdateDatabaseAsync();
 
 // Behind a proxy on this machine (such as the Angular dev server) the address of the visitor is in
 // X-Forwarded-For. The header is believed only when it comes from the machine itself.
@@ -99,8 +103,16 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
+else
+{
+    // Ignored for addresses with a certificate the browser had to be asked about. Labs open over plain HTTP, but
+    // at an IP address (Labs:PublicHost), and the rule holds only for names.
+    app.UseHsts();
+}
 
 app.UseHttpsRedirection();
+
+app.UseClientFiles();
 
 app.UseWebSockets();
 
@@ -123,5 +135,6 @@ app.UseRateLimiter(); // after authentication: the flag limit is per user
 app.MapControllers();
 app.MapHub<SessionHub>("/hubs/sessions");
 app.MapHealthChecks("/health");
+app.MapClient();
 
 app.Run();
