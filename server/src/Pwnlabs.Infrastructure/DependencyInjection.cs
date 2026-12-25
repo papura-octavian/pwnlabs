@@ -41,6 +41,7 @@ public static class DependencyInjection
 
         services.Configure<JwtOptions>(configuration.GetSection("Jwt"));
         services.Configure<FeatureOptions>(configuration.GetSection("Features"));
+        services.Configure<SignInOptions>(configuration.GetSection("SignIn"));
         services.Configure<SessionOptions>(configuration.GetSection("Sessions"));
         services.Configure<LabOptions>(configuration.GetSection("Labs"));
 

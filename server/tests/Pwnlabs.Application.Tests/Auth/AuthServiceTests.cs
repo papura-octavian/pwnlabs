@@ -22,7 +22,7 @@ public class AuthServiceTests
 
     public AuthServiceTests()
     {
-        _sut = new AuthService(_userRepository, _passwordHasher, _tokenService, _refreshTokenRepository, Options.Create(_features), _sessions, _invitations, _ownerSetup);
+        _sut = new AuthService(_userRepository, _passwordHasher, _tokenService, _refreshTokenRepository, Options.Create(_features), _sessions, _invitations, _ownerSetup, Options.Create(new SignInOptions()));
     }
 
     // ---------- RegisterAsync ----------
@@ -156,6 +156,45 @@ public class AuthServiceTests
             _sut.ChangePasswordAsync(user.Id, new ChangePasswordRequest { CurrentPassword = "guess", NewPassword = "my own password" }));
 
         Assert.Equal("old", user.PasswordHash);
+    }
+
+    // ---------- RefreshAsync ----------
+
+    // Seconds since another tab exchanged the token; null when the user was signed out instead.
+    private void GivenUsedToken(int? replacedSecondsAgo)
+    {
+        var user = new User { Username = "ana.pop", NormalizedUsername = "ana.pop", PasswordHash = "h" };
+        var replaced = replacedSecondsAgo is { } seconds ? DateTime.UtcNow.AddSeconds(-seconds) : (DateTime?)null;
+        _tokenService.HashToken("cookie").Returns("cookie-hash");
+        _tokenService.CreateAccessToken(user).Returns(new AuthResponse());
+        _tokenService.GenerateRefreshToken().Returns(new RefreshTokenResult { Token = "next", TokenHash = "h", ExpiresAt = DateTime.UtcNow });
+        _refreshTokenRepository.GetByHashAsync("cookie-hash").Returns(new RefreshToken
+        {
+            UserId = user.Id, User = user, TokenHash = "cookie-hash", ExpiresAt = DateTime.UtcNow.AddDays(1),
+            RevokedAt = replaced ?? DateTime.UtcNow, ReplacedAt = replaced
+        });
+    }
+
+    [Fact]
+    public async Task RefreshAsync_CookieJustExchangedByAnotherTab_StaysSignedIn()
+    {
+        GivenUsedToken(replacedSecondsAgo: 2);
+
+        Assert.Equal("next", (await _sut.RefreshAsync("cookie")).RefreshToken);
+
+        await _refreshTokenRepository.DidNotReceive().RevokeAllForUserAsync(Arg.Any<Guid>());
+    }
+
+    [Theory]
+    [InlineData(11)]
+    [InlineData(null)]
+    public async Task RefreshAsync_OldCookieOrSignedOut_SignsOutEveryDevice(int? replacedSecondsAgo)
+    {
+        GivenUsedToken(replacedSecondsAgo);
+
+        await Assert.ThrowsAsync<UnauthorizedException>(() => _sut.RefreshAsync("cookie"));
+
+        await _refreshTokenRepository.Received(1).RevokeAllForUserAsync(Arg.Any<Guid>());
     }
 
     // ---------- LoginAsync ----------

@@ -9,4 +9,6 @@ public class RefreshToken
     public required DateTime ExpiresAt { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow; 
     public DateTime? RevokedAt { get; set; }
+    // Set only when a new token took its place, not when the user was signed out.
+    public DateTime? ReplacedAt { get; set; }
 }
