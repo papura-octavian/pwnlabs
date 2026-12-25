@@ -68,6 +68,22 @@ describe('App', () => {
     expect(fixture.nativeElement.querySelector('.menu')).toBeNull();
   });
 
+  it('opens the whole bar from one button on a narrow screen, and closes it when a page opens', async () => {
+    const fixture = await show('Teacher');
+    const bar: HTMLElement = fixture.nativeElement.querySelector('.top-bar');
+    const button: HTMLButtonElement = bar.querySelector('.site-menu-btn')!;
+    expect(button.textContent).toBe('Menu');
+
+    button.click();
+    await fixture.whenStable();
+    expect(bar.classList).toContain('open');
+    expect(button.textContent).toBe('Close');
+
+    await TestBed.inject(Router).navigateByUrl('/normal');
+    await fixture.whenStable();
+    expect(bar.classList).not.toContain('open');
+  });
+
   it('shows the lab that runs, with its time, on every page', async () => {
     const fixture = await show('Student');
     const expiresAt = new Date(Date.now() + 40.9 * 60_000).toISOString();

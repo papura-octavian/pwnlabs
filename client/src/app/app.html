@@ -1,6 +1,6 @@
 <div class="shell" [class.bare]="bare()">
   @if (!bare()) {
-    <header class="top-bar">
+    <header class="top-bar" [class.open]="siteMenuOpen()" (keydown.escape)="closeSiteMenu()">
       <a routerLink="/" class="brand">pwnlabs</a>
 
       <nav aria-label="Main">
@@ -15,6 +15,11 @@
           ? ['/my-sessions', running.lab.sessionId, 'rooms', running.lab.roomSlug] : ['/rooms', running.lab.roomSlug]">
           <i class="cell tried now key" aria-hidden="true"></i>{{ running.lab.roomTitle }}, {{ running.minutes }} min
         </a>
+      }
+
+      <!-- Only on a narrow screen, where it opens everything else in this bar. -->
+      @if (authStore.isLoggedIn()) {
+        <button type="button" class="link site-menu-btn" [attr.aria-expanded]="siteMenuOpen()" (click)="siteMenuOpen.set(!siteMenuOpen())">{{ siteMenuOpen() ? 'Close' : 'Menu' }}</button>
       }
 
       <button type="button" class="link appearance-btn" [attr.aria-expanded]="appearanceOpen()" (click)="toggleAppearance()">Appearance</button>

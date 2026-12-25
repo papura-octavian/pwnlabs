@@ -54,6 +54,10 @@ a.link {
   align-items: center;
 }
 
+.site-menu-btn {
+  display: none;
+}
+
 .running.running {
   display: inline-flex;
   gap: 10px;
@@ -136,21 +140,89 @@ a.link {
   padding: 0;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 900px) {
   .top-bar {
-    padding: 4px 20px;
-  }
+    gap: 0 20px;
+    min-height: 52px;
+    padding: 0 16px;
 
-  nav {
-    flex-basis: 100%;
-    order: 1;
-
-    a {
-      padding: 10px 0 8px;
+    // Without the button there is nobody signed in, and nothing to hide.
+    &:has(.site-menu-btn):not(.open) {
+      nav,
+      .appearance-btn,
+      .account {
+        display: none;
+      }
     }
   }
 
+  .site-menu-btn {
+    display: block;
+    margin-left: auto;
+    padding: 0 0 0 12px;
+  }
+
+  // The name of the lab takes the place that is left.
+  .running.running {
+    display: block;
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    line-height: 44px;
+    text-align: right;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    .key {
+      margin-right: 8px;
+      vertical-align: -2px;
+    }
+
+    + .site-menu-btn {
+      margin-left: 0;
+    }
+  }
+
+  nav,
+  .appearance-btn,
+  .account {
+    order: 1;
+  }
+
+  nav {
+    display: grid;
+    flex-basis: 100%;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 20px;
+    padding: 4px 0 8px;
+
+    a {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    a.active {
+      box-shadow: inset 0 -2px 0 var(--accent);
+    }
+  }
+
+  .account {
+    flex: 1 1 0;
+    min-width: 0;
+    text-align: right;
+
+    .name {
+      max-width: 100%;
+    }
+  }
+
+  .top-bar.open {
+    padding-bottom: 8px;
+  }
+}
+
+@media (max-width: 720px) {
   .content {
-    padding: 20px 20px 40px;
+    padding: 20px 16px 40px;
   }
 }
