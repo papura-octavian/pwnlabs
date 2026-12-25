@@ -105,6 +105,10 @@
   }
 }
 
+.username {
+  overflow-wrap: anywhere;
+}
+
 .buttons {
   display: flex;
   gap: 18px;
@@ -131,7 +135,31 @@
 
 @media (max-width: 720px) {
   .student .row {
-    grid-template-columns: 1fr 1fr;
-    padding: 12px 8px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 12px;
+    padding: 10px 0 2px;
+  }
+
+  .username,
+  .buttons {
+    grid-column: 1 / -1;
+  }
+
+  // The date stands next to the name, and the username under both.
+  .username {
+    order: 1;
+  }
+
+  .buttons {
+    order: 2;
+  }
+
+  .code {
+    font-size: 40px;
+  }
+
+  .rename .field {
+    width: 100%;
+    font-size: 20px;
   }
 }

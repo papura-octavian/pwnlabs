@@ -75,7 +75,7 @@
           <div class="student" [class.asked]="asked()?.student?.id === student.id && asking()">
             <div class="row">
               <strong>{{ student.fullName }}</strong>
-              <span>{{ student.username }}</span>
+              <span class="username">{{ student.username }}</span>
               <span class="muted">{{ student.lastLoginAt ? (student.lastLoginAt | date: 'd MMM, HH:mm') : 'Never signed in' }}</span>
               <span class="buttons">
                 <button type="button" class="text-btn" (click)="ask(student, 'reset')">New password</button>

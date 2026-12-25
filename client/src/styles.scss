@@ -607,6 +607,75 @@ button.row:hover {
   to { transform: translateX(250%); }
 }
 
+// ==== Narrow screens ====
+@media (max-width: 720px) {
+  h1 {
+    font-size: 28px;
+  }
+
+  // An iPhone zooms into a field with smaller letters.
+  .field {
+    font-size: 16px;
+  }
+
+  .clock {
+    app-countdown,
+    strong {
+      font-size: 40px;
+    }
+
+    &.medium app-countdown {
+      font-size: 32px;
+    }
+  }
+
+  .panel {
+    padding: 18px 16px;
+
+    > .head h2,
+    .panel-title {
+      font-size: 22px;
+    }
+  }
+
+  .empty {
+    padding: 32px 16px;
+  }
+
+  .back {
+    padding: 6px 16px 10px 0;
+  }
+
+  .columns {
+    gap: 28px;
+
+    // Under each other, so the width they would like next to each other has no meaning.
+    > :first-child,
+    > :last-child {
+      flex-basis: 100%;
+    }
+  }
+
+  // The buttons of a page fill their lines.
+  .head > .btn,
+  .head .actions,
+  .question .actions {
+    flex: 1 1 100%;
+  }
+
+  .actions > .btn,
+  .ask > .btn {
+    flex: 1 1 auto;
+  }
+}
+
+// Only for somebody with a mouse.
+@media (hover: none) {
+  .for-mouse {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
