@@ -1,3 +1,4 @@
+using Pwnlabs.Application.Auth;
 using Pwnlabs.Application.Desktops;
 using Pwnlabs.Application.Labs;
 using Pwnlabs.Application.Sessions;
@@ -67,6 +68,8 @@ public class LabExpirationWorker : BackgroundService
                 {
                     _logger.LogInformation("Expired {Count} labs", count);
                 }
+
+                await scope.ServiceProvider.GetRequiredService<IAuthService>().DeleteExpiredTokensAsync();
             }
             catch (Exception ex)
             {

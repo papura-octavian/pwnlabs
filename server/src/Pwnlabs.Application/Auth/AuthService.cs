@@ -16,6 +16,7 @@ public class AuthService : IAuthService
     private readonly ISessionRepository _sessions;
     private readonly IInvitationRepository _invitations;
     private readonly OwnerSetup _ownerSetup;
+    private readonly SignInOptions _signIn;
     private const string InvitationIsOld = "This invitation no longer works.";
 
     public AuthService(
@@ -26,7 +27,8 @@ public class AuthService : IAuthService
         IOptions<FeatureOptions> features,
         ISessionRepository sessions,
         IInvitationRepository invitations,
-        OwnerSetup ownerSetup
+        OwnerSetup ownerSetup,
+        IOptions<SignInOptions> signIn
     )
     {
         _userRepository = userRepository;
@@ -37,6 +39,7 @@ public class AuthService : IAuthService
         _sessions = sessions;
         _invitations = invitations;
         _ownerSetup = ownerSetup;
+        _signIn = signIn.Value;
     }
 
     // Before there is an owner, nobody can register without the link of the installation, or the first visitor
@@ -191,18 +194,22 @@ public class AuthService : IAuthService
             throw new UnauthorizedException("Invalid refresh token.");
         }
 
-        if (stored.RevokedAt is not null)
+        var now = DateTime.UtcNow;
+        var otherTab = stored.ReplacedAt > now.AddSeconds(-_signIn.SharedCookieSeconds);
+        if (stored.RevokedAt is not null && !otherTab)
         {
             await _refreshTokenRepository.RevokeAllForUserAsync(stored.UserId);
             throw new UnauthorizedException("Invalid refresh token.");
         }
 
-        if (stored.ExpiresAt <= DateTime.UtcNow || stored.User?.ClosedAt is not null)
+        if (stored.ExpiresAt <= now || stored.User?.ClosedAt is not null)
         {
             throw new UnauthorizedException("Invalid refresh token.");
         }
 
-        stored.RevokedAt = DateTime.UtcNow;
+        // The first exchange decides until when the other tabs may use the old token.
+        stored.RevokedAt ??= now;
+        stored.ReplacedAt ??= now;
         return await IssueTokensAsync(stored.User!);
     }
 
@@ -217,6 +224,8 @@ public class AuthService : IAuthService
             await _refreshTokenRepository.SaveChangesAsync();
         }
     }
+
+    public Task DeleteExpiredTokensAsync() => _refreshTokenRepository.DeleteExpiredAsync(DateTime.UtcNow);
 
     private async Task<AuthResult> IssueTokensAsync(User user)
     {

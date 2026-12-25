@@ -226,6 +226,7 @@ builder.HasOne(f =&gt; f.Room).WithMany(r =&gt; r.Flags)
       <tr><td><code>AddOwnerAndInvitations</code></td><td><span lang="en"><code>IsOwner</code> and <code>ClosedAt</code> on <code>Users</code>, the table <code>Invitations</code>. The oldest teacher of an existing installation becomes its owner; a unique index allows only one</span><span lang="ro"><code>IsOwner</code> si <code>ClosedAt</code> pe <code>Users</code>, tabelul <code>Invitations</code>. Cel mai vechi profesor al unei instalari existente devine proprietarul ei; un index unic permite doar unul</span></td></tr>
       <tr><td><code>AddRoomAiModel</code></td><td><span lang="en"><code>AiModel</code> on <code>Rooms</code>: the model a room was tested with</span><span lang="ro"><code>AiModel</code> pe <code>Rooms</code>: modelul cu care a fost testata camera</span></td></tr>
       <tr><td><code>AddChosenAiModel</code></td><td><span lang="en">on <code>InstalledRooms</code>: the model a teacher chose, if it passed, and the test of the next one</span><span lang="ro">pe <code>InstalledRooms</code>: modelul ales de profesor, daca a trecut, si testul urmatorului</span></td></tr>
+      <tr><td><code>AddReplacedRefreshTokens</code></td><td><span lang="en"><code>ReplacedAt</code> on <code>RefreshTokens</code>: when a new token took its place</span><span lang="ro"><code>ReplacedAt</code> pe <code>RefreshTokens</code>: cand i-a luat locul un token nou</span></td></tr>
     </tbody>
   </table></div>
   <div class="tip">

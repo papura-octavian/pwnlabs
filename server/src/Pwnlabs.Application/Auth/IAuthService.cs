@@ -12,4 +12,5 @@ public interface IAuthService
     Task<InvitationResponse> GetInvitationAsync(string token);
     Task<AuthResult> RefreshAsync(string refreshToken);
     Task LogoutAsync(string refreshToken);
+    Task DeleteExpiredTokensAsync();
 }

@@ -82,7 +82,7 @@
       ['EmailConfirmed', 'boolean'], ['CreatedAt', 'timestamptz'], ['LastLoginAt', 'timestamptz', 'n']] },
     RefreshTokens: { x: 30, y: 280, cols: [
       ['Id', 'uuid', 'pk'], ['UserId', 'uuid', 'fk'], ['TokenHash', 'varchar(64)', 'u'],
-      ['ExpiresAt', 'timestamptz'], ['CreatedAt', 'timestamptz'], ['RevokedAt', 'timestamptz', 'n']] },
+      ['ExpiresAt', 'timestamptz'], ['CreatedAt', 'timestamptz'], ['RevokedAt', 'timestamptz', 'n'], ['ReplacedAt', 'timestamptz', 'n']] },
     LabInstances: { x: 360, y: 20, cols: [
       ['Id', 'uuid', 'pk'], ['UserId', 'uuid', 'fk'], ['RoomId', 'uuid', 'fk'], ['ContainerId', 'varchar(64)'],
       ['Image', 'varchar(256)'], ['HostPort', 'integer'], ['Status', 'varchar(16)'],
