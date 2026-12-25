@@ -33,11 +33,12 @@ h2 {
 }
 
 .where {
-  flex: 1 1 280px;
+  flex: 1 1 min(280px, 100%);
+  min-width: 0;
 }
 
 .flag-form {
-  flex: 1 1 320px;
+  flex: 1 1 min(320px, 100%);
 }
 
 .send {
@@ -77,4 +78,20 @@ code {
 
 .confirm {
   padding: 0 24px 22px;
+}
+
+@media (max-width: 720px) {
+  .body {
+    padding: 18px 16px;
+  }
+
+  .result,
+  .confirm {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  h2 {
+    font-size: 22px;
+  }
 }

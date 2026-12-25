@@ -21,9 +21,16 @@
       } @else if (rooms().length) {
         <p class="none">Nothing fits all of these words. Take one out of the line.</p>
       }
+      <!-- On a narrow screen the form stands under the whole list. -->
+      @if (chosenRooms().length) {
+        <p class="to-form">
+          <span><strong>{{ count(chosenRooms().length, 'room') }}</strong>, {{ points() }} points</span>
+          <button type="button" class="btn btn-primary" (click)="details.scrollIntoView({ behavior: 'smooth' })">Continue</button>
+        </p>
+      }
     </section>
 
-    <form class="panel" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <form #details class="panel" [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <label class="label" for="name">Name</label>
       <input class="field" id="name" formControlName="name" placeholder="Web security, lesson 3" autocomplete="off" />
       @if (form.controls.name.touched && form.controls.name.invalid) {

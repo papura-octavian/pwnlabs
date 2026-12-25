@@ -50,6 +50,19 @@ describe('RoomFilter', () => {
     expect(field().value).toBe('easy ');
   });
 
+  // A phone has no Tab key.
+  it('offers what a half typed word can become as buttons under the line', async () => {
+    const offered = () => [...page.querySelectorAll<HTMLButtonElement>('.suggested')];
+    expect(offered()).toHaveLength(0);
+
+    await type('easy sq');
+    expect(offered().map((button) => button.textContent)).toEqual(['sql-injection']);
+    offered()[0].click();
+    await fixture.whenStable();
+    expect(field().value).toBe('easy sql-injection ');
+    expect(offered()).toHaveLength(0);
+  });
+
   it('finishes a half typed word with Tab, and leaves Tab alone otherwise', async () => {
     await type('easy sq');
     expect(page.querySelector('.ghost')?.textContent).toBe('l-injection');

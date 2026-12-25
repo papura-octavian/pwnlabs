@@ -62,6 +62,7 @@ export class App {
   });
   protected readonly appearanceOpen = signal(false);
   protected readonly menuOpen = signal(false);
+  protected readonly siteMenuOpen = signal(false);
 
   protected readonly userName = computed(() => {
     const claims = this.authStore.claims();
@@ -70,10 +71,16 @@ export class App {
 
   constructor() {
     this.runningLabs.start();
-    this.router.events.subscribe((event) => event instanceof NavigationStart && this.menuOpen.set(false));
+    this.router.events.subscribe((event) => {
+      if (event instanceof NavigationStart) {
+        this.menuOpen.set(false);
+        this.siteMenuOpen.set(false);
+      }
+    });
   }
 
   protected toggleAppearance(): void {
+    this.siteMenuOpen.set(false);
     if (this.appearanceOpen()) {
       this.closeAppearance();
     } else {
@@ -93,10 +100,20 @@ export class App {
     this.focus('.account .name');
   }
 
-  // A press anywhere else closes the menu of the account.
+  protected closeSiteMenu(): void {
+    if (this.siteMenuOpen()) {
+      this.siteMenuOpen.set(false);
+      this.focus('.site-menu-btn');
+    }
+  }
+
+  // A press anywhere else closes the menus.
   protected onPointerDown(event: Event): void {
     if (this.menuOpen() && !(event.target as Element).closest?.('.account')) {
       this.menuOpen.set(false);
+    }
+    if (this.siteMenuOpen() && !(event.target as Element).closest?.('.top-bar')) {
+      this.siteMenuOpen.set(false);
     }
   }
 

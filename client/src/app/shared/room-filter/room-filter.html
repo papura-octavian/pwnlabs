@@ -18,7 +18,15 @@
     (scroll)="marked.scrollLeft = field.scrollLeft" (keydown.tab)="finish($event)" (keydown.enter)="finish($event)" />
 </div>
 
-<div class="words">
+<!-- On a narrow screen the words would fill it, so they wait behind a button, and only what fits the typed letters is shown. -->
+<div class="narrow">
+  @for (slug of suggested(); track slug) {
+    <button type="button" class="suggested" (click)="put(slug)">{{ slug }}</button>
+  }
+  <button type="button" class="text-btn" [attr.aria-expanded]="wordsOpen()" (click)="wordsOpen.set(!wordsOpen())">{{ wordsOpen() ? 'Hide the words' : 'Pick from the words' }}</button>
+</div>
+
+<div class="words" [class.open]="wordsOpen()">
   @for (row of rows(); track row.name) {
     <span class="name" aria-hidden="true">{{ row.name }}</span>
     <div role="group" [attr.aria-label]="row.name">

@@ -103,3 +103,49 @@ li:hover {
     margin: -4px 0 2px;
   }
 }
+
+// A small picture next to the text, so more than two rooms fit on the screen.
+@media (max-width: 720px) {
+  ul {
+    gap: 0;
+  }
+
+  li:not(.none) {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    column-gap: 14px;
+    padding: 12px 0;
+    border-top: 1px solid var(--border);
+
+    > :not(.picture) {
+      grid-column: 2;
+      font-size: 14px;
+    }
+  }
+
+  .picture {
+    grid-row: 1 / span 3;
+    align-self: start;
+  }
+
+  .name {
+    min-height: 30px;
+    margin-top: -4px;
+
+    a {
+      font-size: 16px;
+    }
+
+    .text-btn {
+      min-height: 38px;
+      margin: -4px 0;
+      padding-left: 8px;
+      font-size: 15px;
+    }
+
+    + p {
+      margin: 0;
+    }
+  }
+}

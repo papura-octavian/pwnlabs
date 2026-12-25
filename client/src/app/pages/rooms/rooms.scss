@@ -66,6 +66,21 @@ pre {
   }
 }
 
+@media (max-width: 720px) {
+  app-room-filter .actions {
+    flex: 1 1 100%;
+    order: 1;
+  }
+
+  .btn {
+    padding: 0 10px;
+  }
+
+  .start h2 {
+    font-size: 24px;
+  }
+}
+
 .pictures {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));

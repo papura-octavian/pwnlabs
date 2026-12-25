@@ -242,6 +242,48 @@
   }
 }
 
+// The blocks get what the names leave. The names of the rooms do not fit over them: a press shows them.
+@media (max-width: 720px) {
+  .table {
+    min-width: 0;
+  }
+
+  .columns-head,
+  .line,
+  .band-frame {
+    grid-template-columns: 118px 30px minmax(0, 1fr);
+    column-gap: 10px;
+    padding: 0 4px;
+  }
+
+  .columns-head {
+    height: 52px;
+  }
+
+  .over,
+  .bars {
+    height: 44px;
+  }
+
+  .bars .name {
+    display: none;
+  }
+
+  .columns-head .points {
+    font-size: 0;
+
+    &::after {
+      font-size: 13px;
+      content: 'Pts';
+    }
+  }
+
+  .readout {
+    flex-basis: 100%;
+    order: 1;
+  }
+}
+
 .legend {
   display: flex;
   flex-wrap: wrap;

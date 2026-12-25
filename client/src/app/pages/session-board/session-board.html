@@ -78,7 +78,7 @@
           <p class="line muted">This group has no students yet. <a [routerLink]="['/groups', session.groupId]">Add them to the group</a></p>
         }
       </section>
-      <aside aria-label="Details">
+      <aside #details aria-label="Details">
         <!-- Another student or room is another panel, which comes in from the right. -->
         @for (selection of [selected()]; track selection) {
           @if (selection) {

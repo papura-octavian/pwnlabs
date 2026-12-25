@@ -164,9 +164,118 @@ td button {
   color: var(--muted);
 }
 
-// Not enough width for all columns: the list scrolls sideways.
+// Not enough width for all columns: first the topic goes, then a room takes two lines, its title and what it is.
 @container (max-width: 760px) {
-  .scroll {
-    overflow-x: auto;
+  tr > :nth-child(3) {
+    display: none;
+  }
+}
+
+@container (max-width: 640px) {
+  table,
+  tbody {
+    display: block;
+  }
+
+  thead {
+    display: none;
+  }
+
+  tbody tr {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 12px;
+    // The second line stands under the title, which comes after the star, and after the box where rooms are chosen.
+    padding: 4px 0 8px var(--before-title);
+    border-bottom: 1px solid var(--border);
+
+    --before-title: 30px;
+
+    &:has(label) {
+      --before-title: 60px;
+    }
+  }
+
+  tbody tr:hover,
+  tbody tr.lit {
+    background: var(--surface);
+  }
+
+  tbody th,
+  tbody td {
+    display: block;
+    width: auto;
+    height: auto;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+  }
+
+  tbody th {
+    flex: 1 0 calc(100% + var(--before-title));
+    margin-left: calc(-1 * var(--before-title));
+    padding-right: 52px;
+
+    a {
+      padding: 8px 0 4px;
+    }
+
+    label {
+      display: inline-flex;
+    }
+  }
+
+  tbody td {
+    font-size: 14px;
+  }
+
+  td button {
+    min-height: 30px;
+  }
+
+  tbody td.memory {
+    display: none;
+  }
+
+  .number:not(.memory) {
+    line-height: 30px;
+
+    &::after {
+      content: ' points';
+    }
+  }
+
+  tbody td.more {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: auto;
+
+    button {
+      min-width: 48px;
+      min-height: 48px;
+      font-size: 15px;
+    }
+  }
+
+  tbody tr.folds {
+    padding-bottom: 6px;
+    border-bottom: 0;
+  }
+
+  tbody tr.under {
+    padding: 0;
+
+    > td {
+      flex: 1 1 100%;
+      min-width: 0;
+      margin: 0;
+      font-size: 15px;
+    }
+  }
+
+  .part {
+    padding: 0 0 12px 30px;
   }
 }

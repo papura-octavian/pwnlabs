@@ -32,7 +32,9 @@
   }
 
   <app-room-strip [sessionId]="session.id" [rooms]="session.rooms" [running]="running()" [height]="40" (pointed)="pointed.set($event)" />
-  <p class="pointed" [class.muted]="!pointed()">{{ pointed() ?? 'Your rooms, in the order of the session. Point at one for its name.' }}</p>
+  <p class="pointed" [class.muted]="!pointed()">
+    @if (pointed(); as name) { {{ name }} } @else { Your rooms, in the order of the session. <span class="for-mouse">Point at one for its name.</span> }
+  </p>
 
   <div class="columns">
     <section aria-label="Rooms">
