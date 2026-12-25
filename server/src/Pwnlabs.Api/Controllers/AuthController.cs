@@ -40,7 +40,7 @@ public class AuthController : ApiController
     public async Task<ActionResult<AuthResponse>> StudentLogin(StudentLoginRequest request)
     {
         if (!MayTry($"{request.ClassCode.Trim()}/{request.Username}")) return TooManyAttempts();
-        return SignedIn(await _authService.StudentLoginAsync(request));
+        return SignedIn(await _authService.StudentLoginAsync(request, Request.Cookies[RefreshCookieName]));
     }
 
     // The only thing an account with a generated password may do.

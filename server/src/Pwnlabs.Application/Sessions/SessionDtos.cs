@@ -76,9 +76,10 @@ public record RoomVisit(int Room, DateTime StartedAt, DateTime? EndedAt, List<Da
 /// <param name="StartedAt">When the student started a first lab.</param>
 /// <param name="LabStopsAt">Set once the room of the running lab is solved: such a lab stops early.</param>
 /// <param name="HasScreen">The student has a Kali desktop running, which the teacher can watch.</param>
+/// <param name="OtherDevicesAt">In an exam: when the student signed in while another device was signed in.</param>
 public record StudentState(Guid StudentId, string? RunningRoom, DateTime? LastActivityAt, bool IsIdle, int WrongFlags,
     List<string> FlagsFrom, int ExtraMinutes, DateTime? StartedAt, List<FoundFlag> Found, DateTime? LabStopsAt, bool HasScreen,
-    List<RoomVisit> Visits);
+    List<RoomVisit> Visits, List<DateTime> OtherDevicesAt);
 
 public record SessionBoard(SessionSummary Session, DateTime? PausedAt, DateTime? ClosedAt, List<BoardRoom> Rooms, List<BoardRow> Rows,
     List<StudentState> Students, List<HintResponse> Hints);

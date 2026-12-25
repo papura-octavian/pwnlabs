@@ -21,5 +21,8 @@ public enum SessionEventType
     DesktopStarted = 6,
 
     // The teacher opened the student's screen.
-    ScreenWatched = 7
+    ScreenWatched = 7,
+
+    // In an exam, the student signed in while another device was signed in.
+    OtherDevice = 8
 }

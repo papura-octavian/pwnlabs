@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.Extensions.Options;
 using NSubstitute;
 using Pwnlabs.Application.Abstractions;
+using Pwnlabs.Application.Auth;
 using Pwnlabs.Application.Common.Exceptions;
 using Pwnlabs.Application.Desktops;
 using Pwnlabs.Application.Labs;
@@ -31,6 +32,7 @@ public class SessionServiceTests
     private readonly IGroupRepository _groups = Substitute.For<IGroupRepository>();
     private readonly IRoomRepository _rooms = Substitute.For<IRoomRepository>();
     private readonly SessionOptions _options = new();
+    private readonly IRefreshTokenRepository _refreshTokens = Substitute.For<IRefreshTokenRepository>();
 
     public SessionServiceTests()
     {
@@ -47,7 +49,7 @@ public class SessionServiceTests
         _sessions.CountSolvesAsync(Arg.Any<Guid>()).Returns([]);
         _sut = new SessionService(_sessions, _groups, _rooms, _labs,
             _desktops, Substitute.For<IDesktopService>(), _notifier, Capacity.Of(),
-            Options.Create(_options), Options.Create(new LabOptions { LifetimeMinutes = 60 }));
+            Options.Create(_options), Options.Create(new LabOptions { LifetimeMinutes = 60 }), _refreshTokens, Options.Create(new SignInOptions()));
     }
 
     [Fact]
@@ -80,6 +82,20 @@ public class SessionServiceTests
 
         Assert.Equal(SessionStatus.Open, session.Status);
         Assert.Equal(TimeSpan.FromMinutes(50), session.EndsAt - session.OpenedAt);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task OpenAsync_Exam_LeavesEachStudentWithOneSignIn(bool isExam)
+    {
+        var session = GivenSession(SessionStatus.Draft);
+        session.IsExam = isExam;
+
+        await _sut.OpenAsync(_teacherId, session.Id);
+
+        await _refreshTokens.Received(isExam ? 1 : 0).KeepNewestAsync(
+            Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.SequenceEqual(new[] { _ana.Id, _dan.Id })), TimeSpan.FromSeconds(10));
     }
 
     [Fact]
@@ -338,6 +354,19 @@ public class SessionServiceTests
         Assert.Null(visits[1].EndedAt);
         Assert.Equal([new CopiedFlag(start.AddMinutes(12), "Rus Dan")], visits[1].Copied);
         Assert.Empty(await VisitsOfAsync(session, _dan));
+    }
+
+    [Fact]
+    public async Task Board_TellsWhenAStudentSignedInOnAnotherDevice()
+    {
+        var session = GivenSession(SessionStatus.Open);
+        var at = DateTime.UtcNow.AddMinutes(-5);
+        _sessions.GetEventsAsync(session.Id, Arg.Any<Guid?>()).Returns([Event(session, _ana, SessionEventType.OtherDevice, at)]);
+
+        var board = await _sut.GetBoardAsync(_teacherId, session.Id);
+
+        Assert.Equal([at], board.Students.Single(s => s.StudentId == _ana.Id).OtherDevicesAt);
+        Assert.Empty(board.Students.Single(s => s.StudentId == _dan.Id).OtherDevicesAt);
     }
 
     [Fact]

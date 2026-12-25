@@ -44,9 +44,9 @@ public class SessionRepository(PwnlabsDbContext db) : ISessionRepository
     public Task<List<Session>> GetOthersAtWorkAsync(Guid sessionId) => Full().AsNoTracking()
         .Where(s => s.Id != sessionId && (s.Status == SessionStatus.Open || s.Status == SessionStatus.Paused)).ToListAsync();
 
-    public Task<bool> HasOpenExamAsync(Guid groupId) =>
-        db.Sessions.AnyAsync(s => s.GroupId == groupId && s.IsExam
-            && (s.Status == SessionStatus.Open || s.Status == SessionStatus.Paused));
+    public Task<List<Session>> GetOpenExamsAsync(Guid groupId) =>
+        db.Sessions.AsNoTracking().Include(s => s.Group).Where(s => s.GroupId == groupId && s.IsExam
+            && (s.Status == SessionStatus.Open || s.Status == SessionStatus.Paused)).ToListAsync();
 
     public Task<List<FlagCapture>> GetCapturesAsync(Guid sessionId) =>
         db.FlagCaptures.AsNoTracking().Where(c => c.SessionId == sessionId).ToListAsync();
