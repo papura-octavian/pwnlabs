@@ -1,5 +1,5 @@
 @if (list(); as store) {
-  <app-room-filter [rooms]="rooms()" [installed]="installed()" [line]="line()" (lineChange)="setLine($event)">
+  <app-room-filter [rooms]="rooms()" [store]="marks()" [line]="line()" (lineChange)="setLine($event)">
     <div>
       <h1>Store</h1>
       @if (!store.offline && checked()) {

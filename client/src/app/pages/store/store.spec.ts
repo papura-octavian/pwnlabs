@@ -51,6 +51,23 @@ describe('Store', () => {
     http.expectNone(URL);
   });
 
+  it('finds the rooms with a newer version', () => {
+    const { fixture, page } = open([room('a'), room('b', { state: 'Installed', roomSlug: 'b' }), room('c', { state: 'Update', roomSlug: 'c' })]);
+    const titles = () => [...page.querySelectorAll('.name a')].map((a) => a.textContent);
+    const word = [...page.querySelectorAll<HTMLButtonElement>('app-room-filter button')].find((b) => b.textContent!.includes('update-available'))!;
+    expect(word.textContent).toMatch(/update-available\s*1/);
+    word.click();
+    fixture.detectChanges();
+    expect(titles()).toEqual(['c']);
+
+    fixture.componentInstance['line'].set('installed update-available ');
+    fixture.detectChanges();
+    expect(titles()).toEqual(['c']);
+    fixture.componentInstance['line'].set('installed -update-available ');
+    fixture.detectChanges();
+    expect(titles()).toEqual(['b']);
+  });
+
   it('installs together only the rooms that are not there yet', () => {
     const { page } = open([room('a'), room('b'), room('c', { state: 'Installed', roomSlug: 'c' }), room('d', { state: 'Update', roomSlug: 'd' })]);
     expect(button(page, 'Update')).toBeTruthy();

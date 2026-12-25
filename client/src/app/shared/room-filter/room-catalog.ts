@@ -18,7 +18,7 @@ export const categoryName = (category: string) => CATEGORIES[category] ?? catego
 
 // ---- the words ----
 
-export type WordGroup = 'category' | 'topic' | 'level' | 'needs' | 'kind' | 'progress' | 'mark';
+export type WordGroup = 'category' | 'topic' | 'level' | 'needs' | 'kind' | 'progress' | 'mark' | 'update';
 
 // One word of the filter: how it is written, which question it answers and which rooms it means.
 export interface Word {
@@ -30,10 +30,16 @@ export interface Word {
 // "SQL injection" is written sql-injection.
 export const toSlug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-// Every word these rooms can be filtered by. "solved" is null where that is not known. "installed" is only for the
-// store, where rooms have no stars.
+// What the teacher has from the store. Only the store knows it, and rooms have no stars there.
+export interface StoreMarks {
+  installed: ReadonlySet<string>;
+  // Installed, with a newer version in the store.
+  updates: ReadonlySet<string>;
+}
+
+// Every word these rooms can be filtered by. "solved" is null where that is not known.
 export function vocabulary(
-  rooms: Room[], solved: ReadonlySet<string> | null, starred: ReadonlySet<string>, installed: ReadonlySet<string> | null = null,
+  rooms: Room[], solved: ReadonlySet<string> | null, starred: ReadonlySet<string>, store: StoreMarks | null = null,
 ): Word[] {
   const words = new Map<string, Word>();
   // The first meaning of a word wins, so a teacher's topic cannot take over the word of a category.
@@ -55,8 +61,9 @@ export function vocabulary(
   add('kali', 'needs', (room) => !!room.needsKali);
   add('ai-model', 'kind', (room) => !!room.usesAi);
   add('duel', 'kind', (room) => (room.players ?? 1) > 1);
-  if (installed) {
-    add('installed', 'mark', (room) => installed.has(room.slug));
+  if (store) {
+    add('installed', 'mark', (room) => store.installed.has(room.slug));
+    add('update-available', 'update', (room) => store.updates.has(room.slug));
   } else {
     add('starred', 'mark', (room) => starred.has(room.slug));
   }
