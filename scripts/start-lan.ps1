@@ -18,46 +18,23 @@ $root = Split-Path $PSScriptRoot -Parent
 $ruleName = 'pwnlabs from LAN'
 $ports = '4200', '20000-20999'
 $certificate = @()
+. "$PSScriptRoot/network.ps1"
 
 if ($TrustedCertificate -and -not $Tailscale) { throw '-TrustedCertificate works only together with -Tailscale.' }
 
 if ($Tailscale) {
-    $command = Get-Command tailscale -ErrorAction SilentlyContinue
-    if (-not $command) { throw 'Tailscale is not installed on this PC. Get it from https://tailscale.com/download' }
-    $status = & $command.Source status --json | ConvertFrom-Json
-    if ($status.BackendState -ne 'Running') { throw "Tailscale is not connected ($($status.BackendState)). Open it and sign in." }
-
-    $Address = $status.Self.TailscaleIPs | Where-Object { $_ -notlike '*:*' } | Select-Object -First 1
-    # The name stays the same when the address changes, but only devices with MagicDNS know it.
-    $siteName = if ($status.CurrentTailnet.MagicDNSEnabled) { $status.Self.DNSName.TrimEnd('.') } else { $Address }
-
-    # After this day the PC leaves the Tailscale network until somebody signs in on it again.
-    if ($status.Self.KeyExpiry) {
-        # Windows PowerShell gives the date as text, PowerShell 7 as a date.
-        $expires = ([datetime]$status.Self.KeyExpiry).ToLocalTime()
-        if ($expires -lt (Get-Date).AddDays(60)) {
-            Write-Warning "Tailscale signs this PC out on $($expires.ToString('d MMMM yyyy')). To stop that: https://login.tailscale.com/admin/machines, the menu of this PC, Disable key expiry."
-        }
-    }
+    $place = Get-TailscalePlace
+    $Address, $siteName = $place.Address, $place.Name
 }
-
-# The address of the network card that leads to the router.
-if (-not $Address) {
-    $route = Get-NetRoute -DestinationPrefix '0.0.0.0/0' |
-        Sort-Object { $_.RouteMetric + $_.InterfaceMetric } | Select-Object -First 1
-    if (-not $route) { throw 'This PC is not connected to a network.' }
-    $Address = (Get-NetIPAddress -InterfaceIndex $route.ifIndex -AddressFamily IPv4 | Select-Object -First 1).IPAddress
+else {
+    if (-not $Address) { $Address = Get-LanAddress }
+    if (-not $Address) { throw 'This PC is not connected to a network.' }
+    $siteName = $Address
 }
-$card = Get-NetIPAddress -IPAddress $Address -ErrorAction SilentlyContinue
-if (-not $card) { throw "This PC does not have the address $Address." }
-
-if (-not $Tailscale) { $siteName = $Address }
 
 # The rooms are vulnerable on purpose, so only a network marked as private is accepted.
-$network = Get-NetConnectionProfile -InterfaceIndex $card.InterfaceIndex -ErrorAction SilentlyContinue
-if ($network -and $network.NetworkCategory -eq 'Public') {
-    throw "'$($network.Name)' is a public network. Use a network you trust and set it to Private in the Windows network settings."
-}
+$public = Get-PublicNetwork $Address
+if ($public) { throw "'$public' is a public network. Use a network you trust and set it to Private in the Windows network settings." }
 
 foreach ($port in 4200, 7173) {
     if (Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue) {
@@ -66,16 +43,11 @@ foreach ($port in 4200, 7173) {
 }
 
 # Tailscale has its own rule, which lets in the devices of its network.
-if (-not $Tailscale -and -not (Get-NetFirewallRule -DisplayName $ruleName -ErrorAction SilentlyContinue)) {
-    Write-Warning "Other devices cannot connect yet. Run this once, in PowerShell as Administrator:"
-    Write-Host "New-NetFirewallRule -DisplayName '$ruleName' -Direction Inbound -Protocol TCP -LocalPort $($ports -join ',') -RemoteAddress LocalSubnet -Profile Private -Action Allow`n"
-}
+if (-not $Tailscale) { Show-FirewallHint $ruleName $ports }
 
 if ($TrustedCertificate) {
     $certificate = '--ssl-cert', 'certs/tailscale.pem', '--ssl-key', 'certs/tailscale.key'
-    # Tailscale keeps the certificate and renews it when it is about to expire.
-    & $command.Source cert --cert-file "$root/client/certs/tailscale.pem" --key-file "$root/client/certs/tailscale.key" $siteName
-    if ($LASTEXITCODE -ne 0) { throw 'Tailscale gave no certificate. Turn on HTTPS Certificates at https://login.tailscale.com/admin/dns, or start without -TrustedCertificate.' }
+    Save-TailscaleCertificate $siteName "$root/client/certs"
 }
 
 docker compose --project-directory $root up -d
