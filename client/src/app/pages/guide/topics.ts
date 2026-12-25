@@ -50,11 +50,11 @@ export const GUIDE_TOPICS: TopicGroup[] = [
       {
         slug: 'class-fits', title: 'See if the class fits',
         text: 'What the server can carry, and what to do when the memory is not enough, with or without Kali.',
-        lead: 'pwnlabs counts it for you when you make a session, and once more before you open it. It warns, but it never stops you.',
+        lead: 'pwnlabs counts it for you when you make a session, and once more before you start it. It warns, but it never stops you.',
         parts: [
           { title: 'What takes the memory', text: 'Most rooms take 35 to 170 MB for each student. A Kali desktop takes about ten times more, so it is the first thing to turn off when the class does not fit.' },
-          { title: 'Two classes at once', text: 'An open session counts with its whole class, also before everybody has started. If another class is working, the session says about when it ends and whether waiting helps.' },
-          { title: 'When not everybody fits', steps: ['Turn Kali off and let students use their own machine.', 'Choose rooms that take less memory.', 'Split the class, or open the session after the other class.', 'Ask the owner of the server to give the labs more memory, on the Server page.'] },
+          { title: 'Two classes at once', text: 'A session that runs counts with its whole class, also before everybody has started. If another class is working, the session says about when it ends and whether waiting helps.' },
+          { title: 'When not everybody fits', steps: ['Turn Kali off and let students use their own machine.', 'Choose rooms that take less memory.', 'Split the class, or start the session after the other class.', 'Ask the owner of the server to give the labs more memory, on the Server page.'] },
           { title: 'Keep some memory for yourself', text: 'If the computer does other things too, the owner can pull the bar on the Server page to the left. The labs then use only that much.' },
         ],
         link: { text: 'See the server', path: '/server' },
@@ -163,7 +163,7 @@ export const GUIDE_TOPICS: TopicGroup[] = [
         text: 'Download the template, change it and upload it. The server builds it and checks that it can be solved.',
         lead: 'The template is a small room that already works. Change it into yours, or give it to an AI assistant with the text in PROMPT.md.',
         parts: [
-          { title: 'From the template to your class', steps: ['Download the template, at the bottom of Rooms.', 'Change room.json, the application and solve.py.', 'Make a zip of the folder and press "Upload a room".', 'Wait for the test. More, then Log, shows what happened.'] },
+          { title: 'From the template to your class', steps: ['Press "Download room template", at the top of Rooms.', 'Change room.json, the application and solve.py.', 'Make a zip of the folder and press "Upload a room".', 'Wait for the test. More, then Log, shows what happened.'] },
           { title: 'With solve.py', text: 'pwnlabs solves two copies with different flags, so it knows the room works. Without it, you solve the room once before you can use it in a session.' },
           { title: 'Who sees it', text: 'Only you and the students of your sessions. To give it to other schools, propose it for the public store.' },
         ],
@@ -177,7 +177,7 @@ export const GUIDE_TOPICS: TopicGroup[] = [
           { title: 'Invite somebody', text: 'The owner presses "Invite a teacher" on the Server page and sends the link. It works once, for a few days.' },
           { title: 'Who sees what', text: 'Nobody sees the groups, students or results of another teacher, not even the owner.' },
           { title: 'What only the owner changes', text: 'How much memory the labs may use, how many run at once, which AI models are deleted, and who has an account.' },
-          { title: 'Two classes at the same time', text: 'They share the memory. Before you open a session, pwnlabs says if there is room for both.' },
+          { title: 'Two classes at the same time', text: 'They share the memory. Before you start a session, pwnlabs says if there is room for both.' },
         ],
         link: { text: 'See the server', path: '/server' },
       },
