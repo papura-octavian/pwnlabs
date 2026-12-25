@@ -35,6 +35,24 @@ h1 {
   font-size: 44px;
 }
 
+@media (max-width: 720px) {
+  h1 {
+    font-size: 32px;
+  }
+
+  .columns {
+    margin-top: 16px;
+
+    > :last-child {
+      flex-basis: 100%;
+    }
+  }
+
+  .where .muted {
+    flex-basis: 100%;
+  }
+}
+
 .facts {
   margin-top: 10px;
 }

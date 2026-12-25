@@ -83,6 +83,18 @@
     border-top: 1px solid var(--border);
   }
 
+  .narrow {
+    display: none;
+  }
+
+  @media (max-width: 720px) {
+    padding: 24px 16px;
+
+    .narrow {
+      display: list-item;
+    }
+  }
+
   .btn {
     min-width: 200px;
   }

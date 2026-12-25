@@ -30,6 +30,12 @@ app-room-strip {
   }
 }
 
+@media (max-width: 720px) {
+  .row {
+    padding: 8px 6px;
+  }
+}
+
 .title {
   line-height: 1.25;
 

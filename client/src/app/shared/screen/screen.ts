@@ -5,6 +5,7 @@ import { AuthStore } from '../../core/auth/auth-store';
 const KEY_V = 0x76;
 const KEY_CONTROL = 0xffe3;
 const KEY_SHIFT = 0xffe1;
+const SMALLEST_DESKTOP = 500;
 
 // The screen of a Kali desktop. The server decides what a visitor may do; viewOnly here only keeps
 // the browser from sending keys that would be ignored.
@@ -125,8 +126,9 @@ export class Screen {
     const rfb = new RFB(this.target().nativeElement, url, { shared: true });
     rfb.viewOnly = this.viewOnly();
     rfb.scaleViewport = true;
-    // The desktop takes the size of the student's window; a visitor only scales the picture.
-    rfb.resizeSession = !this.viewOnly();
+    // The desktop takes the size of the student's window; a visitor only scales the picture. On a phone nothing of
+    // Kali would fit in that size, so there it stays a normal screen, shown smaller.
+    rfb.resizeSession = !this.viewOnly() && Math.min(innerWidth, innerHeight) >= SMALLEST_DESKTOP;
     rfb.background = 'transparent';
     rfb.addEventListener('connect', () => {
       this.state.set('connected');
