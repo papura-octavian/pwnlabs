@@ -1,10 +1,12 @@
-import { Component, computed, inject, input, model } from '@angular/core';
+import { Component, computed, inject, input, model, signal } from '@angular/core';
 import { Room } from '../../core/api/room.model';
 import { RoomStars } from '../../core/room-stars';
 import { StoreMarks, Word, WordGroup, complete, completions, countWord, findRooms, putWord, readLine, vocabulary } from './room-catalog';
 
 // The most used topics; the others are found by typing.
 const TOPICS_SHOWN = 5;
+// On a narrow screen, under the line.
+const SUGGESTED = 4;
 
 const ROWS: { name: string; groups: WordGroup[] }[] = [
   { name: 'Category', groups: ['category'] },
@@ -42,6 +44,9 @@ export class RoomFilter {
     completions(this.read(), this.words()).sort((a, b) => this.counts().get(b)! - this.counts().get(a)!),
   );
   protected readonly ghost = computed(() => this.completions()[0]?.slug.slice(this.read().half.length) ?? '');
+
+  protected readonly wordsOpen = signal(false);
+  protected readonly suggested = computed(() => (this.read().half ? this.completions().slice(0, SUGGESTED).map((word) => word.slug) : []));
 
   protected readonly rows = computed(() =>
     ROWS.map(({ name, groups }) => {
