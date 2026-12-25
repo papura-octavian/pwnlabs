@@ -31,11 +31,35 @@ pwnlabs/
 ├── rooms/                       # Base images: lab gateway, room-base, Kali desktop...
 ├── room-template/               # What teachers start a new room from
 ├── docs/                        # Documentation (open docs/index.html)
+├── installation/                # How the installed program is built
+├── pwnlabs.ps1, pwnlabs.sh      # Installs and runs pwnlabs (Windows, Linux)
 ├── docker-compose.yml           # Local PostgreSQL
 └── .env.example                 # Template for local environment variables
 ```
 
-## Getting started
+## Install
+
+For a school or a teacher who wants to use pwnlabs. It needs only Docker: [Docker Desktop](https://docs.docker.com/desktop/) on Windows, [Docker Engine](https://docs.docker.com/engine/install/) with Compose on Linux. After cloning the repository, one command does the rest:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\pwnlabs.ps1 install
+```
+
+```bash
+./pwnlabs.sh install
+```
+
+It writes the passwords in `.env`, builds pwnlabs, starts the database, creates the tables and the HTTPS certificate, and shows the address and the link that creates the first account. Every device in the local network can open that address; `-OnlyThisPC` (Linux: `--only-this-computer`) keeps it to one computer. The Kali desktop comes last, because it is about 9 GB; `-WithoutKali` (`--without-kali`) skips it.
+
+| Command | What it does |
+|---|---|
+| `install` | installs, or updates after a `git pull`; the accounts and the results stay |
+| `start` | starts it again, for example after the computer was restarted |
+| `stop`, `status` | stops it, says if it runs |
+
+pwnlabs does not start by itself after a restart. The rooms are vulnerable on purpose: use it only in a network you trust.
+
+## Getting started as a developer
 
 ### Prerequisites
 
