@@ -185,16 +185,24 @@ public class AuthServiceTests
         await _refreshTokenRepository.DidNotReceive().RevokeAllForUserAsync(Arg.Any<Guid>());
     }
 
-    [Theory]
-    [InlineData(11)]
-    [InlineData(null)]
-    public async Task RefreshAsync_OldCookieOrSignedOut_SignsOutEveryDevice(int? replacedSecondsAgo)
+    [Fact]
+    public async Task RefreshAsync_OldCookie_SignsOutEveryDevice()
     {
-        GivenUsedToken(replacedSecondsAgo);
+        GivenUsedToken(replacedSecondsAgo: 11);
 
         await Assert.ThrowsAsync<UnauthorizedException>(() => _sut.RefreshAsync("cookie"));
 
         await _refreshTokenRepository.Received(1).RevokeAllForUserAsync(Arg.Any<Guid>());
+    }
+
+    [Fact]
+    public async Task RefreshAsync_SignedOutDevice_IsRefusedAndLeavesTheOthersAlone()
+    {
+        GivenUsedToken(replacedSecondsAgo: null);
+
+        await Assert.ThrowsAsync<UnauthorizedException>(() => _sut.RefreshAsync("cookie"));
+
+        await _refreshTokenRepository.DidNotReceive().RevokeAllForUserAsync(Arg.Any<Guid>());
     }
 
     // ---------- LoginAsync ----------

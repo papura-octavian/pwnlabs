@@ -198,7 +198,9 @@ public class AuthService : IAuthService
         var otherTab = stored.ReplacedAt > now.AddSeconds(-_signIn.SharedCookieSeconds);
         if (stored.RevokedAt is not null && !otherTab)
         {
-            await _refreshTokenRepository.RevokeAllForUserAsync(stored.UserId);
+            // Exchanged long ago and shown again: somebody copied it. A device that was signed out is only refused,
+            // or it would take with it the one that signed in after it.
+            if (stored.ReplacedAt is not null) await _refreshTokenRepository.RevokeAllForUserAsync(stored.UserId);
             throw new UnauthorizedException("Invalid refresh token.");
         }
 
