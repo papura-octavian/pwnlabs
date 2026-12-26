@@ -33,14 +33,15 @@ public class DesktopsController(IDesktopService desktops) : ApiController
 
 /// <summary>
 /// The screens, as WebSockets that carry the VNC protocol. The token comes in the address, because
-/// a browser cannot set headers on a WebSocket.
+/// a browser cannot set headers on a WebSocket. Over HTTP/2, which browsers use when they talk to this program
+/// without a proxy in front, a WebSocket opens with CONNECT and not with GET.
 /// </summary>
 [Route(Path)]
 public class ScreensController(IDesktopService desktops, DesktopScreens screens, IHostApplicationLifetime lifetime) : ApiController
 {
     public const string Path = "/api/v1/screens";
 
-    [HttpGet("mine")]
+    [AcceptVerbs("GET", "CONNECT", Route = "mine")]
     [Authorize(Policies.Student)]
     public async Task<IActionResult> Mine()
     {
@@ -50,7 +51,7 @@ public class ScreensController(IDesktopService desktops, DesktopScreens screens,
         return new EmptyResult();
     }
 
-    [HttpGet("{sessionId:guid}/{studentId:guid}")]
+    [AcceptVerbs("GET", "CONNECT", Route = "{sessionId:guid}/{studentId:guid}")]
     [Authorize(Policies.Teacher)]
     public async Task<IActionResult> Watch(Guid sessionId, Guid studentId)
     {
