@@ -6,32 +6,40 @@
 #   ./pwnlabs.sh start       after the server was restarted
 #   ./pwnlabs.sh stop
 #   ./pwnlabs.sh status
+#   ./pwnlabs.sh update      saves the database and installs the last version
+#   ./pwnlabs.sh backup      saves the database in data/backups
+#   ./pwnlabs.sh uninstall   asks before it deletes; --yes does not ask, --delete-data deletes the accounts, results and rooms too
 #
-# Who can open it (for install and start):
-#   (nothing)                the devices of the local network
+# A downloaded version also has the short command: pwnlabs start
+#
+# Who can open it (for install and start). The choice is kept in .env for the next start:
+#   --address auto           the devices of the local network (this is how it starts the first time)
+#   --address 10.8.0.1       one network of the server: a VPN, or one of several
 #   --only-this-computer     nobody else
-#   --address 192.168.1.50   when the server has several networks
-#   --without-kali           skips the Kali desktop, the largest part (about 9 GB)
+# --without-kali skips the Kali desktop, the largest part (about 9 GB).
 #
-# The rooms are vulnerable on purpose: use it only in a network you trust, never on a public address.
+# The rooms are vulnerable on purpose, so pwnlabs does not open on a public address.
 set -euo pipefail
 
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# The short command is a link to this file.
+root="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 app="$root/app" data="$root/data"
 program="$app/Pwnlabs.Api" log="$data/pwnlabs.log"
 lab_ports=20000-20999
-command="${1:-}" address="" only_here=false kali=true
+command="${1:-}" address="" kali=true sure=false delete_data=false
 
 fail() { echo "$*" >&2; exit 1; }
-usage() { sed -n '2,17s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"; exit 1; }
+usage() { sed -n '2,23s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"; exit 1; }
 
-[[ "$command" =~ ^(install|start|stop|status)$ ]] || usage
+[[ "$command" =~ ^(install|start|stop|status|update|backup|uninstall)$ ]] || usage
 shift
 while (($#)); do
     case "$1" in
         --address) address="${2:?--address needs an address}"; shift ;;
-        --only-this-computer) only_here=true ;;
+        --only-this-computer) address=localhost ;;
         --without-kali) kali=false ;;
+        --yes) sure=true ;;
+        --delete-data) delete_data=true ;;
         *) usage ;;
     esac
     shift
@@ -42,6 +50,20 @@ setting() {
     local file="$root/${2:-.env}"
     [[ -f "$file" ]] || return 0
     sed -n "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*//p" "$file" | tail -n 1 | tr -d '\r' | sed -E "s/[[:space:]]+$//; s/^(['\"])(.*)\1$/\2/"
+}
+
+# Changes one value of .env, or adds it.
+save_setting() {
+    sed -i "/^[[:space:]]*$1[[:space:]]*=/d" "$root/.env"
+    echo "$1=$2" >> "$root/.env"
+}
+
+agrees() {
+    local answer
+    ! $sure || return 0
+    { : < /dev/tty; } 2> /dev/null || fail "There is nobody to ask. Add --yes if you are sure."
+    read -r -p "$1 [y/N] " answer < /dev/tty
+    [[ "$answer" =~ ^[Yy] ]]
 }
 
 # Writes what is missing in .env and leaves the rest as it is.
@@ -77,6 +99,36 @@ stop_pwnlabs() {
     kill -9 "$pid"
 }
 
+# The networks of homes, schools and VPNs. 100.64.0.0/10 is the one of Tailscale.
+is_private() { [[ "$1" =~ ^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.) ]]; }
+
+check_address() {
+    is_private "$1" || fail "$1 is not an address of a private network. The rooms are vulnerable on purpose, so they must not be on the internet. Use a VPN."
+    [[ -n "$(ip -4 -o address show to "$1")" ]] || fail "This server does not have the address $1. If it is the one of a VPN, start the VPN first. To go back to the local network: --address auto"
+}
+
+# Sets address to where pwnlabs opens, or to nothing when it opens only on this computer.
+choose_address() {
+    local choice="$address"
+    address="${address:-$(setting PWNLABS_ADDRESS)}"
+    case "$address" in
+        localhost) address="" ;;
+        "" | auto)
+            # The address of the network card that leads to the router.
+            address="$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' | head -n 1 || true)"
+            if [[ -z "$address" ]]; then
+                echo "This server is not connected to a network, so pwnlabs opens only here."
+            elif ! is_private "$address"; then
+                echo "WARNING: $address is a public address, and the rooms are vulnerable on purpose, so pwnlabs opens only on this computer."
+                echo "To let your students in, use a VPN and start again with the address of the server in it: pwnlabs start --address 10.8.0.1"
+                address=""
+            fi
+            ;;
+        *) check_address "$address" ;;
+    esac
+    [[ -z "$choice" ]] || save_setting PWNLABS_ADDRESS "$choice"
+}
+
 build_images() { # which folders of rooms/
     local name
     for name in "$@"; do
@@ -87,9 +139,11 @@ build_images() { # which folders of rooms/
 
 # The images of a downloaded version, under the names that pwnlabs and the Dockerfiles of the rooms use.
 download_images() {
-    local name remote
-    for name in "$@"; do
-        remote="$(setting IMAGES version.txt):$(setting VERSION version.txt)-$name"
+    local image name remote
+    for image in "$@"; do
+        # room-base:1a2b3c is a name and the mark of its content, which stays the same while nobody changes the image.
+        name="${image%%:*}"
+        remote="$(setting IMAGES version.txt):${image/:/-}"
         echo "Downloading $name"
         docker pull "$remote" && docker tag "$remote" "pwnlabs/$name:latest" || return 1
         docker rmi "$remote" > /dev/null
@@ -104,15 +158,10 @@ start_pwnlabs() {
     mkdir -p "$data"; chmod 700 "$data"
 
     urls="https://localhost:$port" url="https://localhost:$port"
-    if ! $only_here; then
-        # The address of the network card that leads to the router.
-        [[ -n "$address" ]] || address="$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' | head -n 1 || true)"
-        if [[ -n "$address" ]]; then
-            urls+=";https://$address:$port" url="https://$address:$port"
-            export Labs__BindAddress="$address" Labs__PublicHost="$address" Labs__HostPortRange="$lab_ports"
-        else
-            echo "This server is not connected to a network, so pwnlabs opens only here."
-        fi
+    choose_address
+    if [[ -n "$address" ]]; then
+        urls+=";https://$address:$port" url="https://$address:$port"
+        export Labs__BindAddress="$address" Labs__PublicHost="$address" Labs__HostPortRange="$lab_ports"
     fi
 
     if stop_pwnlabs; then echo "Stopped the pwnlabs that was running."; fi
@@ -142,9 +191,86 @@ start_pwnlabs() {
 
     echo; echo "pwnlabs runs at  $url"
     echo "The browser warns about the certificate the first time. Accept it."
-    [[ "$url" == *localhost* ]] || echo "If the server has a firewall, let the local network in on the ports $port and $lab_ports."
+    [[ "$url" == *localhost* ]] || echo "If the server has a firewall, let that network in on the ports $port and $lab_ports (TCP)."
     local link; link="$(grep -oE 'https://[^ ]+/invite/[^ ]+' "$log" | head -n 1 || true)"
     [[ -z "$link" ]] || printf '\nOpen this link to create the first account, the owner of the server:\n\n    %s\n\n' "$link"
+}
+
+# Makes "pwnlabs" a command that works in any folder.
+command_folder() { if ((EUID == 0)); then echo /usr/local/bin; else echo "$HOME/.local/bin"; fi; }
+add_command() {
+    local folder; folder="$(command_folder)"
+    if [[ -e "$folder/pwnlabs" && ! -L "$folder/pwnlabs" ]]; then echo "$folder/pwnlabs is another program, so the short command was not added."; return; fi
+    mkdir -p "$folder"
+    ln -sfn "$root/pwnlabs.sh" "$folder/pwnlabs"
+    [[ ":$PATH:" == *":$folder:"* ]] || echo "The short command pwnlabs works after you sign out and in again. Until then: $root/pwnlabs.sh"
+}
+
+# Saves the accounts and the results. The dump is made inside the container and copied out.
+backup_database() {
+    local file; file="$data/backups/$(date +%Y-%m-%d-%H%M%S).dump"
+    mkdir -p "$data/backups"; chmod 700 "$data" "$data/backups"
+    docker compose --project-directory "$root" up --detach --wait > /dev/null 2>&1 || fail "The database did not start."
+    # shellcheck disable=SC2016 # the variables are those of the container
+    docker compose --project-directory "$root" exec -T db sh -c 'pg_dump --format custom --username "$POSTGRES_USER" --file /tmp/backup.dump "$POSTGRES_DB"' || fail "The database could not be saved."
+    docker compose --project-directory "$root" cp db:/tmp/backup.dump "$file" > /dev/null 2>&1 || fail "The saved database could not be copied out."
+    docker compose --project-directory "$root" exec -T db rm /tmp/backup.dump
+    chmod 600 "$file"
+    echo "The database is saved in $file"
+}
+
+update_pwnlabs() {
+    local version latest options=()
+    version="$(setting VERSION version.txt)"
+    [[ -n "$version" ]] || fail "This is a clone of the repository. Update it with: git pull && ./pwnlabs.sh install"
+    if [[ -z "${PWNLABS_SOURCE:-}" ]]; then
+        # The address of the last release ends with its tag.
+        latest="$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/papura-octavian/pwnlabs/releases/latest)" || fail "GitHub does not answer. Try again later."
+        latest="${latest##*/v}"
+        if [[ "$latest" == "$version" ]]; then echo "You have the last version, $version."; return; fi
+        echo "Updating from $version to $latest."
+    fi
+    backup_database
+    docker image inspect pwnlabs/kali-desktop > /dev/null 2>&1 || options+=(--without-kali)
+    # It replaces this file too, so nothing here may run after it.
+    PWNLABS_HOME="$root" exec bash "$root/install.sh" "${options[@]}"
+}
+
+# Removes only what pwnlabs put there.
+uninstall_pwnlabs() {
+    local ids images=('pwnlabs/*') link
+    [[ -n "$(setting VERSION version.txt)" ]] || fail "This is a clone of the repository, so nothing was removed. Stop pwnlabs and delete the folder yourself."
+    agrees "Remove pwnlabs and the labs that run now?" || { echo "Nothing was removed."; return; }
+    if ! $delete_data && ! $sure && agrees "Delete the accounts, the results and the rooms too? This cannot be undone."; then delete_data=true; fi
+
+    stop_pwnlabs || true
+    ids="$(docker ps --all --quiet --filter label=pwnlabs.managed=true)"
+    # shellcheck disable=SC2086 # one word for each id
+    [[ -z "$ids" ]] || docker rm --force --volumes $ids > /dev/null
+    ids="$(docker network ls --quiet --filter label=pwnlabs.managed=true)"
+    # shellcheck disable=SC2086
+    [[ -z "$ids" ]] || docker network rm $ids > /dev/null
+    if $delete_data; then
+        images+=('pwnlabs-store/*' 'pwnlabs-teacher/*')
+        docker compose --project-directory "$root" down --volumes
+    else
+        docker compose --project-directory "$root" down
+    fi
+    for link in "${images[@]}"; do
+        ids="$(docker images --filter "reference=$link" --format '{{.Repository}}:{{.Tag}}')"
+        # shellcheck disable=SC2086
+        [[ -z "$ids" ]] || docker rmi $ids > /dev/null || true
+    done
+
+    link="$(command_folder)/pwnlabs"
+    [[ "$(readlink -f "$link" 2> /dev/null || true)" != "$root/pwnlabs.sh" ]] || rm "$link"
+    cd /
+    rm -rf "$app" "$app.new"
+    if $delete_data; then rm -rf "$data" "$root/.env"; fi
+    rm -f "$root"/{version.txt,docker-compose.yml,install.sh,pwnlabs.sh}
+    rmdir "$root" 2> /dev/null || true
+    echo "pwnlabs is removed. Docker and the postgres image stay."
+    $delete_data || echo "The accounts, the results and the rooms are kept in Docker, and the password of the database in $root/.env. Installing again brings them back."
 }
 
 build_program() {
@@ -156,10 +282,11 @@ build_program() {
 }
 
 install_pwnlabs() {
-    local folder images=() get_images=download_images
+    local folder images=() get_images=download_images kali_image=kali-desktop
     prepare_settings
     if [[ -n "$(setting VERSION version.txt)" ]]; then
         read -r -a images <<< "$(setting BASE_IMAGES version.txt)"
+        kali_image="$(setting KALI_IMAGE version.txt)"
         download_images "${images[@]}" || fail "An image could not be downloaded. The lines above say why."
     else
         get_images=build_images
@@ -179,10 +306,11 @@ install_pwnlabs() {
         chmod +x "$program"
     fi
     start_pwnlabs
+    [[ -z "$(setting VERSION version.txt)" ]] || add_command
 
     $kali || return 0
     echo "You can use pwnlabs now. The last part is the Kali desktop, the largest one: a few GB."
-    if "$get_images" kali-desktop; then
+    if "$get_images" "$kali_image"; then
         echo "Everything is installed."
     else
         echo "pwnlabs is installed and runs, but without the Kali desktop: the lines above say why. To try again: $root/pwnlabs.sh install" >&2
@@ -201,4 +329,14 @@ docker info > /dev/null 2>&1 || fail "Docker does not answer. Start it, and make
 docker_version="$(docker version --format '{{.Server.Version}}')"
 ((${docker_version%%.*} >= 28)) || fail "Docker $docker_version is too old. pwnlabs needs 28 or newer: https://docs.docker.com/engine/install/"
 
-if [[ "$command" == install ]]; then install_pwnlabs; else start_pwnlabs; fi
+# A wrong address is said now, not after everything is downloaded.
+[[ "$address" =~ ^(auto|localhost|)$ ]] || check_address "$address"
+
+# On one line with the exit: update and uninstall replace or delete this file while it runs.
+case "$command" in
+    install) install_pwnlabs ;;
+    start) start_pwnlabs ;;
+    backup) backup_database ;;
+    update) update_pwnlabs; exit ;;
+    uninstall) uninstall_pwnlabs; exit ;;
+esac
