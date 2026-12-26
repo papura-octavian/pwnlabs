@@ -196,7 +196,9 @@ if ($Command -eq 'status') {
 }
 
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { throw 'Docker is not installed. Get Docker Desktop from https://docs.docker.com/desktop/ and start it.' }
-docker version --format '{{.Server.Version}}' | Out-Null
+$dockerVersion = docker version --format '{{.Server.Version}}'
 if ($LASTEXITCODE -ne 0) { throw 'Docker does not answer. Start Docker Desktop and try again.' }
+# Older ones cannot close the network of a lab completely.
+if ([int]($dockerVersion -split '\.')[0] -lt 28) { throw "Docker $dockerVersion is too old. pwnlabs needs 28 or newer: update Docker Desktop." }
 
 if ($Command -eq 'install') { Install-Pwnlabs } else { Start-Pwnlabs }

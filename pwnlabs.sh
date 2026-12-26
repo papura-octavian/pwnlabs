@@ -169,5 +169,8 @@ esac
 for tool in docker curl openssl; do command -v "$tool" > /dev/null || fail "$tool is not installed."; done
 docker compose version > /dev/null 2>&1 || fail "Docker Compose is not installed: https://docs.docker.com/compose/install/"
 docker info > /dev/null 2>&1 || fail "Docker does not answer. Start it, and make sure this user may use it: https://docs.docker.com/engine/install/linux-postinstall/"
+# Older ones cannot close the network of a lab completely.
+docker_version="$(docker version --format '{{.Server.Version}}')"
+((${docker_version%%.*} >= 28)) || fail "Docker $docker_version is too old. pwnlabs needs 28 or newer: https://docs.docker.com/engine/install/"
 
 if [[ "$command" == install ]]; then install_pwnlabs; else start_pwnlabs; fi
