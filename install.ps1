@@ -17,7 +17,7 @@
     $ErrorActionPreference = 'Stop'
     $folder = if ($env:PWNLABS_HOME) { $env:PWNLABS_HOME } else { Join-Path $HOME 'pwnlabs' }
     $folder = $folder.TrimEnd('\', '/')
-    $source = if ($env:PWNLABS_SOURCE) { $env:PWNLABS_SOURCE } else { 'https://github.com/papura-octavian/pwnlabs/archive/refs/heads/main.tar.gz' }
+    $source = if ($env:PWNLABS_SOURCE) { $env:PWNLABS_SOURCE } else { 'https://github.com/papura-octavian/pwnlabs/releases/latest/download/pwnlabs-windows-x64.tar.gz' }
 
     # What the containers of Docker run on, linux or windows. Nothing when Docker does not answer.
     function Get-DockerKind {
@@ -25,6 +25,7 @@
         docker version --format '{{.Server.Os}}' 2>$null
     }
 
+    if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { throw 'There is no ready version for ARM computers yet. Build it from a clone: https://github.com/papura-octavian/pwnlabs/blob/main/server/README.md' }
     if (Test-Path (Join-Path $folder '.git')) { throw "$folder is a clone of the repository. Update it with git pull, then .\pwnlabs.cmd install" }
     if ((Test-Path $folder) -and -not (Test-Path (Join-Path $folder 'pwnlabs.ps1')) -and (Get-ChildItem $folder -Force)) {
         throw "$folder has other files in it. Choose another folder with `$env:PWNLABS_HOME."
@@ -69,7 +70,7 @@
         & "$env:SystemRoot\System32\tar.exe" -xzf $archive --strip-components=1 -C $new
         if ($LASTEXITCODE -ne 0) { throw 'The downloaded archive could not be opened.' }
 
-        # Only what comes in the archive is replaced: .env, app and data stay.
+        # Only what comes in the archive is replaced: .env and data stay, and pwnlabs.ps1 changes the program itself.
         foreach ($item in Get-ChildItem $new -Force) {
             $old = Join-Path $folder $item.Name
             if (Test-Path $old) { Remove-Item $old -Recurse -Force }
