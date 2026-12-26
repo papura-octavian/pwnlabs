@@ -1,1 +1,1 @@
-@powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0pwnlabs.ps1" %*
+@(goto) 2>nul & powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0pwnlabs.ps1" %*

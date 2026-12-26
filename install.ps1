@@ -27,7 +27,8 @@
 
     if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { throw 'There is no ready version for ARM computers yet. Build it from a clone: https://github.com/papura-octavian/pwnlabs/blob/main/server/README.md' }
     if (Test-Path (Join-Path $folder '.git')) { throw "$folder is a clone of the repository. Update it with git pull, then .\pwnlabs.cmd install" }
-    if ((Test-Path $folder) -and -not (Test-Path (Join-Path $folder 'pwnlabs.ps1')) -and (Get-ChildItem $folder -Force)) {
+    # .env and data are what uninstalling keeps, when the accounts and the results stay.
+    if ((Test-Path $folder) -and -not (Test-Path (Join-Path $folder 'pwnlabs.ps1')) -and (Get-ChildItem $folder -Force | Where-Object Name -notin '.env', 'data')) {
         throw "$folder has other files in it. Choose another folder with `$env:PWNLABS_HOME."
     }
 
@@ -85,5 +86,8 @@
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $folder 'pwnlabs.ps1') install @Options
     if ($LASTEXITCODE -ne 0) { throw 'pwnlabs was not installed. The lines above say why.' }
 
-    Write-Host "To start it after the PC was restarted: $(Join-Path $folder 'pwnlabs.cmd') start"
+    # New windows find the command by themselves; this one was opened before it existed.
+    $bin = Join-Path $folder 'bin'
+    if ($env:Path -split ';' -notcontains $bin) { $env:Path += ";$bin" }
+    Write-Host 'To start it after the PC was restarted, open pwnlabs from the Start menu, or write: pwnlabs start'
 } $args

@@ -44,9 +44,23 @@ function Get-PublicNetwork([string]$Address) {
     if ($network -and $network.NetworkCategory -eq 'Public') { $network.Name }
 }
 
-# The command that lets the local network in, when no rule with this name exists yet.
-function Show-FirewallHint([string]$RuleName, [string[]]$Ports) {
+# The networks of homes, schools and VPNs. 100.64.0.0/10 is the one of Tailscale.
+function Test-PrivateAddress([string]$Address) {
+    $Address -match '^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)'
+}
+
+# The name of the network card of an address when it is not a real one, as with a VPN. Windows calls such networks public.
+function Get-VirtualCard([string]$Address) {
+    $card = Get-NetIPAddress -IPAddress $Address -ErrorAction SilentlyContinue
+    if (-not $card) { return }
+    $adapter = Get-NetAdapter -InterfaceIndex $card.InterfaceIndex -IncludeHidden -ErrorAction SilentlyContinue
+    if ($adapter -and -not $adapter.HardwareInterface) { $adapter.Name }
+}
+
+# The command that lets the network in, when no rule with this name exists yet: the local one, or that of a VPN card.
+function Show-FirewallHint([string]$RuleName, [string[]]$Ports, [string]$Card) {
     if (Get-NetFirewallRule -DisplayName $RuleName -ErrorAction SilentlyContinue) { return }
+    $who = if ($Card) { "-InterfaceAlias '$Card'" } else { '-RemoteAddress LocalSubnet -Profile Private' }
     Write-Warning 'Other devices cannot connect yet. Run this once, in PowerShell as Administrator:'
-    Write-Host "New-NetFirewallRule -DisplayName '$RuleName' -Direction Inbound -Protocol TCP -LocalPort $($Ports -join ',') -RemoteAddress LocalSubnet -Profile Private -Action Allow`n"
+    Write-Host "New-NetFirewallRule -DisplayName '$RuleName' -Direction Inbound -Protocol TCP -LocalPort $($Ports -join ',') $who -Action Allow`n"
 }

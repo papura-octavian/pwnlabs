@@ -33,7 +33,8 @@ main() {
     [[ "$(uname -m)" == x86_64 ]] || fail "There is no ready version for this processor yet. Build it from a clone: https://github.com/papura-octavian/pwnlabs/blob/main/server/README.md"
     for tool in curl tar openssl; do command -v "$tool" > /dev/null || fail "$tool is not installed. Install it and run the same line again."; done
     [[ ! -e "$folder/.git" ]] || fail "$folder is a clone of the repository. Update it with: git pull && ./pwnlabs.sh install"
-    [[ ! -d "$folder" || -f "$folder/pwnlabs.sh" || -z "$(ls -A "$folder")" ]] || fail "$folder has other files in it. Choose another folder with PWNLABS_HOME."
+    # .env and data are what uninstalling keeps, when the accounts and the results stay.
+    [[ ! -d "$folder" || -f "$folder/pwnlabs.sh" || -z "$(ls -A --ignore=.env --ignore=data "$folder")" ]] || fail "$folder has other files in it. Choose another folder with PWNLABS_HOME."
 
     if ! command -v docker > /dev/null; then
         echo "pwnlabs needs Docker, which is not installed."
@@ -59,7 +60,7 @@ main() {
     # This login does not know yet that it may use Docker.
     if $new_group; then sg docker -c "$(printf '%q ' "$folder/pwnlabs.sh" install "$@")"; else "$folder/pwnlabs.sh" install "$@"; fi < /dev/null
 
-    echo "To start it after the server was restarted: $folder/pwnlabs.sh start"
+    echo "To start it after the server was restarted: pwnlabs start"
 }
 
 main "$@"

@@ -244,10 +244,8 @@ git tag v0.1.0; git push origin v0.1.0
 
 GitHub then runs `.github/workflows/release.yml`, which:
 
-1. builds the images in `rooms/` and puts them in the [packages](https://github.com/papura-octavian/pwnlabs/pkgs/container/pwnlabs) of the repository, as `0.1.0-room-base` and so on
+1. builds the images in `rooms/` and puts them in the [packages](https://github.com/papura-octavian/pwnlabs/pkgs/container/pwnlabs) of the repository, as `room-base-0959bd712e48` and so on. The end is the mark git gives to the folder, so an image that did not change is neither built nor downloaded again. To get newer packages in the Kali desktop, change something in its folder, for example a date in a comment
 2. packs the program for Windows and Linux, with `installation/pack.sh`
 3. publishes both files as a release, which is what the install line downloads from then on
 
 A tag such as `v0.2.0-rc.1` makes a trial version: it is published, but the install line keeps giving the last finished one.
-
-After the very first version, check that the package is public (Package settings, Change visibility). Otherwise nobody else can download the images.

@@ -8,24 +8,33 @@
 
   Then, any time:
       .\pwnlabs.ps1 start      after the PC was restarted
+      .\pwnlabs.ps1 open       starts it if it does not run, and opens the browser
       .\pwnlabs.ps1 stop
       .\pwnlabs.ps1 status
+      .\pwnlabs.ps1 update     saves the database and installs the last version
+      .\pwnlabs.ps1 backup     saves the database in data\backups
+      .\pwnlabs.ps1 uninstall  asks before it deletes; -Yes does not ask, -DeleteData deletes the accounts, results and rooms too
 
-  Who can open it (for install and start):
-      (nothing)                the devices of the local network
+  A downloaded version also has the short command: pwnlabs start
+
+  Who can open it (for install and start). The choice is kept in .env for the next start:
+      -Address auto            the devices of the local network (this is how it starts the first time)
+      -Address 10.8.0.1        one network of the PC: a VPN, or one of several
       -OnlyThisPC              nobody else
-      -Address 192.168.1.50    when the PC has several networks
       -Tailscale               the devices of your Tailscale network, from anywhere
       -Tailscale -TrustedCertificate   the same, without the certificate warning of the browser
 
   -WithoutKali skips the Kali desktop, the largest part (about 9 GB). Install again without it to add Kali later.
 #>
 param(
-    [Parameter(Mandatory)][ValidateSet('install', 'start', 'stop', 'status')][string]$Command,
-    [string]$Address, [switch]$OnlyThisPC, [switch]$Tailscale, [switch]$TrustedCertificate, [switch]$WithoutKali
+    [Parameter(Mandatory)][ValidateSet('install', 'start', 'open', 'stop', 'status', 'update', 'backup', 'uninstall')][string]$Command,
+    [string]$Address, [switch]$OnlyThisPC, [switch]$Tailscale, [switch]$TrustedCertificate, [switch]$WithoutKali,
+    [switch]$Yes, [switch]$DeleteData
 )
 
 $ErrorActionPreference = 'Stop'
+# Only the message: where in the script it happened says nothing to the person who reads it.
+trap { Write-Host $_ -ForegroundColor Red; exit 1 }
 $root = $PSScriptRoot
 $app = Join-Path $root 'app'
 $data = Join-Path $root 'data'
@@ -33,6 +42,7 @@ $program = Join-Path $app 'Pwnlabs.Api.exe'
 $log = Join-Path $data 'pwnlabs.log'
 $labPorts = '20000-20999'
 . "$root/scripts/network.ps1"
+. "$root/scripts/windows-app.ps1"
 
 if ($TrustedCertificate -and -not $Tailscale) { throw '-TrustedCertificate works only together with -Tailscale.' }
 
@@ -45,6 +55,13 @@ function Get-Settings([string]$Name = '.env') {
         }
     }
     $settings
+}
+
+# Changes one value of .env, or adds it.
+function Save-Setting([string]$Name, [string]$Value) {
+    $file = Join-Path $root '.env'
+    $lines = @([IO.File]::ReadAllLines($file) | Where-Object { $_ -notmatch "^\s*$Name\s*=" }) + "$Name=$Value"
+    [IO.File]::WriteAllText($file, ($lines -join "`n") + "`n")
 }
 
 function New-Secret([int]$Bytes) {
@@ -74,7 +91,12 @@ function Initialize-Settings {
 
 # The program this script started, if it still runs.
 function Get-Running {
-    $running = Get-Process -Name 'Pwnlabs.Api' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $program }
+    $all = Get-Process -Name 'Pwnlabs.Api' -ErrorAction SilentlyContinue
+    $running = $all | Where-Object { $_.Path -eq $program }
+    # Windows hides the path of a program that an administrator started.
+    if (-not $running -and ($all | Where-Object { -not $_.Path })) {
+        throw 'pwnlabs was started from a PowerShell of the administrator. Stop it from such a window: pwnlabs stop. Then use a normal one.'
+    }
     $running | Select-Object -First 1
 }
 
@@ -88,6 +110,35 @@ function Stop-Pwnlabs {
 
 function Test-Health([int]$Port) { (curl.exe --silent --insecure --max-time 3 "https://localhost:$Port/health") -eq 'Healthy' }
 
+# Where pwnlabs opens: an address and the name for the link, or nothing when only this PC may open it.
+function Get-Place([string]$Choice) {
+    if ($Choice -like 'tailscale*') { return Get-TailscalePlace }
+    if ($Choice -eq 'localhost') { return }
+
+    if ($Choice -ne 'auto') {
+        if (-not (Test-PrivateAddress $Choice)) { throw "$Choice is not an address of a private network. The rooms are vulnerable on purpose, so they must not be on the internet. Use a VPN." }
+        if (-not (Get-NetIPAddress -IPAddress $Choice -ErrorAction SilentlyContinue)) {
+            throw "This PC does not have the address $Choice. If it is the one of a VPN, start the VPN first. To go back to the local network: -Address auto"
+        }
+        $public = Get-PublicNetwork $Choice
+        if ($public -and -not (Get-VirtualCard $Choice)) { throw "'$public' is a public network. Use a network you trust and set it to Private in the Windows network settings." }
+        return [pscustomobject]@{ Address = $Choice; Name = $Choice }
+    }
+
+    $found = Get-LanAddress
+    if (-not $found) { Write-Warning 'This PC is not connected to a network, so pwnlabs opens only here.'; return }
+    if (-not (Test-PrivateAddress $found)) {
+        Write-Warning "$found is a public address, and the rooms are vulnerable on purpose, so pwnlabs opens only on this PC. To let your students in, use a VPN: pwnlabs start -Address 10.8.0.1"
+        return
+    }
+    $public = Get-PublicNetwork $found
+    if ($public) {
+        Write-Warning "'$public' is a public network, so pwnlabs opens only on this PC. If you trust it, set it to Private in the Windows network settings and start again."
+        return
+    }
+    [pscustomobject]@{ Address = $found; Name = $found }
+}
+
 function Start-Pwnlabs {
     if (-not (Test-Path $program)) { throw 'pwnlabs is not installed yet. Run: .\pwnlabs.ps1 install' }
     $settings = Get-Settings
@@ -95,18 +146,11 @@ function Start-Pwnlabs {
     $databasePort = if ($settings.DB_PORT) { $settings.DB_PORT } else { 5433 }
     New-Item -ItemType Directory -Force $data | Out-Null
 
-    # Where it opens.
-    $place = $null
-    if ($Tailscale) { $place = Get-TailscalePlace }
-    elseif (-not $OnlyThisPC) {
-        $found = if ($Address) { $Address } else { Get-LanAddress }
-        $public = if ($found) { Get-PublicNetwork $found }
-        # The rooms are vulnerable on purpose, so only a network marked as private is accepted.
-        if ($public -and $Address) { throw "'$public' is a public network. Use a network you trust and set it to Private in the Windows network settings." }
-        if ($public) { Write-Warning "'$public' is a public network, so pwnlabs opens only on this PC. If you trust it, set it to Private in the Windows network settings and start again." }
-        elseif (-not $found) { Write-Warning 'This PC is not connected to a network, so pwnlabs opens only here.' }
-        else { $place = [pscustomobject]@{ Address = $found; Name = $found } }
-    }
+    $asked = if ($TrustedCertificate) { 'tailscale-trusted' } elseif ($Tailscale) { 'tailscale' } elseif ($OnlyThisPC) { 'localhost' } else { $Address }
+    $choice = if ($asked) { $asked } elseif ($settings.PWNLABS_ADDRESS) { $settings.PWNLABS_ADDRESS } else { 'auto' }
+    $place = Get-Place $choice
+    if ($asked) { Save-Setting 'PWNLABS_ADDRESS' $asked }
+    $trusted = $choice -eq 'tailscale-trusted'
     $url = if ($place) { "https://$($place.Name):$port" } else { "https://localhost:$port" }
 
     if (Stop-Pwnlabs) { Write-Host 'Stopped the pwnlabs that was running.' }
@@ -131,7 +175,7 @@ function Start-Pwnlabs {
         $values.Labs__PublicHost = $place.Address
         $values.Labs__HostPortRange = $labPorts
     }
-    if ($TrustedCertificate) {
+    if ($trusted) {
         Save-TailscaleCertificate $place.Name $data
         $values.Kestrel__Certificates__Default__Path = "$data/tailscale.pem"
         $values.Kestrel__Certificates__Default__KeyPath = "$data/tailscale.key"
@@ -159,16 +203,18 @@ function Start-Pwnlabs {
     }
 
     Write-Host "`npwnlabs runs at  $url" -ForegroundColor Green
-    if (-not $TrustedCertificate) { Write-Host 'The browser warns about the certificate the first time. Accept it.' }
+    if (-not $trusted) { Write-Host 'The browser warns about the certificate the first time. Accept it.' }
     $link = Select-String -Path $log -Pattern 'https://\S+/invite/\S+' | Select-Object -First 1
     if ($link) { Write-Host "`nOpen this link to create the first account, the owner of the server:`n`n    $($link.Matches[0].Value)`n" -ForegroundColor Green }
-    if ($place -and -not $Tailscale) { Show-FirewallHint 'pwnlabs' "$port", $labPorts }
+    if ($place -and $choice -notlike 'tailscale*') { Show-FirewallHint 'pwnlabs' "$port", $labPorts (Get-VirtualCard $place.Address) }
 }
 
 # The images of a downloaded version, under the names that pwnlabs and the Dockerfiles of the rooms use.
-function Get-Image($Version, [string[]]$Names) {
-    foreach ($name in $Names) {
-        $remote = "$($Version.IMAGES):$($Version.VERSION)-$name"
+function Get-Image($Version, [string[]]$Images) {
+    foreach ($image in $Images) {
+        # room-base:1a2b3c is a name and the mark of its content, which stays the same while nobody changes the image.
+        $name = $image -replace ':.*'
+        $remote = "$($Version.IMAGES):$($image -replace ':', '-')"
         Write-Host "Downloading $name"
         docker pull $remote
         if ($LASTEXITCODE -ne 0) { throw "The image $name could not be downloaded. The lines above say why." }
@@ -206,16 +252,100 @@ function Install-Pwnlabs {
         Move-Item "$app.new" $app
     }
     Start-Pwnlabs
+    if ($version.VERSION) { Register-App $root $version.VERSION }
 
     if ($WithoutKali) { return }
     Write-Host 'You can use pwnlabs now. The last part is the Kali desktop, the largest one: a few GB.'
     try {
-        if ($version.VERSION) { Get-Image $version 'kali-desktop' } else { & "$root/rooms/build-all.ps1" -Only kali-desktop }
+        if ($version.VERSION) { Get-Image $version $version.KALI_IMAGE } else { & "$root/rooms/build-all.ps1" -Only kali-desktop }
         Write-Host 'Everything is installed.' -ForegroundColor Green
     }
     catch {
         Write-Warning "pwnlabs is installed and runs, but without the Kali desktop: $_ To try again: $(Join-Path $root 'pwnlabs.cmd') install"
     }
+}
+
+function Assert-Docker {
+    if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { throw 'Docker is not installed. Get Docker Desktop from https://docs.docker.com/desktop/ and start it.' }
+    $dockerVersion = docker version --format '{{.Server.Version}}'
+    if ($LASTEXITCODE -ne 0) { throw 'Docker does not answer. Start Docker Desktop and try again.' }
+    # Older ones cannot close the network of a lab completely.
+    if ([int]($dockerVersion -split '\.')[0] -lt 28) { throw "Docker $dockerVersion is too old. pwnlabs needs 28 or newer: update Docker Desktop." }
+}
+
+function Open-Pwnlabs {
+    # From the Start menu: the window closes at the end, so an error waits to be read.
+    try {
+        if (-not (Get-Running)) { Assert-Docker; Start-Pwnlabs }
+        $settings = Get-Settings
+        Start-Process "https://localhost:$(if ($settings.PWNLABS_PORT) { $settings.PWNLABS_PORT } else { 8443 })"
+    }
+    catch {
+        Write-Host $_ -ForegroundColor Red
+        Read-Host 'Press Enter to close' | Out-Null
+        exit 1
+    }
+}
+
+# Saves the accounts and the results. The dump is made inside the container and copied out.
+function Backup-Database {
+    $folder = Join-Path $data 'backups'
+    $file = Join-Path $folder "$(Get-Date -Format 'yyyy-MM-dd-HHmmss').dump"
+    New-Item -ItemType Directory -Force $folder | Out-Null
+    docker compose --project-directory $root up --detach --wait
+    if ($LASTEXITCODE -ne 0) { throw 'The database did not start.' }
+    docker compose --project-directory $root exec -T db sh -c 'pg_dump --format custom --username $POSTGRES_USER --file /tmp/backup.dump $POSTGRES_DB'
+    if ($LASTEXITCODE -ne 0) { throw 'The database could not be saved.' }
+    docker compose --project-directory $root cp db:/tmp/backup.dump $file
+    if ($LASTEXITCODE -ne 0) { throw 'The saved database could not be copied out.' }
+    docker compose --project-directory $root exec -T db rm /tmp/backup.dump
+    Write-Host "The database is saved in $file"
+}
+
+function Update-Pwnlabs {
+    $version = (Get-Settings 'version.txt').VERSION
+    if (-not $version) { throw 'This is a clone of the repository. Update it with git pull, then .\pwnlabs.cmd install' }
+    if (-not $env:PWNLABS_SOURCE) {
+        # The address of the last release ends with its tag.
+        $last = curl.exe --fail --silent --location --head --output NUL --write-out '%{url_effective}' https://github.com/papura-octavian/pwnlabs/releases/latest
+        if ($LASTEXITCODE -ne 0) { throw 'GitHub does not answer. Try again later.' }
+        $last = $last -replace '.*/v'
+        if ($last -eq $version) { Write-Host "You have the last version, $version."; return }
+        Write-Host "Updating from $version to $last."
+    }
+    Backup-Database
+    $options = @(if (-not (docker images --quiet pwnlabs/kali-desktop)) { '-WithoutKali' })
+    $env:PWNLABS_HOME = $root
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$root\install.ps1" @options
+    if ($LASTEXITCODE -ne 0) { exit 1 }
+}
+
+# Removes only what pwnlabs put there.
+function Uninstall-Pwnlabs {
+    if (-not (Get-Settings 'version.txt').VERSION) { throw 'This is a clone of the repository, so nothing was removed. Stop pwnlabs and delete the folder yourself.' }
+    if (-not $Yes -and (Read-Host 'Remove pwnlabs and the labs that run now? [y/N]') -notmatch '^y') { Write-Host 'Nothing was removed.'; return }
+    $alsoData = $DeleteData -or (-not $Yes -and (Read-Host 'Delete the accounts, the results and the rooms too? This cannot be undone. [y/N]') -match '^y')
+
+    Stop-Pwnlabs | Out-Null
+    $containers = @(docker ps --all --quiet --filter label=pwnlabs.managed=true)
+    if ($containers) { docker rm --force --volumes $containers | Out-Null }
+    $networks = @(docker network ls --quiet --filter label=pwnlabs.managed=true)
+    if ($networks) { docker network rm $networks | Out-Null }
+    docker compose --project-directory $root down $(if ($alsoData) { '--volumes' })
+    foreach ($group in @('pwnlabs/*') + $(if ($alsoData) { 'pwnlabs-store/*', 'pwnlabs-teacher/*' })) {
+        $images = @(docker images --filter "reference=$group" --format '{{.Repository}}:{{.Tag}}')
+        if ($images) { docker rmi $images | Out-Null }
+    }
+
+    Unregister-App $root
+    Set-Location $HOME
+    $files = 'app', 'app.new', 'bin', 'scripts', 'docker-compose.yml', 'install.ps1', 'pwnlabs.cmd', 'pwnlabs.ps1', 'version.txt'
+    if ($alsoData) { $files += 'data', '.env' }
+    foreach ($file in $files) { Remove-Item (Join-Path $root $file) -Recurse -Force -ErrorAction SilentlyContinue }
+    if (-not (Get-ChildItem $root -Force)) { Remove-Item $root -ErrorAction SilentlyContinue }
+
+    Write-Host 'pwnlabs is removed. Docker Desktop and the postgres image stay.' -ForegroundColor Green
+    if (-not $alsoData) { Write-Host "The accounts, the results and the rooms are kept in Docker, and the password of the database in $root\.env. Installing again brings them back." }
 }
 
 if ($Command -eq 'stop') {
@@ -227,10 +357,15 @@ if ($Command -eq 'status') {
     return
 }
 
-if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { throw 'Docker is not installed. Get Docker Desktop from https://docs.docker.com/desktop/ and start it.' }
-$dockerVersion = docker version --format '{{.Server.Version}}'
-if ($LASTEXITCODE -ne 0) { throw 'Docker does not answer. Start Docker Desktop and try again.' }
-# Older ones cannot close the network of a lab completely.
-if ([int]($dockerVersion -split '\.')[0] -lt 28) { throw "Docker $dockerVersion is too old. pwnlabs needs 28 or newer: update Docker Desktop." }
+if ($Command -ne 'open') { Assert-Docker }
+# A wrong address is said now, not after everything is downloaded.
+if ($Address -and $Address -ne 'auto') { Get-Place $Address | Out-Null }
 
-if ($Command -eq 'install') { Install-Pwnlabs } else { Start-Pwnlabs }
+switch ($Command) {
+    'install' { Install-Pwnlabs }
+    'start' { Start-Pwnlabs }
+    'open' { Open-Pwnlabs }
+    'backup' { Backup-Database }
+    'update' { Update-Pwnlabs }
+    'uninstall' { Uninstall-Pwnlabs }
+}
