@@ -25,11 +25,12 @@ as_root() { if ((EUID == 0)); then "$@"; else sudo "$@"; fi; }
 # In a function, so nothing runs when the download of this script stops halfway.
 main() {
     local folder="${PWNLABS_HOME:-$HOME/pwnlabs}" new item tool new_group=false
-    local source="${PWNLABS_SOURCE:-https://github.com/papura-octavian/pwnlabs/archive/refs/heads/main.tar.gz}"
+    local source="${PWNLABS_SOURCE:-https://github.com/papura-octavian/pwnlabs/releases/latest/download/pwnlabs-linux-x64.tar.gz}"
 
     folder="${folder%/}"
 
     [[ "$(uname -s)" == Linux ]] || fail "This line is for Linux. The one for Windows is on https://github.com/papura-octavian/pwnlabs"
+    [[ "$(uname -m)" == x86_64 ]] || fail "There is no ready version for this processor yet. Build it from a clone: https://github.com/papura-octavian/pwnlabs/blob/main/server/README.md"
     for tool in curl tar openssl; do command -v "$tool" > /dev/null || fail "$tool is not installed. Install it and run the same line again."; done
     [[ ! -e "$folder/.git" ]] || fail "$folder is a clone of the repository. Update it with: git pull && ./pwnlabs.sh install"
     [[ ! -d "$folder" || -f "$folder/pwnlabs.sh" || -z "$(ls -A "$folder")" ]] || fail "$folder has other files in it. Choose another folder with PWNLABS_HOME."
@@ -47,7 +48,7 @@ main() {
     mkdir -p "$new" "$folder"
     curl -fsSL "$source" | tar -xz --strip-components=1 -C "$new" || { rm -rf "$new"; fail "pwnlabs could not be downloaded from $source"; }
 
-    # Only what comes in the archive is replaced: .env, app/ and data/ stay.
+    # Only what comes in the archive is replaced: .env and data/ stay, and pwnlabs.sh changes the program itself.
     for item in $(ls -A "$new"); do
         rm -rf "${folder:?}/$item"
         mv "$new/$item" "$folder/$item"

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Installs and runs pwnlabs on a Linux server. It needs only Docker (with Compose), curl and openssl.
 #
-#   ./pwnlabs.sh install     install, or update after a git pull
+#   ./pwnlabs.sh install     a downloaded version (it has a version.txt): downloads the images of that version
+#                            a clone of the repository: builds everything, and updates it after a git pull
 #   ./pwnlabs.sh start       after the server was restarted
 #   ./pwnlabs.sh stop
 #   ./pwnlabs.sh status
@@ -22,7 +23,7 @@ lab_ports=20000-20999
 command="${1:-}" address="" only_here=false kali=true
 
 fail() { echo "$*" >&2; exit 1; }
-usage() { sed -n '2,16s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"; exit 1; }
+usage() { sed -n '2,17s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"; exit 1; }
 
 [[ "$command" =~ ^(install|start|stop|status)$ ]] || usage
 shift
@@ -36,10 +37,11 @@ while (($#)); do
     shift
 done
 
-# One value of .env, without the quotes around it.
+# One value of .env, or of another such file, without the quotes around it.
 setting() {
-    [[ -f "$root/.env" ]] || return 0
-    sed -n "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*//p" "$root/.env" | tail -n 1 | tr -d '\r' | sed -E "s/[[:space:]]+$//; s/^(['\"])(.*)\1$/\2/"
+    local file="$root/${2:-.env}"
+    [[ -f "$file" ]] || return 0
+    sed -n "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*//p" "$file" | tail -n 1 | tr -d '\r' | sed -E "s/[[:space:]]+$//; s/^(['\"])(.*)\1$/\2/"
 }
 
 # Writes what is missing in .env and leaves the rest as it is.
@@ -79,7 +81,18 @@ build_images() { # which folders of rooms/
     local name
     for name in "$@"; do
         echo "Building pwnlabs/$name:latest"
-        docker build --quiet --tag "pwnlabs/$name:latest" "$root/rooms/$name" > /dev/null
+        docker build --quiet --tag "pwnlabs/$name:latest" "$root/rooms/$name" > /dev/null || return 1
+    done
+}
+
+# The images of a downloaded version, under the names that pwnlabs and the Dockerfiles of the rooms use.
+download_images() {
+    local name remote
+    for name in "$@"; do
+        remote="$(setting IMAGES version.txt):$(setting VERSION version.txt)-$name"
+        echo "Downloading $name"
+        docker pull "$remote" && docker tag "$remote" "pwnlabs/$name:latest" || return 1
+        docker rmi "$remote" > /dev/null
     done
 }
 
@@ -134,31 +147,46 @@ start_pwnlabs() {
     [[ -z "$link" ]] || printf '\nOpen this link to create the first account, the owner of the server:\n\n    %s\n\n' "$link"
 }
 
-install_pwnlabs() {
-    local kind=linux-x64 folder images=()
+build_program() {
+    local kind=linux-x64
     case "$(uname -m)" in aarch64 | arm64) kind=linux-arm64 ;; esac
-    prepare_settings
-
     echo "Building pwnlabs. The first time takes a few minutes."
     rm -rf "$app.new"
     docker build --quiet --file "$root/installation/Dockerfile" --build-arg "RUNTIME=$kind" --output "type=local,dest=$app.new" "$root"
-    for folder in "$root"/rooms/*/Dockerfile; do
-        folder="$(basename "$(dirname "$folder")")"
-        [[ "$folder" == kali-desktop ]] || images+=("$folder")
-    done
-    build_images "${images[@]}"
+}
 
-    # The old program runs until the new one is ready.
-    stop_pwnlabs || true
-    rm -rf "$app"
-    mv "$app.new" "$app"
-    chmod +x "$program"
+install_pwnlabs() {
+    local folder images=() get_images=download_images
+    prepare_settings
+    if [[ -n "$(setting VERSION version.txt)" ]]; then
+        read -r -a images <<< "$(setting BASE_IMAGES version.txt)"
+        download_images "${images[@]}" || fail "An image could not be downloaded. The lines above say why."
+    else
+        get_images=build_images
+        build_program
+        for folder in "$root"/rooms/*/Dockerfile; do
+            folder="$(basename "$(dirname "$folder")")"
+            [[ "$folder" == kali-desktop ]] || images+=("$folder")
+        done
+        build_images "${images[@]}" || fail "An image could not be built. The lines above say why."
+    fi
+
+    # The old program runs until the new one is ready. A second install of the same version has no new one.
+    if [[ -d "$app.new" ]]; then
+        stop_pwnlabs || true
+        rm -rf "$app"
+        mv "$app.new" "$app"
+        chmod +x "$program"
+    fi
     start_pwnlabs
 
     $kali || return 0
-    echo "You can use pwnlabs now. The Kali desktop is being built, which downloads about 2.5 GB the first time."
-    build_images kali-desktop
-    echo "Everything is installed."
+    echo "You can use pwnlabs now. The last part is the Kali desktop, the largest one: a few GB."
+    if "$get_images" kali-desktop; then
+        echo "Everything is installed."
+    else
+        echo "pwnlabs is installed and runs, but without the Kali desktop: the lines above say why. To try again: $root/pwnlabs.sh install" >&2
+    fi
 }
 
 case "$command" in

@@ -1,8 +1,10 @@
 <#
   Installs and runs pwnlabs on this PC. It needs only Docker Desktop.
 
-  Install, or update after a git pull:
+  Install:
       powershell -ExecutionPolicy Bypass -File .\pwnlabs.ps1 install
+  In a downloaded version (it has a version.txt) this downloads the images of that version. In a clone of the
+  repository it builds everything from the source code, and updates it after a git pull.
 
   Then, any time:
       .\pwnlabs.ps1 start      after the PC was restarted
@@ -34,9 +36,9 @@ $labPorts = '20000-20999'
 
 if ($TrustedCertificate -and -not $Tailscale) { throw '-TrustedCertificate works only together with -Tailscale.' }
 
-function Get-Settings {
+function Get-Settings([string]$Name = '.env') {
     $settings = @{}
-    $file = Join-Path $root '.env'
+    $file = Join-Path $root $Name
     if (Test-Path $file) {
         foreach ($line in Get-Content $file -Encoding UTF8) {
             if ($line -match '^\s*([A-Za-z_]\w*)\s*=\s*(.*?)\s*$') { $settings[$Matches[1]] = $Matches[2] -replace '^([''"])(.*)\1$', '$2' }
@@ -163,8 +165,20 @@ function Start-Pwnlabs {
     if ($place -and -not $Tailscale) { Show-FirewallHint 'pwnlabs' "$port", $labPorts }
 }
 
-function Install-Pwnlabs {
-    Initialize-Settings
+# The images of a downloaded version, under the names that pwnlabs and the Dockerfiles of the rooms use.
+function Get-Image($Version, [string[]]$Names) {
+    foreach ($name in $Names) {
+        $remote = "$($Version.IMAGES):$($Version.VERSION)-$name"
+        Write-Host "Downloading $name"
+        docker pull $remote
+        if ($LASTEXITCODE -ne 0) { throw "The image $name could not be downloaded. The lines above say why." }
+        docker tag $remote "pwnlabs/$($name):latest"
+        if ($LASTEXITCODE -ne 0) { throw "The image $name could not be named." }
+        docker rmi $remote | Out-Null
+    }
+}
+
+function Build-Program {
     $kind = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'win-arm64' } else { 'win-x64' }
 
     Write-Host 'Building pwnlabs. The first time takes a few minutes.'
@@ -172,18 +186,36 @@ function Install-Pwnlabs {
     if (Test-Path $new) { Remove-Item $new -Recurse -Force }
     docker build --quiet --file "$root/installation/Dockerfile" --build-arg "RUNTIME=$kind" --output "type=local,dest=$new" $root
     if ($LASTEXITCODE -ne 0) { throw 'Building pwnlabs failed. The lines above say why.' }
-    & "$root/rooms/build-all.ps1" -Except kali-desktop
+}
 
-    # The old program runs until the new one is ready.
-    Stop-Pwnlabs | Out-Null
-    if (Test-Path $app) { Remove-Item $app -Recurse -Force }
-    Move-Item $new $app
+function Install-Pwnlabs {
+    Initialize-Settings
+    $version = Get-Settings 'version.txt'
+    if ($version.VERSION) {
+        Get-Image $version ($version.BASE_IMAGES -split ' ')
+    }
+    else {
+        Build-Program
+        & "$root/rooms/build-all.ps1" -Except kali-desktop
+    }
+
+    # The old program runs until the new one is ready. A second install of the same version has no new one.
+    if (Test-Path "$app.new") {
+        Stop-Pwnlabs | Out-Null
+        if (Test-Path $app) { Remove-Item $app -Recurse -Force }
+        Move-Item "$app.new" $app
+    }
     Start-Pwnlabs
 
     if ($WithoutKali) { return }
-    Write-Host 'You can use pwnlabs now. The Kali desktop is being built, which downloads about 2.5 GB the first time.'
-    & "$root/rooms/build-all.ps1" -Only kali-desktop
-    Write-Host 'Everything is installed.' -ForegroundColor Green
+    Write-Host 'You can use pwnlabs now. The last part is the Kali desktop, the largest one: a few GB.'
+    try {
+        if ($version.VERSION) { Get-Image $version 'kali-desktop' } else { & "$root/rooms/build-all.ps1" -Only kali-desktop }
+        Write-Host 'Everything is installed.' -ForegroundColor Green
+    }
+    catch {
+        Write-Warning "pwnlabs is installed and runs, but without the Kali desktop: $_ To try again: $(Join-Path $root 'pwnlabs.cmd') install"
+    }
 }
 
 if ($Command -eq 'stop') {
