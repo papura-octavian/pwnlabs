@@ -1,0 +1,76 @@
+# Builds what people install: the program for Windows and Linux, and the images that pwnlabs and its rooms stand on.
+# A tag such as v0.1.0 publishes them. A pull request that changes them only builds them, to see that they still build.
+name: Release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+*']
+  pull_request:
+    paths: ['.github/workflows/release.yml', 'installation/**', 'rooms/**', 'pwnlabs.*']
+
+permissions:
+  contents: read
+
+env:
+  IMAGES: ghcr.io/${{ github.repository }}
+  # With the v of the tag in front.
+  VERSION: ${{ github.event_name == 'push' && github.ref_name || 'v0.0.0-check' }}
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        name: [code-runner, kali-desktop, lab-gateway, page-reader, room-base, solver-base]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Make room for the Kali desktop
+        if: matrix.name == 'kali-desktop'
+        run: sudo rm -rf /usr/local/lib/android /opt/ghc
+
+      # One package with a tag for each image, so there is one place that says who may download them.
+      - name: Build
+        env:
+          NAME: ${{ matrix.name }}
+        run: |
+          docker build --tag "$IMAGES:${VERSION#v}-$NAME" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "rooms/$NAME"
+
+      - name: Publish
+        if: github.event_name == 'push'
+        env:
+          NAME: ${{ matrix.name }}
+          TOKEN: ${{ github.token }}
+        run: |
+          docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+          docker push --quiet "$IMAGES:${VERSION#v}-$NAME"
+
+  # After the images, so a published version never asks for an image that is not there.
+  program:
+    needs: images
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Pack
+        run: ./installation/pack.sh "${VERSION#v}" "$IMAGES" out
+
+      - name: Publish
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # 0.2.0-rc.1 is a trial: the install line keeps giving the last finished version.
+          kind=(--latest)
+          [[ "$VERSION" != *-* ]] || kind=(--prerelease)
+          gh release create "$VERSION" out/*.tar.gz --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes "${kind[@]}"
