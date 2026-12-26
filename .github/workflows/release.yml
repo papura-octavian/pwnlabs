@@ -6,7 +6,7 @@ on:
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+*']
   pull_request:
-    paths: ['.github/workflows/release.yml', 'installation/**', 'rooms/**', 'pwnlabs.*']
+    paths: ['.github/workflows/release.yml', 'installation/**', 'rooms/**', 'pwnlabs.*', 'install.*', 'scripts/**']
 
 permissions:
   contents: read
@@ -34,22 +34,33 @@ jobs:
         if: matrix.name == 'kali-desktop'
         run: sudo rm -rf /usr/local/lib/android /opt/ghc
 
-      # One package with a tag for each image, so there is one place that says who may download them.
-      - name: Build
+      # One package with a tag for each image, so there is one place that says who may download them. The tag has the
+      # mark git gives to the folder: an image that did not change is not built again, nor downloaded again by anybody.
+      - name: Look for it
+        id: image
         env:
           NAME: ${{ matrix.name }}
         run: |
-          docker build --tag "$IMAGES:${VERSION#v}-$NAME" \
-            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "rooms/$NAME"
+          tag="$IMAGES:$NAME-$(git rev-parse --short=12 "HEAD:rooms/$NAME")"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if docker manifest inspect "$tag" > /dev/null 2>&1; then echo "there=true" >> "$GITHUB_OUTPUT"; fi
 
-      - name: Publish
-        if: github.event_name == 'push'
+      - name: Build
+        if: steps.image.outputs.there != 'true'
         env:
           NAME: ${{ matrix.name }}
+          TAG: ${{ steps.image.outputs.tag }}
+        run: |
+          docker build --tag "$TAG" --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "rooms/$NAME"
+
+      - name: Publish
+        if: github.event_name == 'push' && steps.image.outputs.there != 'true'
+        env:
+          TAG: ${{ steps.image.outputs.tag }}
           TOKEN: ${{ github.token }}
         run: |
           docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
-          docker push --quiet "$IMAGES:${VERSION#v}-$NAME"
+          docker push --quiet "$TAG"
 
   # After the images, so a published version never asks for an image that is not there.
   program:

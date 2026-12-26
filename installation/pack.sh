@@ -11,11 +11,14 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 mkdir -p "$out"
 out="$(cd "$out" && pwd)"
 
-# The images that are always needed. The Kali desktop is asked for separately, because of its size.
+# Each image with the mark git gives to its folder, so a version that does not change it does not download it again.
+# The Kali desktop is asked for separately, because of its size.
+mark() { git -C "$root" rev-parse --short=12 "HEAD:rooms/$1"; }
 base=()
 for folder in "$root"/rooms/*/Dockerfile; do
     folder="$(basename "$(dirname "$folder")")"
-    [[ "$folder" == kali-desktop ]] || base+=("$folder")
+    mark="$(mark "$folder")"
+    if [[ "$folder" == kali-desktop ]]; then kali="$folder:$mark"; else base+=("$folder:$mark"); fi
 done
 
 pack() { # name, runtime of .NET, the files of that system
@@ -27,11 +30,11 @@ pack() { # name, runtime of .NET, the files of that system
     docker build --quiet --file "$root/installation/Dockerfile" --build-arg "RUNTIME=$runtime" --output "type=local,dest=$folder/app.new" "$root"
     (cd "$root" && cp --parents docker-compose.yml "$@" "$folder/")
     rmdir "$folder/scripts" 2> /dev/null || true
-    printf 'VERSION=%s\nIMAGES=%s\nBASE_IMAGES=%s\n' "$version" "$images" "${base[*]}" > "$folder/version.txt"
+    printf 'VERSION=%s\nIMAGES=%s\nBASE_IMAGES=%s\nKALI_IMAGE=%s\n' "$version" "$images" "${base[*]}" "$kali" > "$folder/version.txt"
     tar -czf "$out/pwnlabs-$name.tar.gz" -C "$out/$name" pwnlabs
     rm -rf "${out:?}/$name"
     echo "$out/pwnlabs-$name.tar.gz"
 }
 
-pack windows-x64 win-x64 pwnlabs.cmd pwnlabs.ps1 scripts/network.ps1
-pack linux-x64 linux-x64 pwnlabs.sh
+pack windows-x64 win-x64 install.ps1 pwnlabs.cmd pwnlabs.ps1 scripts/network.ps1 scripts/windows-app.ps1
+pack linux-x64 linux-x64 install.sh pwnlabs.sh
