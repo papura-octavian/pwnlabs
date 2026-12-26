@@ -2,7 +2,7 @@
 
 **Practical cybersecurity classes, on your own server.** Every student gets a small computer system of their own to break into or defend. The teacher watches the whole class live.
 
-[See the rooms](https://papura-octavian.github.io/pwnlabs-rooms/) · [Install](#install) · [What it can do](#what-it-can-do) · [How it works](#how-it-works) · [For developers](server/README.md)
+[See the rooms](https://papura-octavian.github.io/pwnlabs-rooms/) · [Install](#install) · [What it can do](#what-it-can-do) · [How it works](#how-it-works) · [On a real server](docs/real-server.md) · [For developers](server/README.md)
 
 ![The board of a lesson: each student has a row, each exercise a column, and green shows what is solved](docs/images/board.webp)
 
@@ -43,32 +43,37 @@ It downloads the finished program, so nothing is built on your computer. The Kal
 - **a link that creates the first account**, the owner of the server. The owner invites the other teachers.
 
 > [!WARNING]
-> The rooms are vulnerable on purpose. Use pwnlabs only in a network you trust, and never open it to the internet.
+> The rooms are vulnerable on purpose. Use pwnlabs only in a network you trust. It refuses to open on a public address.
 
 ### After that
 
-pwnlabs is in the `pwnlabs` folder of your user. It does not start by itself when the computer restarts.
+On Windows, pwnlabs is in the Start menu and in the list of apps, where you can uninstall it. On both systems there is a command that works in any folder of a new terminal:
 
-| | Windows | Linux |
-|---|---|---|
-| Start it | `~\pwnlabs\pwnlabs.cmd start` | `~/pwnlabs/pwnlabs.sh start` |
-| Stop it | `~\pwnlabs\pwnlabs.cmd stop` | `~/pwnlabs/pwnlabs.sh stop` |
-| See if it runs | `~\pwnlabs\pwnlabs.cmd status` | `~/pwnlabs/pwnlabs.sh status` |
+| | |
+|---|---|
+| `pwnlabs start` | starts it, for example after the computer was restarted |
+| `pwnlabs stop`, `pwnlabs status` | stops it, says if it runs |
+| `pwnlabs update` | saves the database and installs the last [version](https://github.com/papura-octavian/pwnlabs/releases) |
+| `pwnlabs backup` | saves the accounts and the results in a file |
+| `pwnlabs uninstall` | removes it, and asks if the accounts and results go too |
 
-**To update,** paste the install line again. The accounts and the results stay. What changed in each version is on the [releases page](https://github.com/papura-octavian/pwnlabs/releases).
+Pasting the install line again also updates it. The accounts and the results stay.
+
+**For a school server, or for students who work from home,** read [pwnlabs on a real server](docs/real-server.md): what it needs, a VPN with a key for each person, backups, and what can go wrong.
 
 <details>
 <summary><b>Options:</b> without Kali, only on this computer, another folder or port</summary>
 
 &nbsp;
 
-The options work with the install line and with `start`.
+The options work with the install line and with `pwnlabs start`, which remembers who can open it.
 
 | Windows | Linux | |
 |---|---|---|
 | `-WithoutKali` | `--without-kali` | only for installing: skips the Kali desktop, the largest part (about 9 GB) |
 | `-OnlyThisPC` | `--only-this-computer` | no other device can open it |
-| `-Address 192.168.1.50` | `--address 192.168.1.50` | when the computer is in several networks |
+| `-Address 10.8.0.1` | `--address 10.8.0.1` | opens it only in that network, for example a VPN |
+| `-Address auto` | `--address auto` | back to the local network |
 | `-Tailscale` | | opens it to your [Tailscale](https://tailscale.com) network, from anywhere |
 
 With the install line they are written like this:
