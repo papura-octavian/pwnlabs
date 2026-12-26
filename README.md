@@ -37,7 +37,7 @@ irm https://raw.githubusercontent.com/papura-octavian/pwnlabs/main/install.ps1 |
 curl -fsSL https://raw.githubusercontent.com/papura-octavian/pwnlabs/main/install.sh | bash
 ```
 
-The first time takes a while, because it downloads a few GB. At the end you see two things:
+It downloads the finished program, so nothing is built on your computer. The Kali desktop comes last and is a few GB; pwnlabs already works while it downloads. You see two things:
 
 - **the address** of your pwnlabs, which every device in your network can open. The browser warns about the certificate the first time; that is expected, accept it.
 - **a link that creates the first account**, the owner of the server. The owner invites the other teachers.
@@ -55,7 +55,7 @@ pwnlabs is in the `pwnlabs` folder of your user. It does not start by itself whe
 | Stop it | `~\pwnlabs\pwnlabs.cmd stop` | `~/pwnlabs/pwnlabs.sh stop` |
 | See if it runs | `~\pwnlabs\pwnlabs.cmd status` | `~/pwnlabs/pwnlabs.sh status` |
 
-**To update,** paste the install line again. The accounts and the results stay.
+**To update,** paste the install line again. The accounts and the results stay. What changed in each version is on the [releases page](https://github.com/papura-octavian/pwnlabs/releases).
 
 <details>
 <summary><b>Options:</b> without Kali, only on this computer, another folder or port</summary>

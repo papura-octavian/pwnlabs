@@ -18,8 +18,9 @@ pwnlabs/
 ├── rooms/                       # Base images: lab gateway, room-base, Kali desktop...
 ├── room-template/               # What teachers start a new room from
 ├── docs/                        # Documentation (open docs/index.html)
-├── installation/                # How the installed program is built
-├── install.ps1, install.sh      # The one line install: downloads pwnlabs and starts the next one
+├── .github/workflows/           # Builds and publishes a version
+├── installation/                # How the installed program is built and packed
+├── install.ps1, install.sh      # The one line install: downloads a version and starts the next one
 ├── pwnlabs.ps1, pwnlabs.sh      # Installs and runs pwnlabs (Windows, Linux)
 ├── docker-compose.yml           # Local PostgreSQL
 └── .env.example                 # Template for local environment variables
@@ -221,7 +222,7 @@ dotnet ef migrations remove --project server/src/Pwnlabs.Infrastructure --startu
 
 ## Install from a clone
 
-The [one line install](../README.md#install) downloads the latest version. To install the code of this clone instead, with Docker only:
+The [one line install](../README.md#install) downloads the latest finished version. To build and install the code of this clone instead, with Docker only:
 
 ```powershell
 .\pwnlabs.cmd install
@@ -231,4 +232,22 @@ The [one line install](../README.md#install) downloads the latest version. To in
 ./pwnlabs.sh install
 ```
 
-It writes the passwords in `.env`, builds pwnlabs, starts the database, creates the tables and the HTTPS certificate, and shows the address and the link that creates the first account. After a `git pull`, the same command updates it.
+It writes the passwords in `.env`, builds pwnlabs and its images, starts the database, creates the tables and the HTTPS certificate, and shows the address and the link that creates the first account. After a `git pull`, the same command updates it.
+
+## Publish a version
+
+On an updated `main`, make a tag and push it:
+
+```powershell
+git tag v0.1.0; git push origin v0.1.0
+```
+
+GitHub then runs `.github/workflows/release.yml`, which:
+
+1. builds the images in `rooms/` and puts them in the [packages](https://github.com/papura-octavian/pwnlabs/pkgs/container/pwnlabs) of the repository, as `0.1.0-room-base` and so on
+2. packs the program for Windows and Linux, with `installation/pack.sh`
+3. publishes both files as a release, which is what the install line downloads from then on
+
+A tag such as `v0.2.0-rc.1` makes a trial version: it is published, but the install line keeps giving the last finished one.
+
+After the very first version, check that the package is public (Package settings, Change visibility). Otherwise nobody else can download the images.

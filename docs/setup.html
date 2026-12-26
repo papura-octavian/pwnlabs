@@ -29,18 +29,18 @@
   <p lang="ro">Pentru cine foloseste pwnlabs, nu il dezvolta. Calculatorul are nevoie doar de Docker, fara .NET si fara Node.js.</p>
 <pre data-label="Windows, PowerShell">irm https://raw.githubusercontent.com/papura-octavian/pwnlabs/main/install.ps1 | iex</pre>
 <pre data-label="Linux">curl -fsSL https://raw.githubusercontent.com/papura-octavian/pwnlabs/main/install.sh | bash</pre>
-  <p lang="en">The line runs <code>install.ps1</code> or <code>install.sh</code>. It looks for Docker (and offers to install it), downloads the repository as an archive into the <code>pwnlabs</code> folder of the user, and runs <code>pwnlabs.ps1 install</code> or <code>pwnlabs.sh install</code> there. In a clone of the repository, run that command directly: <code>.\pwnlabs.cmd install</code> or <code>./pwnlabs.sh install</code>. It does these steps:</p>
-  <p lang="ro">Linia ruleaza <code>install.ps1</code> sau <code>install.sh</code>. Cauta Docker (si se ofera sa il instaleze), descarca repository-ul ca arhiva in folderul <code>pwnlabs</code> al utilizatorului si ruleaza acolo <code>pwnlabs.ps1 install</code> sau <code>pwnlabs.sh install</code>. Intr-o clona a repository-ului rulezi direct comanda asta: <code>.\pwnlabs.cmd install</code> sau <code>./pwnlabs.sh install</code>. Face pasii astia:</p>
+  <p lang="en">The line runs <code>install.ps1</code> or <code>install.sh</code>. It looks for Docker (and offers to install it), downloads the last version into the <code>pwnlabs</code> folder of the user, and runs <code>pwnlabs.ps1 install</code> or <code>pwnlabs.sh install</code> there. It does these steps:</p>
+  <p lang="ro">Linia ruleaza <code>install.ps1</code> sau <code>install.sh</code>. Cauta Docker (si se ofera sa il instaleze), descarca ultima versiune in folderul <code>pwnlabs</code> al utilizatorului si ruleaza acolo <code>pwnlabs.ps1 install</code> sau <code>pwnlabs.sh install</code>. Face pasii astia:</p>
   <ol class="steps" lang="en">
     <li><b>Secrets.</b> The database password and the signing key are generated in <code>.env</code>. What is already there stays.</li>
-    <li><b>Build.</b> <code>installation/Dockerfile</code> builds the client and the API inside Docker, and copies out one program, in <code>app/</code>.</li>
-    <li><b>Images.</b> The gateway, the base of the rooms and the others; the Kali desktop comes last, when pwnlabs already runs.</li>
+    <li><b>Program.</b> It comes built, with the pages and .NET in it, and is put in <code>app/</code>. No source code is downloaded.</li>
+    <li><b>Images.</b> The gateway, the base of the rooms and the others are downloaded, each made for exactly this version. The Kali desktop comes last, when pwnlabs already runs; if it fails, the rest stays installed.</li>
     <li><b>Start.</b> The program creates or updates the tables, makes an HTTPS certificate in <code>data/</code> and serves the pages and the API on port 8443. The script shows the address and the link for the first account.</li>
   </ol>
   <ol class="steps" lang="ro">
     <li><b>Secrete.</b> Parola bazei de date si cheia de semnare sunt generate in <code>.env</code>. Ce exista deja ramane.</li>
-    <li><b>Construire.</b> <code>installation/Dockerfile</code> construieste clientul si API-ul in Docker si scoate un singur program, in <code>app/</code>.</li>
-    <li><b>Imagini.</b> Gateway-ul, baza camerelor si celelalte; desktop-ul Kali vine ultimul, cand pwnlabs deja ruleaza.</li>
+    <li><b>Programul.</b> Vine gata construit, cu paginile si .NET in el, si e pus in <code>app/</code>. Nu se descarca cod sursa.</li>
+    <li><b>Imagini.</b> Gateway-ul, baza camerelor si celelalte se descarca, facute exact pentru versiunea asta. Desktop-ul Kali vine ultimul, cand pwnlabs deja ruleaza; daca nu reuseste, restul ramane instalat.</li>
     <li><b>Pornire.</b> Programul creeaza sau actualizeaza tabelele, isi face un certificat HTTPS in <code>data/</code> si serveste paginile si API-ul pe portul 8443. Scriptul arata adresa si linkul pentru primul cont.</li>
   </ol>
   <div class="tip">
@@ -49,6 +49,9 @@
   </div>
   <p lang="en">The same line updates pwnlabs: it replaces the downloaded files and keeps <code>.env</code>, <code>data/</code> and the database, so accounts and results stay. <code>start</code>, <code>stop</code> and <code>status</code> do what they say. It does not start by itself after the computer restarts. Settings that can be added to <code>.env</code>: <code>PWNLABS_PORT</code>, <code>DB_PORT</code>, <code>DB_CONTAINER</code>. On Windows, <code>-Tailscale</code> works as in <a href="#tailscale">the section below</a>. The log is <code>data/pwnlabs.log</code>.</p>
   <p lang="ro">Aceeasi linie actualizeaza pwnlabs: inlocuieste fisierele descarcate si pastreaza <code>.env</code>, <code>data/</code> si baza de date, deci conturile si rezultatele raman. <code>start</code>, <code>stop</code> si <code>status</code> fac ce spune numele. Nu porneste singur dupa ce repornesti calculatorul. Setari care se pot adauga in <code>.env</code>: <code>PWNLABS_PORT</code>, <code>DB_PORT</code>, <code>DB_CONTAINER</code>. Pe Windows, <code>-Tailscale</code> merge ca in <a href="#tailscale">sectiunea de mai jos</a>. Logul e <code>data/pwnlabs.log</code>.</p>
+  <h3><span lang="en">Where a version comes from</span><span lang="ro">De unde vine o versiune</span></h3>
+  <p lang="en">A tag such as <code>v0.1.0</code> starts <a data-src=".github/workflows/release.yml">release.yml</a> on GitHub. It builds the images and puts them in the packages of the repository, packs the program for Windows and Linux with <a data-src="installation/pack.sh">pack.sh</a>, and publishes both as a release. The file <code>version.txt</code> in the package says which images belong to it. A clone has no such file, so there <code>.\pwnlabs.cmd install</code> and <code>./pwnlabs.sh install</code> build everything from the source code, in Docker.</p>
+  <p lang="ro">Un tag ca <code>v0.1.0</code> porneste <a data-src=".github/workflows/release.yml">release.yml</a> pe GitHub. El construieste imaginile si le pune in pachetele repository-ului, impacheteaza programul pentru Windows si Linux cu <a data-src="installation/pack.sh">pack.sh</a> si le publica pe amandoua ca release. Fisierul <code>version.txt</code> din pachet spune ce imagini tin de el. O clona nu are fisierul asta, deci acolo <code>.\pwnlabs.cmd install</code> si <code>./pwnlabs.sh install</code> construiesc totul din codul sursa, in Docker.</p>
   <p lang="en">The rest of this page is for developing pwnlabs.</p>
   <p lang="ro">Restul paginii e pentru dezvoltarea pwnlabs.</p>
 </section>
