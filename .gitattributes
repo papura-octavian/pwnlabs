@@ -1,3 +1,5 @@
 rooms/lab-gateway/gateway.sh text eol=lf
 rooms/kali-desktop/** text eol=lf
 pwnlabs.sh text eol=lf
+install.sh text eol=lf
+pwnlabs.cmd text eol=crlf

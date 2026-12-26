@@ -1,244 +1,150 @@
-# pwnlabs.space
+# pwnlabs
 
-A framework for teachers who evaluate cybersecurity students in practice. The teacher opens a class session; each student gets an isolated lab, started on demand from Docker containers, with unique flags; the teacher follows the class on a live board.
+**Practical cybersecurity classes, on your own server.** Every student gets a small computer system of their own to break into or defend. The teacher watches the whole class live.
 
-- **Classes:** student accounts generated from a list of names, sessions with a clock, a leaderboard, a log for each student, exam mode
-- **Labs:** one closed network per lab, opened only to its owner, removed when the time is up
-- **Rooms:** a catalogue of rooms across eight categories (Web, AI, Pivoting, Defense, Forensics, Cryptography, Reverse, Pwn), each on four levels (Intro, Easy, Medium, Hard), plus duels between two students; teachers add their own, built and tested by the server
-- **Kali in the browser:** a desktop with tools for students who have none; the teacher can watch it, and the student is told so before starting it
+[See the rooms](https://papura-octavian.github.io/pwnlabs-rooms/) · [Install](#install) · [What it can do](#what-it-can-do) · [How it works](#how-it-works) · [For developers](server/README.md)
 
-> Bachelor's thesis project — work in progress.
+![The board of a lesson: each student has a row, each exercise a column, and green shows what is solved](docs/images/board.webp)
 
-## Tech stack
+## What it is
 
-- **Backend:** ASP.NET Core 10 Web API (Clean Architecture)
-- **Frontend:** Angular 22
-- **Database:** PostgreSQL 18 with Entity Framework Core
-- **Labs:** Docker (via Docker.DotNet)
-- **Live updates and screens:** SignalR, noVNC over WebSockets
+Cybersecurity is learned by doing: finding the hole in a website, reading the traces of a break-in, closing the door behind the attacker. Doing that in a class is hard, because every student needs something safe to attack, and the teacher cannot see twenty screens at once.
 
-## Project structure
+pwnlabs takes care of both. A school, a university or a trainer installs it on one computer. The students need only a browser.
 
-```
-pwnlabs/
-├── client/                      # Angular frontend
-├── server/
-│   └── src/
-│       ├── Pwnlabs.Domain/          # Entities and domain rules
-│       ├── Pwnlabs.Application/     # Use cases, interfaces, DTOs
-│       ├── Pwnlabs.Infrastructure/  # Database, Docker, external services
-│       └── Pwnlabs.Api/             # HTTP layer (controllers, Program.cs)
-├── rooms/                       # Base images: lab gateway, room-base, Kali desktop...
-├── room-template/               # What teachers start a new room from
-├── docs/                        # Documentation (open docs/index.html)
-├── installation/                # How the installed program is built
-├── pwnlabs.ps1, pwnlabs.sh      # Installs and runs pwnlabs (Windows, Linux)
-├── docker-compose.yml           # Local PostgreSQL
-└── .env.example                 # Template for local environment variables
-```
+**How a lesson goes**
+
+1. **Pick the exercises.** They are called *rooms*, and you install them from a store, with one click.
+2. **Make a group.** Paste the names of the students, and pwnlabs makes their accounts.
+3. **Start the session.** Each student opens a room and gets a private copy of it, called a *lab*.
+4. **Follow the class.** Solving a room gives a secret text, the *flag*. The student sends it, and the board turns green. You see who is ahead, who is stuck, and who has not started.
+
+Every student has different flags, so passing the answer to a friend does not work, and you see who tried.
 
 ## Install
 
-For a school or a teacher who wants to use pwnlabs. It needs only Docker: [Docker Desktop](https://docs.docker.com/desktop/) on Windows, [Docker Engine](https://docs.docker.com/engine/install/) with Compose on Linux. After cloning the repository, one command does the rest:
+You need a computer with about 20 GB of free disk space and [Docker](https://www.docker.com/), the program that runs the labs. If Docker is missing, the installer offers to install it.
+
+**Windows 10 or 11.** Open PowerShell from the Start menu and paste:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\pwnlabs.ps1 install
+irm https://raw.githubusercontent.com/papura-octavian/pwnlabs/main/install.ps1 | iex
+```
+
+**Linux.** In a terminal:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/papura-octavian/pwnlabs/main/install.sh | bash
+```
+
+The first time takes a while, because it downloads a few GB. At the end you see two things:
+
+- **the address** of your pwnlabs, which every device in your network can open. The browser warns about the certificate the first time; that is expected, accept it.
+- **a link that creates the first account**, the owner of the server. The owner invites the other teachers.
+
+> [!WARNING]
+> The rooms are vulnerable on purpose. Use pwnlabs only in a network you trust, and never open it to the internet.
+
+### After that
+
+pwnlabs is in the `pwnlabs` folder of your user. It does not start by itself when the computer restarts.
+
+| | Windows | Linux |
+|---|---|---|
+| Start it | `~\pwnlabs\pwnlabs.cmd start` | `~/pwnlabs/pwnlabs.sh start` |
+| Stop it | `~\pwnlabs\pwnlabs.cmd stop` | `~/pwnlabs/pwnlabs.sh stop` |
+| See if it runs | `~\pwnlabs\pwnlabs.cmd status` | `~/pwnlabs/pwnlabs.sh status` |
+
+**To update,** paste the install line again. The accounts and the results stay.
+
+<details>
+<summary><b>Options:</b> without Kali, only on this computer, another folder or port</summary>
+
+&nbsp;
+
+The options work with the install line and with `start`.
+
+| Windows | Linux | |
+|---|---|---|
+| `-WithoutKali` | `--without-kali` | only for installing: skips the Kali desktop, the largest part (about 9 GB) |
+| `-OnlyThisPC` | `--only-this-computer` | no other device can open it |
+| `-Address 192.168.1.50` | `--address 192.168.1.50` | when the computer is in several networks |
+| `-Tailscale` | | opens it to your [Tailscale](https://tailscale.com) network, from anywhere |
+
+With the install line they are written like this:
+
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/papura-octavian/pwnlabs/main/install.ps1))) -WithoutKali
 ```
 
 ```bash
-./pwnlabs.sh install
+curl -fsSL https://raw.githubusercontent.com/papura-octavian/pwnlabs/main/install.sh | bash -s -- --without-kali
 ```
 
-It writes the passwords in `.env`, builds pwnlabs, starts the database, creates the tables and the HTTPS certificate, and shows the address and the link that creates the first account. Every device in the local network can open that address; `-OnlyThisPC` (Linux: `--only-this-computer`) keeps it to one computer. The Kali desktop comes last, because it is about 9 GB; `-WithoutKali` (`--without-kali`) skips it.
+For another folder, set `PWNLABS_HOME` before the install line. For another port than 8443, write `PWNLABS_PORT=9443` in the `.env` file of that folder and start pwnlabs again.
 
-| Command | What it does |
+</details>
+
+## What it can do
+
+![The store, with a picture, the level and the memory of each room](docs/images/store.webp)
+
+**Exercises**
+
+- A [store of rooms](https://papura-octavian.github.io/pwnlabs-rooms/) in eight categories: web, AI, pivoting, defense, forensics, cryptography, reverse engineering and pwn, from first steps to hard
+- Duels, where two students repair their own site and attack the other's
+- Rooms made by you: start from a [template](room-template/README.md), upload it, and the server builds and tests it
+
+**In class**
+
+- A live board with the progress of each student, a list of who needs help, and a log of every step
+- Messages to the class, pause, and more time for everybody or for one student
+- Exam mode: no hints, no leaderboard, one device for each student
+- Results to download as a table
+
+**For students**
+
+- Nothing to install: rooms open in the browser, and so does a Kali Linux desktop with the tools
+- The teacher can watch that desktop, and the student is told so before opening it
+
+**On your server**
+
+- Your data stays with you: no cloud account and no subscription
+- The Server page shows how many students fit in the memory of the computer
+- Rooms with an AI in them use a model on your own computer, through [Ollama](https://ollama.com) (optional)
+
+## How it works
+
+For those who want the technical side.
+
+```mermaid
+flowchart LR
+    S[Student's browser] -->|HTTPS| P[pwnlabs<br>ASP.NET Core API + Angular]
+    T[Teacher's browser] -->|HTTPS, live over SignalR| P
+    P --> D[(PostgreSQL)]
+    P -->|Docker API| G
+    S -->|own lab only| G[Gateway]
+    subgraph L[Closed network of one lab]
+        G --> R[Room containers<br>with unique flags]
+    end
+```
+
+- **One closed network for each lab.** Its containers reach neither the internet, nor the server, nor another lab. The only way in is a gateway that lets in the owner of the lab.
+- **Built on demand.** A lab starts when a student asks for it, with flags generated for that lab, limits for memory, processor and processes, and an end time after which it is removed.
+- **Sign-in.** Short access tokens kept only in memory, refresh tokens in an HttpOnly cookie, replaced at each use, with reuse detected.
+- **Teachers are separated.** Each one sees only their own groups, sessions and results.
+- **pwnlabs itself runs next to Docker, not in it,** because it has to see the real address of each student to open a lab only for them.
+
+| Part | Built with |
 |---|---|
-| `install` | installs, or updates after a `git pull`; the accounts and the results stay |
-| `start` | starts it again, for example after the computer was restarted |
-| `stop`, `status` | stops it, says if it runs |
+| Server | ASP.NET Core 10, Clean Architecture, Entity Framework Core |
+| Pages | Angular 22 |
+| Database | PostgreSQL 18 |
+| Labs | Docker 28 or newer |
+| Live board and screens | SignalR, noVNC |
 
-pwnlabs does not start by itself after a restart. The rooms are vulnerable on purpose: use it only in a network you trust.
+To run it from the source code, see [server/README.md](server/README.md). The full documentation, in English and Romanian, is in [docs](docs/README.md): download the repository and open `docs/index.html`. The rooms have [a repository of their own](https://github.com/papura-octavian/pwnlabs-rooms).
 
-## Getting started as a developer
+---
 
-### Prerequisites
-
-- [.NET 10 SDK](https://dotnet.microsoft.com/download)
-- Node.js and npm
-- Angular CLI: `npm install -g @angular/cli`
-- Docker Desktop, with Docker 28 or newer
-- EF Core CLI: `dotnet tool install --global dotnet-ef`
-
-### 1. Start the database
-
-```powershell
-Copy-Item .env.example .env
-```
-
-Edit `.env` and set your own values for `POSTGRES_DB`, `POSTGRES_USER` and `POSTGRES_PASSWORD`. Then:
-
-```powershell
-docker compose up -d
-```
-
-PostgreSQL is exposed on `localhost:5433` (only to your machine).
-
-### 2. Configure the connection string
-
-The API reads the connection string from [user secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets), so it never ends up in the repository. Use the same values you set in `.env`:
-
-```powershell
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=127.0.0.1;Port=5433;Database=<POSTGRES_DB>;Username=<POSTGRES_USER>;Password=<POSTGRES_PASSWORD>" --project server/src/Pwnlabs.Api
-```
-
-### 3. Configure the JWT signing key
-
-Generate a random key and store it in user secrets (run all lines in the same terminal):
-
-```powershell
-$bytes = New-Object byte[] 64
-[System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
-$key = [Convert]::ToBase64String($bytes)
-dotnet user-secrets set "Jwt:Key" $key --project server/src/Pwnlabs.Api
-```
-
-### 4. Apply database migrations
-
-```powershell
-dotnet ef database update --project server/src/Pwnlabs.Infrastructure --startup-project server/src/Pwnlabs.Api
-```
-
-### 5. Run the API
-
-```powershell
-dotnet run --project server/src/Pwnlabs.Api --launch-profile https
-```
-To run the Postman collection, start the API with a limit of 2 active labs per user (request 6.5 checks the "same room" rule, which a limit of 1 would hide) and with registration open to everybody. The database needs an owner first:
-
-```powershell
-$env:Labs__MaxActiveLabsPerUser = "2"; $env:Features__PublicRegistration = "true"; dotnet run --project server/src/Pwnlabs.Api --launch-profile https
-```
-
-Health check: `https://localhost:7173/health`
-
-On an empty database, the API also prints a link that creates the first account, the owner of the server. Open it after you start the client (step 8). The owner invites the other teachers from the **Server** page, which also shows how many students fit in the memory of the computer.
-
-### 6. Connect to DB
-
-```powershell
-docker exec -it pwnlabs-db psql -U pwnlabs -d pwnlabs
-```
-
-### 7. Build the base images
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\rooms\build-all.ps1
-```
-
-These are the images that pwnlabs and its rooms stand on. Run the script again after pulling changes. The first run downloads about 2.5 GB for the Kali desktop.
-
-Teachers install rooms from the **Store** page, and the server builds and tests them. The rooms are in their own public repository, [pwnlabs-rooms](https://github.com/papura-octavian/pwnlabs-rooms), which publishes the list. To use a list of your own, make it there with `python tools/pack.py` and point `RoomStore:Index` to the `index.json` in its `site` folder.
-
-The rooms with an AI in them (Rubber Stamp, Honey for the Machine) also need [Ollama](https://ollama.com) running on the host. The model comes with the room when you install it, and every teacher can choose another one under More, in Rooms. To install pwnlabs without AI, set `Labs:AiBaseUrl` to an empty string: those rooms then refuse to start with a clear message.
-
-### 8. Run the client
-
-```powershell
-cd client
-npm install
-ng serve
-```
-
-Open `https://localhost:4200`, register as a teacher, make a group and a session. Students sign in with the class code of the group.
-
-### 9. Use the platform and labs from a VM (optional)
-
-To open the site and the labs from a VM on the VirtualBox host-only network (for example Kali with Firefox), run everything on the host-only address `192.168.56.1` instead of `localhost`. Check in the VM that it has a `192.168.56.x` address (`ip a`); if not, add a "Host-only Adapter" to the VM in VirtualBox.
-
-Once, in PowerShell as Administrator, allow the dev server and the lab ports from the VM network only:
-
-```powershell
-New-NetFirewallRule -DisplayName "pwnlabs from VM" -Direction Inbound -Protocol TCP -LocalPort 4200,20000-20999 -RemoteAddress 192.168.56.0/24 -Action Allow
-```
-
-Each time, run the API with the `https-vm` profile:
-
-```powershell
-dotnet run --project server/src/Pwnlabs.Api --launch-profile https-vm
-```
-
-And the client, in a second terminal:
-
-```powershell
-cd client; npm run start:vm
-```
-
-In the VM, open `https://192.168.56.1:4200` and accept the certificate warning (the dev certificate is issued for `localhost`). A lab's "Open" button then points to `http://192.168.56.1:<port>`. The site is no longer served on `localhost:4200` on the host while `start:vm` runs: use `https://192.168.56.1:4200` there too.
-
-The `https-vm` profile only sets three lab settings (`Properties/launchSettings.json`):
-
-| Setting | `https` (default) | `https-vm` | What it does |
-|---|---|---|---|
-| `Labs:BindAddress` | `127.0.0.1` | `192.168.56.1` | host address Docker publishes each lab's port on |
-| `Labs:PublicHost` | `127.0.0.1` | `192.168.56.1` | address shown in the lab's URL |
-| `Labs:HostPortRange` | any free port | `20000-20999` | host ports a lab can get, so one firewall rule covers them all |
-
-The host-only adapter must be up while you use `https-vm`, otherwise starting a lab fails. Without a VM, use the normal `https` profile.
-
-To remove the firewall rule later:
-
-```powershell
-Remove-NetFirewallRule -DisplayName "pwnlabs from VM"
-```
-
-### 10. Test with other devices in your network (optional)
-
-To use pwnlabs from a laptop and a VM while everything runs on this PC, allow the local network once, in PowerShell as Administrator:
-
-```powershell
-New-NetFirewallRule -DisplayName 'pwnlabs from LAN' -Direction Inbound -Protocol TCP -LocalPort 4200,20000-20999 -RemoteAddress LocalSubnet -Profile Private -Action Allow
-```
-
-Then start the database, the API and the client with one command:
-
-```powershell
-./scripts/start-lan.ps1
-```
-
-Open the address it prints on every device, this PC included, and accept the certificate warning. The laptop must be in the same network; a VM needs a NAT or Bridged network card. `Ctrl+C` stops everything except the database.
-
-The rooms are vulnerable on purpose, so use this only in a network you trust. The script refuses networks that Windows marks as public.
-
-### 11. Open it from another place, through Tailscale (optional)
-
-Install [Tailscale](https://tailscale.com/download) on this PC and on the other device, and sign in with the same account on both. Then:
-
-```powershell
-./scripts/start-lan.ps1 -Tailscale
-```
-
-Open the address it prints (`https://<pc>.<network>.ts.net:4200`) on the other device, from any network. The labs and Kali work too. No firewall rule and no router setting is needed.
-
-- `-TrustedCertificate` removes the certificate warning. The name of the PC then appears in the public list of certificates.
-- The PC must stay on, awake and signed in to Windows, with Docker Desktop running.
-- Tailscale signs devices out after a while. The script warns 60 days before; turn off [key expiry](https://tailscale.com/docs/features/access-control/key-expiry) for the PC to avoid it.
-
-## Database migrations
-
-Add a migration after changing entities or their configuration:
-
-```powershell
-dotnet ef migrations add <Name> --project server/src/Pwnlabs.Infrastructure --startup-project server/src/Pwnlabs.Api --output-dir Persistence/Migrations
-```
-
-Apply migrations:
-
-```powershell
-dotnet ef database update --project server/src/Pwnlabs.Infrastructure --startup-project server/src/Pwnlabs.Api
-```
-
-Remove the last migration (only if it has not been applied yet):
-
-```powershell
-dotnet ef migrations remove --project server/src/Pwnlabs.Infrastructure --startup-project server/src/Pwnlabs.Api
-```
+pwnlabs is a bachelor's thesis project, still in development.
