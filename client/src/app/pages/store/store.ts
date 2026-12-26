@@ -51,15 +51,28 @@ export class Store {
     return at ? ago(at) : null;
   });
 
+  // Installed when the page was opened: those are on the Rooms page. A room installed from here stays where it is.
+  protected readonly installed = signal<ReadonlySet<string>>(new Set());
+  protected readonly showInstalled = signal(this.route.snapshot.queryParamMap.has('installed'));
+  protected readonly shown = computed(() =>
+    this.showInstalled() ? this.rooms() : this.rooms().filter((room) => room.state !== 'Installed' || !this.installed().has(room.slug)),
+  );
+
   protected readonly line = signal(this.lineInAddress());
   protected readonly orders = ORDERS;
   protected readonly order = signal(ORDERS[0]);
-  private readonly found = computed(() => {
+  // Every room that fits the words, also the hidden ones.
+  private readonly fitting = computed(() => {
     const words = vocabulary(this.rooms(), null, new Set(), this.marks());
     return (findRooms(this.rooms(), readLine(this.line(), words)) as StoreRoom[]).sort(this.order().compare);
   });
+  private readonly found = computed(() => {
+    const shown = new Set(this.shown());
+    return this.fitting().filter((room) => shown.has(room));
+  });
+  protected readonly onlyHiddenFit = computed(() => !this.found().length && this.fitting().length > 0);
   // Another line or order starts again from the top.
-  private readonly limit = linkedSignal({ source: () => [this.line(), this.order()], computation: () => STEP });
+  private readonly limit = linkedSignal({ source: () => [this.line(), this.order(), this.showInstalled()], computation: () => STEP });
   protected readonly more = computed(() => Math.min(STEP, this.found().length - this.limit()));
   protected readonly cards = computed(() =>
     this.found().slice(0, this.limit()).map((room) => ({
@@ -84,7 +97,12 @@ export class Store {
 
   protected setLine(line: string): void {
     this.line.set(line);
-    this.router.navigate([], { relativeTo: this.route, queryParams: { q: line.trim() || null }, replaceUrl: true });
+    this.writeAddress();
+  }
+
+  protected setShowInstalled(show: boolean): void {
+    this.showInstalled.set(show);
+    this.writeAddress();
   }
 
   protected showMore(): void {
@@ -115,6 +133,9 @@ export class Store {
     request.subscribe({
       next: (list) => {
         this.busy.set(false);
+        if (!this.list()) {
+          this.installed.set(new Set(list.rooms.filter((room) => room.state === 'Installed').map((room) => room.slug)));
+        }
         this.list.set(list);
         // Asked again only while something changes by itself.
         clearTimeout(this.timer);
@@ -127,6 +148,11 @@ export class Store {
         this.error.set('The store could not be loaded. Reload the page.');
       },
     });
+  }
+
+  private writeAddress(): void {
+    const queryParams = { q: this.line().trim() || null, installed: this.showInstalled() ? 1 : null };
+    this.router.navigate([], { relativeTo: this.route, queryParams, replaceUrl: true });
   }
 
   // The space says that the last word is finished.

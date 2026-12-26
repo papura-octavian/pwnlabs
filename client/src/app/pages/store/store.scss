@@ -27,6 +27,19 @@
   margin-top: 18px;
 }
 
+.view {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 32px;
+
+  label {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
 ul {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));

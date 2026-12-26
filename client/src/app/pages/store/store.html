@@ -1,5 +1,5 @@
 @if (list(); as store) {
-  <app-room-filter [rooms]="rooms()" [store]="marks()" [line]="line()" (lineChange)="setLine($event)">
+  <app-room-filter [rooms]="shown()" [store]="marks()" [line]="line()" (lineChange)="setLine($event)">
     <div>
       <h1>Store</h1>
       @if (!store.offline && checked()) {
@@ -24,9 +24,14 @@
 
   @if (rooms().length) {
     <div class="bar">
-      <div class="tabs" role="group" aria-label="Order">
-        @for (choice of orders; track choice.name) {
-          <button type="button" [attr.aria-pressed]="order() === choice" (click)="order.set(choice)">{{ choice.name }}</button>
+      <div class="view">
+        <div class="tabs" role="group" aria-label="Order">
+          @for (choice of orders; track choice.name) {
+            <button type="button" [attr.aria-pressed]="order() === choice" (click)="order.set(choice)">{{ choice.name }}</button>
+          }
+        </div>
+        @if (installed().size) {
+          <label><input #all type="checkbox" [checked]="showInstalled()" (change)="setShowInstalled(all.checked)" /> Show installed</label>
         }
       </div>
       <div aria-live="polite">
@@ -66,7 +71,14 @@
           }
         </li>
       } @empty {
-        <li class="none">Nothing fits all of these words. Take one out of the line.</li>
+        <li class="none">
+          @if (onlyHiddenFit()) {
+            You have already installed {{ line().trim() ? 'what fits these words' : 'every room' }}.
+            <button type="button" class="text-btn" (click)="setShowInstalled(true)">Show installed</button>
+          } @else {
+            Nothing fits all of these words. Take one out of the line.
+          }
+        </li>
       }
     </ul>
     @if (more() > 0) {
