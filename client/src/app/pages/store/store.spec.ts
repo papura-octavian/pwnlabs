@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 import { StoreRoom } from '../../core/api/store.model';
 import { Store } from './store';
 
@@ -23,6 +23,8 @@ describe('Store', () => {
     answer(rooms);
     return { fixture, answer, page: fixture.nativeElement as HTMLElement };
   }
+  const titles = (page: HTMLElement) => [...page.querySelectorAll('.name a')].map((a) => a.textContent);
+  const showInstalled = (page: HTMLElement) => page.querySelector<HTMLInputElement>('.bar input[type=checkbox]');
   const button = (page: HTMLElement, text: string) => [...page.querySelectorAll('button')].find((b) => b.textContent!.trim() === text);
 
   beforeEach(() => {
@@ -53,19 +55,71 @@ describe('Store', () => {
 
   it('finds the rooms with a newer version', () => {
     const { fixture, page } = open([room('a'), room('b', { state: 'Installed', roomSlug: 'b' }), room('c', { state: 'Update', roomSlug: 'c' })]);
-    const titles = () => [...page.querySelectorAll('.name a')].map((a) => a.textContent);
     const word = [...page.querySelectorAll<HTMLButtonElement>('app-room-filter button')].find((b) => b.textContent!.includes('update-available'))!;
     expect(word.textContent).toMatch(/update-available\s*1/);
     word.click();
     fixture.detectChanges();
-    expect(titles()).toEqual(['c']);
+    expect(titles(page)).toEqual(['c']);
 
+    showInstalled(page)!.click();
     fixture.componentInstance['line'].set('installed update-available ');
     fixture.detectChanges();
-    expect(titles()).toEqual(['c']);
+    expect(titles(page)).toEqual(['c']);
     fixture.componentInstance['line'].set('installed -update-available ');
     fixture.detectChanges();
-    expect(titles()).toEqual(['b']);
+    expect(titles(page)).toEqual(['b']);
+  });
+
+  it('hides the installed rooms until they are asked for', () => {
+    const { fixture, page } = open([
+      room('a'), room('b', { state: 'Installed', roomSlug: 'b' }), room('c', { state: 'Update', roomSlug: 'c' }), room('d', { state: 'Failed' }),
+    ]);
+    expect(titles(page)).toEqual(['a', 'c', 'd']);
+    expect(page.querySelector('.count')!.textContent).toContain('3 of 3');
+
+    showInstalled(page)!.click();
+    fixture.detectChanges();
+    expect(titles(page)).toEqual(['a', 'b', 'c', 'd']);
+
+    showInstalled(page)!.click();
+    fixture.detectChanges();
+    expect(titles(page)).toEqual(['a', 'c', 'd']);
+  });
+
+  it('has nothing to show or hide when no room is installed', () => {
+    expect(showInstalled(open([room('a')]).page)).toBeNull();
+  });
+
+  it('says that the rooms that fit are installed already', () => {
+    const { fixture, page } = open([room('a'), room('shop', { state: 'Installed', roomSlug: 'shop' })]);
+    fixture.componentInstance['line'].set('shop ');
+    fixture.detectChanges();
+    expect(page.querySelector('.none')!.textContent).toContain('You have already installed what fits these words.');
+
+    button(page, 'Show installed')!.click();
+    fixture.detectChanges();
+    expect(titles(page)).toEqual(['shop']);
+  });
+
+  it('says that every room is installed already', () => {
+    const { page } = open([room('shop', { state: 'Installed', roomSlug: 'shop' })]);
+    expect(page.querySelector('.none')!.textContent).toContain('You have already installed every room.');
+  });
+
+  it('keeps the choice in the address, next to the words', () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const { fixture, page } = open([room('a'), room('b', { state: 'Installed', roomSlug: 'b' })]);
+    showInstalled(page)!.click();
+    expect(navigate.mock.lastCall![1]!.queryParams).toEqual({ q: null, installed: 1 });
+    fixture.componentInstance['setLine']('web ');
+    expect(navigate.mock.lastCall![1]!.queryParams).toEqual({ q: 'web', installed: 1 });
+  });
+
+  it('reads the choice from the address', () => {
+    TestBed.inject(ActivatedRoute).snapshot.queryParams = { installed: '1' };
+    const { page } = open([room('b', { state: 'Installed', roomSlug: 'b' })]);
+    expect(showInstalled(page)!.checked).toBe(true);
+    expect(titles(page)).toEqual(['b']);
   });
 
   it('installs together only the rooms that are not there yet', () => {
