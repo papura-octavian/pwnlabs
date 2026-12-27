@@ -19,6 +19,8 @@ export const routes: Routes = [
     { path: 'my-sessions/:id', component: MySession, canActivate: [roleGuard('Student')] },
     // bare: only the page, without the bar at the top.
     { path: 'my-sessions/:id/kali', title: 'Kali', data: { bare: true }, loadComponent: () => import('./pages/kali/kali').then((m) => m.Kali), canActivate: [roleGuard('Student')] },
+    // The Kali of a teacher who tries a room.
+    { path: 'kali', title: 'Kali', data: { bare: true }, loadComponent: () => import('./pages/kali/kali').then((m) => m.Kali), canActivate: [roleGuard('Teacher')] },
     { path: 'my-sessions/:sessionId/rooms/:slug', component: RoomDetail, canActivate: [roleGuard('Student')] },
     { path: 'change-password', data: { bare: true }, loadComponent: () => import('./pages/change-password/change-password').then((m) => m.ChangePassword) },
     { path: 'rooms', loadComponent: () => import('./pages/rooms/rooms').then((m) => m.Rooms), canActivate: [roleGuard('Teacher')] },

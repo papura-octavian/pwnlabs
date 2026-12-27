@@ -47,7 +47,7 @@ describe('LabPanel', () => {
 
   it('starts with the address for Kali and opens Kali in a new tab', async () => {
     fixture.componentRef.setInput('needsKali', true);
-    fixture.componentRef.setInput('kaliSessionId', 's1');
+    fixture.componentRef.setInput('kali', '/my-sessions/s1/kali');
     await fixture.whenStable();
     const element: HTMLElement = fixture.nativeElement;
 

@@ -13,7 +13,7 @@
     <div class="send">
       <code>{{ address() }}</code>
       @if (inKali()) {
-        <a class="btn btn-primary open-kali" [routerLink]="['/my-sessions', kaliSessionId(), 'kali']" target="_blank">Open Kali <app-icon name="external" [size]="15" /></a>
+        <a class="btn btn-primary open-kali" [routerLink]="kali()" target="_blank">Open Kali <app-icon name="external" [size]="15" /></a>
       } @else {
         <a class="btn btn-secondary" [href]="lab().url" target="_blank" rel="noopener">Open <app-icon name="external" [size]="15" /></a>
       }

@@ -302,10 +302,14 @@ public class LabService : ILabService
     public async Task<List<LabResponse>> GetMyLabsAsync(Guid userId)
     {
         var result = new List<LabResponse>();
-        foreach (var lab in await _labRepository.GetActiveByUserAsync(userId))
+        var labs = await _labRepository.GetActiveByUserAsync(userId);
+        // Outside a session only a teacher has labs, with the Kali of the server.
+        var hasKali = labs.Any(l => l.SessionId is null) && await _desktops.IsOfferedAsync();
+        foreach (var lab in labs)
         {
             var captured = (await _solveRepository.GetCapturedFlagIdsAsync(userId, lab.RoomId, lab.SessionId)).ToHashSet();
-            result.Add(ToResponse(lab) with { FoundFlags = CountFound(lab, captured) });
+            var response = ToResponse(lab) with { FoundFlags = CountFound(lab, captured) };
+            result.Add(lab.SessionId is null ? response with { HasDesktop = hasKali } : response);
         }
 
         return result;

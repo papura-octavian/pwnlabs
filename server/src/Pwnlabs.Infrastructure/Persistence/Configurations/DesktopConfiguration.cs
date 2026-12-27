@@ -10,7 +10,7 @@ public class DesktopConfiguration : IEntityTypeConfiguration<Desktop>
     {
         builder.HasKey(d => d.Id);
 
-        // One desktop for each student.
+        // One desktop for each person.
         builder.HasIndex(d => d.UserId).IsUnique();
         builder.HasOne(d => d.User).WithMany().HasForeignKey(d => d.UserId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne(d => d.Session).WithMany().HasForeignKey(d => d.SessionId).OnDelete(DeleteBehavior.Cascade);

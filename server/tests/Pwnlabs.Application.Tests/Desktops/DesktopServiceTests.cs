@@ -17,6 +17,7 @@ public class DesktopServiceTests
     private readonly IDesktopOrchestrator _orchestrator = Substitute.For<IDesktopOrchestrator>();
     private readonly ISessionRepository _sessions = Substitute.For<ISessionRepository>();
     private readonly ILabRepository _labs = Substitute.For<ILabRepository>();
+    private readonly ILabOrchestrator _images = Substitute.For<ILabOrchestrator>();
     private readonly DesktopScreens _screens = new();
     private readonly IServerCapacity _capacity = Capacity.Of(desktops: 2, memoryMb: 4000);
     private readonly DesktopService _sut;
@@ -38,7 +39,8 @@ public class DesktopServiceTests
         _desktops.GetByUserAsync(Arg.Any<Guid>()).Returns((Desktop?)null);
         _labs.GetActiveByUserAsync(Arg.Any<Guid>()).Returns([]);
         _orchestrator.StartAsync(Arg.Any<Guid>()).Returns(new StartedDesktop(1, 2));
-        _sut = new DesktopService(_desktops, _orchestrator, _sessions, _labs, Substitute.For<ISessionNotifier>(), _screens, _capacity,
+        _images.ImageExistsAsync(Arg.Any<string>()).Returns(true);
+        _sut = new DesktopService(_desktops, _orchestrator, _images, _sessions, _labs, Substitute.For<ISessionNotifier>(), _screens, _capacity,
             Options.Create(new DesktopOptions { IdleMinutes = 15, UsualMemoryMb = 1300 }), NullLogger<DesktopService>.Instance);
     }
 
@@ -97,6 +99,43 @@ public class DesktopServiceTests
         desktop.CreatedAt = DateTime.UtcNow.AddMinutes(-20);
         if (screenOpen) _screens.Open(desktop.Id);
         Assert.Equal(stopped, await _sut.StopIdleAsync());
+    }
+
+    // ---------- a teacher who tries a room, outside any session ----------
+
+    [Fact]
+    public async Task Start_WithoutSession_ReachesTheLabsOfTheTeacher()
+    {
+        var room = new Room { Slug = "long-corridor", Title = "r", Description = "d", Image = "i", ContainerPort = 8000 };
+        var lab = new LabInstance { UserId = _teacherId, RoomId = room.Id, Room = room, ContainerId = "c", Image = "i", ExpiresAt = DateTime.UtcNow.AddHours(1) };
+        _labs.GetActiveByUserAsync(_teacherId).Returns([lab]);
+
+        await _sut.StartAsync(_teacherId, null);
+
+        _desktops.Received(1).Add(Arg.Is<Desktop>(d => d.UserId == _teacherId && d.SessionId == null));
+        await _orchestrator.Received(1).LinkAsync(Arg.Any<Guid>(), lab, "long-corridor", 8000);
+        _sessions.DidNotReceive().AddEvent(Arg.Any<SessionEvent>());
+    }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(2, false)]
+    public async Task WithoutSession_ServerHasNoKali_IsNotOfferedAndDoesNotStart(int desktops, bool hasImage)
+    {
+        _capacity.GetLimitsAsync().Returns(new ServerLimits(4000, 4000, 100, 10, desktops));
+        _images.ImageExistsAsync(Arg.Any<string>()).Returns(hasImage);
+
+        Assert.False(await _sut.IsOfferedAsync());
+        var error = await Assert.ThrowsAsync<ConflictException>(() => _sut.StartAsync(_teacherId, null));
+        Assert.Equal("This server has no Kali desktops.", error.Message);
+    }
+
+    [Fact]
+    public async Task Get_TellsOnlyAboutTheDesktopOfThatPlace()
+    {
+        GivenRunningDesktop();
+        Assert.True((await _sut.GetAsync(_student.Id, _session.Id)).IsRunning);
+        Assert.False((await _sut.GetAsync(_student.Id, null)).IsRunning);
     }
 
     private Desktop GivenRunningDesktop()

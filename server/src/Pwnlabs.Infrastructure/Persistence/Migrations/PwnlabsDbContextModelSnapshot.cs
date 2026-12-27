@@ -34,7 +34,7 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                     b.Property<int>("ScreenPort")
                         .HasColumnType("integer");
 
-                    b.Property<Guid>("SessionId")
+                    b.Property<Guid?>("SessionId")
                         .HasColumnType("uuid");
 
                     b.Property<Guid>("UserId")
@@ -798,8 +798,7 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                     b.HasOne("Pwnlabs.Domain.Entities.Session", "Session")
                         .WithMany()
                         .HasForeignKey("SessionId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.HasOne("Pwnlabs.Domain.Entities.User", "User")
                         .WithMany()

@@ -31,6 +31,30 @@ public class DesktopsController(IDesktopService desktops) : ApiController
     }
 }
 
+/// <summary>The Kali of a teacher who tries a room, outside any session.</summary>
+[Route("api/v1/desktop")]
+[Authorize(Policies.Teacher)]
+public class OwnDesktopController(IDesktopService desktops) : ApiController
+{
+    [HttpGet]
+    public async Task<OwnDesktopResponse> Get() =>
+        new((await desktops.GetAsync(CurrentUserId, null)).IsRunning, await desktops.IsOfferedAsync());
+
+    [HttpPost]
+    public async Task<OwnDesktopResponse> Start()
+    {
+        await desktops.StartAsync(CurrentUserId, null);
+        return await Get();
+    }
+
+    [HttpDelete]
+    public async Task<IActionResult> Stop()
+    {
+        await desktops.StopAsync(CurrentUserId);
+        return NoContent();
+    }
+}
+
 /// <summary>
 /// The screens, as WebSockets that carry the VNC protocol. The token comes in the address, because
 /// a browser cannot set headers on a WebSocket. Over HTTP/2, which browsers use when they talk to this program
@@ -42,7 +66,7 @@ public class ScreensController(IDesktopService desktops, DesktopScreens screens,
     public const string Path = "/api/v1/screens";
 
     [AcceptVerbs("GET", "CONNECT", Route = "mine")]
-    [Authorize(Policies.Student)]
+    [Authorize]
     public async Task<IActionResult> Mine()
     {
         if (!HttpContext.WebSockets.IsWebSocketRequest) return BadRequest();

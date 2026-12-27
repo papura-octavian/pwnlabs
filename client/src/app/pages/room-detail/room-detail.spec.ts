@@ -97,6 +97,34 @@ describe('RoomDetail', () => {
     http.verify();
   });
 
+  it.each([[true, '/kali'], [false, null]])('gives a teacher the Kali of the server, if it has one: %s', async (isOffered, link) => {
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [RoomDetail],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ slug: 'long-corridor' }) } } },
+      ],
+    }).compileComponents();
+    TestBed.inject(AuthStore).setToken('token');
+
+    const http = TestBed.inject(HttpTestingController);
+    const f = TestBed.createComponent(RoomDetail);
+    http.expectOne('/api/v1/rooms/long-corridor').flush({
+      slug: 'long-corridor', title: 'The Long Corridor', description: 'A corridor', category: 'Pivoting', difficulty: 'Hard', points: 50, needsKali: true,
+    });
+    http.expectOne('/api/v1/desktop').flush({ isRunning: false, isOffered });
+    http.expectOne('/api/v1/labs').flush([{
+      id: 'lab-1', url: 'http://127.0.0.1:25321', status: 'Running', roomSlug: 'long-corridor',
+      roomTitle: 'The Long Corridor', createdAt: '2026-12-18T10:00:00Z', expiresAt: '2026-12-18T11:00:00Z',
+    }]);
+    await f.whenStable();
+
+    expect((f.nativeElement as HTMLElement).querySelector('.open-kali')?.getAttribute('href') ?? null).toBe(link);
+  });
+
   it('shows the new end of a lab when the teacher adds time', async () => {
     const changed = new Subject<number>();
     TestBed.resetTestingModule();

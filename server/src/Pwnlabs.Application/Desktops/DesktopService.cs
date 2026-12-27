@@ -11,19 +11,26 @@ namespace Pwnlabs.Application.Desktops;
 
 public record DesktopResponse(bool IsRunning);
 
+/// <param name="IsOffered">False when this server has no Kali.</param>
+public record OwnDesktopResponse(bool IsRunning, bool IsOffered);
+
 public record DesktopScreen(Guid DesktopId, int Port);
 
 public interface IDesktopService
 {
-    Task<DesktopResponse> GetAsync(Guid studentId, Guid sessionId);
-    Task StartAsync(Guid studentId, Guid sessionId);
-    Task StopAsync(Guid studentId);
+    /// <summary>Does this server have Kali in the browser at all?</summary>
+    Task<bool> IsOfferedAsync();
+
+    /// <param name="sessionId">The session a student works in; null for a teacher who tries the rooms.</param>
+    Task<DesktopResponse> GetAsync(Guid userId, Guid? sessionId);
+    Task StartAsync(Guid userId, Guid? sessionId);
+    Task StopAsync(Guid userId);
     Task StopSessionAsync(Guid sessionId);
     Task<int> StopIdleAsync();
     Task ReconcileAsync();
 
-    /// <summary>The student's own screen.</summary>
-    Task<DesktopScreen> GetScreenAsync(Guid studentId);
+    /// <summary>The own screen of a student or teacher.</summary>
+    Task<DesktopScreen> GetScreenAsync(Guid userId);
 
     /// <summary>The screen of a student, only to watch. It is written in the student's log.</summary>
     Task<DesktopScreen> WatchAsync(Guid teacherId, Guid sessionId, Guid studentId);
@@ -36,6 +43,7 @@ public interface IDesktopService
 public class DesktopService(
     IDesktopRepository desktops,
     IDesktopOrchestrator orchestrator,
+    ILabOrchestrator images,
     ISessionRepository sessions,
     ILabRepository labs,
     ISessionNotifier notifier,
@@ -44,25 +52,29 @@ public class DesktopService(
     IOptions<DesktopOptions> options,
     ILogger<DesktopService> logger) : IDesktopService
 {
-    public async Task<DesktopResponse> GetAsync(Guid studentId, Guid sessionId)
+    public async Task<bool> IsOfferedAsync() =>
+        (await capacity.GetLimitsAsync()).DesktopLimit > 0 && await images.ImageExistsAsync(options.Value.Image);
+
+    public async Task<DesktopResponse> GetAsync(Guid userId, Guid? sessionId)
     {
-        var desktop = await desktops.GetByUserAsync(studentId);
+        var desktop = await desktops.GetByUserAsync(userId);
         return new DesktopResponse(desktop is { ScreenPort: > 0 } && desktop.SessionId == sessionId);
     }
 
-    public async Task StartAsync(Guid studentId, Guid sessionId)
+    public async Task StartAsync(Guid userId, Guid? sessionId)
     {
-        var session = await sessions.GetForStudentAsync(studentId, sessionId) ?? throw new NotFoundException("Session not found.");
-        SessionRules.EnsureCanWork(session, studentId, DateTime.UtcNow);
-        if (!session.HasDesktop) throw new ConflictException("Your teacher did not turn on Kali for this session.");
+        var session = sessionId is { } id ? await FindSessionAsync(userId, id) : null;
+        if (session is null && !await IsOfferedAsync()) throw new ConflictException("This server has no Kali desktops.");
 
         Desktop desktop;
         await screens.Places.WaitAsync();
         try
         {
-            var existing = await desktops.GetByUserAsync(studentId);
-            if (existing?.SessionId == sessionId) return;
-            if (existing is not null) await StopManyAsync([existing]);
+            if (await desktops.GetByUserAsync(userId) is { } existing)
+            {
+                if (existing.SessionId == sessionId) return;
+                await StopManyAsync([existing]);
+            }
 
             var limits = await capacity.GetLimitsAsync();
             var use = await capacity.GetUseAsync();
@@ -77,7 +89,7 @@ public class DesktopService(
             }
 
             // Saved before the container starts: this is what holds the place.
-            desktop = new Desktop { UserId = studentId, SessionId = sessionId };
+            desktop = new Desktop { UserId = userId, SessionId = sessionId };
             desktops.Add(desktop);
             await desktops.SaveChangesAsync();
         }
@@ -91,7 +103,11 @@ public class DesktopService(
             var started = await orchestrator.StartAsync(desktop.Id);
             desktop.ScreenPort = started.ScreenPort;
             desktop.WatchPort = started.WatchPort;
-            sessions.AddEvent(new SessionEvent { SessionId = sessionId, StudentId = studentId, Type = SessionEventType.DesktopStarted });
+            if (session is not null)
+            {
+                sessions.AddEvent(new SessionEvent { SessionId = session.Id, StudentId = userId, Type = SessionEventType.DesktopStarted });
+            }
+
             await desktops.SaveChangesAsync();
         }
         catch
@@ -100,13 +116,21 @@ public class DesktopService(
             throw;
         }
 
-        foreach (var lab in await labs.GetActiveByUserAsync(studentId)) await LinkAsync(desktop, lab, lab.Room!);
-        await notifier.ChangedAsync(session);
+        foreach (var lab in await labs.GetActiveByUserAsync(userId)) await LinkAsync(desktop, lab, lab.Room!);
+        if (session is not null) await notifier.ChangedAsync(session);
     }
 
-    public async Task StopAsync(Guid studentId)
+    private async Task<Session> FindSessionAsync(Guid studentId, Guid sessionId)
     {
-        if (await desktops.GetByUserAsync(studentId) is { } desktop) await StopManyAsync([desktop]);
+        var session = await sessions.GetForStudentAsync(studentId, sessionId) ?? throw new NotFoundException("Session not found.");
+        SessionRules.EnsureCanWork(session, studentId, DateTime.UtcNow);
+        if (!session.HasDesktop) throw new ConflictException("Your teacher did not turn on Kali for this session.");
+        return session;
+    }
+
+    public async Task StopAsync(Guid userId)
+    {
+        if (await desktops.GetByUserAsync(userId) is { } desktop) await StopManyAsync([desktop]);
     }
 
     public async Task StopSessionAsync(Guid sessionId) => await StopManyAsync(await desktops.GetAllAsync(sessionId));
@@ -129,9 +153,9 @@ public class DesktopService(
         await desktops.SaveChangesAsync();
     }
 
-    public async Task<DesktopScreen> GetScreenAsync(Guid studentId)
+    public async Task<DesktopScreen> GetScreenAsync(Guid userId)
     {
-        var desktop = await desktops.GetByUserAsync(studentId);
+        var desktop = await desktops.GetByUserAsync(userId);
         return desktop is { ScreenPort: > 0 } ? new DesktopScreen(desktop.Id, desktop.ScreenPort) : throw new NotFoundException("Kali is not running.");
     }
 

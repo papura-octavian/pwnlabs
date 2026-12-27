@@ -4,7 +4,7 @@
 </div>
 <div class="progress-line" aria-hidden="true"><span class="bar" [style.width.%]="percentLeft()"></span></div>
 
-@if (kaliSessionId()) {
+@if (kali()) {
   <div class="tabs where" role="group" aria-label="Where you work">
     <button type="button" [attr.aria-pressed]="inKali()" (click)="choosePlace(true)">In Kali</button>
     <button type="button" [attr.aria-pressed]="!inKali()" (click)="choosePlace(false)">In this browser</button>
@@ -19,7 +19,7 @@
   </button>
 </div>
 @if (inKali()) {
-  <a class="btn btn-primary wide open-kali" [routerLink]="['/my-sessions', kaliSessionId(), 'kali']" target="_blank">
+  <a class="btn btn-primary wide open-kali" [routerLink]="kali()" target="_blank">
     Open Kali in a new tab <app-icon name="external" [size]="16" />
   </a>
 } @else {

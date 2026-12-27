@@ -7,7 +7,7 @@
 
 @for (lab of labs(); track lab.id) {
   <app-lab-card [lab]="lab" [needsKali]="lab.needsKali ?? false" [completed]="!!lab.totalFlags && lab.foundFlags === lab.totalFlags"
-    [kaliSessionId]="lab.needsKali && lab.hasDesktop ? lab.sessionId! : null"
+    [kali]="lab.needsKali && lab.hasDesktop ? kaliPage(lab.sessionId) : null"
     (stopped)="removeLab($event)" (gone)="onGone($event)" />
 } @empty {
   @if (labs()) {

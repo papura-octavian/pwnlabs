@@ -4,6 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { LabsApi } from '../../core/api/labs-api';
 import { SessionsApi } from '../../core/api/sessions-api';
 import { UsersApi } from '../../core/api/users-api';
+import { DesktopApi, kaliPage } from '../../core/api/desktop-api';
 import { LiveSessions } from '../../core/live/live-sessions';
 import { AuthStore } from '../../core/auth/auth-store';
 import { Lab, SubmitFlagResponse } from '../../core/api/lab.model';
@@ -47,8 +48,10 @@ export class RoomDetail {
   protected readonly status = signal<SessionStatus>('Open');
   // Labs can be started only while the session runs.
   protected readonly canStart = computed(() => this.status() === 'Open');
-  // The session offers Kali in the browser.
+  // The session offers Kali in the browser, or the server to a teacher who tries the room.
   protected readonly hasDesktop = signal(false);
+  protected readonly kaliPage = kaliPage;
+  private readonly desktopApi = inject(DesktopApi);
   private readonly labsApi = inject(LabsApi);
   private readonly usersApi = inject(UsersApi);
   protected readonly authStore = inject(AuthStore);
@@ -138,7 +141,15 @@ export class RoomDetail {
       return;
     }
 
-    this.roomsApi.getBySlug(this.slug).subscribe({ next: (room) => this.room.set(room), error: failed });
+    this.roomsApi.getBySlug(this.slug).subscribe({
+      next: (room) => {
+        this.room.set(room);
+        if (room.needsKali) {
+          this.desktopApi.get(null).subscribe(({ isOffered }) => this.hasDesktop.set(!!isOffered));
+        }
+      },
+      error: failed,
+    });
     if (this.authStore.isLoggedIn()) {
       this.loadMyLabs().subscribe();
       this.usersApi.getMyRoomProgress(this.slug).subscribe((progress) => this.progress.set(progress));

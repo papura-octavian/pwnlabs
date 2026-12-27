@@ -22,10 +22,10 @@ export class LabPanel {
   readonly lab = input.required<Lab>();
   // The room cannot be solved with a browser alone.
   readonly needsKali = input(false);
-  // The session has Kali in the browser, but this room does not need it.
+  // There is Kali in the browser, but this room does not need it.
   readonly hasKali = input(false);
-  // The session whose Kali in the browser can be used for this lab; null when there is none.
-  readonly kaliSessionId = input<string | null>(null);
+  // The page of the Kali in the browser that reaches this lab; null when there is none.
+  readonly kali = input<string | null>(null);
   // Every flag of the room was found, so stopping the lab loses nothing.
   readonly completed = input(false);
   // The user stopped the lab.
@@ -36,7 +36,7 @@ export class LabPanel {
   readonly flagFound = output<SubmitFlagResponse>();
 
   private readonly prefersBrowser = signal(false);
-  protected readonly inKali = computed(() => this.kaliSessionId() !== null && !this.prefersBrowser());
+  protected readonly inKali = computed(() => this.kali() !== null && !this.prefersBrowser());
   // Kali in the browser reaches a lab by the name of its room, and only so.
   protected readonly address = computed(() => (this.inKali() ? `http://${this.lab().roomSlug}` : this.lab().url));
 
@@ -44,7 +44,7 @@ export class LabPanel {
     if (this.inKali()) {
       return 'This room is best done in Kali. Use this address there:';
     }
-    if (this.kaliSessionId()) {
+    if (this.kali()) {
       return 'This address works only outside Kali:';
     }
     if (this.needsKali()) {

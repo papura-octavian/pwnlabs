@@ -4,6 +4,7 @@ import { filter } from 'rxjs';
 import { LiveSessions } from '../../core/live/live-sessions';
 import { LabsApi } from '../../core/api/labs-api';
 import { Lab } from '../../core/api/lab.model';
+import { kaliPage } from '../../core/api/desktop-api';
 import { AuthStore } from '../../core/auth/auth-store';
 import { RouterLink } from '@angular/router';
 import { RunningLabs } from '../../core/running-labs';
@@ -18,6 +19,7 @@ import { LabCard } from '../../shared/lab-card/lab-card';
 
 export class MyLabs {
   private readonly labsApi = inject(LabsApi);
+  protected readonly kaliPage = kaliPage;
   protected readonly isStudent = inject(AuthStore).role() === 'Student';
 
   protected readonly labs = signal<Lab[] | null>(null);

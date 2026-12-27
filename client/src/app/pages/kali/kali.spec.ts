@@ -7,18 +7,18 @@ import { Kali } from './kali';
 describe('Kali', () => {
   const url = '/api/v1/my-sessions/s1/desktop';
 
-  async function render(isRunning: boolean) {
+  async function render(isRunning: boolean, sessionId: string | null = 's1') {
     await TestBed.configureTestingModule({
       imports: [Kali],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: 's1' }) } } },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(sessionId ? { id: sessionId } : {}) } } },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(Kali);
     const http = TestBed.inject(HttpTestingController);
-    http.expectOne(url).flush({ isRunning });
+    http.expectOne(sessionId ? url : '/api/v1/desktop').flush({ isRunning });
     await fixture.whenStable();
     return { fixture, http, element: fixture.nativeElement as HTMLElement };
   }
@@ -68,5 +68,15 @@ describe('Kali', () => {
   it('says before the start that the teacher can watch', async () => {
     const { element } = await render(false);
     expect(element.textContent).toContain('Your teacher can watch this screen');
+  });
+
+  it('is there for a teacher too, outside any session', async () => {
+    const { fixture, http, element } = await render(false, null);
+    expect(element.textContent).not.toContain('Your teacher can watch');
+
+    element.querySelector<HTMLButtonElement>('.btn-primary')!.click();
+    http.expectOne({ method: 'POST', url: '/api/v1/desktop' }).flush({ isRunning: true });
+    await fixture.whenStable();
+    expect(element.querySelector('app-screen')).not.toBeNull();
   });
 });

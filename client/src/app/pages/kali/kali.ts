@@ -18,7 +18,8 @@ import { Screen } from '../../shared/screen/screen';
 })
 export class Kali {
   private readonly api = inject(DesktopApi);
-  protected readonly sessionId = inject(ActivatedRoute).snapshot.paramMap.get('id')!;
+  // Null for a teacher who tries a room.
+  protected readonly sessionId = inject(ActivatedRoute).snapshot.paramMap.get('id');
   protected readonly desktop = signal<Desktop | null>(null);
   protected readonly busy = signal(false);
   // Asked to stop, not confirmed yet.
@@ -31,7 +32,7 @@ export class Kali {
   constructor() {
     // Otherwise the keys would still go to Kali, under the question.
     effect(() => this.keep()?.nativeElement.focus());
-    inject(LiveSessions).watch(() => this.api.get(this.sessionId), this.sessionId).pipe(takeUntilDestroyed())
+    inject(LiveSessions).watch(() => this.api.get(this.sessionId), this.sessionId ?? undefined).pipe(takeUntilDestroyed())
       .subscribe((desktop) => this.desktop.set(desktop));
   }
 

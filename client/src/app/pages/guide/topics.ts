@@ -103,6 +103,7 @@ export const GUIDE_TOPICS: TopicGroup[] = [
         lead: 'Kali is a Linux desktop with the usual tools, open in a tab of the browser. Students install nothing.',
         parts: [
           { title: 'Turn it on', text: 'Tick "Kali in the browser" when you make the session. Each student then opens it from the room or from the session.' },
+          { title: 'Try it yourself', text: 'Start a room that is best done in Kali from the Rooms page, and open Kali from its lab. It needs no session.' },
           { title: 'Watch', text: 'Press the screen icon next to a name on the board. You see the screen and cannot touch it. The names at the top take you to the other students.' },
           { title: 'What students should know', text: 'It reaches only their own labs, not the internet. It stops 15 minutes after they close the tab, and the files in it are lost.' },
         ],
