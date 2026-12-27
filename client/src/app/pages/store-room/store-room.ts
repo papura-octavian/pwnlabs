@@ -10,6 +10,7 @@ import { count } from '../../shared/cells';
 import { fitOf } from '../../shared/class-fit';
 import { categoryName } from '../../shared/room-filter/room-catalog';
 import { gigabytes, megabytes, memoryOf } from '../../shared/room-memory';
+import { Back } from '../../shared/back/back';
 
 const REFRESH_MS = 2000;
 const MOST_STUDENTS = 500;
@@ -35,7 +36,7 @@ export function stepsOf(machines: StoreMachine[]): string[][] {
 
 // A room of the store: what it is, what it takes, and whether the class fits.
 @Component({
-  imports: [RouterLink],
+  imports: [Back, RouterLink],
   selector: 'app-store-room',
   styleUrl: './store-room.scss',
   templateUrl: './store-room.html',

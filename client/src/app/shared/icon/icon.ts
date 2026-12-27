@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 export type IconName =
-  | 'copy' | 'check' | 'alert' | 'external' | 'maximize' | 'minimize' | 'power' | 'star' | 'star-filled' | 'screen' | 'x';
+  | 'copy' | 'check' | 'alert' | 'external' | 'maximize' | 'minimize' | 'power' | 'star' | 'star-filled' | 'screen' | 'x' | 'arrow-left';
 
 // Line icons drawn with SVG paths from Lucide (https://lucide.dev, ISC license).
 // They use currentColor, so an icon takes the text color of its parent.

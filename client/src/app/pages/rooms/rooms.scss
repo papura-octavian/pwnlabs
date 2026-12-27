@@ -1,5 +1,174 @@
-app-room-table {
-  margin-top: 20px;
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 32px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  margin-top: 18px;
+}
+
+.columns {
+  margin-top: 12px;
+
+  > :first-child {
+    flex-basis: 560px;
+  }
+
+  > aside {
+    position: sticky;
+    top: 20px;
+    flex-basis: 420px;
+    // A long log or many AI models scroll inside it.
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+  }
+}
+
+.rooms {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border);
+  list-style: none;
+
+  li {
+    border-bottom: 1px solid var(--border);
+
+    &:hover,
+    &.lit {
+      background: var(--surface);
+    }
+
+    &.lit {
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+  }
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 34px 96px minmax(0, 1fr) auto;
+  gap: 0 14px;
+  align-items: center;
+  min-height: 72px;
+  padding: 0 14px 0 6px;
+}
+
+.name {
+  display: grid;
+  gap: 2px;
+  align-self: stretch;
+  align-content: center;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+
+  b {
+    font-size: 17px;
+    line-height: 1.25;
+  }
+
+  .cell {
+    display: inline-block;
+    width: 9px;
+    height: 15px;
+    margin-left: 10px;
+    vertical-align: -2px;
+  }
+}
+
+.note {
+  margin-left: 10px;
+  color: var(--muted);
+  font-size: 13px;
+
+  &[data-kind='busy'] {
+    color: var(--link);
+  }
+
+  &[data-kind='failed'] {
+    color: var(--danger);
+  }
+}
+
+.away {
+  visibility: hidden;
+}
+
+.picture {
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--raised);
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.box {
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+
+  h2 {
+    margin-top: 18px;
+    font-size: 26px;
+    font-stretch: 116%;
+    font-weight: 700;
+    line-height: 1.15;
+  }
+}
+
+.info {
+  margin-top: 6px;
+}
+
+.about {
+  margin-top: 14px;
+  line-height: 1.55;
+
+  p + p {
+    margin-top: 10px;
+  }
+}
+
+dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  margin: 18px 0 0;
+
+  dt {
+    font-size: 13px;
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 600;
+  }
+}
+
+.main {
+  margin-top: 22px;
+
+  .btn {
+    flex: 1 1 140px;
+  }
+
+  + p {
+    margin-top: 8px;
+  }
+}
+
+.under {
+  padding: 0 14px 14px;
 }
 
 .head {
@@ -19,15 +188,21 @@ app-room-table {
   display: flex;
   flex-wrap: wrap;
   gap: 0 24px;
+  margin-top: 8px;
+
+  // Away from the others, at the end of the line.
+  .danger {
+    margin-left: auto;
+  }
 }
 
 .ask {
-  padding-right: 8px;
+  margin-top: 14px;
 }
 
 pre {
   height: 202px;
-  margin: 4px 8px 4px 0;
+  margin: 4px 0;
   padding: 14px 16px;
   overflow: auto;
   border: 1px solid var(--border);
@@ -67,6 +242,16 @@ pre {
 }
 
 @media (max-width: 720px) {
+  .line {
+    grid-template-columns: 34px 72px minmax(0, 1fr);
+    gap: 0 10px;
+    padding: 0 8px 0 0;
+  }
+
+  .needs {
+    display: none;
+  }
+
   app-room-filter .actions {
     flex: 1 1 100%;
     order: 1;

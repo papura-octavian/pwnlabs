@@ -59,6 +59,9 @@ export interface Room {
   resources?: RoomResources | null;
   // The name of the room in the store; null for a room the teacher made. Only teachers get it.
   storeSlug?: string | null;
+  // When the teacher installed or made it, and its version. Only teachers get them.
+  added?: string | null;
+  version?: number | null;
   // How a teacher's own room was tested; null for the rooms of the server.
   verification?: 'NotTested' | 'Manual' | 'Automatic' | null;
   // The account the player is given inside the room; null when the room has none.

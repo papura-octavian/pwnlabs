@@ -81,13 +81,10 @@ describe('RoomTable', () => {
     expect(toggled).toEqual([]);
   });
 
-  it('opens a room, or chooses it where rooms are chosen', async () => {
+  it('chooses a room, but not one that nobody solved yet', async () => {
     const toggled: string[] = [];
     fixture.componentInstance.toggled.subscribe((slug) => toggled.push(slug));
     await show({ rooms: [room(1), room(2, { verification: 'NotTested' })] });
-    expect(page.querySelector('th a')?.getAttribute('href')).toBe('/rooms/room-1');
-
-    await show({ chosen: [] });
     const boxes = page.querySelectorAll<HTMLInputElement>('input');
     boxes[0].click();
     expect(toggled).toEqual(['room-1']);

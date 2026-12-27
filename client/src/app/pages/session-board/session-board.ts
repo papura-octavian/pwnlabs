@@ -16,13 +16,14 @@ import { BoardLines } from './board-lines';
 import { BoardPanel } from './board-panel';
 import { ServerReady } from './server-ready/server-ready';
 import { FOLD_MS, TimeChange } from './time-change';
+import { Back } from '../../shared/back/back';
 
 const MINUTE = 60_000;
 
 type Question = 'time' | 'close' | 'delete';
 
 @Component({
-  imports: [RouterLink, BoardLines, BoardPanel, Countdown, MessageList, ServerReady, TimeChange],
+  imports: [Back, RouterLink, BoardLines, BoardPanel, Countdown, MessageList, ServerReady, TimeChange],
   selector: 'app-session-board',
   styleUrl: './session-board.scss',
   templateUrl: './session-board.html',

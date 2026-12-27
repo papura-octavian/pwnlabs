@@ -67,7 +67,7 @@ export const GUIDE_TOPICS: TopicGroup[] = [
         parts: [
           { title: 'Once for the server', text: 'Install Ollama from ollama.com on the computer that runs pwnlabs. It is the only program you install by hand.' },
           { title: 'The model', text: 'Installing an AI room also downloads the model it was tested with. That is a few GB, once. All AI rooms and all students share it.' },
-          { title: 'Another model', steps: ['Open Rooms and press More next to the room, then Change.', 'Choose a model. A smaller one helps a weaker graphics card.', 'pwnlabs solves the room with it first. Until that works, your sessions use the old one.'] },
+          { title: 'Another model', steps: ['Open Rooms, press the room, then Change next to its AI model.', 'Choose a model. A smaller one helps a weaker graphics card.', 'pwnlabs solves the room with it first. Until that works, your sessions use the old one.'] },
           { title: 'Slow answers', text: 'The model answers one student at a time. Two different models in the same lesson are slower than one, when they do not fit on the graphics card together.' },
         ],
         link: { text: 'Open your rooms', path: '/rooms' },
@@ -165,7 +165,7 @@ export const GUIDE_TOPICS: TopicGroup[] = [
         text: 'Download the template, change it and upload it. The server builds it and checks that it can be solved.',
         lead: 'The template is a small room that already works. Change it into yours, or give it to an AI assistant with the text in PROMPT.md.',
         parts: [
-          { title: 'From the template to your class', steps: ['Press "Download room template", at the top of Rooms.', 'Change room.json, the application and solve.py.', 'Make a zip of the folder and press "Upload a room".', 'Wait for the test. More, then Log, shows what happened.'] },
+          { title: 'From the template to your class', steps: ['Press "Download room template", at the top of Rooms.', 'Change room.json, the application and solve.py.', 'Make a zip of the folder and press "Upload a room".', 'Wait for the test. The log next to the list shows what happened.'] },
           { title: 'With solve.py', text: 'pwnlabs solves two copies with different flags, so it knows the room works. Without it, you solve the room once before you can use it in a session.' },
           { title: 'Who sees it', text: 'Only you and the students of your sessions. To give it to other schools, propose it for the public store.' },
         ],

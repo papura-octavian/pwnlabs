@@ -30,6 +30,8 @@ describe('Rooms', () => {
     answer(MINE, own);
     return { fixture, answer, page: fixture.nativeElement as HTMLElement };
   }
+  const link = (page: HTMLElement, text: string) => [...page.querySelectorAll('a')].find((a) => a.textContent!.trim() === text);
+  const titles = (page: HTMLElement) => [...page.querySelectorAll('.rooms .name b')].map((b) => b.textContent);
   const button = (page: HTMLElement, text: string) => [...page.querySelectorAll('button')].find((b) => b.textContent!.trim() === text)!;
 
   beforeEach(() => {
@@ -44,7 +46,7 @@ describe('Rooms', () => {
     TestBed.inject(AuthStore).setToken('token');
     const { answer, page } = open([room('shop')]);
     answer('/api/v1/users/me/solves', ['shop']);
-    expect(page.querySelector('.solved .sr-only')?.textContent).toContain('Solved');
+    expect(page.querySelector('.rooms .sr-only')?.textContent).toContain('Solved');
   });
 
   it('offers the first rooms of the store to a teacher without rooms', () => {
@@ -58,24 +60,23 @@ describe('Rooms', () => {
     const coming = mine({ slug: 'shop', status: 'Building', usable: false, storeSlug: 'shop', room: room('shop') });
     const { answer, page } = open([], [coming]);
     http.expectOne('/api/v1/store');
-    expect(page.querySelector('tbody th')!.textContent).toContain('Installing');
-    expect(page.querySelector('tbody th a')).toBeNull();
+    expect(page.querySelector('.rooms li')!.textContent).toContain('Installing');
+    expect(link(page, 'Try it yourself')).toBeUndefined();
+    expect(page.querySelector('aside pre')!.textContent).toContain('Nothing written yet.');
 
     vi.advanceTimersByTime(2000);
     answer(MINE, []);
     answer(ROOMS, [room('shop')]);
-    expect(page.querySelector('tbody th a')!.getAttribute('href')).toBe('/rooms/shop');
+    expect(link(page, 'Try it yourself')!.getAttribute('href')).toBe('/rooms/shop');
     vi.advanceTimersByTime(20000);
     http.expectNone(MINE);
   });
 
   it('removes a room of the store only after the question', () => {
     const { fixture, page } = open([room('shop')]);
-    button(page, 'More').click();
-    fixture.detectChanges();
     button(page, 'Remove').click();
     fixture.detectChanges();
-    expect(page.querySelector('.fold.open .ask')!.textContent).toContain('Past sessions keep their results');
+    expect(page.querySelector('aside .ask')!.textContent).toContain('Past sessions keep their results');
     button(page, 'Remove room').click();
     http.expectOne({ method: 'DELETE', url: '/api/v1/store/shop' });
   });
@@ -94,6 +95,50 @@ describe('Rooms', () => {
     const { page } = open([room('shop')], [mine({ slug: 'shop', storeSlug: 'shop', status: 'Failed' })]);
     expect(page.querySelector('.note')!.textContent).toBe('Last update failed, the old version is in use');
     expect(button(page, 'Try again')).toBeTruthy();
+  });
+
+  it('shows the chosen room next to the list, and the first one before that', () => {
+    const { fixture, page } = open([room('a', { version: 3 }), room('b', { needsKali: true, description: 'Read the logs.', topic: 'Logs', resources: { memoryMb: 36, maxMemoryMb: 128, maxCpu: 1 } })]);
+    const side = () => page.querySelector('aside')!;
+    expect(side().querySelector('h2')!.textContent).toBe('a');
+    expect(side().querySelector('img')!.getAttribute('src')).toBe('/api/v1/store/a/image?v=3');
+
+    page.querySelectorAll<HTMLButtonElement>('.rooms .name')[1].click();
+    fixture.detectChanges();
+    expect(side().textContent).toContain('Web, Logs, easy, 20 points');
+    expect(side().textContent).toContain('Read the logs.');
+    expect([...side().querySelectorAll('dd')].map((dd) => dd.textContent!.trim())).toEqual(['36 MB a student', 'Kali', '0']);
+    expect(link(page, 'Use it in a session')!.getAttribute('href')).toBe('/sessions/new?room=b');
+    expect(link(page, 'Try it yourself')!.getAttribute('href')).toBe('/rooms/b');
+  });
+
+  it('orders the rooms and shows them in pages', () => {
+    const { fixture, page } = open(Array.from({ length: 13 }, (_, i) => room(`r${String(i).padStart(2, '0')}`, { added: `2026-12-${10 + i}T10:00:00Z` })));
+    const press = (text: string) => {
+      button(page, text).click();
+      fixture.detectChanges();
+    };
+    press('12');
+    expect(titles(page).length).toBe(12);
+    press('Next');
+    expect(titles(page)).toEqual(['r12']);
+    press('Newest first');
+    expect(titles(page)[0]).toBe('r12');
+    expect(titles(page).length).toBe(12);
+  });
+
+  it('opens the page that has the room that was just uploaded', async () => {
+    const { fixture, answer, page } = open(Array.from({ length: 30 }, (_, i) => room(`r${String(i).padStart(2, '0')}`)));
+    const input = page.querySelector('input[type=file]') as HTMLInputElement;
+    Object.defineProperty(input, 'files', { value: [new File(['x'], 'room.zip')] });
+    input.dispatchEvent(new Event('change'));
+    const coming = mine({ slug: 'zebra', status: 'Building', usable: false, log: 'Step 1', room: room('zebra', { storeSlug: null }) });
+    http.expectOne({ method: 'POST', url: MINE }).flush(coming);
+    answer(MINE, [coming]);
+    fixture.detectChanges();
+    expect(titles(page)).toContain('zebra');
+    expect(page.querySelector('aside h2')!.textContent).toBe('zebra');
+    expect(page.querySelector('aside pre')!.textContent).toBe('Step 1');
   });
 
   it('shows why an upload was refused', () => {

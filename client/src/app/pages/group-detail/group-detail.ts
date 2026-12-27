@@ -1,5 +1,5 @@
 import { Component, ElementRef, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { Observable } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -8,9 +8,10 @@ import { GroupDetail as Group, Student, StudentCredentials } from '../../core/ap
 import { count } from '../../shared/cells';
 import { downloadCsv } from '../../shared/csv';
 import { Icon } from '../../shared/icon/icon';
+import { Back } from '../../shared/back/back';
 
 @Component({
-  imports: [RouterLink, DatePipe, Icon],
+  imports: [Back, DatePipe, Icon],
   selector: 'app-group-detail',
   styleUrl: './group-detail.scss',
   templateUrl: './group-detail.html',

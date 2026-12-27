@@ -6,6 +6,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Subject, startWith, switchMap } from 'rxjs';
 import { LiveSessions } from '../../core/live/live-sessions';
 import { AuthStore } from '../../core/auth/auth-store';
+import { fakeToken } from '../../core/auth/token-claims';
+import { RoomOrder } from '../../core/room-order';
 
 describe('RoomDetail', () => {
   let component: RoomDetail;
@@ -95,6 +97,34 @@ describe('RoomDetail', () => {
     expect(account?.textContent).toContain('player');
     expect(account?.textContent).toContain('secret123');
     http.verify();
+  });
+
+  it('leads a teacher to the rooms before and after it', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ slug: 'b' }) } } },
+      ],
+    });
+    TestBed.inject(AuthStore).setToken(fakeToken({ username: 'maria', role: 'Teacher' }));
+    const room = (slug: string, difficulty: string) => ({ slug, title: slug, description: '', category: 'Web', difficulty, points: 10 });
+    const http = TestBed.inject(HttpTestingController);
+    const show = async () => {
+      const f = TestBed.createComponent(RoomDetail);
+      f.detectChanges();
+      http.match('/api/v1/rooms').forEach((request) => request.flush([room('c', 'Hard'), room('b', 'Easy'), room('a', 'Intro')]));
+      await f.whenStable();
+      const page = f.nativeElement as HTMLElement;
+      expect(page.querySelector('app-back a')!.getAttribute('href')).toBe('/rooms');
+      return [...page.querySelectorAll('.where nav > *')].map((way) => way.getAttribute('href'));
+    };
+    // Opened from its address: the usual order of the list.
+    expect(await show()).toEqual(['/rooms/a', '/rooms/c']);
+
+    // From a list with a filter: only what was in it, and nothing after the last one.
+    TestBed.inject(RoomOrder).keep(['x', 'b']);
+    expect(await show()).toEqual(['/rooms/x', null]);
   });
 
   it.each([[true, '/kali'], [false, null]])('gives a teacher the Kali of the server, if it has one: %s', async (isOffered, link) => {

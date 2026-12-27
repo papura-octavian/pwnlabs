@@ -515,11 +515,6 @@ input[type='checkbox'] {
   }
 }
 
-.back {
-  display: inline-block;
-  padding: 0 0 8px;
-}
-
 // A list of things with a line above each. As a link, the whole row is pressed.
 .row {
   display: grid;
@@ -640,10 +635,6 @@ button.row:hover {
 
   .empty {
     padding: 32px 16px;
-  }
-
-  .back {
-    padding: 6px 16px 10px 0;
   }
 
   .columns {

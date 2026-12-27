@@ -36,6 +36,13 @@ describe('Places', () => {
     expect(places.link('/my-sessions')).toBe('/my-sessions/s1/rooms/guestbook');
   });
 
+  it('leads back to the list of a section, with its filter', async () => {
+    expect(places.list('/rooms')).toBe('/rooms');
+    await router.navigateByUrl('/rooms?q=web&page=2');
+    await router.navigateByUrl('/rooms/guestbook');
+    expect(places.list('/rooms')).toBe('/rooms?q=web&page=2');
+  });
+
   it('goes back to where the page was scrolled', async () => {
     await router.navigateByUrl('/my-sessions/s1');
     Object.defineProperty(window, 'scrollY', { value: 900, configurable: true });

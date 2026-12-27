@@ -15,6 +15,8 @@ export class Places {
   private readonly router = inject(Router);
   private readonly url = signal('');
   private readonly last = signal<Record<string, string>>({});
+  // The last address of each page, with what stood after its "?".
+  private readonly addresses = new Map<string, string>();
   private readonly scrolls = new Map<string, number>();
   private waiting = 0;
 
@@ -27,6 +29,7 @@ export class Places {
         const samePage = pathOf(url) === pathOf(this.url());
         this.url.set(url);
         this.last.update((last) => ({ ...last, [sectionOf(url)]: url }));
+        this.addresses.set(pathOf(url), url);
         if (!samePage) this.scrollTo(this.scrolls.get(url) ?? 0);
       }
     });
@@ -36,6 +39,7 @@ export class Places {
       if (!loggedIn()) {
         untracked(() => this.last.set({}));
         this.scrolls.clear();
+        this.addresses.clear();
       }
     });
   }
@@ -47,6 +51,11 @@ export class Places {
       return guideLink(this.url());
     }
     return this.isIn(section) ? section : (this.last()[section] ?? section);
+  }
+
+  /** Where a list leads back to: with the filter, the order and the page it had. */
+  list(path: string): string {
+    return this.addresses.get(path) ?? path;
   }
 
   isIn(section: string): boolean {

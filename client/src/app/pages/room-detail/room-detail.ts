@@ -10,18 +10,20 @@ import { AuthStore } from '../../core/auth/auth-store';
 import { Lab, SubmitFlagResponse } from '../../core/api/lab.model';
 import { Room, RoomProgress } from '../../core/api/room.model';
 import { SessionStatus, StudentSession } from '../../core/api/session.model';
+import { RoomOrder } from '../../core/room-order';
 import { RoomStars } from '../../core/room-stars';
 import { RunningLabs } from '../../core/running-labs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, MonoTypeOperatorFunction, Observable, catchError, defer, filter, merge, of, tap } from 'rxjs';
+import { Back } from '../../shared/back/back';
 import { LabPanel } from '../../shared/lab-panel/lab-panel';
 import { Icon } from '../../shared/icon/icon';
 import { Countdown } from '../../shared/countdown/countdown';
 import { RoomStrip } from '../../shared/room-strip/room-strip';
 import { megabytes, memoryOf } from '../../shared/room-memory';
 import { count } from '../../shared/cells';
-import { categoryName } from '../../shared/room-filter/room-catalog';
+import { categoryName, findRooms, readLine } from '../../shared/room-filter/room-catalog';
 
 const DUEL_POLL_MS = 3000;
 
@@ -29,7 +31,7 @@ const DUEL_POLL_MS = 3000;
 let lastSession: { userId?: string; session: StudentSession } | null = null;
 
 @Component({
-  imports: [RouterLink, LabPanel, Icon, Countdown, RoomStrip],
+  imports: [Back, RouterLink, LabPanel, Icon, Countdown, RoomStrip],
   selector: 'app-room-detail',
   styleUrl: './room-detail.scss',
   templateUrl: './room-detail.html',
@@ -65,6 +67,12 @@ export class RoomDetail {
   private changes = 0;
   protected readonly room = signal<Room | null>(null);
   protected readonly notFound = signal(false);
+  // The rooms before and after this one, in the order of the list the teacher came from; null while it is not known.
+  private readonly order = signal<string[]>([]);
+  protected readonly neighbours = computed(() => {
+    const place = this.order().indexOf(this.slug);
+    return place < 0 ? null : { before: this.order()[place - 1], after: this.order()[place + 1] };
+  });
   // The user's progress in this room; null when logged out or not loaded yet.
   protected readonly progress = signal<RoomProgress | null>(null);
   protected readonly starting = signal(false);
@@ -150,6 +158,10 @@ export class RoomDetail {
       },
       error: failed,
     });
+    this.order.set(inject(RoomOrder).around(this.slug));
+    if (!this.order().length && this.authStore.role() === 'Teacher') {
+      this.roomsApi.getAll().pipe(catchError(() => EMPTY)).subscribe((rooms) => this.order.set(findRooms(rooms, readLine('', [])).map((room) => room.slug)));
+    }
     if (this.authStore.isLoggedIn()) {
       this.loadMyLabs().subscribe();
       this.usersApi.getMyRoomProgress(this.slug).subscribe((progress) => this.progress.set(progress));

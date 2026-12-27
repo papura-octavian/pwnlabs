@@ -39,16 +39,6 @@ tbody th {
   width: 34%;
   font-weight: 600;
 
-  a {
-    display: inline-block;
-    padding: 10px 0;
-    color: var(--text);
-
-    &:hover {
-      color: var(--link);
-    }
-  }
-
   label {
     display: inline-flex;
     gap: 12px;
@@ -63,74 +53,15 @@ tbody th {
     margin: 0 4px 0 -8px;
   }
 
-  .title {
-    color: var(--text);
-  }
-
   .note {
     color: var(--muted);
     font-size: 13px;
     font-weight: 400;
-
-    &[data-kind='busy'] {
-      color: var(--link);
-    }
-
-    &[data-kind='failed'] {
-      color: var(--danger);
-    }
-  }
-
-  a + .note,
-  .title + .note,
-  .sr-only + .note {
-    margin-left: 10px;
-  }
-
-  > .cell {
-    display: inline-block;
-    width: 9px;
-    height: 15px;
-    margin-left: 10px;
-    vertical-align: -2px;
   }
 }
 
-.away {
-  visibility: hidden;
-}
-
-tbody tr:hover > *,
-tbody tr.lit > * {
+tbody tr:hover > * {
   background: var(--surface);
-}
-
-// A row and the part that opens under it are one thing, so the line comes after the part.
-.folds > * {
-  border-bottom: 0;
-}
-
-.under > td {
-  height: auto;
-  padding: 0;
-  white-space: normal;
-}
-
-.part {
-  padding: 0 0 12px 32px;
-}
-
-td.more {
-  width: 1px;
-  padding: 0 0 0 14px;
-  text-align: right;
-
-  button {
-    min-width: 34px;
-    color: var(--link);
-    font-weight: 500;
-    text-align: right;
-  }
 }
 
 td button {
@@ -186,19 +117,14 @@ td button {
     display: flex;
     flex-wrap: wrap;
     gap: 0 12px;
-    // The second line stands under the title, which comes after the star, and after the box where rooms are chosen.
+    // The second line stands under the title, which comes after the star and the box.
     padding: 4px 0 8px var(--before-title);
     border-bottom: 1px solid var(--border);
 
-    --before-title: 30px;
-
-    &:has(label) {
-      --before-title: 60px;
-    }
+    --before-title: 60px;
   }
 
-  tbody tr:hover,
-  tbody tr.lit {
+  tbody tr:hover {
     background: var(--surface);
   }
 
@@ -215,11 +141,6 @@ td button {
   tbody th {
     flex: 1 0 calc(100% + var(--before-title));
     margin-left: calc(-1 * var(--before-title));
-    padding-right: 52px;
-
-    a {
-      padding: 8px 0 4px;
-    }
 
     label {
       display: inline-flex;
@@ -244,38 +165,5 @@ td button {
     &::after {
       content: ' points';
     }
-  }
-
-  tbody td.more {
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: auto;
-
-    button {
-      min-width: 48px;
-      min-height: 48px;
-      font-size: 15px;
-    }
-  }
-
-  tbody tr.folds {
-    padding-bottom: 6px;
-    border-bottom: 0;
-  }
-
-  tbody tr.under {
-    padding: 0;
-
-    > td {
-      flex: 1 1 100%;
-      min-width: 0;
-      margin: 0;
-      font-size: 15px;
-    }
-  }
-
-  .part {
-    padding: 0 0 12px 30px;
   }
 }

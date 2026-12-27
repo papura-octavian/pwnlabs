@@ -24,10 +24,74 @@
   }
 
   @if (found().length) {
-    <app-room-table [rooms]="found()" [solved]="solvedSlugs()" [notes]="notes()" [open]="open()" (openChange)="setOpen($event)" (picked)="pick($event)">
-      <ng-template let-room>
+    <div #bar class="bar">
+      <div class="tabs" role="group" aria-label="Order">
+        @for (choice of orders; track choice.name) {
+          <button type="button" [attr.aria-pressed]="order() === choice" (click)="setOrder(choice)">{{ choice.name }}</button>
+        }
+      </div>
+      <app-page-size [size]="size()" (sizeChange)="setSize($event)" />
+    </div>
+    <div class="columns">
+      <div>
+        <ul class="rooms">
+          @for (row of rows(); track row.room.slug) {
+            @let lit = chosen()?.slug === row.room.slug;
+            <li [class.lit]="lit">
+              <div class="line">
+                <app-star [room]="row.room" [class.away]="row.note?.locked" />
+                <span class="picture">@if (row.image && !broken().has(row.image)) { <img [src]="row.image" alt="" loading="lazy" width="1200" height="675" (error)="hide(row.image)" /> }</span>
+                <button type="button" class="name" [attr.aria-pressed]="narrow() ? null : lit" [attr.aria-expanded]="narrow() ? lit : null" (click)="choose(row.room.slug)">
+                  <span>
+                    <b>{{ row.room.title }}</b>
+                    @if (solvedSlugs().has(row.room.slug)) { <i class="cell solved" title="You solved it" aria-hidden="true"></i><span class="sr-only">Solved</span> }
+                    @if (row.note; as note) { <span class="note" [attr.data-kind]="note.kind">{{ note.text }}</span> }
+                  </span>
+                  <span class="muted">{{ row.info }}</span>
+                </button>
+                <span class="muted needs">{{ row.needs }}</span>
+              </div>
+              <!-- On a narrow screen the room opens under its row; next to the list there is no place. -->
+              @if (narrow() && lit) { <div class="under"><ng-container [ngTemplateOutlet]="side" /></div> }
+            </li>
+          }
+        </ul>
+        <app-pager [total]="found().length" [size]="size()" [page]="page()" (turned)="turn($event)" />
+      </div>
+      @if (!narrow()) { <aside aria-label="The chosen room" class="box"><ng-container [ngTemplateOutlet]="side" /></aside> }
+    </div>
+
+    <ng-template #side>
+      <!-- A list of one, so that another room starts everything in it again. -->
+      @for (room of chosenList(); track room.slug) {
         @let mine = mineBySlug().get(room.slug);
         @let building = mine?.status === 'Building';
+        @let usable = !mine || mine.usable;
+        @let tested = room.verification !== 'NotTested';
+        @let image = imageOf(room);
+        @if (!narrow()) {
+          <span class="picture">@if (image && !broken().has(image)) { <img [src]="image" [alt]="'The first page of ' + room.title" width="1200" height="675" (error)="hide(image)" /> }</span>
+          <h2>{{ room.title }}</h2>
+          <p class="muted info">{{ infoOf(room) }}</p>
+        }
+        <div class="about">
+          @for (paragraph of paragraphsOf(room); track $index) { <p>{{ paragraph }}</p> }
+        </div>
+        <dl>
+          @for (fact of factsOf(room); track fact.name) {
+            <div><dt class="muted">{{ fact.name }}</dt><dd>{{ fact.value }}</dd></div>
+          }
+        </dl>
+
+        @if (usable) {
+          <div class="actions main">
+            @if (tested) {
+              <a class="btn btn-primary" routerLink="/sessions/new" [queryParams]="{ room: room.slug }">Use it in a session</a>
+            }
+            <a class="btn" [class]="tested ? 'btn-secondary' : 'btn-primary'" [routerLink]="['/rooms', room.slug]">Try it yourself</a>
+          </div>
+          @if (!tested) { <p class="muted small">Solve it once, then you can use it in a session.</p> }
+        }
         @if (asked()) {
           <div class="ask" role="alertdialog" [attr.aria-label]="'Remove ' + room.title" (keydown.escape)="asked.set(false)">
             @if (room.storeSlug) {
@@ -40,9 +104,6 @@
           </div>
         } @else {
           <div class="buttons">
-            @if ((!mine || mine.usable) && room.verification !== 'NotTested') {
-              <a class="text-btn" routerLink="/sessions/new" [queryParams]="{ room: room.slug }">Use it in a new session</a>
-            }
             @if (room.storeSlug; as slug) {
               <a class="text-btn" [routerLink]="['/store', slug]">See it in the store</a>
               @if (mine?.status === 'Failed') {
@@ -62,16 +123,14 @@
               <button type="button" class="text-btn danger" [disabled]="busy()" (click)="asked.set(true)">{{ room.storeSlug ? 'Remove' : 'Delete' }}</button>
             }
           </div>
-          @if (room.usesAi && room.storeSlug && (!mine || mine.usable) && shown() === room.slug) {
-            <app-room-model [slug]="room.slug" />
-          }
-          @if (mine && logged()) {
-            <pre tabindex="0" [attr.aria-label]="'Log of ' + room.title">{{ mine.log || 'Nothing written yet.' }}</pre>
-            @if (building) { <div class="progress-line busy"><i></i></div> }
-          }
         }
-      </ng-template>
-    </app-room-table>
+        @if (room.usesAi && room.storeSlug && usable) { <app-room-model [slug]="room.slug" /> }
+        @if (mine && logged()) {
+          <pre tabindex="0" [attr.aria-label]="'Log of ' + room.title">{{ mine.log || 'Nothing written yet.' }}</pre>
+          @if (building) { <div class="progress-line busy"><i></i></div> }
+        }
+      }
+    </ng-template>
   } @else if (all.length) {
     <p class="none">Nothing fits all of these words. Take one out of the line.</p>
   } @else {

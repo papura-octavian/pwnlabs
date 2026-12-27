@@ -1,7 +1,7 @@
 @if (sessionId) {
   @if (session(); as session) {
     <div class="where">
-      <a [routerLink]="['/my-sessions', sessionId]">{{ session.name }}</a>
+      <app-back [to]="'/my-sessions/' + sessionId">{{ session.name }}</app-back>
       <span class="muted">Room {{ place() }} of {{ session.rooms.length }}. Press a block to change the room.</span>
       @if (session.endsAt && session.status !== 'Closed') {
         <span class="left"><app-countdown [until]="session.endsAt" [pausedAt]="session.pausedAt" /> {{ session.status === 'Paused' ? 'paused' : 'left' }}</span>
@@ -9,10 +9,23 @@
     </div>
     <app-room-strip [sessionId]="sessionId" [rooms]="session.rooms" [current]="slug" [height]="16" />
   } @else {
-    <div class="where"><a [routerLink]="['/my-sessions', sessionId]">{{ sessionName() || 'Session' }}</a></div>
+    <div class="where"><app-back [to]="'/my-sessions/' + sessionId">{{ sessionName() || 'Session' }}</app-back></div>
   }
 } @else {
-  <div class="where"><a routerLink="/rooms">Rooms</a></div>
+  <div class="where">
+    <app-back to="/rooms">All rooms</app-back>
+    @if (neighbours(); as near) {
+      <nav aria-label="Other rooms">
+        @for (way of [{ name: 'Previous room', slug: near.before }, { name: 'Next room', slug: near.after }]; track way.name) {
+          @if (way.slug) {
+            <a class="btn btn-secondary" [routerLink]="['/rooms', way.slug]">{{ way.name }}</a>
+          } @else {
+            <button type="button" class="btn btn-secondary" disabled>{{ way.name }}</button>
+          }
+        }
+      </nav>
+    }
+  </div>
 }
 
 @if (room(); as r) {

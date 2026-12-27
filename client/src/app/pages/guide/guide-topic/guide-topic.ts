@@ -4,9 +4,10 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { GuideBoard } from '../guide-board/guide-board';
 import { ALL_TOPICS, GUIDE_TOPICS } from '../topics';
+import { Back } from '../../../shared/back/back';
 
 @Component({
-  imports: [GuideBoard, RouterLink],
+  imports: [Back, GuideBoard, RouterLink],
   selector: 'app-guide-topic',
   styleUrl: './guide-topic.scss',
   templateUrl: './guide-topic.html',

@@ -18,13 +18,14 @@ import { fitOf } from '../../shared/class-fit';
 import { megabytes } from '../../shared/room-memory';
 import { Seats } from '../../shared/seats/seats';
 import { Icon } from '../../shared/icon/icon';
+import { Back } from '../../shared/back/back';
 
 const MIN_MINUTES = 5;
 // Several rooms pressed one after another are one question to the server.
 const AI_CHECK_MS = 200;
 
 @Component({
-  imports: [AiWarning, RoomFilter, RoomTable, Icon, ReactiveFormsModule, RouterLink, Seats],
+  imports: [Back, AiWarning, RoomFilter, RoomTable, Icon, ReactiveFormsModule, RouterLink, Seats],
   selector: 'app-session-new',
   styleUrl: './session-new.scss',
   templateUrl: './session-new.html',
