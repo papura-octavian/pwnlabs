@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Pwnlabs.Application.Abstractions;
+using Pwnlabs.Application.Server;
 using Pwnlabs.Domain.Entities;
 using Pwnlabs.Domain.Enums;
 
@@ -64,9 +65,15 @@ public class RoomRepository : IRoomRepository
             && !_db.Sessions.Any(s => s.Status != SessionStatus.Closed && s.Rooms.Any(x => x.RoomId == r.Id)))
         .ToListAsync();
 
-    public Task<int?> GetHeaviestMemoryMbAsync() => _db.Rooms
-        .Where(r => r.IsPublished && r.Image != "" && r.UsualMemoryMb != null)
-        .MaxAsync(r => r.UsualMemoryMb / r.Players);
+    public async Task<List<HeavyRoom>> GetHeaviestRoomsAsync(int most)
+    {
+        var rooms = await _db.Rooms
+            .Where(r => r.IsPublished && r.Image != "" && r.UsualMemoryMb != null)
+            .GroupBy(r => new { r.OwnerId, Name = r.StoreSlug ?? r.Slug })
+            .Select(g => new { g.Key.OwnerId, Title = g.Max(r => r.Title)!, MemoryMb = g.Max(r => r.UsualMemoryMb!.Value / r.Players) })
+            .OrderByDescending(r => r.MemoryMb).ThenBy(r => r.Title).Take(most).ToListAsync();
+        return rooms.Select(r => new HeavyRoom(r.Title, r.MemoryMb, r.OwnerId)).ToList();
+    }
 
     public async Task<List<RoomModelUse>> GetModelUseAsync()
     {

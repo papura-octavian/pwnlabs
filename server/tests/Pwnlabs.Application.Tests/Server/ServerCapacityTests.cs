@@ -26,10 +26,10 @@ public class ServerCapacityTests
     public ServerCapacityTests()
     {
         _settings.GetAsync().Returns(_chosen);
-        _rooms.GetHeaviestMemoryMbAsync().Returns(171);
+        _rooms.GetHeaviestRoomsAsync(Arg.Any<int>()).Returns([new HeavyRoom("Guestbook", 171, null), new HeavyRoom("Corridor", 156, null), new HeavyRoom("Locksmith", 112, null)]);
         GivenMemory(128 * Gb);
         _sut = new ServerCapacity(_settings, _orchestrator, _hardware, _rooms, _labs, _desktops, Options.Create(new ServerOptions()),
-            Options.Create(new LabOptions { MemoryLimitMb = 128, MaxActiveLabsServer = 100 }), Options.Create(_desktopOptions));
+            Options.Create(new LabOptions { MemoryLimitMb = 128, MaxActiveLabsServer = 100, MaxActiveLabsPerUser = 1 }), Options.Create(_desktopOptions));
     }
 
     [Theory]
@@ -48,8 +48,27 @@ public class ServerCapacityTests
     [Fact]
     public async Task Limits_NoRoomWasMeasured_CountWithTheLimitOfALab()
     {
-        _rooms.GetHeaviestMemoryMbAsync().Returns((int?)null);
+        _rooms.GetHeaviestRoomsAsync(Arg.Any<int>()).Returns([]);
         Assert.Equal(128, (await _sut.GetLimitsAsync()).StudentMb);
+
+        _chosen.LabsEach = 2;
+        GivenMemory(3 * Gb); // 1024 MB for labs of 128
+        Assert.Equal(4 * 2, (await _sut.GetLimitsAsync()).LabLimit);
+    }
+
+    [Fact]
+    public async Task Limits_NobodyChoseLabsEach_ComesFromTheConfiguration() => Assert.Equal(1, (await _sut.GetLimitsAsync()).LabsEach);
+
+    [Theory]
+    [InlineData(3, 300, 65)] // 171 + 156 + 112 MB for each student, and 1300 more with Kali
+    [InlineData(5, 500, 65)] // there are only three rooms to open
+    public async Task Limits_MoreLabsEach_CountWithThatManyOfTheHeaviestRooms(int each, int labs, int desktops)
+    {
+        _chosen.LabsEach = each;
+
+        var limits = await _sut.GetLimitsAsync();
+
+        Assert.Equal((each, labs, desktops, 171), (limits.LabsEach, limits.LabLimit, limits.DesktopLimit, limits.StudentMb));
     }
 
     [Fact]

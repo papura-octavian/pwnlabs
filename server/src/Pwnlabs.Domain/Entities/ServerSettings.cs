@@ -9,4 +9,7 @@ public class ServerSettings
     public int? MemoryMb { get; set; }
     public int? LabLimit { get; set; }
     public int? DesktopLimit { get; set; }
+
+    // How many labs one student may keep open at the same time.
+    public int? LabsEach { get; set; }
 }

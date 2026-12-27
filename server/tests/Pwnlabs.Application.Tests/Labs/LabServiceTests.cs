@@ -35,7 +35,6 @@ public class LabServiceTests
         var options = Options.Create(new LabOptions
         {
             LifetimeMinutes = 60,
-            MaxActiveLabsPerUser = 1,
         });
 
         _labRepository.GetActiveByUserAsync(Arg.Any<Guid>()).Returns(new List<LabInstance>());
@@ -216,7 +215,6 @@ public class LabServiceTests
         var options = Options.Create(new LabOptions
         {
             LifetimeMinutes = 60,
-            MaxActiveLabsPerUser = 1,
             PublicHost = "192.168.56.1",
         });
         var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), _desktops, _gateway, _sessions, _notifier, _capacity, NullLogger<LabService>.Instance);
@@ -316,9 +314,8 @@ public class LabServiceTests
         var options = Options.Create(new LabOptions
         {
             LifetimeMinutes = 60,
-            MaxActiveLabsPerUser = 3,
         });
-        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), _desktops, _gateway, _sessions, _notifier, _capacity, NullLogger<LabService>.Instance);
+        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), _desktops, _gateway, _sessions, _notifier, Capacity.Of(labsEach: 3), NullLogger<LabService>.Instance);
 
         _labRepository.CountActiveByUserAsync(_userId).Returns(3);   // user is AT the limit
 
@@ -338,7 +335,6 @@ public class LabServiceTests
         var options = Options.Create(new LabOptions
         {
             LifetimeMinutes = 60,
-            MaxActiveLabsPerUser = 1,
         });
         var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), _desktops, _gateway, _sessions, _notifier, _capacity, NullLogger<LabService>.Instance);
 
@@ -360,9 +356,8 @@ public class LabServiceTests
         var options = Options.Create(new LabOptions
         {
             LifetimeMinutes = 60,
-            MaxActiveLabsPerUser = 3,
         });
-        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), _desktops, _gateway, _sessions, _notifier, _capacity, NullLogger<LabService>.Instance);
+        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), _desktops, _gateway, _sessions, _notifier, Capacity.Of(labsEach: 3), NullLogger<LabService>.Instance);
 
         var room = CreateRoom();
         var existingLab = CreateLab(_userId);
@@ -391,9 +386,8 @@ public class LabServiceTests
         var options = Options.Create(new LabOptions
         {
             LifetimeMinutes = 60,
-            MaxActiveLabsPerUser = 3,
         });
-        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), _desktops, _gateway, _sessions, _notifier, _capacity, NullLogger<LabService>.Instance);
+        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), _desktops, _gateway, _sessions, _notifier, Capacity.Of(labsEach: 3), NullLogger<LabService>.Instance);
 
         var room = CreateRoom();
         var existingLab = CreateLab(_userId);
@@ -523,7 +517,6 @@ public class LabServiceTests
         var options = Options.Create(new LabOptions
         {
             LifetimeMinutes = 60,
-            MaxActiveLabsPerUser = 1,
             AiBaseUrl = "http://ollama:11434",
             AiModel = "small-model",
         });
@@ -545,7 +538,7 @@ public class LabServiceTests
     [Fact]
     public async Task StartAsync_InASession_UsesTheModelItsTeacherChose()
     {
-        var options = Options.Create(new LabOptions { LifetimeMinutes = 60, MaxActiveLabsPerUser = 1, AiBaseUrl = "http://ollama:11434", AiModel = "usual" });
+        var options = Options.Create(new LabOptions { LifetimeMinutes = 60, AiBaseUrl = "http://ollama:11434", AiModel = "usual" });
         var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), _desktops, _gateway, _sessions, _notifier, _capacity, NullLogger<LabService>.Instance);
         var (session, student, _) = GivenDuel();
         var room = session.Rooms[0].Room!;

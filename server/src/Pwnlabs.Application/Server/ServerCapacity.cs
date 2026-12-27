@@ -12,7 +12,12 @@ namespace Pwnlabs.Application.Server;
 /// <param name="StudentMb">What one student needs in the heaviest room of this server.</param>
 /// <param name="LabLimit">Labs at the same time.</param>
 /// <param name="DesktopLimit">Kali desktops at the same time.</param>
-public record ServerLimits(long TotalMb, long MemoryMb, int StudentMb, int LabLimit, int DesktopLimit);
+/// <param name="LabsEach">Labs one student may keep open at the same time.</param>
+public record ServerLimits(long TotalMb, long MemoryMb, int StudentMb, int LabLimit, int DesktopLimit, int LabsEach = 1);
+
+/// <param name="MemoryMb">For one student.</param>
+/// <param name="OwnerId">The teacher who made the room; null for the rooms of the store.</param>
+public record HeavyRoom(string Title, int MemoryMb, Guid? OwnerId);
 
 /// <param name="MemoryMb">What the running labs and desktops usually take, not a measurement.</param>
 public record ServerUse(int Labs, int Desktops, long MemoryMb);
@@ -49,17 +54,22 @@ public class ServerCapacity(
     {
         var chosen = await settings.GetAsync();
         var total = (await orchestrator.GetMachineAsync()).MemoryMb;
-        var student = Math.Max(1, await rooms.GetHeaviestMemoryMbAsync() ?? labOptions.Value.MemoryLimitMb);
+        var each = Math.Max(1, chosen.LabsEach ?? labOptions.Value.MaxActiveLabsPerUser);
+
+        // The worst case: every student keeps the heaviest rooms open, as many as they may.
+        var heaviest = await rooms.GetHeaviestRoomsAsync(each);
+        var student = Math.Max(1, heaviest.Count == 0 ? labOptions.Value.MemoryLimitMb : heaviest[0].MemoryMb);
+        var worst = Math.Max(1, heaviest.Count == 0 ? student * each : heaviest.Take(each).Sum(r => r.MemoryMb));
 
         // The memory of the machine can get smaller after the owner chose.
         var memory = Math.Min(total, chosen.MemoryMb ?? Suggest(total));
-        var labLimit = chosen.LabLimit ?? (int)Math.Clamp(memory / student, 1, Math.Max(1, labOptions.Value.MaxActiveLabsServer));
+        var labLimit = chosen.LabLimit ?? (int)Math.Clamp(memory / worst, 1, Math.Max(1, labOptions.Value.MaxActiveLabsServer)) * each;
 
         var most = desktopOptions.Value.Max;
-        var fit = memory / (student + desktopOptions.Value.UsualMemoryMb);
-        var desktopLimit = most == 0 ? 0 : chosen.DesktopLimit ?? (int)Math.Min(fit, Math.Min(labLimit, most));
+        var fit = memory / (worst + desktopOptions.Value.UsualMemoryMb);
+        var desktopLimit = most == 0 ? 0 : chosen.DesktopLimit ?? (int)Math.Min(fit, Math.Min(Math.Max(1, labLimit / each), most));
 
-        return new ServerLimits(total, memory, student, labLimit, desktopLimit);
+        return new ServerLimits(total, memory, student, labLimit, desktopLimit, each);
     }
 
     public async Task<ServerUse> GetUseAsync()

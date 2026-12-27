@@ -1,3 +1,4 @@
+using Pwnlabs.Application.Server;
 using Pwnlabs.Domain.Entities;
 
 namespace Pwnlabs.Application.Abstractions;
@@ -35,8 +36,9 @@ public interface IRoomRepository
     /// <summary>Rooms built from the store that nobody has installed and no lab or unfinished session needs.</summary>
     Task<List<Room>> GetUnusedAsync();
 
-    /// <summary>What one student needs in the heaviest room that was measured; null when none was.</summary>
-    Task<int?> GetHeaviestMemoryMbAsync();
+    /// <summary>The rooms that take the most memory for one student, the heaviest first. Only the measured ones, and each room
+    /// once, however many versions of it are here.</summary>
+    Task<List<HeavyRoom>> GetHeaviestRoomsAsync(int most);
 
     /// <summary>The rooms this server can start that talk to an AI model, and with which ones: what the teachers chose, what
     /// they are trying, and the model of the room unless all of them chose another.</summary>

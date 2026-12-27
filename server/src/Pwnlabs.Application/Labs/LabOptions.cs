@@ -25,10 +25,11 @@ public class LabOptions
     // How long a lab still runs after its last flag was found.
     public int MinutesAfterCompletion { get; set; } = 5;
 
-    public int MaxActiveLabsPerUser  { get; set; }
+    // Used until the owner sets another number on the Server page.
+    public int MaxActiveLabsPerUser { get; set; } = 1;
 
     // The most labs at the same time that pwnlabs chooses by itself, however much memory there is: more were never
-    // tested. The owner can set another number on the Server page.
+    // tested. With more labs for each student, it is the most students. The owner can set another number on the Server page.
     public int MaxActiveLabsServer { get; set; } = 100;
 
     // Address the platform listens on for the labs. 127.0.0.1 keeps them reachable from this

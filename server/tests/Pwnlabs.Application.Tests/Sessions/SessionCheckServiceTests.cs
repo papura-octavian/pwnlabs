@@ -41,6 +41,25 @@ public class SessionCheckServiceTests
     }
 
     [Fact]
+    public async Task MoreLabsEach_TheHeaviestRoomsCountTogether()
+    {
+        var session = ClassOf(20, kali: true, rooms: [RoomOf(50, "Small"), RoomOf(100, "Big"), RoomOf(70, "Middle")]);
+        var check = await CheckAsync(session, labsEach: 2);
+        Assert.Equal((20, 20 * (170 + 1000L)), (check.Fits, check.NeededMb));
+        Assert.Equal(["Big", "Middle"], check.Worst.Rooms);
+        Assert.Equal((20 * 170L, 20 * 1000L), (check.Worst.LabsMb, check.Worst.DesktopsMb));
+
+        Assert.Equal((15, "Labs"), await FitsAsync(session, labs: 31, labsEach: 2));
+    }
+
+    [Fact]
+    public async Task MoreLabsEachThanRooms_OnlyTheRoomsCount()
+    {
+        Assert.Equal((20, null), await FitsAsync(ClassOf(20), labs: 20, labsEach: 3));
+        Assert.Equal(20 * 100, (await CheckAsync(ClassOf(20), labsEach: 3)).NeededMb);
+    }
+
+    [Fact]
     public async Task NotEnoughMemory_SaysHowManyFitAndIfKaliIsTheReason()
     {
         // 100 MB for the lab and 1000 for Kali.
@@ -149,15 +168,21 @@ public class SessionCheckServiceTests
     public async Task SessionOfAnotherTeacher_IsNotFound() =>
         await Assert.ThrowsAsync<NotFoundException>(() => Sut().CheckAsync(_teacher, Guid.NewGuid(), default));
 
-    private async Task<ServerCheck> CheckAsync(Session session, long memoryMb = 1_000_000, int labs = 1000, int desktops = 1000)
+    private async Task<(int, string?)> FitsAsync(Session session, int labs, int labsEach)
     {
-        _sessions.GetAsync(_teacher, session.Id).Returns(session);
-        return await Sut(memoryMb, labs, desktops).CheckAsync(_teacher, session.Id, default);
+        var check = await CheckAsync(session, labs: labs, labsEach: labsEach);
+        return (check.Fits, check.Limit);
     }
 
-    private SessionCheckService Sut(long memoryMb = 1000, int labs = 10, int desktops = 10) => new(_sessions, _rooms, _orchestrator,
-        Capacity.Of(labs, desktops, memoryMb), _hardware, _ollama,
-        Options.Create(new LabOptions { MemoryLimitMb = 128, MaxActiveLabsPerUser = 1, AiModel = "nine:9b" }), Options.Create(new DesktopOptions { UsualMemoryMb = 1000 }));
+    private async Task<ServerCheck> CheckAsync(Session session, long memoryMb = 1_000_000, int labs = 1000, int desktops = 1000, int labsEach = 1)
+    {
+        _sessions.GetAsync(_teacher, session.Id).Returns(session);
+        return await Sut(memoryMb, labs, desktops, labsEach).CheckAsync(_teacher, session.Id, default);
+    }
+
+    private SessionCheckService Sut(long memoryMb = 1000, int labs = 10, int desktops = 10, int labsEach = 1) => new(_sessions, _rooms, _orchestrator,
+        Capacity.Of(labs, desktops, memoryMb, labsEach: labsEach), _hardware, _ollama,
+        Options.Create(new LabOptions { MemoryLimitMb = 128, AiModel = "nine:9b" }), Options.Create(new DesktopOptions { UsualMemoryMb = 1000 }));
 
     private static Session ClassOf(int students, bool kali = false, DateTime? endsAt = null, Room[]? rooms = null)
     {
@@ -168,7 +193,7 @@ public class SessionCheckServiceTests
         return session;
     }
 
-    private static Room RoomOf(int memoryMb) => new() { Slug = "room", Title = "Room", Description = "d", Image = "i", UsualMemoryMb = memoryMb };
+    private static Room RoomOf(int memoryMb, string title = "Room") => new() { Slug = "room", Title = title, Description = "d", Image = "i", UsualMemoryMb = memoryMb };
 
     private static Room AiRoom(string title, string model) =>
         new() { Slug = title.ToLowerInvariant(), Title = title, Description = "d", Image = "i", UsualMemoryMb = 10, UsesAi = true, AiModel = model };

@@ -149,19 +149,19 @@ public class LabService : ILabService
     // Labs that are still starting count too: they are not in the database yet.
     private async Task<Room> CheckCanStartAsync(Guid userId, string roomSlug, Session? session, int places = 1)
     {
+        var limits = await _capacity.GetLimitsAsync();
         var countUserLabs = await _labRepository.CountActiveByUserAsync(userId) + _startGate.CountStarting(userId);
-        if (countUserLabs >= _options.MaxActiveLabsPerUser)
+        if (countUserLabs >= limits.LabsEach)
         {
-            if (_options.MaxActiveLabsPerUser == 1)
+            if (limits.LabsEach == 1)
             {
-                throw new ConflictException("You already have an active lab. Stop it before starting a new one.");   
+                throw new ConflictException("You already have an active lab. Stop it before starting a new one.");
             }
-            
-            throw new ConflictException($"You already have {_options.MaxActiveLabsPerUser} labs open. Stop one of them to start a new one.");
+
+            throw new ConflictException($"You already have {limits.LabsEach} labs open. Stop one of them to start a new one.");
         }
 
         var countServerLabs = await _labRepository.CountAllRunningAsync() + _startGate.CountStarting();
-        var limits = await _capacity.GetLimitsAsync();
         if (countServerLabs + places > limits.LabLimit)
         {
             throw new ConflictException(ServerIsFull);

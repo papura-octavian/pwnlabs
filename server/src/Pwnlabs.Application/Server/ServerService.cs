@@ -40,11 +40,13 @@ public class ServerService(
         var owner = await users.GetOwnerAsync();
         var use = await capacity.GetUseAsync();
         var modelUse = await GetModelUseAsync();
+        var heaviest = (await rooms.GetHeaviestRoomsAsync(ServerSettingsRequest.MostLabsEach))
+            .Select(r => new HeaviestRoom(r.OwnerId is null || r.OwnerId == teacherId ? r.Title : null, r.MemoryMb)).ToList();
         var (memory, card) = await computer;
 
         return new ServerDetails(owner?.Id == teacherId, owner?.DisplayName, machine.MemoryMb, Math.Max(memory, machine.MemoryMb), machine.Processors, card,
             hardware.GetFreeDiskMb(machine.DataFolder), options.Value.MinFreeDiskMb, limits.MemoryMb, limits.StudentMb, desktopOptions.Value.UsualMemoryMb,
-            labOptions.Value.MaxActiveLabsServer, desktopOptions.Value.Max, chosen.LabLimit, chosen.DesktopLimit, use, ToAi(await installed, modelUse));
+            limits.LabsEach, heaviest, labOptions.Value.MaxActiveLabsServer, desktopOptions.Value.Max, chosen.LabLimit, chosen.DesktopLimit, use, ToAi(await installed, modelUse));
     }
 
     public async Task SaveAsync(Guid teacherId, ServerSettingsRequest request)
@@ -58,7 +60,8 @@ public class ServerService(
         {
             MemoryMb = request.MemoryMb,
             LabLimit = request.LabLimit,
-            DesktopLimit = request.DesktopLimit
+            DesktopLimit = request.DesktopLimit,
+            LabsEach = request.LabsEach
         });
     }
 

@@ -12,7 +12,8 @@ namespace Pwnlabs.Api.Controllers;
 /// <param name="MemoryMb">The memory the labs and the desktops may use.</param>
 /// <param name="LabLimit">Labs at the same time.</param>
 /// <param name="DesktopLimit">Kali desktops at the same time.</param>
-public record ServerResponse(long MemoryMb, int LabLimit, int DesktopLimit, int DesktopMemoryMb, int DesktopMaxMemoryMb);
+/// <param name="LabsEach">Labs one student may keep open at the same time.</param>
+public record ServerResponse(long MemoryMb, int LabLimit, int DesktopLimit, int DesktopMemoryMb, int DesktopMaxMemoryMb, int LabsEach);
 
 /// <summary>The server itself. Every teacher may read about it; the services let only the owner change something.</summary>
 [Route("api/v1/server")]
@@ -24,7 +25,7 @@ public class ServerController(IServerCapacity capacity, IServerService server, I
     public async Task<ServerResponse> Get()
     {
         var limits = await capacity.GetLimitsAsync();
-        return new ServerResponse(limits.MemoryMb, limits.LabLimit, limits.DesktopLimit, desktops.Value.UsualMemoryMb, desktops.Value.MemoryMb);
+        return new ServerResponse(limits.MemoryMb, limits.LabLimit, limits.DesktopLimit, desktops.Value.UsualMemoryMb, desktops.Value.MemoryMb, limits.LabsEach);
     }
 
     /// <summary>The Server page. Slower, because it looks at the computer.</summary>

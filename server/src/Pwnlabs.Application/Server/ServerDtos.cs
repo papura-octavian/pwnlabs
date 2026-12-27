@@ -7,12 +7,17 @@ namespace Pwnlabs.Application.Server;
 /// <param name="FreeDiskMb">Null when it cannot be found out.</param>
 /// <param name="MinFreeDiskMb">Below this, no room is installed.</param>
 /// <param name="StudentMb">What one student needs in the heaviest room.</param>
+/// <param name="LabsEach">Labs one student may keep open at the same time.</param>
+/// <param name="HeaviestRooms">Those that count in the worst case, the heaviest first: as many as LabsEach can ever be.</param>
 /// <param name="MostLabs">The most labs pwnlabs chooses by itself.</param>
 /// <param name="MostDesktops">The same for the Kali desktops; 0 when this installation has none.</param>
 /// <param name="Ai">Null when there is no Ollama, or it does not answer.</param>
 public record ServerDetails(bool IsOwner, string? OwnerName, long TotalMemoryMb, long ComputerMemoryMb, int Processors, GraphicsCard? Card,
-    long? FreeDiskMb, int MinFreeDiskMb, long MemoryMb, int StudentMb, int DesktopMb, int MostLabs, int MostDesktops,
+    long? FreeDiskMb, int MinFreeDiskMb, long MemoryMb, int StudentMb, int DesktopMb, int LabsEach, List<HeaviestRoom> HeaviestRooms, int MostLabs, int MostDesktops,
     int? LabLimit, int? DesktopLimit, ServerUse Use, ServerAi? Ai);
+
+/// <param name="Title">Null for a room that another teacher made.</param>
+public record HeaviestRoom(string? Title, int MemoryMb);
 
 /// <param name="Missing">Models that rooms use and that are not on the server.</param>
 public record ServerAi(List<ServerModel> Models, List<string> Missing);
@@ -32,4 +37,9 @@ public record ServerSettingsRequest
 
     [Range(0, 10_000)]
     public int? DesktopLimit { get; init; }
+
+    public const int MostLabsEach = 10;
+
+    [Range(1, MostLabsEach)]
+    public int? LabsEach { get; init; }
 }

@@ -512,6 +512,9 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                     b.Property<int?>("LabLimit")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("LabsEach")
+                        .HasColumnType("integer");
+
                     b.Property<int?>("MemoryMb")
                         .HasColumnType("integer");
 

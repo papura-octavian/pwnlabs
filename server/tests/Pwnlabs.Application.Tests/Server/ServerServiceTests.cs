@@ -27,6 +27,7 @@ public class ServerServiceTests
         _orchestrator.GetMachineAsync().Returns(new LabMachine(16_000, 24, "/var/lib/docker"));
         _hardware.GetAsync().Returns(new ServerHardware(32_000, new GraphicsCard("NVIDIA GeForce RTX 3060 Ti", 8192)));
         _models.GetAsync(Arg.Any<CancellationToken>()).Returns([new InstalledModel("other:27b", 17_000), new InstalledModel("used:9b", 6000)]);
+        _rooms.GetHeaviestRoomsAsync(Arg.Any<int>()).Returns([]);
         _rooms.GetModelUseAsync().Returns([new RoomModelUse("locks", null), new RoomModelUse("tower", "used:9b"), new RoomModelUse("harbour", "missing:4b")]);
         _sut = new ServerService(Capacity.Of(), _settings, _hardware, _models, _orchestrator, _rooms, _users, Options.Create(new ServerOptions()),
             Options.Create(new LabOptions { AiModel = "used:9b" }), Options.Create(new DesktopOptions()));
@@ -72,6 +73,21 @@ public class ServerServiceTests
         await _sut.SaveAsync(_owner.Id, new ServerSettingsRequest { MemoryMb = 16_000 });
         await Assert.ThrowsAsync<ConflictException>(() => _sut.SaveAsync(_owner.Id, new ServerSettingsRequest { MemoryMb = 16_001 }));
         await _settings.Received(1).SaveAsync(Arg.Is<ServerSettings>(s => s.MemoryMb == 16_000 && s.LabLimit == null));
+    }
+
+    [Fact]
+    public async Task Save_KeepsHowManyLabsAStudentMayOpen()
+    {
+        await _sut.SaveAsync(_owner.Id, new ServerSettingsRequest { MemoryMb = 2048, LabsEach = 3 });
+        await _settings.Received(1).SaveAsync(Arg.Is<ServerSettings>(s => s.LabsEach == 3));
+    }
+
+    [Fact]
+    public async Task Get_NamesTheHeaviestRooms_ButNotTheOnesOfAnotherTeacher()
+    {
+        _rooms.GetHeaviestRoomsAsync(Arg.Any<int>()).Returns([new HeavyRoom("Exam", 200, Guid.NewGuid()), new HeavyRoom("Guestbook", 171, null), new HeavyRoom("Mine", 90, _owner.Id)]);
+        var page = await _sut.GetAsync(_owner.Id, default);
+        Assert.Equal([(null, 200), ("Guestbook", 171), ("Mine", 90)], page.HeaviestRooms.Select(r => (r.Title, r.MemoryMb)));
     }
 
     [Fact]
