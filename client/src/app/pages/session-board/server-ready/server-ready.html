@@ -20,6 +20,15 @@
       The server has {{ megabytes(check.memoryMb) }} for labs{{ !check.others ? '' : bar().free ? ', and ' + megabytes(bar().free) + ' are free' : ', and all of it is taken' }}.
       @if (!all()) { <a routerLink="/server">See the server</a> }
     </p>
+    <h3>Counted for the worst case</h3>
+    <dl class="worst">
+      @for (part of worst(); track part.what) {
+        <div>
+          <dt>{{ part.what }} @if (part.how) { <span class="muted">{{ part.how }}</span> }</dt>
+          <dd>{{ megabytes(part.mb) }}</dd>
+        </div>
+      }
+    </dl>
   }
   @if (check.hasDesktop && !all() && check.studentCount) {
     <button type="button" class="text-btn" [disabled]="busy()" (click)="setDesktop(false)">

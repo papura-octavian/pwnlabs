@@ -20,6 +20,9 @@ export interface ServerDetails {
   // What one student needs in the heaviest room, and what a Kali desktop needs next to it.
   studentMb: number;
   desktopMb: number;
+  // Labs one student may keep open at the same time, and the rooms that count when everybody does.
+  labsEach: number;
+  heaviestRooms: HeaviestRoom[];
   // The most pwnlabs chooses by itself. No desktops at all when the second is 0.
   mostLabs: number;
   mostDesktops: number;
@@ -29,6 +32,12 @@ export interface ServerDetails {
   use: { labs: number; desktops: number; memoryMb: number };
   // Null when there is no Ollama, or it does not answer.
   ai: ServerAi | null;
+}
+
+export interface HeaviestRoom {
+  // Null for a room that another teacher made.
+  title: string | null;
+  memoryMb: number;
 }
 
 export interface ServerAi {
@@ -50,6 +59,7 @@ export interface ServerSettings {
   memoryMb: number;
   labLimit: number | null;
   desktopLimit: number | null;
+  labsEach: number;
 }
 
 export interface TeacherAccount {

@@ -194,8 +194,8 @@ npm start</pre>
   <p lang="en">Each section is bound to a class through the <b>Options pattern</b>: <code>services.Configure&lt;LabOptions&gt;(configuration.GetSection("Labs"))</code> in <code>Infrastructure/DependencyInjection.cs</code>, then any class asks for <code>IOptions&lt;LabOptions&gt;</code> in its constructor. Property names must match the JSON keys.</p>
   <p lang="ro">Fiecare sectiune e legata de o clasa prin <b>Options pattern</b>: <code>services.Configure&lt;LabOptions&gt;(configuration.GetSection("Labs"))</code> in <code>Infrastructure/DependencyInjection.cs</code>, apoi orice clasa cere <code>IOptions&lt;LabOptions&gt;</code> in constructor. Numele proprietatilor trebuie sa fie identice cu cheile din JSON.</p>
   <div class="tip">
-    <p lang="en">Project rule: limits come from configuration, never from code. Going from 1 lab per user to 3 means changing <code>MaxActiveLabsPerUser</code> and nothing else.</p>
-    <p lang="ro">Regula proiectului: limitele vin din configurare, niciodata din cod. Ca sa treci de la 1 lab per utilizator la 3, schimbi <code>MaxActiveLabsPerUser</code> si nimic altceva.</p>
+    <p lang="en">Project rule: limits come from configuration, never from code. Going from 1 lab per user to 3 means changing <code>MaxActiveLabsPerUser</code> and nothing else. The owner can also change it on the Server page, and that number then counts.</p>
+    <p lang="ro">Regula proiectului: limitele vin din configurare, niciodata din cod. Ca sa treci de la 1 lab per utilizator la 3, schimbi <code>MaxActiveLabsPerUser</code> si nimic altceva. Owner-ul il poate schimba si pe pagina Server, iar atunci numarul de acolo conteaza.</p>
   </div>
 
   <h3 id="capacity"><span lang="en">How many labs fit</span><span lang="ro">Cate lab-uri incap</span></h3>

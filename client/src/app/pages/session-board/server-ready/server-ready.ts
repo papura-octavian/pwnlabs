@@ -48,7 +48,10 @@ export class ServerReady {
     const one = others?.count === 1;
     const who = one ? 'Another class is' : `${others?.count} other classes are`;
     if (this.all()) {
-      return others ? `${who} using the server too, and there is room for ${one ? 'both' : 'all'}.` : 'No other class is using the server.';
+      const { rooms } = this.check()!.worst;
+      const alone = rooms.length < 2 ? 'No other class is using the server.'
+        : `Also when every student keeps ${rooms.length} labs${this.check()!.hasDesktop ? ' and Kali' : ''} open the whole lesson.`;
+      return others ? `${who} using the server too, and there is room for ${one ? 'both' : 'all'}.` : alone;
     }
     if (others?.fitsAfter) {
       const when = dayAndClock(Date.parse(others.fitsAfter), Date.now());
@@ -68,6 +71,17 @@ export class ServerReady {
     const free = memoryMb - taken;
     const share = (mb: number) => `${(100 * mb) / Math.max(1, memoryMb)}%`;
     return { others: share(taken), mine: share(Math.min(neededMb, free)), over: neededMb > free, free };
+  });
+
+  // What the memory is for, when every student keeps everything open.
+  protected readonly worst = computed(() => {
+    const { studentCount: students, hasDesktop, neededMb, worst } = this.check()!;
+    const who = students === 1 ? '1 student with' : `${students} students, each with`;
+    const rooms = worst.rooms.length === 1 ? 'the heaviest room open' : `the ${worst.rooms.length} heaviest rooms open`;
+    return [
+      { what: 'Labs', how: worst.rooms.length ? `${who} ${rooms}: ${worst.rooms.join(', ')}` : '', mb: worst.labsMb },
+      ...(hasDesktop ? [{ what: 'Kali', how: `${who} one desktop`, mb: worst.desktopsMb }, { what: 'Together', how: '', mb: neededMb }] : []),
+    ];
   });
 
   protected setDesktop(on: boolean): void {

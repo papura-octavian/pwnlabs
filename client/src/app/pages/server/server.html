@@ -33,8 +33,20 @@
     </div>
   </section>
 
+  <section class="each">
+    <h2 id="each">Labs one student may keep open at once</h2>
+    <div>
+      <div role="group" aria-labelledby="each">
+        @if (s.isOwner) { <button type="button" aria-label="One lab less" [disabled]="choice().each === 1" (click)="change({ each: choice().each - 1 })">-</button> }
+        <output aria-live="polite">{{ choice().each }}</output>
+        @if (s.isOwner) { <button type="button" aria-label="One lab more" [disabled]="choice().each === most" (click)="change({ each: choice().each + 1 })">+</button> }
+      </div>
+      <p>{{ eachText() }}</p>
+    </div>
+  </section>
+
   <section class="enough">
-    <h2>That is enough for</h2>
+    <h2>In the worst case, that is enough for</h2>
     <div class="kinds">
       <div>
         <p class="students">{{ limits().labsFit }} {{ limits().labsFit === 1 ? 'student' : 'students' }}</p>
@@ -54,8 +66,8 @@
       }
     </div>
     <p class="muted counted">
-      Counted with the heaviest room, {{ megabytes(s.studentMb) }} for each student.
-      @if (limits().labs >= s.mostLabs) { More than {{ s.mostLabs }} at once was never tested. }
+      {{ counted() }}
+      @if (limits().labs >= s.mostLabs) { More than {{ s.mostLabs }} labs at once were never tested. }
     </p>
 
     <div class="limit">

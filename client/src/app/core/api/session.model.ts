@@ -129,6 +129,8 @@ export interface ServerCheck {
   // For labs and desktops: how many the server allows at the same time.
   limitCount: number;
   fitsWithoutKali: boolean;
+  // What neededMb is made of: every student with the heaviest rooms open, as many as they may, and Kali.
+  worst: { rooms: string[]; labsMb: number; desktopsMb: number };
   // The classes at work now, of this teacher or of others. Null when there is none.
   others: OtherClasses | null;
   missingRooms: string[];

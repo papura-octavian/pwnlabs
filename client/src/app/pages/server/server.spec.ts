@@ -8,7 +8,8 @@ function details(change: Partial<ServerDetails> = {}): ServerDetails {
   return {
     isOwner: true, ownerName: 'Maria Ionescu', totalMemoryMb: 15803, computerMemoryMb: 32395, processors: 24,
     card: { name: 'NVIDIA GeForce RTX 3060 Ti', memoryMb: 8192 }, freeDiskMb: 200_000, minFreeDiskMb: 5120, memoryMb: 13312,
-    studentMb: 171, desktopMb: 1300, mostLabs: 100, mostDesktops: 100, labLimit: null, desktopLimit: null,
+    studentMb: 171, desktopMb: 1300, labsEach: 1,
+    heaviestRooms: [{ title: 'Guestbook', memoryMb: 171 }, { title: 'Corridor', memoryMb: 156 }, { title: null, memoryMb: 112 }], mostLabs: 100, mostDesktops: 100, labLimit: null, desktopLimit: null,
     use: { labs: 0, desktops: 0, memoryMb: 0 },
     ai: { missing: [], models: [{ name: 'a:9b', sizeMb: 6000, needsMb: 6900, rooms: 7 }, { name: 'b:27b', sizeMb: 17_000, needsMb: 19_000, rooms: 0 }] },
     ...change,
@@ -67,7 +68,7 @@ describe('Server', () => {
     expect(api.save).not.toHaveBeenCalled();
 
     await press(button('Save'));
-    expect(api.save).toHaveBeenCalledWith({ memoryMb: 6144, labLimit: null, desktopLimit: null });
+    expect(api.save).toHaveBeenCalledWith({ memoryMb: 6144, labLimit: null, desktopLimit: null, labsEach: 1 });
     expect(page.textContent).toContain('Saved. New labs follow it.');
   });
 
@@ -81,6 +82,22 @@ describe('Server', () => {
     await fixture.whenStable();
     expect(page.querySelector('.own .error')?.textContent).toContain('9 fit');
     expect(page.querySelectorAll('.seats .copied').length).toBe(11);
+  });
+
+  it('counts the worst case when the owner lets a student keep more labs open', async () => {
+    await open();
+    expect(button('-').disabled).toBe(true);
+    expect(page.querySelector('.counted')?.textContent).toContain('the heaviest room open, Guestbook 171 MB');
+
+    await press(button('+'));
+    await press(button('+'));
+    expect(page.querySelector('.each output')?.textContent).toBe('3');
+    expect([...page.querySelectorAll('.students')].map((s) => s.textContent)).toEqual(['30 students', '7 students']);
+    expect(page.querySelector('.counted')?.textContent).toContain(
+      'the 3 heaviest rooms open at once: Guestbook 171 MB, Corridor 156 MB and a room of another teacher 112 MB. Together 439 MB for each student.');
+
+    await press(button('Save'));
+    expect(api.save).toHaveBeenCalledWith({ memoryMb: 13312, labLimit: null, desktopLimit: null, labsEach: 3 });
   });
 
   it('is only to look at for the other teachers', async () => {

@@ -18,7 +18,7 @@ describe('StoreRoomPage', () => {
   function open(answer: StoreRoomDetail) {
     const fixture = TestBed.createComponent(StoreRoomPage);
     http.expectOne('/api/v1/store/long').flush(answer);
-    http.expectOne('/api/v1/server').flush({ memoryMb: 32768, labLimit: 10, desktopLimit: 6, desktopMemoryMb: 1300, desktopMaxMemoryMb: 2048 });
+    http.expectOne('/api/v1/server').flush({ memoryMb: 32768, labLimit: 10, desktopLimit: 6, desktopMemoryMb: 1300, desktopMaxMemoryMb: 2048, labsEach: 1 });
     fixture.detectChanges();
     return { fixture, page: fixture.nativeElement as HTMLElement };
   }

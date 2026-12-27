@@ -10,6 +10,8 @@ import { Teachers } from './teachers/teachers';
 
 // More blocks than this would only be a wall.
 const MOST_SEATS = 120;
+// The server refuses more.
+const MOST_LABS_EACH = 10;
 
 // What this server can carry. Every teacher can look; only the owner changes it.
 @Component({
@@ -23,7 +25,7 @@ export class Server {
 
   protected readonly server = signal<ServerDetails | null>(null);
   protected readonly failed = signal(false);
-  protected readonly choice = signal<Choice>({ memoryGb: 1, labs: null, desktops: null });
+  protected readonly choice = signal<Choice>({ memoryGb: 1, labs: null, desktops: null, each: 1 });
   protected readonly dirty = signal(false);
   protected readonly saving = signal(false);
   protected readonly saved = signal(false);
@@ -57,8 +59,26 @@ export class Server {
   protected readonly limits = computed(() => limitsOf(this.server()!, this.choice()));
   protected readonly manual = computed(() => this.choice().labs !== null || this.choice().desktops !== null);
   protected readonly hasKali = computed(() => this.server()!.mostDesktops > 0);
-  protected readonly labSeats = computed(() => seats(this.limits().labs, this.limits().labsFit));
+  protected readonly labSeats = computed(() => seats(this.limits().students, this.limits().labsFit));
   protected readonly kaliSeats = computed(() => seats(this.limits().desktops, this.limits().desktopsFit));
+  protected readonly most = MOST_LABS_EACH;
+  protected readonly eachText = computed(() => {
+    const { each } = this.choice();
+    return each === 1 ? 'A student stops one lab before starting the next. This takes the least memory.'
+      : `A student can leave ${each} labs running and go between them.${this.hasKali() ? ' Kali stays one for each student.' : ''}`;
+  });
+  // What the numbers of students are counted with.
+  protected readonly counted = computed(() => {
+    const server = this.server()!;
+    const { worstMb } = this.limits();
+    const rooms = server.heaviestRooms.slice(0, this.choice().each)
+      .map((room) => `${room.title ?? 'a room of another teacher'} ${megabytes(room.memoryMb)}`);
+    if (!rooms.length) {
+      return `Counted with ${megabytes(worstMb)} for each student.`;
+    }
+    return rooms.length === 1 ? `Worst case: every student keeps the heaviest room open, ${rooms[0]}.`
+      : `Worst case: every student keeps the ${rooms.length} heaviest rooms open at once: ${rooms.slice(0, -1).join(', ')} and ${rooms.at(-1)}. Together ${megabytes(worstMb)} for each student.`;
+  });
   protected readonly limitText = computed(() => {
     const { labs, desktops } = this.limits();
     const most = `pwnlabs starts at most ${count(labs, 'lab')}${this.hasKali() ? ` and ${desktops} Kali` : ''} at the same time`;
@@ -76,7 +96,7 @@ export class Server {
         if (!this.dirty()) {
           this.choice.set({
             memoryGb: Math.max(1, Math.round(server.memoryMb / 1024)), labs: server.labLimit,
-            desktops: server.mostDesktops === 0 ? null : server.desktopLimit,
+            desktops: server.mostDesktops === 0 ? null : server.desktopLimit, each: server.labsEach,
           });
         }
       },
@@ -109,9 +129,9 @@ export class Server {
   }
 
   protected save(): void {
-    const { memoryGb, labs, desktops } = this.choice();
+    const { memoryGb, labs, desktops, each } = this.choice();
     this.saving.set(true);
-    this.api.save({ memoryMb: memoryGb * 1024, labLimit: labs, desktopLimit: desktops }).subscribe({
+    this.api.save({ memoryMb: memoryGb * 1024, labLimit: labs, desktopLimit: desktops, labsEach: each }).subscribe({
       next: () => {
         this.saving.set(false);
         this.dirty.set(false);

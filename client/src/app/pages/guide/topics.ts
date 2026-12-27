@@ -53,6 +53,7 @@ export const GUIDE_TOPICS: TopicGroup[] = [
         lead: 'pwnlabs counts it for you when you make a session, and once more before you start it. It warns, but it never stops you.',
         parts: [
           { title: 'What takes the memory', text: 'Most rooms take 35 to 170 MB for each student. A Kali desktop takes about ten times more, so it is the first thing to turn off when the class does not fit.' },
+          { title: 'More labs for each student', text: 'The owner chooses on the Server page how many labs a student may keep open at once. pwnlabs then counts the worst case: everybody in that many of the heaviest rooms, for the whole lesson.' },
           { title: 'Two classes at once', text: 'A session that runs counts with its whole class, also before everybody has started. If another class is working, the session says about when it ends and whether waiting helps.' },
           { title: 'When not everybody fits', steps: ['Turn Kali off and let students use their own machine.', 'Choose rooms that take less memory.', 'Split the class, or start the session after the other class.', 'Ask the owner of the server to give the labs more memory, on the Server page.'] },
           { title: 'Keep some memory for yourself', text: 'If the computer does other things too, the owner can pull the bar on the Server page to the left. The labs then use only that much.' },
@@ -177,7 +178,7 @@ export const GUIDE_TOPICS: TopicGroup[] = [
         parts: [
           { title: 'Invite somebody', text: 'The owner presses "Invite a teacher" on the Server page and sends the link. It works once, for a few days.' },
           { title: 'Who sees what', text: 'Nobody sees the groups, students or results of another teacher, not even the owner.' },
-          { title: 'What only the owner changes', text: 'How much memory the labs may use, how many run at once, which AI models are deleted, and who has an account.' },
+          { title: 'What only the owner changes', text: 'How much memory the labs may use, how many run at once and how many each student may keep open, which AI models are deleted, and who has an account.' },
           { title: 'Two classes at the same time', text: 'They share the memory. Before you start a session, pwnlabs says if there is room for both.' },
         ],
         link: { text: 'See the server', path: '/server' },
@@ -187,7 +188,7 @@ export const GUIDE_TOPICS: TopicGroup[] = [
         text: 'A lab that does not start, a forgotten password, a slow Kali.',
         lead: 'Most problems in a lesson have a quick answer.',
         parts: [
-          { title: 'The lab does not start', text: 'A student has one lab at a time, so the old one must be stopped first. "The server is at full capacity" means that too many labs run: wait for one to stop, or ask the owner to raise the limit.' },
+          { title: 'The lab does not start', text: 'A student who already has as many labs open as the server allows must stop one first. "The server is at full capacity" means that too many labs run: wait for one to stop, or ask the owner to raise the limit.' },
           { title: 'The page of the lab does not open', text: 'Give it a few seconds after the start. If it opens on the server but not on the devices of the students, their network cannot reach the ports of the labs.' },
           { title: 'A student forgot the password', text: 'Open the group and press "New password" next to their name.' },
           { title: 'Kali is slow', text: 'Close the programs in it that are not used, above all VS Code. If it is slow for everybody, too many desktops run for the processor of the server.' },

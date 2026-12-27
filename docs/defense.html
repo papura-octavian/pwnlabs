@@ -149,8 +149,8 @@ docker stats --no-stream</pre>
     <p lang="ro"><code>LabService</code> cunoaste doar <code>ILabOrchestrator</code>. Testele unitare ii dau un fals NSubstitute si verifica ce i s-a cerut (de exemplu: camera necunoscuta inseamna ca Docker nu e apelat deloc). Drumul real prin Docker e acoperit de colectia Postman. <a href="testing.html">Detalii</a></p></div></details>
 
   <details><summary><span lang="en">How would you allow 3 labs per user instead of 1?</span><span lang="ro">Cum ai permite 3 lab-uri per utilizator in loc de 1?</span></summary><div>
-    <p lang="en">Change <code>Labs:MaxActiveLabsPerUser</code> to 3 in configuration. No code change: every limit is read through <code>LabOptions</code>.</p>
-    <p lang="ro">Schimbi <code>Labs:MaxActiveLabsPerUser</code> la 3 in configurare. Fara modificari de cod: fiecare limita e citita prin <code>LabOptions</code>.</p></div></details>
+    <p lang="en">The owner sets it to 3 on the Server page, or <code>Labs:MaxActiveLabsPerUser</code> does in configuration. No code change: <code>ServerCapacity</code> gives every limit.</p>
+    <p lang="ro">Owner-ul il pune 3 pe pagina Server, sau <code>Labs:MaxActiveLabsPerUser</code> in configurare. Fara modificari de cod: <code>ServerCapacity</code> da fiecare limita.</p></div></details>
 
   <details><summary><span lang="en">Can the teacher spy on students?</span><span lang="ro">Poate profesorul sa spioneze elevii?</span></summary><div>
     <p lang="en">Only the Kali desktop that pwnlabs gives, never the student's own computer. The student sees a bar while it happens and it stays in the log. The picture comes from a server that ignores keys and mouse. <a href="classes.html#kali">More</a></p>

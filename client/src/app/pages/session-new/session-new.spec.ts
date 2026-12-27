@@ -25,7 +25,7 @@ describe('SessionNew', () => {
     page = fixture.nativeElement;
     http.expectOne('/api/v1/groups').flush([{ id: 'g1', name: '10A', studentCount: 3 }]);
     http.expectOne('/api/v1/rooms').flush(ROOMS);
-    http.expectOne('/api/v1/server').flush({ memoryMb: 15800, labLimit: 10, desktopLimit: 6, desktopMemoryMb: 700, desktopMaxMemoryMb: 2048 });
+    http.expectOne('/api/v1/server').flush({ memoryMb: 15800, labLimit: 10, desktopLimit: 6, desktopMemoryMb: 700, desktopMaxMemoryMb: 2048, labsEach: 1 });
     await fixture.whenStable();
   });
 

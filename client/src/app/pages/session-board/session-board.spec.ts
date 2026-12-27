@@ -131,7 +131,7 @@ describe('SessionBoard', () => {
 
   it('says before the lesson if the class fits, and turns Kali off', async () => {
     api.checkServer.mockReturnValue(of({
-      studentCount: 14, hasDesktop: true, fits: 10, neededMb: 9000, memoryMb: 8192, limit: 'Memory', limitCount: 0, fitsWithoutKali: true, others: null,
+      studentCount: 14, hasDesktop: true, fits: 10, neededMb: 9000, memoryMb: 8192, limit: 'Memory', limitCount: 0, fitsWithoutKali: true, worst: { rooms: ['Room'], labsMb: 1, desktopsMb: 1 }, others: null,
       missingRooms: [], ai: null,
     }));
     await open(board('Draft'));

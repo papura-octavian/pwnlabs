@@ -5,6 +5,7 @@ import { ServerReady } from './server-ready';
 
 const check = (change: Partial<ServerCheck> = {}): ServerCheck => ({
   studentCount: 26, hasDesktop: false, fits: 26, neededMb: 4096, memoryMb: 16384, limit: null, limitCount: 0, fitsWithoutKali: false,
+  worst: { rooms: ['Guestbook'], labsMb: 4096, desktopsMb: 0 },
   others: null, missingRooms: [], ai: null, ...change,
 });
 
@@ -31,6 +32,17 @@ describe('ServerReady', () => {
     expect(text).toContain('The server has 16.0 GB for labs.');
     expect(open()).toBe('Start session');
     expect(page.querySelectorAll('.solved').length).toBe(26);
+  });
+
+  it('shows what the worst case is made of', () => {
+    const text = show(check({ hasDesktop: true, neededMb: 41 * 1024, memoryMb: 56 * 1024, worst: { rooms: ['Guestbook', 'Night Shift', 'Three Doors'], labsMb: 8192, desktopsMb: 33 * 1024 } }));
+    expect(text).toContain('Also when every student keeps 3 labs and Kali open the whole lesson.');
+    expect(text).toContain('26 students, each with the 3 heaviest rooms open: Guestbook, Night Shift, Three Doors');
+    expect([...page.querySelectorAll('.worst dd')].map((d) => d.textContent)).toEqual(['8.0 GB', '33.0 GB', '41.0 GB']);
+
+    // One lab and no Kali: one line says it all, so there is no sum.
+    expect(show(check())).toContain('26 students, each with the heaviest room open: Guestbook');
+    expect(page.querySelectorAll('.worst dd').length).toBe(1);
   });
 
   it('says when it helps to wait for another class', () => {

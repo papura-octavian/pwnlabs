@@ -15,7 +15,7 @@ import { count } from '../../shared/cells';
 import { aiProblem } from '../../shared/ai-problem';
 import { AiWarning } from '../../shared/ai-warning/ai-warning';
 import { fitOf } from '../../shared/class-fit';
-import { megabytes, memoryOf } from '../../shared/room-memory';
+import { megabytes } from '../../shared/room-memory';
 import { Seats } from '../../shared/seats/seats';
 import { Icon } from '../../shared/icon/icon';
 
@@ -66,7 +66,7 @@ export class SessionNew {
     const rooms = this.chosenRooms().filter((room) => room.needsKali).length;
     return rooms ? count(rooms, 'room is best done in Kali', 'rooms are best done in Kali') : '';
   });
-  // Does the class fit when everyone is in the room that needs the most? A student has one lab at a time.
+  // Does the class fit when everyone keeps the rooms open that need the most, as many as a student may?
   private readonly answers = toSignal(this.form.valueChanges.pipe(startWith(null), map(() => this.form.getRawValue())), { requireSync: true });
   protected readonly fit = computed(() => {
     const { groupId, hasDesktop } = this.answers();
@@ -76,13 +76,13 @@ export class SessionNew {
     if (!students || !server || !rooms.length) {
       return null;
     }
-    const heaviest = rooms.reduce((a, b) => (memoryOf(b)!.usual > memoryOf(a)!.usual ? b : a));
-    const { fits, needMb, advice, fitsWithoutKali } = fitOf(heaviest, students, hasDesktop, server);
+    const { fits, needMb, advice, fitsWithoutKali } = fitOf(rooms, students, hasDesktop, server);
     const all = fits >= students;
+    const open = Math.min(server.labsEach, rooms.length);
     return {
       students, fits, all, fitsWithoutKali,
       title: all ? (students === 1 ? 'The student fits' : `All ${students} students fit`) : `${fits} of ${count(students, 'student')} ${fits === 1 ? 'fits' : 'fit'}`,
-      text: all ? `They need about ${megabytes(needMb)} of the ${megabytes(server.memoryMb)} the labs of your server may use.` : advice,
+      text: all ? `${open > 1 ? `With ${open} labs open each, they` : 'They'} need about ${megabytes(needMb)} of the ${megabytes(server.memoryMb)} the labs of your server may use.` : advice,
     };
   });
   // The AI models of the chosen rooms: do they fit on the graphics card together?

@@ -36,6 +36,8 @@ export interface Server {
   desktopLimit: number;
   desktopMemoryMb: number;
   desktopMaxMemoryMb: number;
+  // Labs one student may keep open at the same time.
+  labsEach: number;
 }
 
 export interface Room {

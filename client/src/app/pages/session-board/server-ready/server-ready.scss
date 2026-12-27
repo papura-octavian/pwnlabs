@@ -53,6 +53,36 @@ app-seats {
   margin: 8px 0 2px;
 }
 
+h3 {
+  margin-top: 22px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.worst {
+  margin: 8px 0 0;
+  border-bottom: 1px solid var(--border);
+
+  div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 16px;
+    padding: 9px 0;
+    border-top: 1px solid var(--border);
+  }
+
+  span {
+    display: block;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 600;
+  }
+}
+
 .problem {
   margin-top: 18px;
 

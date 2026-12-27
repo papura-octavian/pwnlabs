@@ -103,7 +103,7 @@ export class StoreRoomPage {
     if (!server || !students) {
       return null;
     }
-    const { fits, needMb, labs, advice } = fitOf(this.room()!, students, this.kali(), server);
+    const { fits, needMb, labs, advice } = fitOf([this.room()!], students, this.kali(), server);
     const all = fits >= students;
     return {
       all, advice,
