@@ -39,11 +39,28 @@ public class RoomServiceTests
     }
 
     [Fact]
+    public async Task GetAllAsync_TellsWhenTheTeacherGotTheRoom()
+    {
+        var teacher = Guid.NewGuid();
+        var (installed, made) = (new DateTime(2026, 12, 25, 0, 0, 0, DateTimeKind.Utc), new DateTime(2026, 12, 27, 0, 0, 0, DateTimeKind.Utc));
+        var store = new Room { Slug = "shop-v2", StoreSlug = "shop", Title = "Shop", Description = "d", Image = "i", Version = 2 };
+        var own = new Room { Slug = "mine", Title = "Mine", Description = "d", Image = "i", OwnerId = teacher, CreatedAt = made };
+        _roomRepository.GetPublishedAsync(teacher).Returns([store, own]);
+        _roomRepository.GetInstalledAsync(teacher).Returns([new InstalledRoom { TeacherId = teacher, RoomId = store.Id, InstalledAt = installed }]);
+
+        var rooms = await _sut.GetAllAsync(teacher);
+
+        Assert.Equal([(installed, 2), (made, 1)], rooms.Select(r => (r.Added!.Value, r.Version!.Value)));
+    }
+
+    [Fact]
     public void ToResponse_ForAStudent_SaysNothingAboutTheServer()
     {
         var room = new Room { Slug = "a", Title = "A", Description = "d", Image = "i", ContainerPort = 80, UsualMemoryMb = 30 };
 
-        Assert.Null(RoomService.ToResponse(room).Resources);
+        var response = RoomService.ToResponse(room);
+        Assert.Null(response.Resources);
+        Assert.Null(response.Version);
     }
 
     // ---------- GetAllAsync ----------

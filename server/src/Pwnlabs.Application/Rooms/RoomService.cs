@@ -21,15 +21,14 @@ public class RoomService : IRoomService
     public async Task<List<RoomResponse>> GetAllAsync(Guid? teacherId = null)
     {
         var rooms = await _roomRepository.GetPublishedAsync(teacherId);
+        var installed = teacherId is { } id ? (await _roomRepository.GetInstalledAsync(id)).ToDictionary(i => i.RoomId, i => i.InstalledAt) : [];
 
-        var responses = new List<RoomResponse>();
-        foreach (var room in rooms)
+        return rooms.Select(room => ForTeacher(room) with
         {
-            responses.Add(WithResources(room));
-        }
-
-        return responses;
+            Added = room.OwnerId is not null ? room.CreatedAt : installed.TryGetValue(room.Id, out var at) ? at : null
+        }).ToList();
     }
+
     public async Task<RoomResponse> GetBySlugAsync(string slug, Guid? teacherId = null)
     {
         var room = await _roomRepository.GetPublishedBySlugAsync(slug, teacherId);
@@ -39,7 +38,7 @@ public class RoomService : IRoomService
             throw new NotFoundException("Room not found.");
         }
 
-        return WithResources(room);
+        return ForTeacher(room);
     }
 
     public Task<List<string>> GetStarredAsync(Guid teacherId) => _roomRepository.GetStarredSlugsAsync(teacherId);
@@ -52,8 +51,9 @@ public class RoomService : IRoomService
         await (starred ? _roomRepository.StarAsync(teacherId, room.Id) : _roomRepository.UnstarAsync(teacherId, room.Id));
     }
 
-    private RoomResponse WithResources(Room room) => ToResponse(room) with
+    private RoomResponse ForTeacher(Room room) => ToResponse(room) with
     {
+        Version = room.Version,
         StoreSlug = room.OwnerId is null ? room.CatalogSlug : null,
         Resources = new RoomResourcesResponse(room.UsualMemoryMb, _limits.MaxLabMemoryMb(room), _limits.CpuLimit * (1 + room.Companions.Count))
     };

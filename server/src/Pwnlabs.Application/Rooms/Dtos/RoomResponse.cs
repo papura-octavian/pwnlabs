@@ -31,6 +31,12 @@ public record RoomResponse
     /// <summary>The name of the room in the store, for a teacher; null for a room they made and for a student.</summary>
     public string? StoreSlug { get; init; }
 
+    /// <summary>When the teacher installed the room, or made it; null for a student.</summary>
+    public DateTime? Added { get; init; }
+
+    /// <summary>For teachers; null for a student.</summary>
+    public int? Version { get; init; }
+
     /// <summary>The account the player is given in the room, or null if the room has none.</summary>
     public RoomAccountResponse? StartingAccount { get; init; }
 
