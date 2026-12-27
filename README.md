@@ -52,14 +52,14 @@ With the install line they are written like this, first on Windows, then on Linu
 curl -fsSL https://raw.githubusercontent.com/papura-octavian/pwnlabs/main/install.sh | bash -s -- --without-kali
 ```
 
-**Another folder.** pwnlabs goes in the folder `pwnlabs` of your user. To put it somewhere else, write a new or empty folder in `PWNLABS_HOME`, in the same line, first on Windows, then on Linux:
+**Another folder.** pwnlabs goes in the folder `pwnlabs` of your user. To put it somewhere else, replace `<type your folder here>` with the full path of a new or empty folder, and keep the quotes. First on Windows, then on Linux:
 
 ```powershell
-$env:PWNLABS_HOME="D:\pwnlabs"; irm https://raw.githubusercontent.com/papura-octavian/pwnlabs/main/install.ps1 | iex
+$env:PWNLABS_HOME="<type your folder here>"; irm https://raw.githubusercontent.com/papura-octavian/pwnlabs/main/install.ps1 | iex
 ```
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/papura-octavian/pwnlabs/main/install.sh | PWNLABS_HOME=~/apps/pwnlabs bash
+curl -fsSL https://raw.githubusercontent.com/papura-octavian/pwnlabs/main/install.sh | PWNLABS_HOME="<type your folder here>" bash
 ```
 
 You need it only when you install: the `pwnlabs` command remembers the folder. The labs and the database stay where Docker keeps its data.
