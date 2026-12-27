@@ -53,8 +53,19 @@ h1 {
     }
   }
 
-  .where .muted {
-    flex-basis: 100%;
+  .where {
+    .muted {
+      flex-basis: 100%;
+    }
+
+    // A line of its own under the way back, each button half of it.
+    nav {
+      flex: 1 1 100%;
+
+      .btn {
+        flex: 1;
+      }
+    }
   }
 }
 
