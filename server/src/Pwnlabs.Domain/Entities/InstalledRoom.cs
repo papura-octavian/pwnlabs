@@ -18,11 +18,15 @@ public class InstalledRoom
     // The AI model this teacher chose for the room; null for the one the room was tested with.
     public string? AiModel { get; set; }
 
+    // It answers through the API key of the teacher, not on the server.
+    public bool AiWithKey { get; set; }
+
     // Whether pwnlabs solved this version of the room with that model; null when it did not try.
     public bool? AiModelPassed { get; set; }
 
     // A model that is being tried, or that failed and waits for the teacher to decide. Labs do not use it yet.
     public string? NextAiModel { get; set; }
+    public bool NextAiWithKey { get; set; }
     public ModelTestStatus AiTest { get; set; }
     public string? AiTestText { get; set; }
     public string? AiTestLog { get; set; }

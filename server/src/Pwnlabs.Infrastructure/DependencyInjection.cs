@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Pwnlabs.Infrastructure.Persistence;
 using Pwnlabs.Application.Abstractions;
+using Pwnlabs.Application.Ai;
 using Pwnlabs.Infrastructure.Persistence.Repositories;
 using Pwnlabs.Infrastructure.Security;
 using Pwnlabs.Application.Auth;
@@ -13,6 +14,7 @@ using Pwnlabs.Application.Rooms.Store;
 using Pwnlabs.Application.Rooms.Teacher;
 using Pwnlabs.Application.Server;
 using Pwnlabs.Application.Sessions;
+using Pwnlabs.Infrastructure.Ai;
 using Pwnlabs.Infrastructure.Labs;
 using Pwnlabs.Infrastructure.Rooms;
 using Pwnlabs.Infrastructure.Server;
@@ -49,6 +51,9 @@ public static class DependencyInjection
         services.AddScoped<IServerSettingsRepository, ServerSettingsRepository>();
         services.AddSingleton<IServerHardware, ServerHardwareReader>();
         services.AddSingleton<IAiModels, OllamaModels>();
+        services.AddSingleton<IAiProvider, AiProvider>();
+        services.AddSingleton<ISecretBox, SecretBox>();
+        services.AddScoped<IAiRepository, AiRepository>();
 
         services.AddHealthChecks()
             .AddDbContextCheck<PwnlabsDbContext>();

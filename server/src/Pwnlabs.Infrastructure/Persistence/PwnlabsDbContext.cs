@@ -15,6 +15,8 @@ public class PwnlabsDbContext : DbContext
     public DbSet<Desktop> Desktops => Set<Desktop>();
     public DbSet<Room> Rooms => Set<Room>();
     public DbSet<InstalledRoom> InstalledRooms => Set<InstalledRoom>();
+    public DbSet<TeacherAiKey> TeacherAiKeys => Set<TeacherAiKey>();
+    public DbSet<AiUse> AiUses => Set<AiUse>();
     public DbSet<StarredRoom> StarredRooms => Set<StarredRoom>();
     public DbSet<Solve> Solves => Set<Solve>();
     public DbSet<RoomFlag> RoomFlags => Set<RoomFlag>();

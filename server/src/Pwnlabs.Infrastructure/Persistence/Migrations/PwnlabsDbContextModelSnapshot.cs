@@ -22,6 +22,40 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Pwnlabs.Domain.Entities.AiUse", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Answers")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date");
+
+                    b.Property<Guid?>("SessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TeacherId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("SessionId", "UserId");
+
+                    b.HasIndex("TeacherId", "UserId", "SessionId", "Day")
+                        .IsUnique();
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TeacherId", "UserId", "SessionId", "Day"), false);
+
+                    b.ToTable("AiUses");
+                });
+
             modelBuilder.Entity("Pwnlabs.Domain.Entities.Desktop", b =>
                 {
                     b.Property<Guid>("Id")
@@ -138,12 +172,18 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                     b.Property<string>("AiTestText")
                         .HasColumnType("text");
 
+                    b.Property<bool>("AiWithKey")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTime>("InstalledAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("NextAiModel")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<bool>("NextAiWithKey")
+                        .HasColumnType("boolean");
 
                     b.Property<Guid?>("NextRoomId")
                         .HasColumnType("uuid");
@@ -506,6 +546,21 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                     b.Property<int>("Id")
                         .HasColumnType("integer");
 
+                    b.Property<string>("AiAddress")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("AiFormat")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("Ollama");
+
+                    b.Property<string>("AiLockedKey")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
                     b.Property<int?>("DesktopLimit")
                         .HasColumnType("integer");
 
@@ -528,6 +583,9 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
+
+                    b.Property<int?>("AiAnswersEach")
+                        .HasColumnType("integer");
 
                     b.Property<DateTime?>("ClosedAt")
                         .HasColumnType("timestamp with time zone");
@@ -717,6 +775,39 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                     b.ToTable("StarredRooms");
                 });
 
+            modelBuilder.Entity("Pwnlabs.Domain.Entities.TeacherAiKey", b =>
+                {
+                    b.Property<Guid>("TeacherId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<int>("AnswersEach")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("KeyEnding")
+                        .IsRequired()
+                        .HasMaxLength(4)
+                        .HasColumnType("character varying(4)");
+
+                    b.Property<string>("LockedKey")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("TeacherId");
+
+                    b.ToTable("TeacherAiKeys");
+                });
+
             modelBuilder.Entity("Pwnlabs.Domain.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -794,6 +885,26 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                         .HasFilter("\"TeacherId\" IS NOT NULL");
 
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("Pwnlabs.Domain.Entities.AiUse", b =>
+                {
+                    b.HasOne("Pwnlabs.Domain.Entities.Session", null)
+                        .WithMany()
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Pwnlabs.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("TeacherId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Pwnlabs.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Pwnlabs.Domain.Entities.Desktop", b =>
@@ -1067,6 +1178,15 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                     b.Navigation("Room");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Pwnlabs.Domain.Entities.TeacherAiKey", b =>
+                {
+                    b.HasOne("Pwnlabs.Domain.Entities.User", null)
+                        .WithOne()
+                        .HasForeignKey("Pwnlabs.Domain.Entities.TeacherAiKey", "TeacherId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Pwnlabs.Domain.Entities.User", b =>

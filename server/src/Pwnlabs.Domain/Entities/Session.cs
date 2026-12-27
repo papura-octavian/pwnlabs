@@ -18,6 +18,10 @@ public class Session
     // Each student may open a Kali desktop in the browser.
     public bool HasDesktop { get; set; }
 
+    // The most AI answers one student gets when a room answers through the key of the teacher; null for the usual number
+    // of that teacher.
+    public int? AiAnswersEach { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? OpenedAt { get; set; }
 
