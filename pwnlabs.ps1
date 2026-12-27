@@ -10,7 +10,8 @@
       .\pwnlabs.ps1 start      after the PC was restarted
       .\pwnlabs.ps1 open       starts it if it does not run, and opens the browser
       .\pwnlabs.ps1 stop
-      .\pwnlabs.ps1 status
+      .\pwnlabs.ps1 status     says if it runs, and where
+      .\pwnlabs.ps1 link       writes the address people open in the browser
       .\pwnlabs.ps1 update     saves the database and installs the last version
       .\pwnlabs.ps1 backup     saves the database in data\backups
       .\pwnlabs.ps1 uninstall  asks before it deletes; -Yes does not ask, -DeleteData deletes the accounts, results and rooms too
@@ -27,7 +28,7 @@
   -WithoutKali skips the Kali desktop, the largest part (about 9 GB). Install again without it to add Kali later.
 #>
 param(
-    [Parameter(Mandatory)][ValidateSet('install', 'start', 'open', 'stop', 'status', 'update', 'backup', 'uninstall')][string]$Command,
+    [Parameter(Mandatory)][ValidateSet('install', 'start', 'open', 'stop', 'status', 'link', 'update', 'backup', 'uninstall')][string]$Command,
     [string]$Address, [switch]$OnlyThisPC, [switch]$Tailscale, [switch]$TrustedCertificate, [switch]$WithoutKali,
     [switch]$Yes, [switch]$DeleteData
 )
@@ -40,6 +41,8 @@ $app = Join-Path $root 'app'
 $data = Join-Path $root 'data'
 $program = Join-Path $app 'Pwnlabs.Api.exe'
 $log = Join-Path $data 'pwnlabs.log'
+# Where the program that runs now was opened.
+$linkFile = Join-Path $data 'link'
 $labPorts = '20000-20999'
 . "$root/scripts/network.ps1"
 . "$root/scripts/windows-app.ps1"
@@ -99,6 +102,8 @@ function Get-Running {
     }
     $running | Select-Object -First 1
 }
+
+function Get-Link { if (Test-Path $linkFile) { [IO.File]::ReadAllText($linkFile) } else { throw 'Its address is not known. Start it again: pwnlabs start' } }
 
 function Stop-Pwnlabs {
     $running = Get-Running
@@ -202,6 +207,7 @@ function Start-Pwnlabs {
         Start-Sleep -Milliseconds 500
     }
 
+    [IO.File]::WriteAllText($linkFile, $url)
     Write-Host "`npwnlabs runs at  $url" -ForegroundColor Green
     if (-not $trusted) { Write-Host 'The browser warns about the certificate the first time. Accept it.' }
     $link = Select-String -Path $log -Pattern 'https://\S+/invite/\S+' | Select-Object -First 1
@@ -353,7 +359,13 @@ if ($Command -eq 'stop') {
     return
 }
 if ($Command -eq 'status') {
-    Write-Host $(if (Get-Running) { "pwnlabs runs. Its log: $log" } else { 'pwnlabs does not run.' })
+    Write-Host $(if (Get-Running) { "pwnlabs runs at  $(Get-Link)`nIts log: $log" } else { 'pwnlabs does not run.' })
+    return
+}
+if ($Command -eq 'link') {
+    if (-not (Get-Running)) { throw 'pwnlabs does not run. Start it: pwnlabs start' }
+    # Only the address, so it can also be copied: pwnlabs link | clip
+    Get-Link
     return
 }
 

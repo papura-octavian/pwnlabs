@@ -5,7 +5,8 @@
 #                            a clone of the repository: builds everything, and updates it after a git pull
 #   ./pwnlabs.sh start       after the server was restarted
 #   ./pwnlabs.sh stop
-#   ./pwnlabs.sh status
+#   ./pwnlabs.sh status      says if it runs, and where
+#   ./pwnlabs.sh link        writes the address people open in the browser
 #   ./pwnlabs.sh update      saves the database and installs the last version
 #   ./pwnlabs.sh backup      saves the database in data/backups
 #   ./pwnlabs.sh uninstall   asks before it deletes; --yes does not ask, --delete-data deletes the accounts, results and rooms too
@@ -25,13 +26,14 @@ set -euo pipefail
 root="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 app="$root/app" data="$root/data"
 program="$app/Pwnlabs.Api" log="$data/pwnlabs.log"
+link_file="$data/link" # where the program that runs now was opened
 lab_ports=20000-20999
 command="${1:-}" address="" kali=true sure=false delete_data=false
 
 fail() { echo "$*" >&2; exit 1; }
-usage() { sed -n '2,23s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"; exit 1; }
+usage() { sed -n '2,24s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"; exit 1; }
 
-[[ "$command" =~ ^(install|start|stop|status|update|backup|uninstall)$ ]] || usage
+[[ "$command" =~ ^(install|start|stop|status|link|update|backup|uninstall)$ ]] || usage
 shift
 while (($#)); do
     case "$1" in
@@ -90,6 +92,8 @@ running() {
     done
     return 0
 }
+
+show_link() { cat "$link_file" 2>/dev/null || fail "Its address is not known. Start it again: pwnlabs start"; }
 
 stop_pwnlabs() {
     local pid; pid="$(running)"
@@ -189,6 +193,7 @@ start_pwnlabs() {
     done
     [[ "$(curl --silent --insecure --max-time 3 "https://localhost:$port/health" || true)" == Healthy ]] || { tail -n 25 "$log"; fail "pwnlabs does not answer. The whole log is in $log"; }
 
+    echo "$url" > "$link_file"
     echo; echo "pwnlabs runs at  $url"
     echo "The browser warns about the certificate the first time. Accept it."
     [[ "$url" == *localhost* ]] || echo "If the server has a firewall, let that network in on the ports $port and $lab_ports (TCP)."
@@ -319,7 +324,8 @@ install_pwnlabs() {
 
 case "$command" in
     stop) if stop_pwnlabs; then echo "pwnlabs is stopped. The database keeps running in Docker."; else echo "pwnlabs was not running."; fi; exit ;;
-    status) if [[ -n "$(running)" ]]; then echo "pwnlabs runs. Its log: $log"; else echo "pwnlabs does not run."; fi; exit ;;
+    status) if [[ -n "$(running)" ]]; then echo "pwnlabs runs at  $(show_link)"; echo "Its log: $log"; else echo "pwnlabs does not run."; fi; exit ;;
+    link) [[ -n "$(running)" ]] || fail "pwnlabs does not run. Start it: pwnlabs start"; show_link; exit ;;
 esac
 
 for tool in docker curl openssl; do command -v "$tool" > /dev/null || fail "$tool is not installed."; done

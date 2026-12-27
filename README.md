@@ -74,7 +74,8 @@ They work in any folder of a new terminal, on both systems:
 |---|---|
 | `pwnlabs start` | starts it, for example after the computer was restarted |
 | `pwnlabs stop` | stops it |
-| `pwnlabs status` | says if it runs |
+| `pwnlabs link` | shows the address to open in the browser, the one you give to your students |
+| `pwnlabs status` | says if it runs, and at which address |
 | `pwnlabs update` | saves the database and installs the last [version](https://github.com/papura-octavian/pwnlabs/releases) |
 | `pwnlabs backup` | saves the accounts and the results in a file |
 | `pwnlabs uninstall` | removes it, and asks if the accounts and results go too |
