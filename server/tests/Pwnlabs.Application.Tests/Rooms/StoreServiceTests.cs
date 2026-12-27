@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.Extensions.Options;
 using NSubstitute;
 using Pwnlabs.Application.Abstractions;
@@ -211,6 +212,22 @@ public class StoreServiceTests
         Assert.Equal(expected, answer.State);
         // One machine next to the main one.
         Assert.Equal((256, 1.0), (answer.Resources.MaxMemoryMb, answer.Resources.MaxCpu));
+    }
+
+    [Fact]
+    public async Task List_SaysWhenARoomCameIntoTheStore()
+    {
+        // The list as pwnlabs-rooms writes it; an older list has no date.
+        const string list = """
+            [{"slug":"a","title":"A","description":"d","category":"Web","difficulty":"Easy","points":10,"file":"a.zip","sha256":"00","added":"2026-12-25T02:30:00Z"},
+             {"slug":"b","title":"B","description":"d","category":"Web","difficulty":"Easy","points":10,"file":"b.zip","sha256":"00"}]
+            """;
+        var entries = JsonSerializer.Deserialize<List<StoreEntry>>(list, JsonSerializerOptions.Web)!;
+        _store.GetAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(new StoreList(entries, DateTime.UtcNow, false));
+
+        var rooms = (await _sut.GetAsync(_teacher, false, CancellationToken.None)).Rooms;
+
+        Assert.Equal([new DateTime(2026, 12, 25, 2, 30, 0, DateTimeKind.Utc), null], rooms.OrderBy(r => r.Slug).Select(r => r.Added));
     }
 
     private async Task<string?> InstallAsync() => Assert.Single(await _sut.InstallAsync(_teacher, ["shop"], CancellationToken.None)).Error;
