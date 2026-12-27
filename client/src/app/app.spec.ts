@@ -19,7 +19,7 @@ describe('App', () => {
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [
-        provideRouter([{ path: 'normal', component: Page }, { path: 'kali', component: Page, data: { bare: true } }]),
+        provideRouter([{ path: 'normal', component: Page }, { path: 'store', component: Page }, { path: 'kali', component: Page, data: { bare: true } }]),
         provideHttpClient(),
         provideHttpClientTesting(),
         // Jsdom has no server to connect to.
@@ -52,6 +52,17 @@ describe('App', () => {
     expect(links((await show('Teacher')).nativeElement)).toEqual(['Sessions', 'Groups', 'Rooms', 'Store', 'My labs', 'Server', 'Guide']);
     TestBed.inject(AuthStore).setToken(fakeToken({ sub: 'u2', username: 'bob', role: 'Student' }));
     expect(links((await show()).nativeElement)).toEqual(['Sessions', 'My labs']);
+  });
+
+  it('goes back to a section with the words that were searched there', async () => {
+    const fixture = await show('Teacher');
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/store?q=after');
+    await router.navigateByUrl('/normal');
+    await fixture.whenStable();
+
+    const store = [...fixture.nativeElement.querySelectorAll('nav a')].find((a) => a.textContent.trim() === 'Store');
+    expect(store.getAttribute('href')).toBe('/store?q=after');
   });
 
   it('opens the menu of the account under its name, and closes it with Escape', async () => {

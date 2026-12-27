@@ -58,7 +58,8 @@ export class App {
 
   protected readonly sections = computed(() => {
     const role = this.authStore.role();
-    return role ? SECTIONS[role] : [];
+    // Parsed, because a link takes a text for a path only: it would also escape the ? of /store?q=web.
+    return (role ? SECTIONS[role] : []).map((item) => ({ ...item, link: this.router.parseUrl(this.places.link(item.path)) }));
   });
   protected readonly appearanceOpen = signal(false);
   protected readonly menuOpen = signal(false);

@@ -5,7 +5,7 @@
 
       <nav aria-label="Main">
         @for (item of sections(); track item.path) {
-          <a [routerLink]="places.link(item.path)" [class.active]="places.isIn(item.path)"
+          <a [routerLink]="item.link" [class.active]="places.isIn(item.path)"
             [attr.aria-current]="places.isIn(item.path) ? 'page' : null">{{ item.name }}</a>
         }
       </nav>
