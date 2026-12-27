@@ -2,24 +2,7 @@
 
 **Practical cybersecurity classes, on your own server.** Every student gets a small computer system of their own to break into or defend. The teacher watches the whole class live.
 
-[See the rooms](https://papura-octavian.github.io/pwnlabs-rooms/) · [Install](#install) · [What it can do](#what-it-can-do) · [How it works](#how-it-works) · [On a real server](docs/real-server.md) · [For developers](server/README.md)
-
-![The board of a lesson: each student has a row, each exercise a column, and green shows what is solved](docs/images/board.webp)
-
-## What it is
-
-Cybersecurity is learned by doing: finding the hole in a website, reading the traces of a break-in, closing the door behind the attacker. Doing that in a class is hard, because every student needs something safe to attack, and the teacher cannot see twenty screens at once.
-
-pwnlabs takes care of both. A school, a university or a trainer installs it on one computer. The students need only a browser.
-
-**How a lesson goes**
-
-1. **Pick the exercises.** They are called *rooms*, and you install them from a store, with one click.
-2. **Make a group.** Paste the names of the students, and pwnlabs makes their accounts.
-3. **Start the session.** Each student opens a room and gets a private copy of it, called a *lab*.
-4. **Follow the class.** Solving a room gives a secret text, the *flag*. The student sends it, and the board turns green. You see who is ahead, who is stuck, and who has not started.
-
-Every student has different flags, so passing the answer to a friend does not work, and you see who tried.
+[Install](#install) · [Options](#options) · [Commands](#commands) · [See the rooms](https://papura-octavian.github.io/pwnlabs-rooms/) · [What it can do](#what-it-can-do) · [How it works](#how-it-works) · [On a real server](docs/real-server.md) · [For developers](server/README.md)
 
 ## Install
 
@@ -37,46 +20,29 @@ irm https://raw.githubusercontent.com/papura-octavian/pwnlabs/main/install.ps1 |
 curl -fsSL https://raw.githubusercontent.com/papura-octavian/pwnlabs/main/install.sh | bash
 ```
 
-It downloads the finished program, so nothing is built on your computer. The Kali desktop comes last and is a few GB; pwnlabs already works while it downloads. You see two things:
-
-- **the address** of your pwnlabs, which every device in your network can open. The browser warns about the certificate the first time; that is expected, accept it.
-- **a link that creates the first account**, the owner of the server. The owner invites the other teachers.
-
 > [!WARNING]
 > The rooms are vulnerable on purpose. Use pwnlabs only in a network you trust. It refuses to open on a public address.
 
-### After that
+### Options
 
-On Windows, pwnlabs is in the Start menu and in the list of apps, where you can uninstall it. On both systems there is a command that works in any folder of a new terminal:
+You need none of them: without options, pwnlabs opens to the devices of your local network.
 
-| | |
-|---|---|
-| `pwnlabs start` | starts it, for example after the computer was restarted |
-| `pwnlabs stop`, `pwnlabs status` | stops it, says if it runs |
-| `pwnlabs update` | saves the database and installs the last [version](https://github.com/papura-octavian/pwnlabs/releases) |
-| `pwnlabs backup` | saves the accounts and the results in a file |
-| `pwnlabs uninstall` | removes it, and asks if the accounts and results go too |
-
-Pasting the install line again also updates it. The accounts and the results stay.
-
-**For a school server, or for students who work from home,** read [pwnlabs on a real server](docs/real-server.md): what it needs, a VPN with a key for each person, backups, and what can go wrong.
-
-<details>
-<summary><b>Options:</b> without Kali, only on this computer, another folder or port</summary>
-
-&nbsp;
-
-The options work with the install line and with `pwnlabs start`, which remembers who can open it.
-
-| Windows | Linux | |
+| Windows | Linux | What it does |
 |---|---|---|
-| `-WithoutKali` | `--without-kali` | only for installing: skips the Kali desktop, the largest part (about 9 GB) |
 | `-OnlyThisPC` | `--only-this-computer` | no other device can open it |
 | `-Address 10.8.0.1` | `--address 10.8.0.1` | opens it only in that network, for example a VPN |
 | `-Address auto` | `--address auto` | back to the local network |
 | `-Tailscale` | | opens it to your [Tailscale](https://tailscale.com) network, from anywhere |
+| `-Tailscale -TrustedCertificate` | | the same, without the certificate warning of the browser |
+| `-WithoutKali` | `--without-kali` | only for installing: skips the Kali desktop, the largest part (about 9 GB) |
 
-With the install line they are written like this:
+After installing, add them to `pwnlabs start`, which remembers who can open it:
+
+```powershell
+pwnlabs start -OnlyThisPC
+```
+
+With the install line they are written like this, first on Windows, then on Linux:
 
 ```powershell
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/papura-octavian/pwnlabs/main/install.ps1))) -WithoutKali
@@ -88,7 +54,46 @@ curl -fsSL https://raw.githubusercontent.com/papura-octavian/pwnlabs/main/instal
 
 For another folder, set `PWNLABS_HOME` before the install line. For another port than 8443, write `PWNLABS_PORT=9443` in the `.env` file of that folder and start pwnlabs again.
 
-</details>
+### Commands
+
+They work in any folder of a new terminal, on both systems:
+
+| Command | What it does |
+|---|---|
+| `pwnlabs start` | starts it, for example after the computer was restarted |
+| `pwnlabs stop` | stops it |
+| `pwnlabs status` | says if it runs |
+| `pwnlabs update` | saves the database and installs the last [version](https://github.com/papura-octavian/pwnlabs/releases) |
+| `pwnlabs backup` | saves the accounts and the results in a file |
+| `pwnlabs uninstall` | removes it, and asks if the accounts and results go too |
+
+On Windows, pwnlabs is also in the Start menu and in the list of apps. Pasting the install line again also updates it. The accounts and the results stay.
+
+### The first time
+
+The installer downloads the finished program, so nothing is built on your computer. The Kali desktop comes last and is a few GB; pwnlabs already works while it downloads. You see two things:
+
+- **the address** of your pwnlabs, which every device in your network can open. The browser warns about the certificate the first time; that is expected, accept it.
+- **a link that creates the first account**, the owner of the server. The owner invites the other teachers.
+
+**For a school server, or for students who work from home,** read [pwnlabs on a real server](docs/real-server.md): what it needs, a VPN with a key for each person, backups, and what can go wrong.
+
+## What it is
+
+![The board of a lesson: each student has a row, each exercise a column, and green shows what is solved](docs/images/board.webp)
+
+Cybersecurity is learned by doing: finding the hole in a website, reading the traces of a break-in, closing the door behind the attacker. Doing that in a class is hard, because every student needs something safe to attack, and the teacher cannot see twenty screens at once.
+
+pwnlabs takes care of both. A school, a university or a trainer installs it on one computer. The students need only a browser.
+
+**How a lesson goes**
+
+1. **Pick the exercises.** They are called *rooms*, and you install them from a store, with one click.
+2. **Make a group.** Paste the names of the students, and pwnlabs makes their accounts.
+3. **Start the session.** Each student opens a room and gets a private copy of it, called a *lab*.
+4. **Follow the class.** Solving a room gives a secret text, the *flag*. The student sends it, and the board turns green. You see who is ahead, who is stuck, and who has not started.
+
+Every student has different flags, so passing the answer to a friend does not work, and you see who tried.
 
 ## What it can do
 
