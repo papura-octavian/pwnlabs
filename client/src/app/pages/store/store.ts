@@ -1,24 +1,37 @@
-import { Component, DestroyRef, computed, inject, linkedSignal, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { Component, DestroyRef, ElementRef, computed, inject, linkedSignal, signal, viewChild } from '@angular/core';
+import { DatePipe, formatDate } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { StoreApi } from '../../core/api/store-api';
 import { StoreList, StoreRoom, storeImage } from '../../core/api/store.model';
 import { count } from '../../shared/cells';
+import { PageSize, Pager } from '../../shared/pager/pager';
+import { pageOf, readPage, readSize, viewParams } from '../../shared/pager/pages';
 import { categoryName, findRooms, readLine, vocabulary } from '../../shared/room-filter/room-catalog';
 import { RoomFilter } from '../../shared/room-filter/room-filter';
 import { megabytes, memoryOf } from '../../shared/room-memory';
 
 const REFRESH_MS = 3000;
-const STEP = 48;
+const NEW_DAYS = 30;
 const memory = (room: StoreRoom) => memoryOf(room)?.usual ?? 0;
 
-const ORDERS: { name: string; compare: (a: StoreRoom, b: StoreRoom) => number }[] = [
-  { name: 'Easiest first', compare: () => 0 },
-  { name: 'Least memory', compare: (a, b) => memory(a) - memory(b) },
-  { name: 'Most points', compare: (a, b) => b.points - a.points },
+// The first one is the usual order; the others stand in the address with their word.
+const ORDERS: { name: string; word: string | null; compare: (a: StoreRoom, b: StoreRoom) => number }[] = [
+  { name: 'Easiest first', word: null, compare: () => 0 },
+  { name: 'Newest first', word: 'newest', compare: (a, b) => (b.added ?? '').localeCompare(a.added ?? '') },
+  { name: 'Least memory', word: 'memory', compare: (a, b) => memory(a) - memory(b) },
+  { name: 'Most points', word: 'points', compare: (a, b) => b.points - a.points },
 ];
+
+// Rooms that came in the last days, but not the ones the store opened with: on that day everything was new.
+function newRooms(rooms: StoreRoom[]): ReadonlySet<string> {
+  const day = (room: StoreRoom) => room.added!.slice(0, 10);
+  const dated = rooms.filter((room) => room.added);
+  const opened = dated.map(day).sort()[0];
+  const since = new Date(Date.now() - NEW_DAYS * 86_400_000).toISOString();
+  return new Set(dated.filter((room) => day(room) > opened && room.added! > since).map((room) => room.slug));
+}
 
 function ago(iso: string): string {
   const minutes = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
@@ -29,7 +42,7 @@ function ago(iso: string): string {
 }
 
 @Component({
-  imports: [DatePipe, RouterLink, RoomFilter],
+  imports: [DatePipe, PageSize, Pager, RouterLink, RoomFilter],
   selector: 'app-store',
   styleUrl: './store.scss',
   templateUrl: './store.html',
@@ -60,29 +73,37 @@ export class Store {
 
   protected readonly line = signal(this.lineInAddress());
   protected readonly orders = ORDERS;
-  protected readonly order = signal(ORDERS[0]);
+  protected readonly order = signal(ORDERS.find((order) => order.word === this.route.snapshot.queryParamMap.get('sort')) ?? ORDERS[0]);
   // Every room that fits the words, also the hidden ones.
   private readonly fitting = computed(() => {
     const words = vocabulary(this.rooms(), null, new Set(), this.marks());
     return (findRooms(this.rooms(), readLine(this.line(), words)) as StoreRoom[]).sort(this.order().compare);
   });
-  private readonly found = computed(() => {
+  protected readonly found = computed(() => {
     const shown = new Set(this.shown());
     return this.fitting().filter((room) => shown.has(room));
   });
   protected readonly onlyHiddenFit = computed(() => !this.found().length && this.fitting().length > 0);
-  // Another line or order starts again from the top.
-  private readonly limit = linkedSignal({ source: () => [this.line(), this.order(), this.showInstalled()], computation: () => STEP });
-  protected readonly more = computed(() => Math.min(STEP, this.found().length - this.limit()));
-  protected readonly cards = computed(() =>
-    this.found().slice(0, this.limit()).map((room) => ({
+  protected readonly size = signal(readSize(this.route.snapshot.queryParamMap));
+  // Another line, order or size starts again from the first page.
+  protected readonly page = linkedSignal<unknown, number>({
+    source: () => [this.line(), this.order(), this.size(), this.showInstalled()],
+    computation: (_, before) => (before ? 0 : readPage(this.route.snapshot.queryParamMap)),
+  });
+  private readonly bar = viewChild<ElementRef<HTMLElement>>('bar');
+  private readonly fresh = computed(() => newRooms(this.rooms()));
+  protected readonly cards = computed(() => {
+    const { from, to } = pageOf(this.found().length, this.size(), this.page());
+    const added = (room: StoreRoom) => (this.order().word === 'newest' && room.added ? `, added ${formatDate(room.added, 'd MMM', 'en-US')}` : '');
+    return this.found().slice(from, to).map((room) => ({
       room,
+      isNew: this.fresh().has(room.slug),
       image: room.hasImage ? storeImage(room) : null,
-      info: `${categoryName(room.category)}, ${room.difficulty.toLowerCase()}, ${count(room.points, 'point')}`,
+      info: `${categoryName(room.category)}, ${room.difficulty.toLowerCase()}, ${count(room.points, 'point')}${added(room)}`,
       memory: `${megabytes(memory(room))} a student`,
       needs: [room.usesAi ? 'AI model' : '', room.needsKali ? 'Kali' : '', (room.players ?? 1) > 1 ? 'for two' : ''].filter(Boolean).join(', '),
-    })),
-  );
+    }));
+  });
 
   protected readonly free = computed(() => this.found().filter((room) => room.state === 'Available').map((room) => room.slug));
   protected readonly working = computed(() => this.rooms().filter((room) => room.state === 'Installing').length);
@@ -105,8 +126,21 @@ export class Store {
     this.writeAddress();
   }
 
-  protected showMore(): void {
-    this.limit.update((limit) => limit + STEP);
+  protected setOrder(order: (typeof ORDERS)[number]): void {
+    this.order.set(order);
+    this.writeAddress();
+  }
+
+  protected setSize(size: number): void {
+    this.size.set(size);
+    this.writeAddress();
+  }
+
+  protected turn(page: number): void {
+    this.page.set(page);
+    this.writeAddress();
+    // The buttons are under the list, and a new page is read from its top.
+    this.bar()?.nativeElement.scrollIntoView?.();
   }
 
   protected check(): void {
@@ -151,7 +185,7 @@ export class Store {
   }
 
   private writeAddress(): void {
-    const queryParams = { q: this.line().trim() || null, installed: this.showInstalled() ? 1 : null };
+    const queryParams = { q: this.line().trim() || null, installed: this.showInstalled() ? 1 : null, sort: this.order().word, ...viewParams(this.size(), this.page()) };
     this.router.navigate([], { relativeTo: this.route, queryParams, replaceUrl: true });
   }
 

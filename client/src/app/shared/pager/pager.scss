@@ -1,0 +1,53 @@
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 65px;
+  margin-top: 32px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.number,
+.gap {
+  min-width: 44px;
+  padding: 0 8px;
+  text-align: center;
+}
+
+.number {
+  color: var(--muted);
+  font-weight: 600;
+
+  &[aria-current] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--text);
+  }
+}
+
+.gap {
+  color: var(--muted);
+}
+
+// The numbers take a line of their own, with the two buttons around the text above them.
+@media (max-width: 720px) {
+  .number,
+  .gap {
+    min-width: 36px;
+    padding: 0 4px;
+  }
+
+  .btn:not(.number) {
+    padding: 0 10px;
+  }
+}

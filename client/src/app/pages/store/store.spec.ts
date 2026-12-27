@@ -110,9 +110,9 @@ describe('Store', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const { fixture, page } = open([room('a'), room('b', { state: 'Installed', roomSlug: 'b' })]);
     showInstalled(page)!.click();
-    expect(navigate.mock.lastCall![1]!.queryParams).toEqual({ q: null, installed: 1 });
+    expect(navigate.mock.lastCall![1]!.queryParams).toMatchObject({ q: null, installed: 1 });
     fixture.componentInstance['setLine']('web ');
-    expect(navigate.mock.lastCall![1]!.queryParams).toEqual({ q: 'web', installed: 1 });
+    expect(navigate.mock.lastCall![1]!.queryParams).toMatchObject({ q: 'web', installed: 1 });
   });
 
   it('reads the choice from the address', () => {
@@ -120,6 +120,52 @@ describe('Store', () => {
     const { page } = open([room('b', { state: 'Installed', roomSlug: 'b' })]);
     expect(showInstalled(page)!.checked).toBe(true);
     expect(titles(page)).toEqual(['b']);
+  });
+
+  it('shows one page of rooms, as large as it was asked for', () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const { fixture, page } = open(Array.from({ length: 30 }, (_, i) => room(`r${String(i).padStart(2, '0')}`)));
+    const press = (text: string) => {
+      button(page, text)!.click();
+      fixture.detectChanges();
+    };
+    expect(titles(page).length).toBe(24);
+    expect(page.querySelector('app-pager')!.textContent).toContain('1 to 24 of 30 rooms');
+    expect(button(page, 'Previous')!.disabled).toBe(true);
+
+    press('Next');
+    expect(titles(page)).toEqual(['r24', 'r25', 'r26', 'r27', 'r28', 'r29']);
+    expect(button(page, 'Next')!.disabled).toBe(true);
+    expect(navigate.mock.lastCall![1]!.queryParams).toMatchObject({ page: 2 });
+
+    // Another size starts again from the first page.
+    press('12');
+    expect(titles(page).length).toBe(12);
+    expect(navigate.mock.lastCall![1]!.queryParams).toMatchObject({ per: 12, page: null });
+
+    press('All');
+    expect(titles(page).length).toBe(30);
+    expect(button(page, 'Next')).toBeUndefined();
+  });
+
+  it('opens on the page and in the order of the address', () => {
+    TestBed.inject(ActivatedRoute).snapshot.queryParams = { per: '12', page: '2', sort: 'points' };
+    const { page } = open(Array.from({ length: 14 }, (_, i) => room(`r${i}`, { points: i })));
+    expect(titles(page)).toEqual(['r1', 'r0']);
+  });
+
+  it('puts the newest rooms first and marks the ones that came after the store opened', () => {
+    vi.setSystemTime(new Date('2026-12-28T10:00:00Z'));
+    const { fixture, page } = open([
+      room('first', { added: '2026-12-24T20:29:58Z' }), room('last', { added: '2026-12-25T12:30:00Z', points: 60 }),
+      room('later', { added: '2026-12-25T12:16:00Z', points: 90 }), room('unknown'),
+    ]);
+    expect(page.textContent).not.toContain('added');
+    button(page, 'Newest first')!.click();
+    fixture.detectChanges();
+    expect(titles(page)).toEqual(['last', 'later', 'first', 'unknown']);
+    expect([...page.querySelectorAll('li')].map((li) => !!li.querySelector('.new'))).toEqual([true, true, false, false]);
+    expect(page.querySelector('.name + p')!.textContent).toContain('added 25 Dec');
   });
 
   it('installs together only the rooms that are not there yet', () => {

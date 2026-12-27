@@ -5,6 +5,8 @@ export interface StoreRoom extends Room {
   author: string;
   version: number;
   hasImage: boolean;
+  // When it came into the store; null when the store does not say.
+  added?: string | null;
   state: 'Available' | 'Installing' | 'Installed' | 'Update' | 'Failed';
   // The room of this teacher, when it can be opened.
   roomSlug: string | null;

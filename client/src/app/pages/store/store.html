@@ -23,11 +23,11 @@
   }
 
   @if (rooms().length) {
-    <div class="bar">
+    <div #bar class="bar">
       <div class="view">
         <div class="tabs" role="group" aria-label="Order">
           @for (choice of orders; track choice.name) {
-            <button type="button" [attr.aria-pressed]="order() === choice" (click)="order.set(choice)">{{ choice.name }}</button>
+            <button type="button" [attr.aria-pressed]="order() === choice" (click)="setOrder(choice)">{{ choice.name }}</button>
           }
         </div>
         @if (installed().size) {
@@ -41,6 +41,8 @@
           <button type="button" class="text-btn" [disabled]="busy()" (click)="install(free())">Install {{ line() ? 'these' : 'all' }} {{ free().length }}</button>
         }
       </div>
+      <!-- Last, so that a longer text before it does not move it. -->
+      <app-page-size [size]="size()" (sizeChange)="setSize($event)" />
     </div>
 
     <ul>
@@ -49,6 +51,7 @@
         <li>
           <a class="picture" [routerLink]="['/store', room.slug]" tabindex="-1" aria-hidden="true">
             @if (card.image) { <img [src]="card.image" alt="" loading="lazy" width="1200" height="675" /> }
+            @if (card.isNew) { <span class="new">New</span> }
             @if (room.state === 'Installing') { <span class="progress-line busy"><i></i></span> }
           </a>
           <div class="name">
@@ -81,9 +84,7 @@
         </li>
       }
     </ul>
-    @if (more() > 0) {
-      <button type="button" class="text-btn" (click)="showMore()">Show {{ more() }} more</button>
-    }
+    @if (found().length) { <app-pager [total]="found().length" [size]="size()" [page]="page()" (turned)="turn($event)" /> }
   } @else if (!store.offline) {
     <div class="empty">
       <p>This server has no store yet</p>

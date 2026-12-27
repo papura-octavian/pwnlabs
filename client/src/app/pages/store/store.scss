@@ -29,6 +29,7 @@
 
 .view {
   display: flex;
+  flex: 1 1 auto;
   flex-wrap: wrap;
   gap: 0 32px;
 
@@ -47,10 +48,6 @@ ul {
   margin: 16px 0 0;
   padding: 0;
   list-style: none;
-
-  + .text-btn {
-    margin-top: 24px;
-  }
 
   .error {
     margin: 0;
@@ -85,6 +82,18 @@ ul {
     bottom: 0;
     left: 0;
   }
+}
+
+.new {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 3px 10px;
+  border-radius: var(--radius) 0;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 13px;
+  font-weight: 700;
 }
 
 li:hover {
