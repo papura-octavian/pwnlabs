@@ -52,7 +52,19 @@ With the install line they are written like this, first on Windows, then on Linu
 curl -fsSL https://raw.githubusercontent.com/papura-octavian/pwnlabs/main/install.sh | bash -s -- --without-kali
 ```
 
-For another folder, set `PWNLABS_HOME` before the install line. For another port than 8443, write `PWNLABS_PORT=9443` in the `.env` file of that folder and start pwnlabs again.
+**Another folder.** pwnlabs goes in the folder `pwnlabs` of your user. To put it somewhere else, write a new or empty folder in `PWNLABS_HOME`, in the same line, first on Windows, then on Linux:
+
+```powershell
+$env:PWNLABS_HOME="D:\pwnlabs"; irm https://raw.githubusercontent.com/papura-octavian/pwnlabs/main/install.ps1 | iex
+```
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/papura-octavian/pwnlabs/main/install.sh | PWNLABS_HOME=~/apps/pwnlabs bash
+```
+
+You need it only when you install: the `pwnlabs` command remembers the folder. The labs and the database stay where Docker keeps its data.
+
+**Another port.** pwnlabs uses 8443. For another one, write `PWNLABS_PORT=9443` in the file `.env` of its folder and run `pwnlabs start` again.
 
 ### Commands
 
