@@ -16,7 +16,19 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
 
         builder.Property(r => r.Players).HasDefaultValue(1);
         builder.Property(r => r.Version).HasDefaultValue(1);
-        builder.PrimitiveCollection(r => r.Ports).HasDefaultValueSql("'{}'::integer[]");
+        // Stored as JSON, like Companions: a native integer[] seed drifts in EF's model check (the nginx-welcome
+        // row), a JSON "[]" compares as equal.
+        builder.Property(r => r.Ports)
+            .HasColumnType("jsonb")
+            .HasDefaultValueSql("'[]'::jsonb")
+            .HasConversion(
+                list => JsonSerializer.Serialize(list, JsonSerializerOptions.Default),
+                json => JsonSerializer.Deserialize<List<int>>(json, JsonSerializerOptions.Default)!,
+                new ValueComparer<List<int>>(
+                    (a, b) => JsonSerializer.Serialize(a, JsonSerializerOptions.Default)
+                        == JsonSerializer.Serialize(b, JsonSerializerOptions.Default),
+                    list => JsonSerializer.Serialize(list, JsonSerializerOptions.Default).GetHashCode(),
+                    list => list.ToList()));
 
         // Rooms of a teacher disappear with the account.
         builder.HasOne<User>().WithMany().HasForeignKey(r => r.OwnerId).OnDelete(DeleteBehavior.Cascade);

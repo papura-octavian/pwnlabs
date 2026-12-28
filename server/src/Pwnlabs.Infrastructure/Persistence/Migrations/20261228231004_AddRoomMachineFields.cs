@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -7,29 +6,40 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Pwnlabs.Infrastructure.Persistence.Migrations
 {
     /// <inheritdoc />
-    public partial class AddRoomPorts : Migration
+    public partial class AddRoomMachineFields : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<List<int>>(
+            migrationBuilder.AddColumn<bool>(
+                name: "NeedsRoot",
+                table: "Rooms",
+                type: "boolean",
+                nullable: false,
+                defaultValue: false);
+
+            migrationBuilder.AddColumn<string>(
                 name: "Ports",
                 table: "Rooms",
-                type: "integer[]",
+                type: "jsonb",
                 nullable: false,
-                defaultValueSql: "'{}'::integer[]");
+                defaultValueSql: "'[]'::jsonb");
 
             migrationBuilder.UpdateData(
                 table: "Rooms",
                 keyColumn: "Id",
                 keyValue: new Guid("01a1f000-0000-7000-8000-000000000001"),
-                column: "Ports",
-                value: new List<int>());
+                columns: new[] { "NeedsRoot", "Ports" },
+                values: new object[] { false, "[]" });
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.DropColumn(
+                name: "NeedsRoot",
+                table: "Rooms");
+
             migrationBuilder.DropColumn(
                 name: "Ports",
                 table: "Rooms");
