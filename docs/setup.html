@@ -173,6 +173,8 @@ npm start</pre>
   "PublicHost": "127.0.0.1",
   "HostPortRange": "",
   "AiBaseUrl": "http://host.docker.internal:11434",
+  "AiDoorPort": 11435,
+  "AiDoorAddress": "",
   "AiModel": "qwen3.5:9b",
   "AiModels": [ { "Name": "qwen3.5:4b", "SizeMb": 3170 }, { "Name": "qwen3.5:9b", "SizeMb": 6247 } ]
 },
@@ -193,6 +195,8 @@ npm start</pre>
 }</pre>
   <p lang="en">Each section is bound to a class through the <b>Options pattern</b>: <code>services.Configure&lt;LabOptions&gt;(configuration.GetSection("Labs"))</code> in <code>Infrastructure/DependencyInjection.cs</code>, then any class asks for <code>IOptions&lt;LabOptions&gt;</code> in its constructor. Property names must match the JSON keys.</p>
   <p lang="ro">Fiecare sectiune e legata de o clasa prin <b>Options pattern</b>: <code>services.Configure&lt;LabOptions&gt;(configuration.GetSection("Labs"))</code> in <code>Infrastructure/DependencyInjection.cs</code>, apoi orice clasa cere <code>IOptions&lt;LabOptions&gt;</code> in constructor. Numele proprietatilor trebuie sa fie identice cu cheile din JSON.</p>
+  <p lang="en"><code>AiDoorPort</code> and <code>AiDoorAddress</code> are where labs ask pwnlabs for the <a href="classes.html#ai-key">answers of an API key or of another computer</a>. The empty address finds the one that only containers reach.</p>
+  <p lang="ro"><code>AiDoorPort</code> si <code>AiDoorAddress</code> sunt locul unde lab-urile cer de la pwnlabs <a href="classes.html#ai-key">raspunsurile unei chei API sau ale altui calculator</a>. Adresa goala o gaseste pe cea la care ajung doar containerele.</p>
   <div class="tip">
     <p lang="en">Project rule: limits come from configuration, never from code. Going from 1 lab per user to 3 means changing <code>MaxActiveLabsPerUser</code> and nothing else. The owner can also change it on the Server page, and that number then counts.</p>
     <p lang="ro">Regula proiectului: limitele vin din configurare, niciodata din cod. Ca sa treci de la 1 lab per utilizator la 3, schimbi <code>MaxActiveLabsPerUser</code> si nimic altceva. Owner-ul il poate schimba si pe pagina Server, iar atunci numarul de acolo conteaza.</p>

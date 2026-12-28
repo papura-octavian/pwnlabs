@@ -143,6 +143,23 @@
   </ol>
   <p lang="en">An update of the room keeps the choice, but marks it as not tested with that version. The test runs on the same graphics card as the lessons, one at a time with room builds, so it is better not to start it during a class.</p>
   <p lang="ro">O actualizare a camerei pastreaza alegerea, dar o marcheaza ca netestata cu acea versiune. Testul ruleaza pe aceeasi placa video ca orele, pe rand cu construirea camerelor, deci e mai bine sa nu il pornesti in timpul unei ore.</p>
+  <h3 id="ai-key"><span lang="en">Where the answers come from</span><span lang="ro">De unde vin raspunsurile</span></h3>
+  <p lang="en">Three places can answer, and the rooms do not know which one does: they always speak the language of Ollama.</p>
+  <p lang="ro">Raspunsurile pot veni din trei locuri, iar camerele nu stiu din care: ele vorbesc mereu limba Ollama.</p>
+  <ul lang="en">
+    <li><b>Ollama on the server</b>, the usual way. Labs ask it directly.</li>
+    <li><b>Another computer</b> with Ollama or LM Studio, chosen by the owner on the Server page. It counts for all teachers.</li>
+    <li><b>An API key of the teacher</b>, from any company with an API compatible with OpenAI: an address and a key, on the page "AI for your rooms". It counts only for their rooms, and each room is solved with it first.</li>
+  </ul>
+  <ul lang="ro">
+    <li><b>Ollama pe server</b>, calea obisnuita. Lab-urile il intreaba direct.</li>
+    <li><b>Alt calculator</b> cu Ollama sau LM Studio, ales de proprietar pe pagina Server. Conteaza pentru toti profesorii.</li>
+    <li><b>O cheie API a profesorului</b>, de la orice companie cu un API compatibil cu OpenAI: o adresa si o cheie, pe pagina "AI for your rooms". Conteaza doar pentru camerele lui, iar fiecare camera e intai rezolvata cu ea.</li>
+  </ul>
+  <p lang="en">For the last two, a lab never sees the address or the key. <code>AiDoor</code> listens on a port of its own that only containers reach. The lab gets a path with a ticket in it, locked by pwnlabs, which says whose lab it is. <code>AiAnswerService</code> opens the ticket, checks that the session runs and that the student has answers left, then asks the company and translates the answer.</p>
+  <p lang="ro">La ultimele doua, un lab nu vede niciodata adresa sau cheia. <code>AiDoor</code> asculta pe un port separat, la care ajung doar containerele. Lab-ul primeste o cale cu un bilet in ea, incuiat de pwnlabs, care spune al cui e lab-ul. <code>AiAnswerService</code> deschide biletul, verifica daca sesiunea ruleaza si daca elevul mai are raspunsuri, apoi intreaba compania si traduce raspunsul.</p>
+  <p lang="en">With a key, every student has a number of answers for each session (100 at first), so a lesson costs at most what the teacher expects. The count belongs to the student and the session: a new lab does not start it again. An answer that did not come is not counted. The teacher can change the number while the session runs.</p>
+  <p lang="ro">Cu o cheie, fiecare elev are un numar de raspunsuri pentru fiecare sesiune (la inceput 100), deci o ora costa cel mult cat se asteapta profesorul. Numaratoarea tine de elev si de sesiune: un lab nou nu o ia de la capat. Un raspuns care nu a venit nu se numara. Profesorul poate schimba numarul in timp ce sesiunea ruleaza.</p>
   <div class="warn">
   <p lang="en">Building a room runs the teacher's <code>Dockerfile</code> on the server, with internet access, because it installs packages. Memory, time and size are limited, but this is code from a teacher running on your Docker. A server open to unknown teachers should set <code>TeacherRooms:Enabled</code> to <code>false</code> or build on a separate machine.</p>
   <p lang="ro">Construirea unei camere ruleaza <code>Dockerfile</code>-ul profesorului pe server, cu acces la internet, fiindca instaleaza pachete. Memoria, timpul si marimea sunt limitate, dar e cod de la un profesor care ruleaza pe Docker-ul tau. Un server deschis pentru profesori necunoscuti ar trebui sa puna <code>TeacherRooms:Enabled</code> pe <code>false</code> sau sa construiasca pe alta masina.</p>

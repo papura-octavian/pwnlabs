@@ -134,7 +134,7 @@ Every student has different flags, so passing the answer to a friend does not wo
 
 - Your data stays with you: no cloud account and no subscription
 - The Server page shows how many students fit in the memory of the computer
-- Rooms with an AI in them use a model on your own computer, through [Ollama](https://ollama.com) (optional)
+- Rooms with an AI in them use a model on your own computer, through [Ollama](https://ollama.com), or an API key of the teacher (optional)
 
 ## How it works
 
