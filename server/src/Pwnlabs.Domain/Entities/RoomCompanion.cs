@@ -18,4 +18,7 @@ public class RoomCompanion
 
     /// <summary>For a machine that needs more memory than a lab gets, such as one with a real browser.</summary>
     public int? MemoryMb { get; set; }
+
+    /// <summary>The same as <see cref="Room.NeedsRoot"/>, for this machine alone.</summary>
+    public bool NeedsRoot { get; set; }
 }

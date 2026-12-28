@@ -25,6 +25,9 @@ public record RoomResponse
     /// <summary>True when the room talks to the AI model of the server.</summary>
     public bool UsesAi { get; init; }
 
+    /// <summary>A machine of the room has root inside itself, so it is less closed than other labs. For teachers.</summary>
+    public bool NeedsRoot { get; init; }
+
     /// <summary>What one lab of the room takes from the server, for teachers; null for a student.</summary>
     public RoomResourcesResponse? Resources { get; init; }
 

@@ -101,7 +101,7 @@ export class Store {
       image: room.hasImage ? storeImage(room) : null,
       info: `${categoryName(room.category)}, ${room.difficulty.toLowerCase()}, ${count(room.points, 'point')}${added(room)}`,
       memory: `${megabytes(memory(room))} a student`,
-      needs: [room.usesAi ? 'AI model' : '', room.needsKali ? 'Kali' : '', (room.players ?? 1) > 1 ? 'for two' : ''].filter(Boolean).join(', '),
+      needs: [room.usesAi ? 'AI model' : '', room.needsKali ? 'Kali' : '', room.needsRoot ? 'root in its lab' : '', (room.players ?? 1) > 1 ? 'for two' : ''].filter(Boolean).join(', '),
     }));
   });
 

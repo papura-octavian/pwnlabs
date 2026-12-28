@@ -65,7 +65,7 @@ const imageOf = (room: Room) => (room.storeSlug ? storeImage({ slug: room.storeS
 const infoOf = (room: Room) =>
   [categoryName(room.category), room.topic, room.difficulty.toLowerCase(), count(room.points, 'point')].filter(Boolean).join(', ');
 const needsOf = (room: Room) =>
-  [room.needsKali ? 'Kali' : 'Browser', room.usesAi ? 'AI model' : '', (room.players ?? 1) > 1 ? 'for two' : ''].filter(Boolean).join(', ');
+  [room.needsKali ? 'Kali' : 'Browser', room.usesAi ? 'AI model' : '', room.needsRoot ? 'root in its lab' : '', (room.players ?? 1) > 1 ? 'for two' : ''].filter(Boolean).join(', ');
 
 // The rooms of a teacher: installed from the store or made by them.
 @Component({

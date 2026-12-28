@@ -10,6 +10,7 @@ namespace Pwnlabs.Application.Abstractions;
 /// <param name="Ai">The language model of an AI room; null for every other room.</param>
 /// <param name="Players">2 for a duel: the room then also listens on ContainerPort + 1.</param>
 /// <param name="Settings">Extra environment variables for the main container.</param>
+/// <param name="NeedsRoot">Root, sudo and SUID work inside the main container.</param>
 public record LabSpec(
     Guid LabId,
     Guid UserId,
@@ -19,16 +20,18 @@ public record LabSpec(
     IReadOnlyList<LabCompanion> Companions,
     LabAi? Ai = null,
     int Players = 1,
-    IReadOnlyDictionary<string, string>? Settings = null
+    IReadOnlyDictionary<string, string>? Settings = null,
+    bool NeedsRoot = false
 );
 
 /// <param name="Behind">The companion in front of this one; null when that is the main container.</param>
 /// <param name="Flags">Keys of the flags this machine gets instead of the main container.</param>
 /// <param name="MemoryMb">Null for the memory every container of a lab gets.</param>
-public record LabCompanion(string Name, string Image, string? Behind = null, IReadOnlyList<string>? Flags = null, int? MemoryMb = null)
+public record LabCompanion(string Name, string Image, string? Behind = null, IReadOnlyList<string>? Flags = null, int? MemoryMb = null,
+    bool NeedsRoot = false)
 {
     public static List<LabCompanion> Of(Room room) =>
-        room.Companions.Select(c => new LabCompanion(c.Name, c.Image, c.Behind, c.Flags.Count == 0 ? null : c.Flags, c.MemoryMb)).ToList();
+        room.Companions.Select(c => new LabCompanion(c.Name, c.Image, c.Behind, c.Flags.Count == 0 ? null : c.Flags, c.MemoryMb, c.NeedsRoot)).ToList();
 }
 
 public record LabAi(string BaseUrl, string Model);

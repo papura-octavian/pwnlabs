@@ -81,13 +81,13 @@ public class RoomVerifier(
         var ai = room.UsesAi ? await aiRoutes.GetAsync(model ?? aiRoutes.UsualOf(room), owner, [owner], null) : null;
 
         var started = await orchestrator.StartLabAsync(new LabSpec(labId, room.OwnerId ?? Guid.Empty, room.Image, room.ContainerPort, values,
-            LabCompanion.Of(room), ai, room.Players));
+            LabCompanion.Of(room), ai, room.Players, NeedsRoot: room.NeedsRoot));
         try
         {
             if (!await probe.AnswersAsync(started.ContainerPort, TimeSpan.FromSeconds(options.Value.StartTimeoutSeconds), ct))
             {
                 log.AppendLine($"Copy {copy}: the room did not answer on port {room.ContainerPort} within {options.Value.StartTimeoutSeconds} seconds.");
-                log.AppendLine("A lab has a read-only file system (only /tmp can be written), no root rights and no internet. Output of the room:");
+                log.AppendLine("A lab has a read-only file system (only /tmp can be written), no root rights unless room.json has \"needsRoot\": true, and no internet. Output of the room:");
                 log.AppendLine(await orchestrator.GetLogsAsync(started.ContainerId));
                 return false;
             }

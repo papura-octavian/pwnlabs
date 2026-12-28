@@ -56,6 +56,11 @@ describe('StoreRoomPage', () => {
     expect(page.querySelector('.verdict')!.textContent).toBe('6 of 30 students fit');
   });
 
+  it('says when a room has root in its lab', () => {
+    expect(open(room()).page.textContent).not.toContain('Root inside the lab');
+    expect(open(room({ needsRoot: true })).page.querySelector('.takes')!.textContent).toContain('Root inside the lab');
+  });
+
   it('draws the machines only when there are several', () => {
     expect(open(room()).page.querySelectorAll('.own .machine').length).toBe(3);
     TestBed.resetTestingModule();

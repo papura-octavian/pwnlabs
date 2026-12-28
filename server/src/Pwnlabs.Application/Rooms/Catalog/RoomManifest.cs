@@ -25,7 +25,8 @@ public record RoomManifest(
     int? UsualMemoryMb = null,
     int Version = 1,
     string? AiModel = null,
-    IReadOnlyList<int>? Ports = null
+    IReadOnlyList<int>? Ports = null,
+    bool NeedsRoot = false
 );
 
 /// <summary>
@@ -42,5 +43,7 @@ public record RoomAccount(string Username, string Password);
 /// <param name="Behind">Name of the companion that reaches it instead of the main container, for a room
 /// where the player goes from one machine to the next.</param>
 /// <param name="Flags">Keys of the room's flags that this machine gets instead of the main container.</param>
+/// <param name="NeedsRoot">Root, sudo and SUID work inside this machine.</param>
 /// <param name="MemoryMb">For a machine that needs more than the usual memory, up to Labs:MaxCompanionMemoryMb.</param>
-public record RoomCompanionManifest(string Name, string Image, string? Behind = null, IReadOnlyList<string>? Flags = null, int? MemoryMb = null);
+public record RoomCompanionManifest(string Name, string Image, string? Behind = null, IReadOnlyList<string>? Flags = null, int? MemoryMb = null,
+    bool NeedsRoot = false);

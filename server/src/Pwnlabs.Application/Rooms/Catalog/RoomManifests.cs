@@ -190,12 +190,13 @@ public static partial class RoomManifests
         room.StartingUsername = manifest.StartingAccount?.Username;
         room.StartingPassword = manifest.StartingAccount?.Password;
         room.Companions = (manifest.Companions ?? [])
-            .Select(c => new RoomCompanion { Name = c.Name, Image = c.Image, Behind = c.Behind, Flags = [.. c.Flags ?? []], MemoryMb = c.MemoryMb })
+            .Select(c => new RoomCompanion { Name = c.Name, Image = c.Image, Behind = c.Behind, Flags = [.. c.Flags ?? []], MemoryMb = c.MemoryMb, NeedsRoot = c.NeedsRoot })
             .ToList();
         room.UsesAi = manifest.UsesAi;
         room.AiModel = manifest.AiModel;
         room.Players = manifest.Players;
         room.NeedsKali = manifest.NeedsKali;
+        room.NeedsRoot = manifest.NeedsRoot;
         room.UsualMemoryMb = manifest.UsualMemoryMb;
         room.Version = manifest.Version;
 

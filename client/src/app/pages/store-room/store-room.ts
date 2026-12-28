@@ -77,6 +77,9 @@ export class StoreRoomPage {
         ? { name: 'Where students work', value: 'Best in Kali', more: 'yours in the browser, or their own' }
         : { name: 'Where students work', value: 'In the browser', more: 'nothing to install for them' },
       { name: 'Machines', value: `${machines} in each lab`, more: duel ? 'two students share them' : machines > 1 ? 'every student gets all of them' : 'every student gets their own' },
+      ...(room.needsRoot
+        ? [{ name: 'Rights', value: 'Root inside the lab', more: 'less closed than other labs, but still without internet and apart from other students' }]
+        : []),
       ...(room.ai ? [{ name: 'AI model', value: room.ai.model, more: 'one for the whole class, it answers one student at a time' }] : []),
       room.usesAi
         ? { name: 'Install by hand', value: 'Ollama', more: 'the program that runs the AI model' }

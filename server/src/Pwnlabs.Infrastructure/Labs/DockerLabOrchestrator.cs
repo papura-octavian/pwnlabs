@@ -112,7 +112,7 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
             Name = $"pwnlabs-{spec.LabId}",
             Env = env,
             Labels = LabLabels(spec),
-            HostConfig = HardenedHostConfig(networkName),
+            HostConfig = HardenedHostConfig(networkName, needsRoot: spec.NeedsRoot),
             NetworkingConfig = Alias(networkName, RoomAlias)
         });
 
@@ -185,7 +185,7 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
             // One image can hold all the machines of a room: this tells each one which it is.
             Env = [$"PWNLABS_COMPANION={companion.Name}", .. FlagVariables(spec, companion.Flags ?? [])],
             Labels = LabLabels(spec),
-            HostConfig = HardenedHostConfig(networkName, companion.MemoryMb),
+            HostConfig = HardenedHostConfig(networkName, companion.MemoryMb, companion.NeedsRoot),
             // The alias is the host name the main container uses, e.g. http://target:8000.
             NetworkingConfig = Alias(networkName, companion.Name)
         });
@@ -202,8 +202,12 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
         }
     };
 
-    // The same restrictions for every container of a lab.
-    private HostConfig HardenedHostConfig(string networkName, int? memoryMb = null)
+    // What root needs to log users in, change to them and read their files. Left out, as in the Kali desktop: mounts
+    // (SYS_ADMIN), routes (NET_ADMIN), forged packets (NET_RAW), other processes' memory (SYS_PTRACE) and devices (MKNOD).
+    private static readonly string[] RootRights = ["CHOWN", "DAC_OVERRIDE", "FOWNER", "SETUID", "SETGID", "KILL", "SYS_CHROOT"];
+
+    // The same restrictions for every container of a lab. One that asks for root gets it only inside itself.
+    private HostConfig HardenedHostConfig(string networkName, int? memoryMb = null, bool needsRoot = false)
     {
         var memoryBytes = _options.CompanionMemoryMb(memoryMb) * 1024L * 1024L;
 
@@ -212,7 +216,9 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
             Memory = memoryBytes,
             MemorySwap = memoryBytes,
             CapDrop = ["ALL"],
-            SecurityOpt = ["no-new-privileges"],
+            CapAdd = needsRoot ? RootRights : [],
+            // Without this line sudo and SUID programs work.
+            SecurityOpt = needsRoot ? [] : ["no-new-privileges"],
             Sysctls = LabNetworks.NoForwarding,
             PidsLimit = _options.PidsLimit,
             NanoCPUs = (long)(_options.CpuLimit * 1000000000),

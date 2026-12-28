@@ -44,6 +44,10 @@ public class Room
     // True when the room cannot be solved with a browser alone, only with the tools of a Kali machine.
     public bool NeedsKali { get; set; }
 
+    // Its main container may have root and programs that give it (sudo, SUID), only inside itself.
+    // Every other lab runs without any special rights.
+    public bool NeedsRoot { get; set; }
+
     // Memory one lab of this room really uses, as measured by tools/check.py --measure of pwnlabs-rooms; null when nobody
     // measured it. The limits of the containers are much higher and come from the configuration.
     public int? UsualMemoryMb { get; set; }

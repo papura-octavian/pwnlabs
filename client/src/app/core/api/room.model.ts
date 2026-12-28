@@ -55,6 +55,8 @@ export interface Room {
   needsKali?: boolean;
   // Several open ports, which only the Kali of pwnlabs reaches.
   isMachine?: boolean;
+  // One of its machines has root inside itself. Only teachers get it.
+  needsRoot?: boolean;
   // The room talks to the AI model of the server.
   usesAi?: boolean;
   // Only teachers get it.
