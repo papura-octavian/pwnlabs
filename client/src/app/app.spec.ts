@@ -73,6 +73,7 @@ describe('App', () => {
     name.click();
     await fixture.whenStable();
     expect(fixture.nativeElement.querySelector('.menu').textContent).toContain('Change password');
+    expect(fixture.nativeElement.querySelector('.menu a').textContent).toBe('AI for your rooms');
 
     name.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await fixture.whenStable();

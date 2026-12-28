@@ -30,6 +30,7 @@
           @if (menuOpen()) {
             <div class="menu drop">
               <p><strong>{{ userName() }}</strong><span class="muted">{{ authStore.role() }}</span></p>
+              @if (authStore.role() === 'Teacher') { <a routerLink="/ai" (click)="menuOpen.set(false)">AI for your rooms</a> }
               <a routerLink="/change-password" (click)="menuOpen.set(false)">Change password</a>
               <button type="button" (click)="logout()">Log out</button>
             </div>

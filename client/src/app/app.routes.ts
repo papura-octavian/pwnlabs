@@ -29,6 +29,7 @@ export const routes: Routes = [
     { path: 'my-rooms', redirectTo: '/rooms' },
     { path: 'store', loadComponent: () => import('./pages/store/store').then((m) => m.Store), canActivate: [roleGuard('Teacher')] },
     { path: 'store/:slug', loadComponent: () => import('./pages/store-room/store-room').then((m) => m.StoreRoomPage), canActivate: [roleGuard('Teacher')] },
+    { path: 'ai', loadComponent: () => import('./pages/ai/ai').then((m) => m.Ai), canActivate: [roleGuard('Teacher')] },
     { path: 'server', loadComponent: () => import('./pages/server/server').then((m) => m.Server), canActivate: [roleGuard('Teacher')] },
     { path: 'guide', loadComponent: () => import('./pages/guide/guide').then((m) => m.Guide), canActivate: [roleGuard('Teacher')] },
     { path: 'guide/:topic', loadComponent: () => import('./pages/guide/guide-topic/guide-topic').then((m) => m.GuideTopic), canActivate: [roleGuard('Teacher')] },

@@ -1,0 +1,111 @@
+<h1>AI for your rooms</h1>
+@if (ai()) {
+  <p class="lead">{{ lead() }}</p>
+  <div class="columns">
+    <div>
+      <div class="tabs" role="group" aria-label="Where the answers come from">
+        <button type="button" [attr.aria-pressed]="way() === 'server'" (click)="way.set('server')">The server</button>
+        <button type="button" [attr.aria-pressed]="way() === 'key'" (click)="way.set('key')">Your own API key</button>
+      </div>
+
+      @if (way() === 'server') {
+        <section>
+          <p class="main">The AI runs on the computer of your school. It costs nothing for each answer, and nothing students type leaves the server.</p>
+          <p class="muted">The owner looks after these models. You choose the one of each room in <a routerLink="/rooms">Rooms</a>.</p>
+          @if (usesKey()) {
+            <button type="button" class="btn btn-secondary back" [disabled]="busy()" (click)="useServer()">
+              Use the server for {{ rooms().length === 1 ? 'this room' : 'all ' + rooms().length + ' rooms' }}
+            </button>
+          }
+        </section>
+      } @else {
+        <section>
+          @if (typing()) {
+            <form (submit)="check($event)">
+              <label class="label" for="address">Address of the API</label>
+              <input #where class="field mono" id="address" type="text" list="known" autocomplete="off" spellcheck="false" maxlength="300"
+                placeholder="https://api.company.example/v1" aria-describedby="address-says" [value]="address()" (input)="typeAddress(where.value)" />
+              <datalist id="known">
+                @for (company of known; track company.name) { <option [value]="company.address">{{ company.name }}</option> }
+              </datalist>
+              <p class="muted" id="address-says">Any company with an API compatible with OpenAI works, and most of them have one. The address is in its documentation. Start typing the name of a big company and pwnlabs suggests it.</p>
+
+              <label class="label" for="key">API key</label>
+              <div class="send">
+                <input #secret class="field mono" id="key" type="password" autocomplete="off" spellcheck="false" maxlength="500" aria-describedby="key-says"
+                  [class.bad]="said().kind === 'error'" [value]="typed()" (input)="typeKey(secret.value)" />
+                <button type="submit" class="btn" [class]="ready() ? 'btn-secondary' : 'btn-primary'" [disabled]="!canCheck()">{{ checking() ? 'Checking' : 'Check the key' }}</button>
+              </div>
+              <p id="key-says" class="says" role="status" [class]="said().kind">{{ said().text }}</p>
+            </form>
+            @if (key()?.works) { <button type="button" class="text-btn" (click)="keepOld()">Keep the old key</button> }
+          } @else {
+            <h2>API key for {{ key()!.host }}{{ key()!.ending ? ', ends in ' + key()!.ending : '' }}</h2>
+            <p class="muted">{{ count(key()!.answersLately, 'answer') }} in the last 30 days</p>
+            <p class="ways">
+              <button type="button" class="text-btn" (click)="replace()">Put another key</button>
+              <button type="button" class="text-btn danger" [attr.aria-expanded]="asking()" (click)="asking.set(!asking())">Remove the key</button>
+            </p>
+            @if (asking()) {
+              <div class="ask drop" role="alertdialog" aria-label="Remove the key" (keydown.escape)="asking.set(false)">
+                <span>Remove the key? The rooms that use it go back to the models of the server.</span>
+                <button type="button" class="btn btn-secondary" (click)="asking.set(false)">Keep it</button>
+                <button type="button" class="btn btn-danger" [disabled]="busy()" (click)="remove()">Remove key</button>
+              </div>
+            }
+          }
+
+          @if (ready()) {
+            <div class="part">
+              <label class="title" for="model">Model</label>
+              <select #choice class="field" id="model" aria-describedby="model-says" (change)="pick(choice.value)">
+                @for (name of choices(); track name) { <option [value]="name" [selected]="name === model()">{{ name }}</option> }
+              </select>
+              <p class="muted" id="model-says">Start with a small one. It costs less, and a bigger one can be too hard to trick for these rooms.</p>
+            </div>
+            <div class="part">
+              <h2 id="most">AI answers for each student in a session</h2>
+              <div class="most">
+                <app-answers-each labelledby="most" [value]="most()" (valueChange)="setMost($event)" />
+                <p>{{ sum() }}</p>
+              </div>
+              <p class="muted">Usually one message takes one answer. In rooms where the AI works in steps, like Honey for the Machine, one message can take up to 14. You can change the number for a single session too.</p>
+            </div>
+          }
+          <div class="save">
+            @if (ready() && action(); as action) { <button type="button" class="btn btn-primary" [disabled]="busy() || !model()" (click)="save()">{{ action }}</button> }
+            @if (saved()) { <span class="success" role="status">Saved</span> }
+          </div>
+
+          <div class="before">
+            <h2>Before you use a key</h2>
+            <p>What students type in these rooms goes to {{ host() }}. pwnlabs does not send their names.</p>
+            <p>You pay that company for the answers. Set a spending limit in your account there too.</p>
+            <p>pwnlabs keeps the key encrypted and never shows it again. It does not reach students or labs. The owner of this server could still get to it, so make a key only for pwnlabs.</p>
+          </div>
+        </section>
+      }
+      @if (error()) { <p class="error drop" role="alert">{{ error() }}</p> }
+    </div>
+
+    @if (rooms().length; as all) {
+      <aside aria-labelledby="which">
+        <h2 id="which">{{ all === 1 ? 'Your AI room' : 'Your ' + all + ' AI rooms' }}</h2>
+        <p class="muted" aria-live="polite">{{ roomsSay() }}</p>
+        <ul>
+          @for (room of rooms(); track room.slug) {
+            <li>
+              <a routerLink="/rooms" [queryParams]="{ room: room.slug }"><b>{{ room.title }}</b><span class="muted small">{{ room.from }}</span></a>
+              <span [class]="room.state.css" [title]="room.test?.text ?? ''">{{ room.state.text }}</span>
+            </li>
+          }
+        </ul>
+        <p class="muted">pwnlabs solves a room with the new model before it uses it. A room that cannot be solved keeps its old model.</p>
+      </aside>
+    }
+  </div>
+} @else if (failed()) {
+  <p class="error lead" role="alert">This page could not be loaded. Reload it to try again.</p>
+} @else {
+  <p class="loading lead">Loading...</p>
+}
