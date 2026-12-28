@@ -60,6 +60,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends g++ g++-multili
 # Kali's own package has this library only as "Cryptodome", and most examples write "from Crypto.Cipher import AES".
 RUN pip install --no-cache-dir --break-system-packages pycryptodome
 
+# Metasploit, without its database: the modules and their search work without one.
+RUN apt-get update && apt-get install -y --no-install-recommends metasploit-framework \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY policies.json /usr/share/firefox-esr/distribution/policies.json
 COPY start.sh /usr/local/bin/start-desktop
 COPY home /opt/home
