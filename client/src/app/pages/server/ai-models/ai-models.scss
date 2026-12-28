@@ -73,18 +73,19 @@ form {
   margin-top: 18px;
 
   label {
+    display: grid;
     flex: 1 1 320px;
+    gap: 6px;
     max-width: 460px;
     font-weight: 600;
   }
 
-  .key {
+  .secret {
     flex: 1 1 200px;
     max-width: 280px;
   }
 
   .field {
-    margin-top: 6px;
     font-weight: 400;
   }
 

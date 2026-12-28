@@ -10,7 +10,7 @@
 
       @if (way() === 'server') {
         <section>
-          <p class="main">The AI runs on the computer of your school. It costs nothing for each answer, and nothing students type leaves the server.</p>
+          <p class="main">The AI runs on the computer of your school. It costs nothing for each answer, and nothing students type goes to a company.</p>
           <p class="muted">The owner looks after these models. You choose the one of each room in <a routerLink="/rooms">Rooms</a>.</p>
           @if (usesKey()) {
             <button type="button" class="btn btn-secondary back" [disabled]="busy()" (click)="useServer()">
@@ -71,11 +71,11 @@
               </div>
               <p class="muted">Usually one message takes one answer. In rooms where the AI works in steps, like Honey for the Machine, one message can take up to 14. You can change the number for a single session too.</p>
             </div>
+            <div class="save">
+              @if (action(); as action) { <button type="button" class="btn btn-primary" [disabled]="busy() || !model()" (click)="save()">{{ action }}</button> }
+              @if (saved()) { <span class="success" role="status">Saved</span> }
+            </div>
           }
-          <div class="save">
-            @if (ready() && action(); as action) { <button type="button" class="btn btn-primary" [disabled]="busy() || !model()" (click)="save()">{{ action }}</button> }
-            @if (saved()) { <span class="success" role="status">Saved</span> }
-          </div>
 
           <div class="before">
             <h2>Before you use a key</h2>

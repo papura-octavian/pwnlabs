@@ -123,7 +123,7 @@ export class Ai {
     const [all, own] = [this.rooms().length, this.withKey()];
     const tested = this.rooms().find((room) => room.test?.status === 'Running');
     if (tested) {
-      return `Testing them with ${tested.test!.model}. You can leave this page.`;
+      return `Testing ${all === 1 ? 'it' : 'them'} with ${tested.test!.model}. You can leave this page.`;
     }
     if (!own || own === all) {
       return all === 1 ? `It uses ${own ? 'your key' : 'the server'} now.` : `All of them use ${own ? 'your key' : 'the server'} now.`;

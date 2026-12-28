@@ -16,7 +16,7 @@
       <input #where class="field mono" type="text" autocomplete="off" spellcheck="false" maxlength="300" placeholder="http://name-of-the-computer:11434"
         [class.bad]="silent()" [value]="address()" (input)="type('address', where.value)" />
     </label>
-    <label class="key">Key, only if it asks for one
+    <label class="secret">Key, only if it asks for one
       <input #secret class="field" type="password" autocomplete="off" maxlength="500" [value]="key()" (input)="type('key', secret.value)" />
     </label>
     <button type="submit" class="btn" [class]="found() || isUsed() ? 'btn-secondary' : 'btn-primary'" [disabled]="!address().trim() || trying()">{{ trying() ? 'Asking' : 'Try it' }}</button>
@@ -30,7 +30,9 @@
   @if (server().isOwner) { <button type="button" class="btn btn-secondary use" [disabled]="busy()" (click)="useThisServer()">Use the models of this server again</button> }
 }
 
-@if (elsewhere() && !server().aiComputer) {
+@if (server().isOwner && !elsewhere() && server().aiComputer) {
+  <!-- The list belongs to the other tab. -->
+} @else if (elsewhere() && !server().aiComputer) {
   <!-- Its models, before it is used. -->
   <div class="models">
     @for (name of found()?.models; track name) { <div><p class="name">{{ name }}</p><p class="muted">On the other computer</p></div> }
