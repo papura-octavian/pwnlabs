@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Pwnlabs.Api.Startup;
+using Pwnlabs.Application.Ai;
 using Pwnlabs.Application.Rooms;
 using Pwnlabs.Application.Rooms.Models;
 using Pwnlabs.Domain.Entities;
@@ -9,8 +10,9 @@ using Pwnlabs.Application.Rooms.Dtos;
 
 namespace Pwnlabs.Api.Controllers;
 
+/// <param name="WithKey">Through the API key of the teacher.</param>
 /// <param name="Anyway">Use the model although the room could not be solved with it.</param>
-public record ChangeModelRequest([Required, MaxLength(100)] string Model, bool Anyway = false);
+public record ChangeModelRequest([Required, MaxLength(100)] string Model, bool WithKey = false, bool Anyway = false);
 
 [Route("api/v1/rooms")]
 [Authorize(Policies.Teacher)] // students see the rooms of their sessions only
@@ -49,7 +51,7 @@ public class RoomsController : ApiController
     [HttpPut("{slug}/model")]
     public async Task<IActionResult> ChangeModel(string slug, ChangeModelRequest request, CancellationToken ct)
     {
-        await _models.ChangeAsync(CurrentUserId, slug, request.Model, request.Anyway, ct);
+        await _models.ChangeAsync(CurrentUserId, slug, new ChosenModel(request.Model, request.WithKey), request.Anyway, ct);
         return Accepted();
     }
 

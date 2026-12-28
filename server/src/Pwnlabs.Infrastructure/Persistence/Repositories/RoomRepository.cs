@@ -49,6 +49,9 @@ public class RoomRepository : IRoomRepository
     public Task<List<InstalledRoom>> GetTestingModelAsync() =>
         _db.InstalledRooms.Where(i => i.AiTest == ModelTestStatus.Running).ToListAsync();
 
+    public Task<bool> IsTestingAsync(Guid installedId, ChosenModel model) => _db.InstalledRooms.AnyAsync(i => i.Id == installedId
+        && i.AiTest == ModelTestStatus.Running && i.NextAiModel == model.Name && i.NextAiWithKey == model.WithKey);
+
     public Task<ChosenModel?> GetChosenModelAsync(Guid teacherId, Room room) => _db.InstalledRooms
         .Where(i => i.TeacherId == teacherId && (i.RoomId == room.Id || (room.StoreSlug != null && i.Room!.StoreSlug == room.StoreSlug)))
         .Select(i => i.AiModel == null ? null : new ChosenModel(i.AiModel, i.AiWithKey)).FirstOrDefaultAsync();
@@ -83,10 +86,10 @@ public class RoomRepository : IRoomRepository
             .Select(r => new
             {
                 Name = r.StoreSlug ?? r.Slug, r.AiModel,
-                Teachers = _db.InstalledRooms.Where(i => i.RoomId == r.Id).Select(i => new { i.AiModel, i.NextAiModel }).ToList()
+                Teachers = _db.InstalledRooms.Where(i => i.RoomId == r.Id).Select(i => new { i.AiModel, i.AiWithKey, i.NextAiModel, i.NextAiWithKey }).ToList()
             }).ToListAsync();
 
-        return ready.SelectMany(r => r.Teachers.SelectMany(t => new[] { t.AiModel, t.NextAiModel }).OfType<string>()
+        return ready.SelectMany(r => r.Teachers.SelectMany(t => new[] { t.AiWithKey ? null : t.AiModel, t.NextAiWithKey ? null : t.NextAiModel }).OfType<string>()
                 .Concat(r.Teachers.Count == 0 || r.Teachers.Any(t => t.AiModel is null) ? new[] { r.AiModel } : [])
                 .Select(model => new RoomModelUse(r.Name, model)))
             .Distinct().ToList();

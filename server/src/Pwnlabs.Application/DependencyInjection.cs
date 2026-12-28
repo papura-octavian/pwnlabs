@@ -34,6 +34,7 @@ public static class DependencyInjection
         services.AddScoped<IRoomService, RoomService>();
         services.AddSingleton<IAiRoutes, AiRoutes>();
         services.AddScoped<IAiAnswerService, AiAnswerService>();
+        services.AddScoped<ITeacherAiService, TeacherAiService>();
         services.AddScoped<IRoomVerifier, RoomVerifier>();
         services.AddScoped<IRoomModels, RoomModels>();
         services.AddScoped<IRoomModelService, RoomModelService>();

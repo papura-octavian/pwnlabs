@@ -24,6 +24,9 @@ public interface IRoomRepository
     /// <summary>The installed rooms in which a new AI model is being tried.</summary>
     Task<List<InstalledRoom>> GetTestingModelAsync();
 
+    /// <summary>If a room still waits for the test of this model, read again from the database.</summary>
+    Task<bool> IsTestingAsync(Guid installedId, ChosenModel model);
+
     /// <summary>The AI model a teacher chose for a room; null when they did not. A session can still use an older version of
     /// the room, and the choice counts there too.</summary>
     Task<ChosenModel?> GetChosenModelAsync(Guid teacherId, Room room);
@@ -41,7 +44,7 @@ public interface IRoomRepository
     /// once, however many versions of it are here.</summary>
     Task<List<HeavyRoom>> GetHeaviestRoomsAsync(int most);
 
-    /// <summary>The rooms this server can start that talk to an AI model, and with which ones: what the teachers chose, what
+    /// <summary>The rooms this server can start that talk to an AI model, and with which ones of the server: what the teachers chose, what
     /// they are trying, and the model of the room unless all of them chose another.</summary>
     Task<List<RoomModelUse>> GetModelUseAsync();
 
