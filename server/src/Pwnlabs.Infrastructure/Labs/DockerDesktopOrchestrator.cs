@@ -122,6 +122,28 @@ public sealed class DockerDesktopOrchestrator(IOptions<LabOptions> labOptions, I
         });
         await _docker.Networks.ConnectNetworkAsync($"pwnlabs-lab-{containersLabId}", new NetworkConnectParameters { Container = link.ID });
         await _docker.Containers.StartContainerAsync(link.ID, new ContainerStartParameters());
+
+        // The student's Kali also joins the lab's own network, as "kali", so the room can open a connection
+        // back to it: a reverse shell from a machine the student broke into. It joins only this student's
+        // lab network, never another's, and Kali does not route between networks (ip_forward=0), so one
+        // student's target can reach this Kali and nothing else.
+        await JoinLabNetworkAsync(desktopId, containersLabId);
+    }
+
+    private async Task JoinLabNetworkAsync(Guid desktopId, string labId)
+    {
+        try
+        {
+            await _docker.Networks.ConnectNetworkAsync($"pwnlabs-lab-{labId}", new NetworkConnectParameters
+            {
+                Container = $"pwnlabs-desktop-{desktopId}",
+                EndpointConfig = new EndpointSettings { Aliases = ["kali"] }
+            });
+        }
+        catch (DockerApiException)
+        {
+            // Already on this network (a re-link): the desired state is reached.
+        }
     }
 
     public Task UnlinkAsync(Guid labId) => RemoveAsync(LinkName(labId));

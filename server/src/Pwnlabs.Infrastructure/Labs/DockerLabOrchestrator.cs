@@ -302,6 +302,23 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
     {
         try
         {
+            // The student's Kali may be attached to this lab network for reverse shells. It is not a lab
+            // container, so it was not removed above; disconnect it (and anything else left) so the network
+            // can go. Force, because the endpoint's container keeps running.
+            var network = await _docker.Networks.InspectNetworkAsync(networkId);
+            foreach (var endpoint in network.Containers?.Keys.ToList() ?? [])
+            {
+                try
+                {
+                    await _docker.Networks.DisconnectNetworkAsync(networkId,
+                        new NetworkDisconnectParameters { Container = endpoint, Force = true });
+                }
+                catch (DockerApiException)
+                {
+                    // Gone already, or never there.
+                }
+            }
+
             await _docker.Networks.DeleteNetworkAsync(networkId);
         }
         catch (DockerNetworkNotFoundException)
