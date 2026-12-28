@@ -66,6 +66,15 @@ public sealed class AiProviderTests : IDisposable
     }
 
     [Fact]
+    public async Task Chat_SaysHowLongTheQuestionIs()
+    {
+        // Small servers, like one somebody wrote for a school, do not read a body without a length.
+        _company.Then(200, Hello);
+        await _sut.ChatAsync(Company(), Question(), default);
+        Assert.Equal(_company.Asked[0].Body.Length, _company.LastLength);
+    }
+
+    [Fact]
     public async Task Chat_ThatOnlyThought_GetsMoreRoom()
     {
         _company.Then(200, """{"choices":[{"finish_reason":"length","message":{"content":""}}]}""").Then(200, Hello);

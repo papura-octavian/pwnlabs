@@ -1,8 +1,8 @@
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Net.Sockets;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
@@ -139,7 +139,8 @@ public sealed class AiProvider(ILogger<AiProvider> logger) : IAiProvider, IDispo
     private Task<HttpResponseMessage> SendAsync(AiSource source, HttpMethod method, string path, JsonObject? body, CancellationToken ct)
     {
         var request = new HttpRequestMessage(method, source.Address + path);
-        if (body is not null) request.Content = JsonContent.Create(body);
+        // As one text with its length: a small server may not read a body that comes in chunks.
+        if (body is not null) request.Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
         if (source.Key is { Length: > 0 } key)
         {
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);

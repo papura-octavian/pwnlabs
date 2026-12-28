@@ -12,6 +12,9 @@ public sealed class FakeAi : IDisposable
     public string Address { get; }
     public List<(string Path, string? Key, string Body)> Asked { get; } = [];
 
+    /// <summary>What the last request said about its length; -1 when it said nothing.</summary>
+    public long LastLength { get; private set; }
+
     public FakeAi()
     {
         // A port that was free a moment ago can be taken again, so it is tried more than once.
@@ -54,6 +57,7 @@ public sealed class FakeAi : IDisposable
                 return;
             }
 
+            LastLength = context.Request.ContentLength64;
             using var reader = new StreamReader(context.Request.InputStream);
             Asked.Add((context.Request.RawUrl!, context.Request.Headers["Authorization"], await reader.ReadToEndAsync()));
             var (status, body, header) = _answers.TryDequeue(out var next) ? next : (404, "{}", null);
