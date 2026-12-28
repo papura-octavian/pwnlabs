@@ -153,6 +153,20 @@ export interface SessionAi {
   neededMb: number;
   // Null without a graphics card that is known.
   cardMb: number | null;
+  // Another computer runs them.
+  isElsewhere?: boolean;
+  // The rooms that answer through the API key of the teacher; null when none does. They are not in models.
+  key?: SessionAiKey | null;
+}
+
+export interface SessionAiKey {
+  // False when the key was removed or cannot be read any more.
+  works: boolean;
+  models: string[];
+  // Their titles.
+  rooms: string[];
+  // The most AI answers one student gets in this session.
+  answersEach: number;
 }
 
 export interface SessionModel {
@@ -198,4 +212,11 @@ export interface StudentSessionRoom {
   hasDesktop: boolean;
   room: Room;
   progress: RoomProgress;
+  // What this student got in the session, for a room that answers through a key. Null when nothing is counted.
+  aiAnswers: AiAnswers | null;
+}
+
+export interface AiAnswers {
+  used: number;
+  limit: number;
 }

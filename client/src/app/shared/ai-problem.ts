@@ -30,12 +30,21 @@ export function aiProblem(ai: SessionAi | null | undefined): Problem | null {
   if (!ai) {
     return null;
   }
+  if (ai.key && !ai.key.works) {
+    return { title: 'Your API key does not work any more', text: `${sentence(`${roomsOf(ai.key.rooms)} ${ai.key.rooms.length > 1 ? 'answer' : 'answers'} through it`)} Put it in again on the page AI for your rooms.`, inRooms: false };
+  }
+  const rooms = ai.models.flatMap((model) => model.rooms);
+  if (!ai.hasOllama && ai.isElsewhere) {
+    return { title: 'The computer with the AI models does not answer', text: `${sentence(`${roomsOf(rooms)} cannot be solved without it`)} The owner of the server looks after it.`, inRooms: false };
+  }
   if (!ai.hasOllama) {
-    const rooms = ai.models.flatMap((model) => model.rooms);
     return { title: 'Ollama does not answer', text: `It runs the AI models, and ${roomsOf(rooms)} cannot be solved without it.`, inRooms: false };
   }
   const missing = ai.models.filter((model) => !model.isHere && model.rooms.length);
   if (missing.length) {
+    if (ai.isElsewhere) {
+      return { title: 'An AI model is missing', text: `${sentence(list(missing.map(uses)))} The computer that runs the models does not have it. Choose another one in Rooms.`, inRooms: true };
+    }
     return { title: 'An AI model is not on the server', text: `${sentence(list(missing.map(uses)))} Download it in Rooms, under More.`, inRooms: true };
   }
   if (ai.cardMb === null || ai.neededMb <= ai.cardMb) {

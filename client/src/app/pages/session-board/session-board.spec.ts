@@ -38,13 +38,16 @@ describe('SessionBoard', () => {
   let page: HTMLElement;
   const api = {
     getBoard: vi.fn(), getLog: vi.fn(() => of([])), extend: vi.fn(() => of(undefined)), change: vi.fn(() => of(undefined)),
-    delete: vi.fn(() => of(undefined)), checkServer: vi.fn(),
-    setDesktop: vi.fn(() => of(undefined)),
+    delete: vi.fn(() => of(undefined)), checkServer: vi.fn((): unknown => of(null)),
+    setDesktop: vi.fn(() => of(undefined)), setAiAnswers: vi.fn(() => of(undefined)),
   };
 
-  async function open(data = board()) {
+  async function open(data = board(), check: object | null = null) {
     vi.clearAllMocks();
     api.getBoard.mockReturnValue(of(data));
+    if (check) {
+      api.checkServer.mockReturnValue(of(check));
+    }
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -87,6 +90,16 @@ describe('SessionBoard', () => {
     await type('#group-minutes', '23');
     await press(button('Take away'));
     expect(api.extend).toHaveBeenLastCalledWith('s', -23);
+  });
+
+  it('gives more AI answers while the session runs', async () => {
+    const key = { works: true, models: ['small'], rooms: ['Beta'], answersEach: 100 };
+    await open(board(), { ai: { hasOllama: true, models: [], neededMb: 0, cardMb: null, key } });
+    expect(page.querySelector('app-answers-each output')!.textContent).toBe('100');
+    api.checkServer.mockReturnValue(of({ ai: { hasOllama: true, models: [], neededMb: 0, cardMb: null, key: { ...key, answersEach: 120 } } }));
+    await press(page.querySelector<HTMLElement>('[aria-label="20 answers more"]')!);
+    expect(api.setAiAnswers).toHaveBeenCalledWith('s', 120);
+    expect(page.querySelector('app-answers-each output')!.textContent).toBe('120');
   });
 
   it('changes the time of one student from the panel of that student', async () => {

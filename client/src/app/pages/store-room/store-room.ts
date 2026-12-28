@@ -85,7 +85,7 @@ export class StoreRoomPage {
   // The model has to be downloaded with the room.
   protected readonly bringsModel = computed(() => {
     const ai = this.room()!.ai;
-    return !!ai?.hasOllama && !ai.isHere;
+    return !!ai?.hasOllama && !ai.isHere && !ai.isElsewhere;
   });
   protected readonly action = computed(() => {
     const { state, ai } = this.room()!;

@@ -87,6 +87,18 @@ describe('ServerReady', () => {
     expect(button()).not.toBeNull();
   });
 
+  it('says what the key may answer at most, and changes it', () => {
+    const key = { works: true, models: ['small'], rooms: ['Seven Locks', 'Rubber Stamp'], answersEach: 100 };
+    const text = show(check({ ai: { hasOllama: true, models: [], neededMb: 0, cardMb: null, key } }));
+    expect(text).toContain('At most 2,600 answers for the whole class');
+    expect(text).toContain('2 rooms answer through your API key, with small.');
+    expect(open()).toBe('Start session');
+    let each = 0;
+    fixture.componentInstance.answersChanged.subscribe((value) => (each = value));
+    page.querySelector<HTMLElement>('[aria-label="20 answers less"]')!.click();
+    expect(each).toBe(80);
+  });
+
   it('shows what cannot start, and still opens', () => {
     const ai = { hasOllama: false, neededMb: 0, cardMb: null, models: [{ name: 'q:9b', isHere: false, neededMb: null, rooms: ['Seven Locks'] }] };
     const text = show(check({ missingRooms: ['Back Room'], ai }));

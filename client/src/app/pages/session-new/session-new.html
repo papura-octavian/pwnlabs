@@ -102,8 +102,8 @@
       }
       @if (aiProblem(); as problem) {
         <app-ai-warning class="ai drop" [problem]="problem" [checking]="checkingAi()" (again)="checkAiAgain()" />
-      } @else if (withAi()) {
-        <p class="muted small ai">{{ count(withAi(), 'room talks', 'rooms talk') }} to an AI model. All students share it, so answers get slower when many ask at once.</p>
+      } @else if (aiText(); as text) {
+        <p class="muted small ai">{{ text }}</p>
       }
       @if (noRooms() && !chosen().length) {
         <p class="error small" role="alert">Choose at least one room.</p>

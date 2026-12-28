@@ -9,7 +9,7 @@ import { LiveSessions } from '../../core/live/live-sessions';
 import { AuthStore } from '../../core/auth/auth-store';
 import { Lab, SubmitFlagResponse } from '../../core/api/lab.model';
 import { Room, RoomProgress } from '../../core/api/room.model';
-import { SessionStatus, StudentSession } from '../../core/api/session.model';
+import { AiAnswers, SessionStatus, StudentSession } from '../../core/api/session.model';
 import { RoomOrder } from '../../core/room-order';
 import { RoomStars } from '../../core/room-stars';
 import { RunningLabs } from '../../core/running-labs';
@@ -44,6 +44,8 @@ export class RoomDetail {
   // Set when a student opens the room from a session; null when a teacher tries the room.
   protected readonly sessionId = this.params.get('sessionId');
   protected readonly sessionName = signal('');
+  // What the student may still ask the AI of this session; null when nothing is counted.
+  protected readonly aiAnswers = signal<AiAnswers | null>(null);
   // All the rooms of the session, for the line above the room.
   protected readonly session = signal<StudentSession | null>(null);
   protected readonly place = computed(() => (this.session()?.rooms.findIndex((room) => room.slug === this.slug) ?? -1) + 1);
@@ -114,7 +116,7 @@ export class RoomDetail {
     const most = `${megabytes(memory.most)} at most`;
     const text = room.resources!.memoryMb === null ? most : `about ${megabytes(memory.usual)}, ${most}`;
     const cores = room.resources!.maxCpu;
-    return `Memory for each student: ${text}. A lab may use ${count(cores, 'processor core')}.${room.usesAi ? ' It also uses the AI model, which all students share.' : ''}`;
+    return `Memory for each student: ${text}. A lab may use ${count(cores, 'processor core')}.${room.usesAi ? ' It also uses an AI model, on the server or through your API key.' : ''}`;
   });
 
   // The description may hold several paragraphs, separated by a blank line.
@@ -142,7 +144,10 @@ export class RoomDetail {
         this.session.set(lastSession.session);
       }
       // Again after every change in the session: the teacher may have paused it, or given the labs more time.
-      inject(LiveSessions)
+      const live = inject(LiveSessions);
+      live.answers.pipe(filter(({ sessionId }) => sessionId === this.sessionId), takeUntilDestroyed())
+        .subscribe(({ used, limit }) => this.aiAnswers.update((now) => now && { used, limit }));
+      live
         .watch(() => merge(this.loadMyLabs(), this.loadSessionRoom(this.sessionId!), this.loadSession(this.sessionId!)), this.sessionId)
         .pipe(takeUntilDestroyed())
         .subscribe();
@@ -286,6 +291,7 @@ export class RoomDetail {
           this.sessionName.set(response.sessionName);
           this.status.set(response.status);
           this.hasDesktop.set(response.hasDesktop);
+          this.aiAnswers.set(response.aiAnswers);
         },
         error: (err: HttpErrorResponse) => this.notFound.set(err.status >= 400 && err.status < 500),
       }),

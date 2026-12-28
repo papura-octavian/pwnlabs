@@ -88,7 +88,7 @@
       }
 
       @if (activeLab(); as lab) {
-        <app-lab-panel [lab]="lab" [completed]="completed()" [needsKali]="r.needsKali ?? false" [hasKali]="hasDesktop()"
+        <app-lab-panel [lab]="lab" [completed]="completed()" [needsKali]="r.needsKali ?? false" [hasKali]="hasDesktop()" [answers]="aiAnswers()"
           [kali]="r.needsKali && hasDesktop() && canStart() ? kaliPage(sessionId) : null"
           (stopped)="onLabEnded($event)" (gone)="onLabEnded($event, true)" (flagFound)="onFlagFound($event)" />
       } @else {

@@ -25,6 +25,15 @@ describe('aiProblem', () => {
     });
   });
 
+  it('knows the key of the teacher and the other computer', () => {
+    const key = { works: false, models: ['small'], rooms: ['Seven Locks'], answersEach: 100 };
+    expect(aiProblem(ai([], { key }))!.text).toBe('Seven Locks answers through it. Put it in again on the page AI for your rooms.');
+    expect(aiProblem(ai([], { key: { ...key, works: true } }))).toBeNull();
+    const elsewhere = { isElsewhere: true, cardMb: null };
+    expect(aiProblem(ai([model('q:9b', ['Seven Locks'], 0, false)], elsewhere))!.text).toContain('The computer that runs the models does not have it.');
+    expect(aiProblem(ai([model('q:9b', ['Seven Locks'])], { ...elsewhere, hasOllama: false }))!.title).toBe('The computer with the AI models does not answer');
+  });
+
   it('puts what stops a room before what slows it down', () => {
     const models = [model('q:9b', ['Seven Locks'], 6900, false), model('q:27b', [], 19_000, false)];
     expect(aiProblem(ai(models))!.text).toBe('Seven Locks uses q:9b. Download it in Rooms, under More.');

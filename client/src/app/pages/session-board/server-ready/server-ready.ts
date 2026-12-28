@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { ServerCheck } from '../../../core/api/session.model';
 import { aiProblem } from '../../../shared/ai-problem';
 import { AiWarning } from '../../../shared/ai-warning/ai-warning';
+import { AnswersEach, answers } from '../../../shared/answers-each/answers-each';
 import { count } from '../../../shared/cells';
 import { megabytes } from '../../../shared/room-memory';
 import { Seats } from '../../../shared/seats/seats';
@@ -10,7 +11,7 @@ import { dayAndClock } from '../board';
 
 // Before the lesson: does this class fit on the server now, next to the others? It warns, and never stops anybody.
 @Component({
-  imports: [AiWarning, RouterLink, Seats],
+  imports: [AiWarning, AnswersEach, RouterLink, Seats],
   selector: 'app-server-ready',
   styleUrl: './server-ready.scss',
   templateUrl: './server-ready.html',
@@ -25,6 +26,9 @@ export class ServerReady {
   readonly checkAgain = output<void>();
   readonly opened = output<void>();
   readonly desktopChanged = output<boolean>();
+  readonly answersChanged = output<number>();
+
+  protected readonly answers = answers;
 
   protected readonly megabytes = megabytes;
   // Turned off here, so it can be turned on again here.

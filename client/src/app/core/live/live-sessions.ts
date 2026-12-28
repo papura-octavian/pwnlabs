@@ -3,7 +3,7 @@ import { HubConnection, HubConnectionBuilder, LogLevel } from '@microsoft/signal
 import { EMPTY, Observable, Subject, auditTime, catchError, filter, map, merge, retry, startWith, switchMap, throwError, timer } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthStore } from '../auth/auth-store';
-import { TeacherMessage } from '../api/session.model';
+import { AiAnswers, TeacherMessage } from '../api/session.model';
 
 const RETRY_MS = 3000;
 
@@ -22,7 +22,11 @@ export class LiveSessions {
   private readonly message = new Subject<TeacherMessage>();
   private connection: HubConnection | null = null;
 
+  private readonly answer = new Subject<AiAnswers & { sessionId: string }>();
+
   readonly messages = this.message.asObservable();
+  // To one student, after each AI answer they got.
+  readonly answers = this.answer.asObservable();
 
   constructor() {
     // A student can spend an hour in the tab of a lab. Browsers put the other tabs to sleep, which would
@@ -63,6 +67,7 @@ export class LiveSessions {
 
     connection.on('changed', (id: string) => this.changed.next(id));
     connection.on('message', (message: TeacherMessage) => this.message.next(message));
+    connection.on('answers', (answers: AiAnswers & { sessionId: string }) => this.answer.next(answers));
     connection.onreconnected(() => this.changed.next(''));
     this.connection = connection;
     // The automatic reconnect starts only after a first connection, so that one is tried again here.

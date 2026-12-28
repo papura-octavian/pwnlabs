@@ -35,6 +35,21 @@ describe('LabPanel', () => {
 
   afterEach(() => http.verify());
 
+  it('says how many AI answers are left, only where they are counted', async () => {
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.querySelector('.answers')).toBeNull();
+    fixture.componentRef.setInput('answers', { used: 40, limit: 100 });
+    await fixture.whenStable();
+    expect(element.querySelector('.count')!.textContent).toBe('AI answers in this session60 of 100 left');
+    expect(element.querySelector<HTMLElement>('.left i')!.style.width).toBe('60%');
+
+    // The teacher took some away.
+    fixture.componentRef.setInput('answers', { used: 40, limit: 20 });
+    await fixture.whenStable();
+    expect(element.querySelector('.count')!.textContent).toContain('0 of 20 left');
+    expect(element.querySelector('.answers [role=status]')!.textContent).toContain('Ask your teacher for more answers.');
+  });
+
   function submit(flag: string): void {
     const element: HTMLElement = fixture.nativeElement;
     element.querySelector<HTMLInputElement>('.flag-form input')!.value = flag;

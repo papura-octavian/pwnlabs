@@ -38,6 +38,15 @@
     <button type="button" class="text-btn" [disabled]="busy()" (click)="setDesktop(true)">Turn Kali on for everybody</button>
   }
 
+  @if (check.ai?.key; as key) {
+    <h3 id="answers">AI answers for each student</h3>
+    <div class="answers">
+      <app-answers-each labelledby="answers" [value]="key.answersEach" [disabled]="busy()" (valueChange)="answersChanged.emit($event)" />
+      <span>At most {{ answers(check.studentCount, key.answersEach) }} answers for the whole class</span>
+    </div>
+    <p class="muted small">{{ key.rooms.length === 1 ? 'One room answers' : key.rooms.length + ' rooms answer' }} through your API key, with {{ key.models.join(' and ') }}. You can give more while the session runs.</p>
+  }
+
   @if (check.missingRooms.length) {
     <div class="problem">
       <p class="error">Some rooms are not installed</p>

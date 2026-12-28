@@ -36,6 +36,8 @@ export interface StoreRoomAi {
   isHere: boolean;
   // Null when nobody knows it before the download.
   sizeMb: number | null;
+  // Another computer runs the models, so this one cannot be downloaded from here.
+  isElsewhere?: boolean;
 }
 
 export type StoreRoomDetail = Omit<StoreRoom, 'flags'> & { flags: StoreFlag[]; machines: StoreMachine[]; ai: StoreRoomAi | null };

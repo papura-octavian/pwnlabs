@@ -28,6 +28,19 @@
   </a>
 }
 
+@if (answers(); as answers) {
+  @let left = answersLeft();
+  <div class="answers">
+    <p class="count"><b>AI answers in this session</b><span [class.error]="!left">{{ left }} of {{ answers.limit }} left</span></p>
+    <div class="left" aria-hidden="true"><i [style.width.%]="(100 * left) / answers.limit"></i></div>
+    @if (left) {
+      <p class="muted small">They count for all AI rooms of this session. A new lab does not give you more.</p>
+    } @else {
+      <p class="error small" role="status">The AI does not answer you any more. Ask your teacher for more answers. Your lab still runs and you can still send flags.</p>
+    }
+  </div>
+}
+
 <form class="flag-form" (submit)="submitFlag($event, flagInput)">
   <label class="label" [for]="'flag-' + lab().id">Flag</label>
   <div class="send">

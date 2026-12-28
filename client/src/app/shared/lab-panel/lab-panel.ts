@@ -2,6 +2,7 @@ import { Component, DestroyRef, ElementRef, computed, inject, input, linkedSigna
 import { HttpErrorResponse } from '@angular/common/http';
 import { LabsApi } from '../../core/api/labs-api';
 import { Lab, SubmitFlagResponse } from '../../core/api/lab.model';
+import { AiAnswers } from '../../core/api/session.model';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Icon } from '../icon/icon';
@@ -26,6 +27,9 @@ export class LabPanel {
   readonly hasKali = input(false);
   // The page of the Kali in the browser that reaches this lab; null when there is none.
   readonly kali = input<string | null>(null);
+  // The AI answers of this student in the session; null when nothing is counted.
+  readonly answers = input<AiAnswers | null>(null);
+  protected readonly answersLeft = computed(() => Math.max(0, this.answers()!.limit - this.answers()!.used));
   // Every flag of the room was found, so stopping the lab loses nothing.
   readonly completed = input(false);
   // The user stopped the lab.

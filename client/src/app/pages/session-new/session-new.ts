@@ -91,14 +91,22 @@ export class SessionNew {
   // How many times the teacher asked to look again.
   private readonly aiPresses = signal(0);
   protected readonly checkingAi = signal(false);
-  protected readonly aiProblem = toSignal(
+  private readonly ai = toSignal(
     toObservable(computed(() => ({ slugs: this.aiRooms(), press: this.aiPresses() }))).pipe(
       debounceTime(AI_CHECK_MS),
       switchMap(({ slugs }) => (slugs.length ? this.sessionsApi.checkAi(slugs).pipe(catchError(() => of(null))) : of(null))),
-      map(aiProblem),
       tap(() => this.checkingAi.set(false)),
     ), { initialValue: null });
-  protected readonly withAi = computed(() => this.aiRooms().length);
+  protected readonly aiProblem = computed(() => aiProblem(this.ai()));
+  // What the teacher should know when nothing is wrong.
+  protected readonly aiText = computed(() => {
+    const own = this.ai()?.key?.rooms.length ?? 0;
+    const shared = this.aiRooms().length - own;
+    return [
+      shared > 0 ? `${count(shared, 'room talks', 'rooms talk')} to an AI model. All students share it, so answers get slower when many ask at once.` : '',
+      own ? `${count(own, 'room answers', 'rooms answer')} through your API key. You can choose how many answers each student gets on the page of the session.` : '',
+    ].filter(Boolean).join(' ');
+  });
   protected readonly count = count;
   // The rooms the filter found that a session may have.
   private readonly usable = computed(() => this.found().filter((room) => room.verification !== 'NotTested').map((room) => room.slug));

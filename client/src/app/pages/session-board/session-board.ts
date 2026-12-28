@@ -16,6 +16,7 @@ import { BoardLines } from './board-lines';
 import { BoardPanel } from './board-panel';
 import { ServerReady } from './server-ready/server-ready';
 import { FOLD_MS, TimeChange } from './time-change';
+import { AnswersEach, answers } from '../../shared/answers-each/answers-each';
 import { Back } from '../../shared/back/back';
 
 const MINUTE = 60_000;
@@ -23,12 +24,13 @@ const MINUTE = 60_000;
 type Question = 'time' | 'close' | 'delete';
 
 @Component({
-  imports: [Back, RouterLink, BoardLines, BoardPanel, Countdown, MessageList, ServerReady, TimeChange],
+  imports: [AnswersEach, Back, RouterLink, BoardLines, BoardPanel, Countdown, MessageList, ServerReady, TimeChange],
   selector: 'app-session-board',
   styleUrl: './session-board.scss',
   templateUrl: './session-board.html',
 })
 export class SessionBoard {
+  protected readonly answers = answers;
   private readonly sessionsApi = inject(SessionsApi);
   private readonly router = inject(Router);
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id')!;
@@ -115,7 +117,8 @@ export class SessionBoard {
       .subscribe((board) => {
         this.board.set(board);
         // Every time, because another class can open or close meanwhile.
-        if (board.session.status === 'Draft') {
+        // Later only the limit of the AI answers matters, and nobody else changes it.
+        if (board.session.status === 'Draft' || (!this.check() && board.session.status !== 'Closed')) {
           this.loadCheck();
         }
         this.loadLog();
@@ -132,6 +135,12 @@ export class SessionBoard {
 
   protected setDesktop(on: boolean): void {
     this.run(this.sessionsApi.setDesktop(this.id, on), () => this.loadCheck());
+  }
+
+  protected setAnswers(each: number): void {
+    // At once, so the next press counts from it.
+    this.check.update((check) => check?.ai?.key ? { ...check, ai: { ...check.ai, key: { ...check.ai.key, answersEach: each } } } : check);
+    this.run(this.sessionsApi.setAiAnswers(this.id, each), () => this.loadCheck());
   }
 
   protected extend(minutes: number): void {

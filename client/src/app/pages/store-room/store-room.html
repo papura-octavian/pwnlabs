@@ -91,17 +91,19 @@
           <ul class="needs">
             <li>
               <i [class]="'cell ' + (ai.hasOllama ? 'solved' : 'copied')" aria-hidden="true"></i>
-              <span>Ollama</span>
-              <span [class]="ai.hasOllama ? 'muted' : 'error'">{{ ai.hasOllama ? 'running' : 'not found' }}</span>
+              <span>{{ ai.isElsewhere ? 'The computer with the AI models' : 'Ollama' }}</span>
+              <span [class]="ai.hasOllama ? 'muted' : 'error'">{{ ai.hasOllama ? 'running' : ai.isElsewhere ? 'does not answer' : 'not found' }}</span>
             </li>
             <li>
               <i [class]="'cell ' + (ai.isHere ? 'solved' : 'tried')" aria-hidden="true"></i>
               <span>{{ ai.model }}</span>
-              <span class="muted">{{ ai.isHere ? 'installed' : ai.hasOllama ? 'comes with the room' : 'needs Ollama first' }}</span>
+              <span class="muted">{{ ai.isHere ? 'installed' : ai.isElsewhere ? 'not there yet' : ai.hasOllama ? 'comes with the room' : 'needs Ollama first' }}</span>
             </li>
           </ul>
-          @if (!ai.hasOllama) {
-            <p>Ollama runs the AI model. Install it on the server from <a href="https://ollama.com/download" target="_blank" rel="noopener">ollama.com</a>, then come back.</p>
+          @if (ai.isElsewhere) {
+            @if (!ai.isHere) { <p>Another computer runs the AI models. The owner of the server downloads this one there, or the room answers <a routerLink="/ai">through your own API key</a>.</p> }
+          } @else if (!ai.hasOllama) {
+            <p>Ollama runs the AI model. Install it on the server from <a href="https://ollama.com/download" target="_blank" rel="noopener">ollama.com</a>, then come back. Without it, the room can answer <a routerLink="/ai">through your own API key</a>.</p>
             <button type="button" class="btn btn-secondary" (click)="load()">Check again</button>
           }
         }

@@ -10,6 +10,7 @@ import { fakeToken } from '../../core/auth/token-claims';
 import { RoomOrder } from '../../core/room-order';
 
 describe('RoomDetail', () => {
+  const answers = new Subject<{ sessionId: string; used: number; limit: number }>();
   let component: RoomDetail;
   let fixture: ComponentFixture<RoomDetail>;
 
@@ -166,7 +167,7 @@ describe('RoomDetail', () => {
         provideHttpClientTesting(),
         {
           provide: LiveSessions,
-          useValue: { watch: (load: () => never) => changed.pipe(startWith(0), switchMap(load)) },
+          useValue: { answers, watch: (load: () => never) => changed.pipe(startWith(0), switchMap(load)) },
         },
         {
           provide: ActivatedRoute,
@@ -184,9 +185,14 @@ describe('RoomDetail', () => {
     http.expectOne('/api/v1/labs').flush([lab(10)]);
     http.expectOne((r) => r.url.includes('/s1/rooms/')).flush({
       room: { slug: 'parcel-duel', title: 'Parcel Duel', description: 'd', category: 'Web', difficulty: 'Medium', points: 40, players: 2, flags: [] },
-      progress: { foundFlags: [], totalFlags: 0, completed: false }, sessionName: 'Lesson', status: 'Open', hasDesktop: false,
+      progress: { foundFlags: [], totalFlags: 0, completed: false }, sessionName: 'Lesson', status: 'Open', hasDesktop: false, aiAnswers: { used: 38, limit: 100 },
     });
     await f.whenStable();
+    expect(f.nativeElement.querySelector('.count').textContent).toContain('62 of 100 left');
+    answers.next({ sessionId: 'other', used: 99, limit: 100 });
+    answers.next({ sessionId: 's1', used: 39, limit: 100 });
+    await f.whenStable();
+    expect(f.nativeElement.querySelector('.count').textContent).toContain('61 of 100 left');
     expect(f.nativeElement.querySelector('.time-left').textContent).toMatch(/(9:5\d|10 min) left/);
 
     changed.next(0);
@@ -206,7 +212,7 @@ describe('RoomDetail', () => {
         provideHttpClientTesting(),
         {
           provide: LiveSessions,
-          useValue: { watch: (load: () => never) => changed.pipe(startWith(0), switchMap(load)) },
+          useValue: { answers, watch: (load: () => never) => changed.pipe(startWith(0), switchMap(load)) },
         },
         {
           provide: ActivatedRoute,
@@ -259,7 +265,7 @@ describe('RoomDetail', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: LiveSessions, useValue: { watch: (load: () => never) => load() } },
+        { provide: LiveSessions, useValue: { answers, watch: (load: () => never) => load() } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ slug: 'b', sessionId: 's9' }) } } },
       ],
     });

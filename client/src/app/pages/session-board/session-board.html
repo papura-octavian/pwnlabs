@@ -68,7 +68,7 @@
       </section>
       <aside aria-labelledby="ready">
         <app-server-ready [check]="check()" [groupId]="session.groupId" [needsKali]="needsKali()" [busy]="busy()"
-          [checking]="checking()" (checkAgain)="loadCheck()" (opened)="change('open')" (desktopChanged)="setDesktop($event)" />
+          [checking]="checking()" (checkAgain)="loadCheck()" (opened)="change('open')" (desktopChanged)="setDesktop($event)" (answersChanged)="setAnswers($event)" />
       </aside>
     } @else {
       <section aria-label="Students and rooms">
@@ -93,6 +93,11 @@
                 </button>
               } @empty {
                 <p class="line muted">{{ running() ? 'Everyone is working and nobody is stuck.' : 'Nobody started a lab.' }}</p>
+              }
+              @if (running() && check()?.ai?.key; as key) {
+                <h2 class="next" id="answers">AI answers for each student</h2>
+                <app-answers-each class="answers" labelledby="answers" [value]="key.answersEach" [disabled]="busy()" (valueChange)="setAnswers($event)" />
+                <p class="muted small">At most {{ answers(session.studentCount, key.answersEach) }} for the whole class. A student who has none left can go on as soon as you give more.</p>
               }
               @if (running()) {
                 <h2 class="next"><label for="hint">Message to the group</label></h2>

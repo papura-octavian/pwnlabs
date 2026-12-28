@@ -42,6 +42,11 @@ export class SessionsApi {
     return this.http.put<void>(`${this.url}/${id}/desktop`, { on });
   }
 
+  // The most AI answers one student gets, also while the session runs.
+  setAiAnswers(id: string, answersEach: number): Observable<void> {
+    return this.http.put<void>(`${this.url}/${id}/ai-answers`, { answersEach });
+  }
+
   change(id: string, action: 'open' | 'pause' | 'resume' | 'close'): Observable<void> {
     return this.http.post<void>(`${this.url}/${id}/${action}`, {});
   }
