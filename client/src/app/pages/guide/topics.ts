@@ -194,6 +194,7 @@ export const GUIDE_TOPICS: TopicGroup[] = [
           { title: 'The lab does not start', text: 'A student who already has as many labs open as the server allows must stop one first. "The server is at full capacity" means that too many labs run: wait for one to stop, or ask the owner to raise the limit.' },
           { title: 'The page of the lab does not open', text: 'Give it a few seconds after the start. If it opens on the server but not on the devices of the students, their network cannot reach the ports of the labs.' },
           { title: 'A student forgot the password', text: 'Open the group and press "New password" next to their name.' },
+          { title: 'A teacher forgot the password', text: 'Whoever looks after the server writes there "pwnlabs password" and the email of the teacher. Without an email, the new password is for the owner.' },
           { title: 'Kali is slow', text: 'Close the programs in it that are not used, above all VS Code. If it is slow for everybody, too many desktops run for the processor of the server.' },
           { title: 'The AI does not answer', text: 'Check that Ollama runs on the server. The Server page says so when it does not.' },
         ],

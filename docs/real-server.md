@@ -129,17 +129,21 @@ pwnlabs should work with any VPN that gives the server a private address: `pwnla
 | New version | `pwnlabs update`, between lessons: it saves the database first and restarts pwnlabs |
 | Save the accounts and results | `pwnlabs backup` writes a file in `data/backups`. Copy it to another computer, together with `.env` |
 
-To bring a saved database back, with the name of your file:
+To bring a saved database back, choose it from the list:
 
 ```bash
-cd ~/pwnlabs; pwnlabs stop; docker cp data/backups/FILE.dump pwnlabs-db:/tmp/backup.dump
+pwnlabs restore
 ```
+
+It replaces the accounts and the results of now, after it saves them too, and restarts pwnlabs. On a new server, copy the old `.env` in the folder of pwnlabs before you install, and then restore the file by its name: `pwnlabs restore FILE.dump`.
+
+A teacher who forgot the password, or the owner, gets a new one on the server:
 
 ```bash
-docker exec pwnlabs-db sh -c 'pg_restore --clean --if-exists --username $POSTGRES_USER --dbname $POSTGRES_DB /tmp/backup.dump'; pwnlabs start
+pwnlabs password maria@school.example
 ```
 
-This replaces everything that is in the database now.
+Without an email, it is for the owner. pwnlabs asks for another password after the login.
 
 ## What can go wrong
 
@@ -150,7 +154,7 @@ This replaces everything that is in the database now.
 | A lab answers "403" to its own student | The student opened pwnlabs from one address and the lab from another, for example with the VPN off. Turn the VPN on and load the page of pwnlabs again |
 | The browser warns about the certificate | pwnlabs makes its own certificate. Accept it once on each device. With Tailscale on Windows, `-TrustedCertificate` removes the warning |
 | Rooms are missing after cleaning Docker | `docker system prune --all` deletes the rooms too. Install them again from the store, and do not use it on this server |
-| Something else | the end of `~/pwnlabs/data/pwnlabs.log` |
+| Something else | `pwnlabs log` shows the end of the log |
 
 ## Limits you should know
 

@@ -76,8 +76,11 @@ They work in any folder of a new terminal, on both systems:
 | `pwnlabs stop` | stops it |
 | `pwnlabs link` | shows the address to open in the browser, the one you give to your students |
 | `pwnlabs status` | says if it runs, and at which address |
+| `pwnlabs log` | shows the last lines of the log, when something does not work |
 | `pwnlabs update` | saves the database and installs the last [version](https://github.com/papura-octavian/pwnlabs/releases) |
 | `pwnlabs backup` | saves the accounts and the results in a file |
+| `pwnlabs restore` | puts a saved file back: choose it from the list. What is there now is saved first |
+| `pwnlabs password` | makes a new password for the owner of the server. For another teacher: `pwnlabs password maria@school.example` |
 | `pwnlabs uninstall` | removes it, and asks if the accounts and results go too |
 | `pwnlabs help` | shows all commands and their options; `-h` does the same |
 
