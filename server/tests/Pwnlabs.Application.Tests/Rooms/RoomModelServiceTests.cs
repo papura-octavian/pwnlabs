@@ -2,6 +2,7 @@ using System.Text;
 using Microsoft.Extensions.Options;
 using NSubstitute;
 using Pwnlabs.Application.Abstractions;
+using Pwnlabs.Application.Ai;
 using Pwnlabs.Application.Common.Exceptions;
 using Pwnlabs.Application.Labs;
 using Pwnlabs.Application.Rooms.Models;
@@ -114,7 +115,7 @@ public class RoomModelServiceTests
         await _sut.ChangeAsync(_teacher, "locks", "weak:4b", false, default);
         await RunAsync();
         Assert.Equal((ModelTestStatus.Failed, "The disk is almost full."), (_mine.AiTest, _mine.AiTestText));
-        await _verifier.DidNotReceiveWithAnyArgs().SolveWithAsync(default!, default!, default!, default);
+        await _verifier.DidNotReceiveWithAnyArgs().SolveWithAsync(default!, default!, default, default!, default);
 
         // The tested one was removed from the server: it comes back and is not tested again.
         GivenOnTheServer();
@@ -135,7 +136,7 @@ public class RoomModelServiceTests
 
     private Task RunAsync() => _sut.ProcessAsync(new ModelJob(_mine.Id), default);
 
-    private void GivenTestResult(bool passed) => _verifier.SolveWithAsync(_mine.Room!, "big:27b", Arg.Any<StringBuilder>(), Arg.Any<CancellationToken>())
+    private void GivenTestResult(bool passed) => _verifier.SolveWithAsync(_mine.Room!, new ChosenModel("big:27b"), _teacher, Arg.Any<StringBuilder>(), Arg.Any<CancellationToken>())
         .Returns(call => { call.Arg<StringBuilder>().Append("said no"); return passed; });
 
     private void GivenOnTheServer(params (string Name, long SizeMb)[] models) =>

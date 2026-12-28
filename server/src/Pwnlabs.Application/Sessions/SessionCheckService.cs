@@ -184,5 +184,5 @@ public class SessionCheckService(
     }
 
     private async Task<string> ModelOfAsync(Guid teacherId, Room room) =>
-        await rooms.GetChosenModelAsync(teacherId, room) is { Length: > 0 } chosen ? chosen : _labs.AiModelOf(room);
+        await rooms.GetChosenModelAsync(teacherId, room) is { } chosen ? chosen.Name : _labs.AiModelOf(room);
 }

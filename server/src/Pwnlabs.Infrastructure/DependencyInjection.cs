@@ -52,6 +52,7 @@ public static class DependencyInjection
         services.AddSingleton<IServerHardware, ServerHardwareReader>();
         services.AddSingleton<IAiModels, OllamaModels>();
         services.AddSingleton<IAiProvider, AiProvider>();
+        services.AddSingleton<IServerAi, ServerAiReader>();
         services.AddSingleton<ISecretBox, SecretBox>();
         services.AddScoped<IAiRepository, AiRepository>();
 

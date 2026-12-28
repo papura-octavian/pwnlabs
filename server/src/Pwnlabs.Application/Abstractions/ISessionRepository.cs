@@ -1,3 +1,4 @@
+using Pwnlabs.Application.Ai;
 using Pwnlabs.Domain.Entities;
 
 namespace Pwnlabs.Application.Abstractions;
@@ -51,4 +52,7 @@ public interface ISessionNotifier
 
     /// <summary>Shows a message from the teacher to the class at once, wherever the students are.</summary>
     Task MessageAsync(Session session, SessionHint hint);
+
+    /// <summary>Tells one student how many AI answers they got, after each one.</summary>
+    Task AnswersAsync(Guid studentId, Guid sessionId, AiAnswers answers);
 }

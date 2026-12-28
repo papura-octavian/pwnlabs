@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Pwnlabs.Application.Ai;
 using Pwnlabs.Application.Auth;
 using Pwnlabs.Application.Groups;
 using Pwnlabs.Application.Labs;
@@ -31,6 +32,8 @@ public static class DependencyInjection
         services.AddScoped<IDesktopService, DesktopService>();
         services.AddSingleton<LabAccessList>();
         services.AddScoped<IRoomService, RoomService>();
+        services.AddSingleton<IAiRoutes, AiRoutes>();
+        services.AddScoped<IAiAnswerService, AiAnswerService>();
         services.AddScoped<IRoomVerifier, RoomVerifier>();
         services.AddScoped<IRoomModels, RoomModels>();
         services.AddScoped<IRoomModelService, RoomModelService>();

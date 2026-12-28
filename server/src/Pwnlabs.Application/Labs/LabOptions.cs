@@ -59,6 +59,13 @@ public class LabOptions
     // Empty means the installation has no AI, so those rooms cannot be started.
     public string AiBaseUrl { get; set; } = "";
 
+    // The port of this computer where labs ask pwnlabs for the answers of a teacher's API key or of another computer.
+    // 0 for any free one.
+    public int AiDoorPort { get; set; } = 11435;
+
+    // The address it listens on. Empty finds the one only containers reach.
+    public string AiDoorAddress { get; set; } = "";
+
     // The model of a room that names none ("aiModel" in room.json).
     public string AiModel { get; set; } = "";
 

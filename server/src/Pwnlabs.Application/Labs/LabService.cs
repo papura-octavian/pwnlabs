@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Pwnlabs.Application.Abstractions;
+using Pwnlabs.Application.Ai;
 using Pwnlabs.Application.Desktops;
 using Pwnlabs.Application.Labs.Dtos;
 using Pwnlabs.Domain.Entities;
@@ -27,6 +28,7 @@ public class LabService : ILabService
     private readonly ISessionRepository _sessions;
     private readonly ISessionNotifier _notifier;
     private readonly IServerCapacity _capacity;
+    private readonly IAiRoutes _aiRoutes;
     private readonly ILogger<LabService> _logger;
     private const string ServerIsFull = "The server is at full capacity. Please try again in a few minutes.";
 
@@ -44,6 +46,7 @@ public class LabService : ILabService
         ISessionRepository sessions,
         ISessionNotifier notifier,
         IServerCapacity capacity,
+        IAiRoutes aiRoutes,
         ILogger<LabService> logger)
     {
         _labRepository = labRepository;
@@ -59,6 +62,7 @@ public class LabService : ILabService
         _sessions = sessions;
         _notifier = notifier;
         _capacity = capacity;
+        _aiRoutes = aiRoutes;
         _logger = logger;
     }
 
@@ -206,14 +210,9 @@ public class LabService : ILabService
         if (room.UsesAi)
         {
             // In a session it is the choice of its teacher.
-            var chosen = await _roomRepository.GetChosenModelAsync(session?.Group?.TeacherId ?? players[0], room);
-            var model = string.IsNullOrEmpty(chosen) ? _options.AiModelOf(room) : chosen;
-            if (!_options.HasAi || model == "")
-            {
-                throw new ConflictException("This room needs an AI model, and this server has none configured.");
-            }
-
-            ai = new LabAi(_options.AiBaseUrl, model);
+            var teacherId = session?.Group?.TeacherId ?? players[0];
+            var chosen = await _roomRepository.GetChosenModelAsync(teacherId, room) ?? _aiRoutes.UsualOf(room);
+            ai = await _aiRoutes.GetAsync(chosen, teacherId, players, session?.Id);
         }
 
         var labIds = players.Select(_ => Guid.CreateVersion7()).ToArray();

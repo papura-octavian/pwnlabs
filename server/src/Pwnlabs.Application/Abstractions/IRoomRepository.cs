@@ -1,3 +1,4 @@
+using Pwnlabs.Application.Ai;
 using Pwnlabs.Application.Server;
 using Pwnlabs.Domain.Entities;
 
@@ -25,7 +26,7 @@ public interface IRoomRepository
 
     /// <summary>The AI model a teacher chose for a room; null when they did not. A session can still use an older version of
     /// the room, and the choice counts there too.</summary>
-    Task<string?> GetChosenModelAsync(Guid teacherId, Room room);
+    Task<ChosenModel?> GetChosenModelAsync(Guid teacherId, Room room);
 
     /// <summary>The teachers who change to this version once it is built.</summary>
     Task<List<InstalledRoom>> GetWaitingForAsync(Guid roomId);

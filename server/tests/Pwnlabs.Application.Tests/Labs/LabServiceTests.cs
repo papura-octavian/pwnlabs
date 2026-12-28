@@ -3,10 +3,12 @@ using Microsoft.Extensions.Options;
 using NSubstitute;
 using NSubstitute.ReceivedExtensions;
 using Pwnlabs.Application.Abstractions;
+using Pwnlabs.Application.Ai;
 using Pwnlabs.Application.Common.Exceptions;
 using Pwnlabs.Application.Desktops;
 using Pwnlabs.Application.Labs;
 using Pwnlabs.Application.Server;
+using Pwnlabs.Application.Tests.Ai;
 using Pwnlabs.Application.Tests.Server;
 using Pwnlabs.Domain.Entities;
 using Pwnlabs.Domain.Enums;
@@ -40,7 +42,7 @@ public class LabServiceTests
         _labRepository.GetActiveByUserAsync(Arg.Any<Guid>()).Returns(new List<LabInstance>());
         _gateway.Open(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<int>()).Returns(call => call.ArgAt<int>(2));
 
-        _sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), _desktops, _gateway, _sessions, _notifier, _capacity, NullLogger<LabService>.Instance);
+        _sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), _desktops, _gateway, _sessions, _notifier, _capacity, AiParts.Routes(options.Value), NullLogger<LabService>.Instance);
     }
 
     // ---------- Duels ----------
@@ -217,7 +219,7 @@ public class LabServiceTests
             LifetimeMinutes = 60,
             PublicHost = "192.168.56.1",
         });
-        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), _desktops, _gateway, _sessions, _notifier, _capacity, NullLogger<LabService>.Instance);
+        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), _desktops, _gateway, _sessions, _notifier, _capacity, AiParts.Routes(options.Value), NullLogger<LabService>.Instance);
         _labRepository.CountActiveByUserAsync(_userId).Returns(0);
         _roomRepository.GetPublishedBySlugAsync("nginx-welcome", Arg.Any<Guid?>()).Returns(CreateRoom());
         _orchestrator.StartLabAsync(Arg.Any<LabSpec>())
@@ -315,7 +317,7 @@ public class LabServiceTests
         {
             LifetimeMinutes = 60,
         });
-        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), _desktops, _gateway, _sessions, _notifier, Capacity.Of(labsEach: 3), NullLogger<LabService>.Instance);
+        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), _desktops, _gateway, _sessions, _notifier, Capacity.Of(labsEach: 3), AiParts.Routes(options.Value), NullLogger<LabService>.Instance);
 
         _labRepository.CountActiveByUserAsync(_userId).Returns(3);   // user is AT the limit
 
@@ -336,7 +338,7 @@ public class LabServiceTests
         {
             LifetimeMinutes = 60,
         });
-        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), _desktops, _gateway, _sessions, _notifier, _capacity, NullLogger<LabService>.Instance);
+        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), _desktops, _gateway, _sessions, _notifier, _capacity, AiParts.Routes(options.Value), NullLogger<LabService>.Instance);
 
         _labRepository.CountActiveByUserAsync(_userId).Returns(1);   // user is AT the limit
 
@@ -357,7 +359,7 @@ public class LabServiceTests
         {
             LifetimeMinutes = 60,
         });
-        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), _desktops, _gateway, _sessions, _notifier, Capacity.Of(labsEach: 3), NullLogger<LabService>.Instance);
+        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), _desktops, _gateway, _sessions, _notifier, Capacity.Of(labsEach: 3), AiParts.Routes(options.Value), NullLogger<LabService>.Instance);
 
         var room = CreateRoom();
         var existingLab = CreateLab(_userId);
@@ -387,7 +389,7 @@ public class LabServiceTests
         {
             LifetimeMinutes = 60,
         });
-        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), _desktops, _gateway, _sessions, _notifier, Capacity.Of(labsEach: 3), NullLogger<LabService>.Instance);
+        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), _desktops, _gateway, _sessions, _notifier, Capacity.Of(labsEach: 3), AiParts.Routes(options.Value), NullLogger<LabService>.Instance);
 
         var room = CreateRoom();
         var existingLab = CreateLab(_userId);
@@ -520,7 +522,7 @@ public class LabServiceTests
             AiBaseUrl = "http://ollama:11434",
             AiModel = "small-model",
         });
-        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), _desktops, _gateway, _sessions, _notifier, _capacity, NullLogger<LabService>.Instance);
+        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), _desktops, _gateway, _sessions, _notifier, _capacity, AiParts.Routes(options.Value), NullLogger<LabService>.Instance);
         var room = CreateRoom();
         (room.UsesAi, room.AiModel) = (true, model);
         _roomRepository.GetPublishedBySlugAsync(room.Slug, Arg.Any<Guid?>()).Returns(room);
@@ -539,16 +541,32 @@ public class LabServiceTests
     public async Task StartAsync_InASession_UsesTheModelItsTeacherChose()
     {
         var options = Options.Create(new LabOptions { LifetimeMinutes = 60, AiBaseUrl = "http://ollama:11434", AiModel = "usual" });
-        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), _desktops, _gateway, _sessions, _notifier, _capacity, NullLogger<LabService>.Instance);
+        var sut = new LabService(_labRepository, _orchestrator, _roomRepository, options, _flagGenerator, _solveRepository, new LabStartGate(), new DuelQueue(), _desktops, _gateway, _sessions, _notifier, _capacity, AiParts.Routes(options.Value), NullLogger<LabService>.Instance);
         var (session, student, _) = GivenDuel();
         var room = session.Rooms[0].Room!;
         (room.Players, room.UsesAi) = (1, true);
-        _roomRepository.GetChosenModelAsync(session.Group!.TeacherId, room).Returns("chosen");
+        _roomRepository.GetChosenModelAsync(session.Group!.TeacherId, room).Returns(new ChosenModel("chosen"));
         _orchestrator.StartLabAsync(Arg.Any<LabSpec>()).Returns(new StartedLab { ContainerId = "c", ContainerPort = 1 });
 
         await sut.StartAsync(student, room.Slug, session.Id);
 
         await _orchestrator.Received(1).StartLabAsync(Arg.Is<LabSpec>(s => s.Ai!.Model == "chosen"));
+    }
+
+    [Fact]
+    public async Task StartAsync_WithTheKeyOfTheTeacher_TheAnswersCountForTheStudent()
+    {
+        var (session, student, _) = GivenDuel();
+        var room = session.Rooms[0].Room!;
+        (room.Players, room.UsesAi) = (1, true);
+        _roomRepository.GetChosenModelAsync(session.Group!.TeacherId, room).Returns(new ChosenModel("small", WithKey: true));
+        LabSpec? spec = null;
+        _orchestrator.StartLabAsync(Arg.Do<LabSpec>(s => spec = s)).Returns(new StartedLab { ContainerId = "c", ContainerPort = 1 });
+
+        await _sut.StartAsync(student, room.Slug, session.Id);
+
+        var ticket = AiParts.TicketOf(spec!.Ai!.BaseUrl);
+        Assert.Equal((session.Group.TeacherId, student, session.Id), (ticket.TeacherId, ticket.Players.Single(), ticket.SessionId));
     }
 
     [Fact]

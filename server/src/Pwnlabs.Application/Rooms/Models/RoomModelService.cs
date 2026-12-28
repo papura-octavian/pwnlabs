@@ -1,6 +1,7 @@
 using System.Text;
 using Microsoft.Extensions.Options;
 using Pwnlabs.Application.Abstractions;
+using Pwnlabs.Application.Ai;
 using Pwnlabs.Application.Common.Exceptions;
 using Pwnlabs.Application.Labs;
 using Pwnlabs.Application.Rooms.Teacher;
@@ -126,7 +127,7 @@ public class RoomModelService(
             }
 
             await SayAsync($"pwnlabs is solving the room with {model}.");
-            if (await verifier.SolveWithAsync(room, model, log, ct))
+            if (await verifier.SolveWithAsync(room, new ChosenModel(model), mine.TeacherId, log, ct))
             {
                 Use(mine, model, passed: true);
                 return;

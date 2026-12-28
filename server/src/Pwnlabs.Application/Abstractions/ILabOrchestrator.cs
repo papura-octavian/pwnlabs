@@ -1,3 +1,5 @@
+using System.Net;
+
 namespace Pwnlabs.Application.Abstractions;
 
 public interface ILabOrchestrator
@@ -19,6 +21,9 @@ public interface ILabOrchestrator
 
     /// <summary>The machine the containers run on, as Docker sees it.</summary>
     Task<LabMachine> GetMachineAsync();
+
+    /// <summary>The address the containers know their computer by; null when Docker has no usual network.</summary>
+    Task<IPAddress?> GetBridgeAddressAsync();
 }
 
 /// <param name="DataFolder">Where Docker keeps the images, on that machine.</param>

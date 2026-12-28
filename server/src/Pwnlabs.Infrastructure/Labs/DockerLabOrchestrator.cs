@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Net;
 using Docker.DotNet;
 using Docker.DotNet.Models;
 using Microsoft.Extensions.Options;
@@ -40,6 +41,19 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
         }
     }
 
+    public async Task<IPAddress?> GetBridgeAddressAsync()
+    {
+        try
+        {
+            var network = await _docker.Networks.InspectNetworkAsync("bridge");
+            return IPAddress.TryParse(network.IPAM?.Config?.FirstOrDefault()?.Gateway, out var address) ? address : null;
+        }
+        catch (DockerNetworkNotFoundException)
+        {
+            return null;
+        }
+    }
+
     private async Task<StartedLab> CreateAndStartAsync(LabSpec spec)
     {
         // The room's network is "internal" for Docker: no way out to the internet or to the host.
@@ -68,7 +82,7 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
             // The room reaches the model through the gateway, and nothing else on the host.
             var model = new Uri(spec.Ai.BaseUrl);
             routes.Add($"{model.Port}:{model.Host}:{model.Port}");
-            env.Add($"PWNLABS_AI_URL=http://{ModelAlias}:{model.Port}");
+            env.Add($"PWNLABS_AI_URL=http://{ModelAlias}:{model.Port}{model.AbsolutePath.TrimEnd('/')}");
             env.Add($"PWNLABS_AI_MODEL={spec.Ai.Model}");
         }
 

@@ -5,11 +5,13 @@ using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Pwnlabs.Infrastructure.Security;
+using Pwnlabs.Api.Ai;
 using Pwnlabs.Api.BackgroundJobs;
 using Pwnlabs.Api.Controllers;
 using Pwnlabs.Api.Startup;
 using Pwnlabs.Api.Live;
 using Pwnlabs.Application.Abstractions;
+using Pwnlabs.Application.Ai;
 using Pwnlabs.Application.Labs;
 using Pwnlabs.Api.RateLimiting;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -81,6 +83,10 @@ builder.Services.AddAttemptLimits(builder.Configuration);
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
+
+builder.Services.AddSingleton<AiDoor>();
+builder.Services.AddSingleton<IAiDoor>(services => services.GetRequiredService<AiDoor>());
+builder.Services.AddHostedService(services => services.GetRequiredService<AiDoor>());
 
 builder.Services.AddHostedService<LabExpirationWorker>();
 builder.Services.AddHostedService<RoomBuildWorker>();

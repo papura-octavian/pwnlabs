@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Pwnlabs.Application.Abstractions;
+using Pwnlabs.Application.Ai;
 using Pwnlabs.Application.Server;
 using Pwnlabs.Domain.Entities;
 using Pwnlabs.Domain.Enums;
@@ -48,8 +49,9 @@ public class RoomRepository : IRoomRepository
     public Task<List<InstalledRoom>> GetTestingModelAsync() =>
         _db.InstalledRooms.Where(i => i.AiTest == ModelTestStatus.Running).ToListAsync();
 
-    public Task<string?> GetChosenModelAsync(Guid teacherId, Room room) => _db.InstalledRooms
-        .Where(i => i.TeacherId == teacherId && (i.RoomId == room.Id || (room.StoreSlug != null && i.Room!.StoreSlug == room.StoreSlug))).Select(i => i.AiModel).FirstOrDefaultAsync();
+    public Task<ChosenModel?> GetChosenModelAsync(Guid teacherId, Room room) => _db.InstalledRooms
+        .Where(i => i.TeacherId == teacherId && (i.RoomId == room.Id || (room.StoreSlug != null && i.Room!.StoreSlug == room.StoreSlug)))
+        .Select(i => i.AiModel == null ? null : new ChosenModel(i.AiModel, i.AiWithKey)).FirstOrDefaultAsync();
 
     public Task<List<InstalledRoom>> GetWaitingForAsync(Guid roomId) =>
         _db.InstalledRooms.Where(i => i.NextRoomId == roomId).ToListAsync();

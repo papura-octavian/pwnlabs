@@ -36,6 +36,9 @@ public class AiUnavailableException(string message) : Exception(message);
 /// <param name="AnswersEach">Null when the session follows the number of its teacher.</param>
 public record AiSession(SessionStatus Status, int? AnswersEach);
 
+/// <summary>What one student got and may get in a session.</summary>
+public record AiAnswers(int Used, int Limit);
+
 public interface IAiRepository
 {
     Task<TeacherAiKey?> GetKeyAsync(Guid teacherId);

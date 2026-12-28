@@ -2,8 +2,10 @@ using System.Text;
 using Microsoft.Extensions.Options;
 using NSubstitute;
 using Pwnlabs.Application.Abstractions;
+using Pwnlabs.Application.Ai;
 using Pwnlabs.Application.Labs;
 using Pwnlabs.Application.Rooms.Teacher;
+using Pwnlabs.Application.Tests.Ai;
 using Pwnlabs.Domain.Entities;
 using Pwnlabs.Domain.Enums;
 
@@ -17,6 +19,7 @@ public class RoomVerifierTests
     private readonly StringBuilder _log = new();
     private readonly LabOptions _options = new();
     private readonly RoomVerifier _sut;
+    private readonly Guid _teacher = Guid.NewGuid();
     private int _generated;
 
     public RoomVerifierTests()
@@ -24,7 +27,7 @@ public class RoomVerifierTests
         _flags.Generate().Returns(_ => $"pwnlabs{{{++_generated}}}");
         _orchestrator.StartLabAsync(Arg.Any<LabSpec>()).Returns(new StartedLab { ContainerId = "c", ContainerPort = 5000 });
         _probe.AnswersAsync(5000, Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>()).Returns(true);
-        _sut = new RoomVerifier(_orchestrator, _flags, _probe, Options.Create(new TeacherRoomOptions()), Options.Create(_options));
+        _sut = new RoomVerifier(_orchestrator, _flags, _probe, AiParts.Routes(_options), Options.Create(new TeacherRoomOptions()));
     }
 
     [Fact]
@@ -99,14 +102,14 @@ public class RoomVerifierTests
     public async Task AnotherModel_GetsASecondTry()
     {
         GivenSolverOutput("no", "pwnlabs{2}");
-        Assert.True(await _sut.SolveWithAsync(CreateAiRoom(), "weak", _log, default));
+        Assert.True(await _sut.SolveWithAsync(CreateAiRoom(), new ChosenModel("weak"), _teacher, _log, default));
         await _orchestrator.Received(2).StartLabAsync(Arg.Is<LabSpec>(s => s.Ai!.Model == "weak"));
 
         GivenSolverOutput("no", "no");
-        Assert.False(await _sut.SolveWithAsync(CreateAiRoom(), "weak", _log, default));
+        Assert.False(await _sut.SolveWithAsync(CreateAiRoom(), new ChosenModel("weak"), _teacher, _log, default));
         var untested = CreateAiRoom();
         untested.SolverImage = null;
-        Assert.False(await _sut.SolveWithAsync(untested, "weak", _log, default));
+        Assert.False(await _sut.SolveWithAsync(untested, new ChosenModel("weak"), _teacher, _log, default));
     }
 
     [Fact]
@@ -115,7 +118,7 @@ public class RoomVerifierTests
         GivenSolverOutput("pwnlabs{2}", "");
         var room = CreateAiRoom();
         room.Players = 2;
-        Assert.True(await _sut.SolveWithAsync(room, "weak", _log, default));
+        Assert.True(await _sut.SolveWithAsync(room, new ChosenModel("weak"), _teacher, _log, default));
     }
 
     private Room CreateAiRoom()

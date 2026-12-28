@@ -1,7 +1,7 @@
 using System.Text;
 using Microsoft.Extensions.Options;
 using Pwnlabs.Application.Abstractions;
-using Pwnlabs.Application.Labs;
+using Pwnlabs.Application.Ai;
 using Pwnlabs.Domain.Entities;
 using Pwnlabs.Domain.Enums;
 
@@ -13,25 +13,26 @@ public interface IRoomVerifier
     Task<(bool Passed, RoomVerification Verification)> VerifyAsync(Room room, StringBuilder log, CancellationToken ct);
 
     /// <summary>Solves a room with another AI model than its own. False also when the room has no solver.</summary>
-    Task<bool> SolveWithAsync(Room room, string model, StringBuilder log, CancellationToken ct);
+    /// <param name="teacherId">Who wants to use it, and pays when it answers through a key.</param>
+    Task<bool> SolveWithAsync(Room room, ChosenModel model, Guid teacherId, StringBuilder log, CancellationToken ct);
 }
 
 public class RoomVerifier(
     ILabOrchestrator orchestrator,
     IFlagGenerator flags,
     IRoomProbe probe,
-    IOptions<TeacherRoomOptions> options,
-    IOptions<LabOptions> labOptions) : IRoomVerifier
+    IAiRoutes aiRoutes,
+    IOptions<TeacherRoomOptions> options) : IRoomVerifier
 {
     // A model does not answer the same way twice, so one bad answer is not the end.
     private const int ModelTries = 2;
 
-    public async Task<bool> SolveWithAsync(Room room, string model, StringBuilder log, CancellationToken ct)
+    public async Task<bool> SolveWithAsync(Room room, ChosenModel model, Guid teacherId, StringBuilder log, CancellationToken ct)
     {
         if (room.SolverImage is null) return false;
         for (var copy = 1; copy <= ModelTries; copy++)
         {
-            if (await TestCopyAsync(room, copy, log, ct, model)) return true;
+            if (await TestCopyAsync(room, copy, log, ct, model, teacherId)) return true;
         }
 
         return false;
@@ -39,7 +40,7 @@ public class RoomVerifier(
 
     public async Task<(bool Passed, RoomVerification Verification)> VerifyAsync(Room room, StringBuilder log, CancellationToken ct)
     {
-        if (room.UsesAi && room.OwnerId is null && (!labOptions.Value.HasAi || labOptions.Value.AiModelOf(room) == ""))
+        if (room.UsesAi && room.OwnerId is null && !await aiRoutes.HasModelAsync(room))
         {
             log.AppendLine("Built. It was not started, because this server has no AI model yet.");
             return (true, RoomVerification.NotTested);
@@ -70,20 +71,14 @@ public class RoomVerifier(
     public static bool UsesSolver(Room room) => room.OwnerId is not null || room is { UsesAi: false, Players: 1 };
 
     /// <param name="model">Another AI model than the one of the room.</param>
-    private async Task<bool> TestCopyAsync(Room room, int copy, StringBuilder log, CancellationToken ct, string? model = null)
+    private async Task<bool> TestCopyAsync(Room room, int copy, StringBuilder log, CancellationToken ct, ChosenModel? model = null, Guid? teacherId = null)
     {
         var labId = Guid.CreateVersion7();
         string[] VariablesOf(string key) => room.Players == 1 ? [key] : [$"p1_{key}", $"p2_{key}"];
         var values = room.Flags.SelectMany(f => VariablesOf(f.Key))
             .ToDictionary(key => key, _ => flags.Generate());
-        var limits = labOptions.Value;
-        var ai = room.UsesAi ? new LabAi(limits.AiBaseUrl, model ?? limits.AiModelOf(room)) : null;
-
-        if (ai is not null && (!limits.HasAi || ai.Model == ""))
-        {
-            log.AppendLine("The room needs an AI model, and this server has none configured.");
-            return false;
-        }
+        var owner = teacherId ?? room.OwnerId ?? Guid.Empty;
+        var ai = room.UsesAi ? await aiRoutes.GetAsync(model ?? aiRoutes.UsualOf(room), owner, [owner], null) : null;
 
         var started = await orchestrator.StartLabAsync(new LabSpec(labId, room.OwnerId ?? Guid.Empty, room.Image, room.ContainerPort, values,
             LabCompanion.Of(room), ai, room.Players));

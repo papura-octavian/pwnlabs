@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Options;
 using NSubstitute;
 using Pwnlabs.Application.Abstractions;
+using Pwnlabs.Application.Ai;
 using Pwnlabs.Application.Common.Exceptions;
 using Pwnlabs.Application.Desktops;
 using Pwnlabs.Application.Labs;
@@ -128,7 +129,7 @@ public class SessionCheckServiceTests
     public async Task AiModels_AreTheOnesEachTeacherChose()
     {
         var (locks, chat) = (AiRoom("Locks", "nine:9b"), AiRoom("Chat", "nine:9b"));
-        _rooms.GetChosenModelAsync(_teacher, chat).Returns("four:4b");
+        _rooms.GetChosenModelAsync(_teacher, chat).Returns(new ChosenModel("four:4b"));
         _others.Add(ClassOf(5, rooms: [AiRoom("Theirs", "nine:9b")]));
 
         var ai = (await CheckAsync(ClassOf(5, rooms: [locks, chat, RoomOf(10)]))).Ai!;
