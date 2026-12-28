@@ -78,6 +78,20 @@ describe('LabPanel', () => {
     expect(element.querySelector('.open-kali')).toBeNull();
   });
 
+  it('gives only the name of a whole machine, and says what this browser cannot reach', async () => {
+    fixture.componentRef.setInput('lab', { ...lab, isMachine: true });
+    fixture.componentRef.setInput('needsKali', true);
+    fixture.componentRef.setInput('kali', '/my-sessions/s1/kali');
+    await fixture.whenStable();
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.querySelector('.address code')?.textContent).toBe('sally-shop');
+
+    element.querySelectorAll<HTMLButtonElement>('.where button')[1].click();
+    await fixture.whenStable();
+    expect(element.querySelector('.address code')?.textContent).toBe(lab.url);
+    expect(element.querySelector('.about')?.textContent).toContain('answers only in the Kali of pwnlabs');
+  });
+
   it('points to your own Kali when the session has none in the browser', async () => {
     fixture.componentRef.setInput('needsKali', true);
     await fixture.whenStable();

@@ -71,6 +71,7 @@ public class RoomService : IRoomService
             Points = room.Points,
             Players = room.Players,
             NeedsKali = room.NeedsKali,
+            IsMachine = room.Ports.Count > 0,
             UsesAi = room.UsesAi,
             Verification = room.OwnerId is null ? null : room.Verification.ToString(),
             StartingAccount = room.StartingUsername is not null && room.StartingPassword is not null

@@ -67,6 +67,10 @@ export class SessionNew {
     const rooms = this.chosenRooms().filter((room) => room.needsKali).length;
     return rooms ? count(rooms, 'room is best done in Kali', 'rooms are best done in Kali') : '';
   });
+  protected readonly machines = computed(() => {
+    const rooms = this.chosenRooms().filter((room) => room.isMachine).length;
+    return rooms ? count(rooms, 'room cannot be solved', 'rooms cannot be solved') : '';
+  });
   // Does the class fit when everyone keeps the rooms open that need the most, as many as a student may?
   private readonly answers = toSignal(this.form.valueChanges.pipe(startWith(null), map(() => this.form.getRawValue())), { requireSync: true });
   protected readonly fit = computed(() => {

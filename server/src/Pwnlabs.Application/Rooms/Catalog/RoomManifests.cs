@@ -43,6 +43,15 @@ public static partial class RoomManifests
                 $"Room manifest '{name}' has an invalid container port {manifest.ContainerPort}.");
         }
 
+        // Each port is one more process in the container that connects Kali to the lab.
+        var ports = manifest.Ports ?? [];
+        if (ports.Count > 20 || ports.Distinct().Count() != ports.Count || ports.Any(p => p is < 1 or > 65535)
+            || (ports.Count > 0 && (!ports.Contains(manifest.ContainerPort) || manifest.Players != 1 || !manifest.NeedsKali)))
+        {
+            throw new InvalidOperationException(
+                $"Room manifest '{name}': ports must be at most 20 different numbers from 1 to 65535, with containerPort among them, next to \"needsKali\": true, and not in a duel.");
+        }
+
         if (manifest.Players is < 1 or > 2)
         {
             throw new InvalidOperationException($"Room manifest '{name}' can have 1 or 2 players.");
@@ -176,6 +185,7 @@ public static partial class RoomManifests
         room.Points = manifest.Points;
         room.Image = manifest.Image;
         room.ContainerPort = manifest.ContainerPort;
+        room.Ports = [.. manifest.Ports ?? []];
         room.IsPublished = manifest.IsPublished;
         room.StartingUsername = manifest.StartingAccount?.Username;
         room.StartingPassword = manifest.StartingAccount?.Password;

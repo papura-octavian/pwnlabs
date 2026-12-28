@@ -20,7 +20,7 @@ public class RoomManifestsTests
     {
         var room = RoomManifests.CreateRoom(Manifest with
         {
-            NeedsKali = true, UsesAi = true, Players = 2, Topic = "SQL injection", UsualMemoryMb = 29, Version = 3, AiModel = "qwen3.5:9b",
+            NeedsKali = true, UsesAi = true, Players = 2, Topic = "SQL injection", UsualMemoryMb = 29, Version = 3, AiModel = "qwen3.5:9b", Ports = [22, 8080],
             StartingAccount = new RoomAccount("player", "secret123")
         });
 
@@ -28,7 +28,20 @@ public class RoomManifestsTests
         Assert.Equal((RoomCategory.Web, RoomDifficulty.Easy, 20, "SQL injection"), (room.Category, room.Difficulty, room.Points, room.Topic));
         Assert.Equal((true, true, 2, 29, 3), (room.NeedsKali, room.UsesAi, room.Players, room.UsualMemoryMb, room.Version));
         Assert.Equal("qwen3.5:9b", room.AiModel);
+        Assert.Equal([22, 8080], room.Ports);
         Assert.Equal(("player", "secret123"), (room.StartingUsername, room.StartingPassword));
+    }
+
+    [Theory]
+    [InlineData(new[] { 21, 22, 8080 }, 1, true)]
+    [InlineData(new[] { 21, 22 }, 1, false)] // not the port the room answers on
+    [InlineData(new[] { 22, 22, 8080 }, 1, false)]
+    [InlineData(new[] { 0, 8080 }, 1, false)]
+    [InlineData(new[] { 22, 8080 }, 2, false)]
+    public void Validate_ChecksThePorts(int[] ports, int players, bool valid)
+    {
+        var error = Record.Exception(() => RoomManifests.Validate(Manifest with { Ports = ports, Players = players, NeedsKali = true }));
+        Assert.Equal(valid, error is null);
     }
 
     [Fact]

@@ -101,7 +101,9 @@
           }
           @if (r.needsKali && canStart()) {
             <p class="muted">
-              This room is best done in Kali, where its tools are. {{ hasDesktop() ? 'You can open it from here once the lab runs.' : 'Use your own Kali machine.' }}
+              @if (r.isMachine) { This room is a whole machine, and only the Kali of pwnlabs reaches all of it. }
+              @else { This room is best done in Kali, where its tools are. }
+              {{ hasDesktop() ? 'You can open it from here once the lab runs.' : r.isMachine ? 'It is turned off here, so ask your teacher for it.' : 'Use your own Kali machine.' }}
             </p>
           }
 

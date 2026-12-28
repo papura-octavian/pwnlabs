@@ -42,9 +42,17 @@ export class LabPanel {
   private readonly prefersBrowser = signal(false);
   protected readonly inKali = computed(() => this.kali() !== null && !this.prefersBrowser());
   // Kali in the browser reaches a lab by the name of its room, and only so.
-  protected readonly address = computed(() => (this.inKali() ? `http://${this.lab().roomSlug}` : this.lab().url));
+  protected readonly address = computed(() => {
+    const { roomSlug, isMachine, url } = this.lab();
+    return !this.inKali() ? url : isMachine ? roomSlug : `http://${roomSlug}`;
+  });
 
   protected readonly addressText = computed(() => {
+    if (this.lab().isMachine) {
+      return this.inKali()
+        ? 'This lab is a whole machine, not only a website. Its name in Kali:'
+        : 'Only the website of this machine opens here. Everything else on it answers only in the Kali of pwnlabs:';
+    }
     if (this.inKali()) {
       return 'This room is best done in Kali. Use this address there:';
     }

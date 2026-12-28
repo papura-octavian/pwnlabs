@@ -16,6 +16,10 @@
   // The port your application listens on. Use one above 1024.
   "containerPort": 8080,
 
+  // Optional, for a room that is scanned like a real machine: "ports": [21, 22, 8080], every port Kali sees, with
+  // containerPort among them. A website must answer on containerPort. Such a room needs "needsKali": true, and
+  // students can solve it only in the Kali of pwnlabs.
+
   // Optional: "usualMemoryMb", the memory one lab really uses, in MB. Teachers see it when they choose rooms.
   // Without it they see the limit.
 

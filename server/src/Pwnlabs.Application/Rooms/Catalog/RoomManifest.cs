@@ -24,7 +24,8 @@ public record RoomManifest(
     string? Topic = null,
     int? UsualMemoryMb = null,
     int Version = 1,
-    string? AiModel = null
+    string? AiModel = null,
+    IReadOnlyList<int>? Ports = null
 );
 
 /// <summary>

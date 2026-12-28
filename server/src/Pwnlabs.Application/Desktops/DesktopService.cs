@@ -184,7 +184,7 @@ public class DesktopService(
     {
         try
         {
-            await orchestrator.LinkAsync(desktop.Id, lab, room.Slug, room.ContainerPort);
+            await orchestrator.LinkAsync(desktop.Id, lab, room.Slug, room.ContainerPort, room.Ports);
         }
         catch (Exception ex)
         {

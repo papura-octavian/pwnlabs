@@ -3,12 +3,13 @@ namespace Pwnlabs.Application.Rooms.Store;
 /// <summary>One room in the list of the store (index.json, made by tools/pack.py of pwnlabs-rooms).</summary>
 /// <param name="File">The package, next to the list.</param>
 /// <param name="Image">A picture of the first page, next to the list; null when the room has none.</param>
+/// <param name="IsMachine">It has several open ports, so students need the Kali of pwnlabs.</param>
 /// <param name="Added">When the room came into the store; null in a list that does not say.</param>
 public record StoreEntry(string Slug, string Title, string Description, string Category, string Difficulty, int Points,
     string File, string Sha256, int Version = 1, string? Topic = null, bool NeedsKali = false, bool UsesAi = false,
     int Players = 1, int? MemoryMb = null, string? Image = null, string Author = "pwnlabs",
     IReadOnlyList<StoreFlag>? Flags = null, IReadOnlyList<StoreMachine>? Machines = null, string? AiModel = null,
-    DateTime? Added = null);
+    DateTime? Added = null, bool IsMachine = false);
 
 public record StoreFlag(string Title, string Hint);
 

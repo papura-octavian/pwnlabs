@@ -20,7 +20,8 @@ public interface IDesktopOrchestrator
     Task StopAsync(Guid desktopId);
     Task<List<Guid>> GetRunningAsync();
 
-    /// <summary>Lets the desktop reach the student's side of a lab as http://&lt;hostName&gt;, and nothing else of it.</summary>
-    Task LinkAsync(Guid desktopId, LabInstance lab, string hostName, int roomPort);
+    /// <summary>Lets the desktop reach the student's side of a lab under this host name, and nothing else of it.</summary>
+    /// <param name="ports">The ports it sees, under their own numbers. Empty: only roomPort, as http://&lt;hostName&gt;.</param>
+    Task LinkAsync(Guid desktopId, LabInstance lab, string hostName, int roomPort, IReadOnlyList<int> ports);
     Task UnlinkAsync(Guid labId);
 }

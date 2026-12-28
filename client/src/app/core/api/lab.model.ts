@@ -7,6 +7,8 @@ export interface Lab {
   sessionId?: string | null;
   sessionName?: string | null;
   needsKali?: boolean;
+  // Several open ports, which only the Kali of pwnlabs reaches.
+  isMachine?: boolean;
   // Kali in the browser can be opened now for this lab.
   hasDesktop?: boolean;
   // Only in the list of labs: the progress of the user in this room.

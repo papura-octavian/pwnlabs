@@ -14,6 +14,9 @@ public record LabResponse
     public bool HasDesktop { get; init; }
     public bool NeedsKali { get; init; }
 
+    // The room has several open ports, which only the Kali of pwnlabs reaches.
+    public bool IsMachine { get; init; }
+
     // Known only in the list of labs: what the user has found in this room so far.
     public int FoundFlags { get; init; }
     public int TotalFlags { get; init; }

@@ -16,6 +16,10 @@ public class Room
     public int Points { get; set; }
     public required string Image { get; set; }
     public int ContainerPort { get; set; }
+
+    // For a room that is scanned like a real machine: the ports Kali sees, under their own numbers. Empty for a
+    // room with only a website, which Kali sees on port 80.
+    public List<int> Ports { get; set; } = [];
     public bool IsPublished { get; set; }
 
     // The account the player is given inside the room (part of the brief), if the room has one.

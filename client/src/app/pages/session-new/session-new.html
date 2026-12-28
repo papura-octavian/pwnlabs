@@ -66,7 +66,7 @@
         <span><strong>Kali in the browser</strong><span class="muted small">Each student can open a Linux desktop. You can watch their screens.</span></span>
       </label>
       @if (kaliRooms() && !form.controls.hasDesktop.value) {
-        <p class="error small note drop">{{ kaliRooms() }} here. Turn it on, or they use their own machine.</p>
+        <p class="error small note drop">{{ kaliRooms() }} here. {{ machines() ? 'Turn it on: ' + machines() + ' without it.' : 'Turn it on, or they use their own machine.' }}</p>
       }
 
       <div class="chosen">

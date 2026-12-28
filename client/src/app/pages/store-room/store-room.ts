@@ -71,7 +71,9 @@ export class StoreRoomPage {
     return [
       { name: 'Memory (RAM)', value: `${measured ? '' : 'up to '}${megabytes(memory.usual)} for each student`, more: `never more than ${megabytes(memory.most)}` },
       { name: 'Processor', value: cores === 0.5 ? 'Half a core' : count(cores, 'core'), more: `at most, for each ${duel ? 'pair' : 'student'}` },
-      room.needsKali
+      room.isMachine
+        ? { name: 'Where students work', value: 'In the Kali of pwnlabs', more: 'their own Kali sees only the website of the machine' }
+        : room.needsKali
         ? { name: 'Where students work', value: 'Best in Kali', more: 'yours in the browser, or their own' }
         : { name: 'Where students work', value: 'In the browser', more: 'nothing to install for them' },
       { name: 'Machines', value: `${machines} in each lab`, more: duel ? 'two students share them' : machines > 1 ? 'every student gets all of them' : 'every student gets their own' },
@@ -114,6 +116,7 @@ export class StoreRoomPage {
         { name: 'Memory (RAM)', value: `${megabytes(needMb)} of ${megabytes(server.memoryMb)}`, bad: needMb > server.memoryMb },
         { name: 'Labs at the same time', value: `${labs} of ${server.labLimit}`, bad: labs > server.labLimit },
         ...(this.kali() ? [{ name: 'Kali at the same time', value: `${students} of ${server.desktopLimit}`, bad: students > server.desktopLimit }]
+          : this.room()!.isMachine ? [{ name: 'Kali', value: 'needed for this room', bad: true }]
           : this.room()!.needsKali ? [{ name: 'Kali', value: 'on their own computers', bad: false }] : []),
       ],
     };

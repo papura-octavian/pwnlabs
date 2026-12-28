@@ -102,7 +102,7 @@ export class RoomDetail {
     const room = this.room()!;
     return [
       categoryName(room.category), room.topic, room.difficulty.toLowerCase(), count(room.points, 'point'),
-      room.needsKali ? 'best in Kali' : 'a browser is enough',
+      room.isMachine ? 'only in Kali' : room.needsKali ? 'best in Kali' : 'a browser is enough',
     ].filter(Boolean).join(', ');
   });
 

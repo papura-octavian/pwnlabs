@@ -101,7 +101,7 @@ public sealed class DockerDesktopOrchestrator(IOptions<LabOptions> labOptions, I
         (await _docker.Containers.ListContainersAsync(new ContainersListParameters { All = true, Filters = Labelled(Label) }))
         .Select(c => Guid.Parse(c.Labels[Label])).Distinct().ToList();
 
-    public async Task LinkAsync(Guid desktopId, LabInstance lab, string hostName, int roomPort)
+    public async Task LinkAsync(Guid desktopId, LabInstance lab, string hostName, int roomPort, IReadOnlyList<int> ports)
     {
         await UnlinkAsync(lab.Id);
 
@@ -114,7 +114,7 @@ public sealed class DockerDesktopOrchestrator(IOptions<LabOptions> labOptions, I
         {
             Image = labOptions.Value.GatewayImage,
             Name = LinkName(lab.Id),
-            Cmd = [$"80:room:{port}"],
+            Cmd = ports.Count == 0 ? [$"80:room:{port}"] : ports.Select(p => $"{p}:room:{p}").ToList(),
             // Carries the labels of the lab, so it is removed together with it.
             Labels = new Dictionary<string, string> { ["pwnlabs.managed"] = "true", ["pwnlabs.lab-id"] = containersLabId },
             HostConfig = SmallHost(NetworkName(desktopId)),

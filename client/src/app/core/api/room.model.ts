@@ -53,6 +53,8 @@ export interface Room {
   players?: number;
   // False when a browser is enough.
   needsKali?: boolean;
+  // Several open ports, which only the Kali of pwnlabs reaches.
+  isMachine?: boolean;
   // The room talks to the AI model of the server.
   usesAi?: boolean;
   // Only teachers get it.

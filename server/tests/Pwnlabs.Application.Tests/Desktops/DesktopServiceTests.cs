@@ -106,14 +106,14 @@ public class DesktopServiceTests
     [Fact]
     public async Task Start_WithoutSession_ReachesTheLabsOfTheTeacher()
     {
-        var room = new Room { Slug = "long-corridor", Title = "r", Description = "d", Image = "i", ContainerPort = 8000 };
+        var room = new Room { Slug = "long-corridor", Title = "r", Description = "d", Image = "i", ContainerPort = 8000, Ports = [22, 8000] };
         var lab = new LabInstance { UserId = _teacherId, RoomId = room.Id, Room = room, ContainerId = "c", Image = "i", ExpiresAt = DateTime.UtcNow.AddHours(1) };
         _labs.GetActiveByUserAsync(_teacherId).Returns([lab]);
 
         await _sut.StartAsync(_teacherId, null);
 
         _desktops.Received(1).Add(Arg.Is<Desktop>(d => d.UserId == _teacherId && d.SessionId == null));
-        await _orchestrator.Received(1).LinkAsync(Arg.Any<Guid>(), lab, "long-corridor", 8000);
+        await _orchestrator.Received(1).LinkAsync(Arg.Any<Guid>(), lab, "long-corridor", 8000, Arg.Is<IReadOnlyList<int>>(p => p.SequenceEqual(new[] { 22, 8000 })));
         _sessions.DidNotReceive().AddEvent(Arg.Any<SessionEvent>());
     }
 

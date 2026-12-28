@@ -687,6 +687,7 @@ public class LabService : ILabService
             SessionName = lab.Session?.Name,
             HasDesktop = lab.Session is { HasDesktop: true, Status: SessionStatus.Open },
             NeedsKali = lab.Room?.NeedsKali ?? false,
+            IsMachine = lab.Room?.Ports.Count > 0,
             TotalFlags = lab.Flags.Count,
             RoomSlug = lab.Room?.Slug ?? string.Empty,
             RoomTitle = lab.Room?.Title ?? string.Empty,

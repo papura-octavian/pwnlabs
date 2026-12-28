@@ -19,6 +19,9 @@ public record RoomResponse
     /// <summary>False when a browser is enough to solve the room.</summary>
     public bool NeedsKali { get; init; }
 
+    /// <summary>True for a room with several open ports. They are not named here, because finding them is a part of the room.</summary>
+    public bool IsMachine { get; init; }
+
     /// <summary>True when the room talks to the AI model of the server.</summary>
     public bool UsesAi { get; init; }
 
