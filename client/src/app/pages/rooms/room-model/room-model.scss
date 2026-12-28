@@ -39,6 +39,11 @@
     cursor: pointer;
   }
 
+  // The name of a group takes a line of its own.
+  > p {
+    grid-column: 1 / -1;
+  }
+
   input {
     width: 18px;
     height: 18px;

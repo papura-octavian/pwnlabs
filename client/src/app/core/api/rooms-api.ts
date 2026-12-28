@@ -20,8 +20,8 @@ export class RoomsApi {
   }
 
   // The server tries the model first; "anyway" uses one that failed.
-  changeModel(slug: string, model: string, anyway: boolean): Observable<void> {
-    return this.http.put<void>(`/api/v1/rooms/${slug}/model`, { model, anyway });
+  changeModel(slug: string, model: string, withKey: boolean, anyway: boolean): Observable<void> {
+    return this.http.put<void>(`/api/v1/rooms/${slug}/model`, { model, withKey, anyway });
   }
 
   // Keeps the old model after a test that failed.

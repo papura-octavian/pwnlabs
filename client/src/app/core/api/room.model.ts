@@ -74,19 +74,23 @@ export interface Room {
 export interface RoomModels {
   // New labs of this teacher use it.
   current: string;
+  // It answers through the API key of the teacher.
+  withKey: boolean;
   // For another model than the tested one: if pwnlabs solved the room with it. Null when it did not try.
   passed: boolean | null;
   // False when Ollama does not answer, so nothing can be downloaded or tested.
   hasOllama: boolean;
   choices: ModelChoice[];
   // A model that is being tried, or that failed and waits for an answer.
-  test: { model: string; status: 'Running' | 'Failed'; text: string; log: string | null } | null;
+  test: { model: string; withKey: boolean; status: 'Running' | 'Failed'; text: string; log: string | null } | null;
 }
 
 export interface ModelChoice {
   name: string;
   // The author of the room tested it with this one.
   isTested: boolean;
+  // Through the API key of the teacher; isHere is then always true.
+  withKey: boolean;
   isHere: boolean;
   // Null when nobody knows it before the download.
   sizeMb: number | null;

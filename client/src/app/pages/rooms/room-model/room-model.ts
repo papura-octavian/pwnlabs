@@ -1,5 +1,6 @@
 import { Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
+import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { ModelChoice, RoomModels } from '../../../core/api/room.model';
 import { RoomsApi } from '../../../core/api/rooms-api';
@@ -7,7 +8,13 @@ import { gigabytes } from '../../../shared/room-memory';
 
 const REFRESH_MS = 2000;
 
+// The server and the key can have a model of the same name.
+const idOf = (name: string, withKey: boolean) => `${withKey ? 'key' : 'server'} ${name}`;
+
 function describe(choice: ModelChoice, tested: ModelChoice | undefined): string {
+  if (choice.withKey) {
+    return 'Costs you money for each answer';
+  }
   if (choice.isTested) {
     return 'The one this room was tested with';
   }
@@ -19,6 +26,7 @@ function describe(choice: ModelChoice, tested: ModelChoice | undefined): string 
 
 // The AI model of a room of the store, for this teacher. Another model counts only after pwnlabs solved the room with it.
 @Component({
+  imports: [RouterLink],
   selector: 'app-room-model',
   styleUrl: './room-model.scss',
   templateUrl: './room-model.html',
@@ -41,33 +49,40 @@ export class RoomModel implements OnInit {
   protected readonly running = computed(() => this.state()?.test?.status === 'Running');
   protected readonly failed = computed(() => {
     const test = this.state()?.test;
-    return test?.status === 'Failed' ? { ...test, isHere: this.find(test.model)?.isHere ?? false } : null;
+    return test?.status === 'Failed' ? { ...test, id: idOf(test.model, test.withKey), isHere: this.find(idOf(test.model, test.withKey))?.isHere ?? false } : null;
   });
+  protected readonly currentId = computed(() => idOf(this.state()!.current, this.state()!.withKey));
   // What the teacher reads after the name of the model.
   protected readonly about = computed(() => {
-    const { current, passed } = this.state()!;
-    if (this.find(current)?.isTested) {
+    const { passed, withKey } = this.state()!;
+    if (this.find(this.currentId())?.isTested) {
       return { text: 'the one it was tested with', bad: false };
     }
+    const whose = withKey ? 'your API key' : 'your choice';
     if (passed) {
-      return { text: 'your choice', bad: false };
+      return { text: whose, bad: false };
     }
-    return { text: passed === false ? 'your choice, the test did not pass' : 'your choice, not tested with this version of the room', bad: true };
+    return { text: `${whose}, ${passed === false ? 'the test did not pass' : 'not tested with this version of the room'}`, bad: true };
   });
-  protected readonly missing = computed(() => !this.find(this.state()!.current)?.isHere);
-  protected readonly choices = computed(() => {
-    const choices = this.state()!.choices;
+  protected readonly missing = computed(() => !this.find(this.currentId())?.isHere);
+  // Without Ollama only the key is left.
+  protected readonly canChange = computed(() => !!this.state()?.hasOllama || !!this.state()?.choices.some((choice) => choice.withKey));
+  protected readonly groups = computed(() => {
+    const { choices, hasOllama } = this.state()!;
     const tested = choices.find((choice) => choice.isTested);
-    return choices.map((choice) => ({
+    const group = (withKey: boolean) => choices.filter((choice) => choice.withKey === withKey).map((choice) => ({
+      id: idOf(choice.name, withKey),
       name: choice.name,
       what: describe(choice, tested),
-      where: choice.isHere ? 'On this server' : choice.sizeMb ? `${gigabytes(choice.sizeMb)} to download` : 'It has to be downloaded',
+      where: withKey ? '' : choice.isHere ? 'On this server' : choice.sizeMb ? `${gigabytes(choice.sizeMb)} to download` : 'It has to be downloaded',
     }));
+    const [server, key] = [hasOllama ? group(false) : [], group(true)];
+    return [{ name: key.length ? 'On the server' : '', list: server }, { name: 'With your API key', list: key }].filter((part) => part.list.length);
   });
   // The button under the list; null while nothing would change.
   protected readonly action = computed(() => {
     const choice = this.find(this.picked());
-    if (!choice || this.running() || this.failed() || (choice.name === this.state()!.current && choice.isHere)) {
+    if (!choice || this.running() || this.failed() || (this.picked() === this.currentId() && choice.isHere)) {
       return null;
     }
     return `${choice.isHere ? 'Use it' : 'Download it'}${choice.isTested ? '' : ' and test the room'}`;
@@ -87,28 +102,30 @@ export class RoomModel implements OnInit {
   protected flip(): void {
     this.choosing.update((open) => !open);
     this.done.set('');
-    this.picked.set(this.state()!.test?.model ?? this.state()!.current);
+    const { test } = this.state()!;
+    this.picked.set(test ? idOf(test.model, test.withKey) : this.currentId());
   }
 
-  protected pick(name: string): void {
-    this.picked.set(name);
+  protected pick(id: string): void {
+    this.picked.set(id);
     this.done.set('');
     // Another choice is also an answer to a test that failed.
-    if (this.failed() && name !== this.failed()!.model) {
-      this.run(this.api.keepModel(this.slug()), name);
+    if (this.failed() && id !== this.failed()!.id) {
+      this.run(this.api.keepModel(this.slug()), id);
     }
   }
 
-  protected change(model: string, anyway = false): void {
-    this.run(this.api.changeModel(this.slug(), model, anyway), model);
+  protected change(id: string, anyway = false): void {
+    const { name, withKey } = this.find(id)!;
+    this.run(this.api.changeModel(this.slug(), name, withKey, anyway), id);
   }
 
   protected keep(): void {
-    this.run(this.api.keepModel(this.slug()), this.state()!.current);
+    this.run(this.api.keepModel(this.slug()), this.currentId());
   }
 
-  private find(name: string): ModelChoice | undefined {
-    return this.state()?.choices.find((choice) => choice.name === name);
+  private find(id: string): ModelChoice | undefined {
+    return this.state()?.choices.find((choice) => idOf(choice.name, choice.withKey) === id);
   }
 
   private run(request: Observable<void>, picked: string): void {
@@ -139,9 +156,9 @@ export class RoomModel implements OnInit {
         if (state.test) {
           // A test is what matters now, also after coming back to the page.
           this.choosing.set(true);
-          this.picked.update((name) => (before ? name : state.test!.model));
-        } else if (before?.test?.status === 'Running' && before.test.model === state.current) {
-          this.done.set(`${this.find(state.current)!.isTested ? 'It is here.' : 'Solved.'} New labs of this room use ${state.current}.`);
+          this.picked.update((id) => (before ? id : idOf(state.test!.model, state.test!.withKey)));
+        } else if (before?.test?.status === 'Running' && before.test.model === state.current && before.test.withKey === state.withKey) {
+          this.done.set(`${this.find(this.currentId())!.isTested ? 'It is here.' : 'Solved.'} New labs of this room use ${state.current}.`);
         }
         if (state.test?.status === 'Running' && !this.gone) {
           this.timer = setTimeout(() => this.load(), REFRESH_MS);

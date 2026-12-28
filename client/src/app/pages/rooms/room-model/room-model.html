@@ -4,32 +4,36 @@
       <b>{{ state.current }}</b>, <span [class.error]="about().bad">{{ about().text }}</span>
     }
   </span>
-  @if (state()?.hasOllama) {
+  @if (canChange()) {
     <button type="button" class="text-btn" [attr.aria-expanded]="choosing()" (click)="flip()">{{ choosing() ? 'Close' : 'Change' }}</button>
   }
 </div>
 
 @if (state(); as state) {
-  @if (!state.hasOllama) {
+  @if (!state.hasOllama && !state.withKey) {
     <p class="error">Ollama, the program that runs the AI models, does not answer on this server. Until it does, this room cannot be used.</p>
+    @if (!canChange()) { <a class="text-btn" routerLink="/ai">Use your own API key instead</a> }
   } @else if (missing() && !running() && !failed()) {
     <p class="error lost">
       {{ state.current }} is not on the server yet.
-      <button type="button" class="text-btn" [disabled]="busy()" (click)="change(state.current)">Download it</button>
+      <button type="button" class="text-btn" [disabled]="busy()" (click)="change(currentId())">Download it</button>
     </p>
   }
 
-  <div class="fold" [class.open]="choosing() && state.hasOllama">
+  <div class="fold" [class.open]="choosing() && canChange()">
     <div>
       <div class="inside">
         <div class="choices" role="radiogroup" aria-label="AI model">
-          @for (choice of choices(); track choice.name) {
-            <label>
-              <input type="radio" [name]="'model-' + slug()" [checked]="picked() === choice.name" [disabled]="running() || busy()" (change)="pick(choice.name)" />
-              <strong>{{ choice.name }}</strong>
-              <span>{{ choice.what }}</span>
-              <span class="muted">{{ choice.where }}</span>
-            </label>
+          @for (group of groups(); track group.name) {
+            @if (group.name) { <p class="muted small">{{ group.name }}</p> }
+            @for (choice of group.list; track choice.id) {
+              <label>
+                <input type="radio" [name]="'model-' + slug()" [checked]="picked() === choice.id" [disabled]="running() || busy()" (change)="pick(choice.id)" />
+                <strong>{{ choice.name }}</strong>
+                <span>{{ choice.what }}</span>
+                @if (choice.where) { <span class="muted">{{ choice.where }}</span> }
+              </label>
+            }
           }
         </div>
 
@@ -38,22 +42,22 @@
             <div class="work" role="status">
               <div class="progress-line busy"><i></i></div>
               <p>{{ state.test!.text }}</p>
-              @if (state.test!.model !== state.current) {
+              @if (picked() !== currentId()) {
                 <p class="muted">Until it passes, your labs use {{ state.current }}. You can leave this page.</p>
               }
             </div>
           } @else if (failed(); as failed) {
             <p class="error" role="alert">
               {{ failed.text }}
-              @if (failed.model !== state.current) { It still uses {{ state.current }}. }
+              @if (failed.id !== currentId()) { It still uses {{ state.current }}. }
               @if (failed.log) {
                 <button type="button" class="text-btn" [attr.aria-expanded]="logged()" (click)="logged.set(!logged())">Log</button>
               }
             </p>
             @if (failed.isHere) {
-              <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="change(failed.model, true)">Use it anyway</button>
+              <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="change(failed.id, true)">Use it anyway</button>
             } @else {
-              <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="change(failed.model)">Try again</button>
+              <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="change(failed.id)">Try again</button>
             }
             <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="keep()">Keep the old one</button>
           } @else if (done()) {

@@ -1,19 +1,20 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { RoomModels } from '../../../core/api/room.model';
 import { RoomsApi } from '../../../core/api/rooms-api';
 import { RoomModel } from './room-model';
 
 const state = (change: Partial<RoomModels> = {}): RoomModels => ({
-  current: 'q:9b', passed: null, hasOllama: true, test: null,
+  current: 'q:9b', withKey: false, passed: null, hasOllama: true, test: null,
   choices: [
-    { name: 'q:4b', isTested: false, isHere: false, sizeMb: 3170 },
-    { name: 'q:9b', isTested: true, isHere: true, sizeMb: 6247 },
-    { name: 'q:27b', isTested: false, isHere: true, sizeMb: 16920 },
+    { name: 'q:4b', isTested: false, withKey: false, isHere: false, sizeMb: 3170 },
+    { name: 'q:9b', isTested: true, withKey: false, isHere: true, sizeMb: 6247 },
+    { name: 'q:27b', isTested: false, withKey: false, isHere: true, sizeMb: 16920 },
   ],
   ...change,
 });
-const failed = (model: string) => ({ model, status: 'Failed' as const, text: `The room could not be solved with ${model}.`, log: 'said no' });
+const failed = (model: string) => ({ model, withKey: false, status: 'Failed' as const, text: `The room could not be solved with ${model}.`, log: 'said no' });
 
 describe('RoomModel', () => {
   let fixture: ComponentFixture<RoomModel>;
@@ -24,7 +25,7 @@ describe('RoomModel', () => {
     vi.clearAllMocks();
     api.getModel.mockReset();
     answers.forEach((answer) => api.getModel.mockReturnValueOnce(of(answer)));
-    TestBed.configureTestingModule({ providers: [{ provide: RoomsApi, useValue: api }] });
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: RoomsApi, useValue: api }] });
     fixture = TestBed.createComponent(RoomModel);
     fixture.componentRef.setInput('slug', 'locks');
     fixture.detectChanges();
@@ -59,12 +60,12 @@ describe('RoomModel', () => {
   });
 
   it('watches the test and says when the model is in use', () => {
-    const test = { model: 'q:27b', status: 'Running' as const, text: 'pwnlabs is solving the room with q:27b.', log: null };
+    const test = { model: 'q:27b', withKey: false, status: 'Running' as const, text: 'pwnlabs is solving the room with q:27b.', log: null };
     open(state(), state({ test }), state({ current: 'q:27b', passed: true }));
     press('Change');
     pick(2);
     press('Use it and test the room');
-    expect(api.changeModel).toHaveBeenCalledWith('locks', 'q:27b', false);
+    expect(api.changeModel).toHaveBeenCalledWith('locks', 'q:27b', false, false);
     expect(page.querySelector('.work')!.textContent).toContain('Until it passes, your labs use q:9b.');
 
     vi.advanceTimersByTime(2000);
@@ -82,7 +83,7 @@ describe('RoomModel', () => {
     press('Log');
     expect(page.querySelector('pre')!.textContent).toBe('said no');
     press('Use it anyway');
-    expect(api.changeModel).toHaveBeenCalledWith('locks', 'q:27b', true);
+    expect(api.changeModel).toHaveBeenCalledWith('locks', 'q:27b', false, true);
     expect(page.querySelector('.now')!.textContent).toContain('your choice, the test did not pass');
   });
 
@@ -96,14 +97,39 @@ describe('RoomModel', () => {
   });
 
   it('offers to download the model when it is missing, and nothing without Ollama', () => {
-    open(state({ choices: [{ name: 'q:9b', isTested: true, isHere: false, sizeMb: 6247 }] }), state());
+    open(state({ choices: [{ name: 'q:9b', isTested: true, withKey: false, isHere: false, sizeMb: 6247 }] }), state());
     press('Download it');
-    expect(api.changeModel).toHaveBeenCalledWith('locks', 'q:9b', false);
+    expect(api.changeModel).toHaveBeenCalledWith('locks', 'q:9b', false, false);
 
     TestBed.resetTestingModule();
     open(state({ hasOllama: false }));
     expect(page.textContent).toContain('does not answer on this server');
     expect(button('Change')).toBeUndefined();
+  });
+
+  it('offers the model of the key next to the ones of the server', () => {
+    const own = { name: 'q:9b', isTested: false, withKey: true, isHere: true, sizeMb: null };
+    const choices = [...state().choices, own];
+    const test = { model: 'q:9b', withKey: true, status: 'Running' as const, text: 'Waiting for its turn.', log: null };
+    open(state({ choices }), state({ choices, test }), state({ choices, withKey: true, passed: true }));
+    press('Change');
+    expect([...page.querySelectorAll('.choices > p')].map((p) => p.textContent)).toEqual(['On the server', 'With your API key']);
+    pick(3);
+    expect(page.textContent).toContain('Costs you money for each answer');
+    press('Use it and test the room');
+    expect(api.changeModel).toHaveBeenCalledWith('locks', 'q:9b', true, false);
+    expect(page.querySelector('.work')!.textContent).toContain('Until it passes, your labs use q:9b.');
+    vi.advanceTimersByTime(2000);
+    fixture.detectChanges();
+    expect(page.querySelector('.now')!.textContent).toContain('q:9b, your API key');
+    expect(page.querySelector('.success')!.textContent).toContain('Solved.');
+
+    // The key still works when Ollama does not.
+    TestBed.resetTestingModule();
+    open(state({ choices, withKey: true, passed: true, hasOllama: false }));
+    expect(page.querySelector('.error')).toBeNull();
+    press('Change');
+    expect(page.querySelectorAll('input[type=radio]').length).toBe(1);
   });
 
   it('shows why the server refused', () => {
