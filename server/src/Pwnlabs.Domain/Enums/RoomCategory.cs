@@ -5,6 +5,7 @@ public enum RoomCategory
 {
     Web,
     Ai,
+    Network,
     Pivoting,
     Defense,
     Forensics,

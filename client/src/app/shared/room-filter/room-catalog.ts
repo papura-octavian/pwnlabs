@@ -4,6 +4,7 @@ import { Room } from '../../core/api/room.model';
 const CATEGORIES: Record<string, string> = {
   Web: 'Web',
   Ai: 'AI',
+  Network: 'Network',
   Pivoting: 'Pivoting',
   Defense: 'Defense',
   Forensics: 'Forensics',
