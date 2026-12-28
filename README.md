@@ -79,6 +79,7 @@ They work in any folder of a new terminal, on both systems:
 | `pwnlabs update` | saves the database and installs the last [version](https://github.com/papura-octavian/pwnlabs/releases) |
 | `pwnlabs backup` | saves the accounts and the results in a file |
 | `pwnlabs uninstall` | removes it, and asks if the accounts and results go too |
+| `pwnlabs help` | shows all commands and their options; `-h` does the same |
 
 On Windows, pwnlabs is also in the Start menu and in the list of apps. Pasting the install line again also updates it. The accounts and the results stay.
 

@@ -6,31 +6,14 @@
   In a downloaded version (it has a version.txt) this downloads the images of that version. In a clone of the
   repository it builds everything from the source code, and updates it after a git pull.
 
-  Then, any time:
-      .\pwnlabs.ps1 start      after the PC was restarted
-      .\pwnlabs.ps1 open       starts it if it does not run, and opens the browser
-      .\pwnlabs.ps1 stop
-      .\pwnlabs.ps1 status     says if it runs, and where
-      .\pwnlabs.ps1 link       writes the address people open in the browser
-      .\pwnlabs.ps1 update     saves the database and installs the last version
-      .\pwnlabs.ps1 backup     saves the database in data\backups
-      .\pwnlabs.ps1 uninstall  asks before it deletes; -Yes does not ask, -DeleteData deletes the accounts, results and rooms too
-
-  A downloaded version also has the short command: pwnlabs start
-
-  Who can open it (for install and start). The choice is kept in .env for the next start:
-      -Address auto            the devices of the local network (this is how it starts the first time)
-      -Address 10.8.0.1        one network of the PC: a VPN, or one of several
-      -OnlyThisPC              nobody else
-      -Tailscale               the devices of your Tailscale network, from anywhere
-      -Tailscale -TrustedCertificate   the same, without the certificate warning of the browser
-
-  -WithoutKali skips the Kali desktop, the largest part (about 9 GB). Install again without it to add Kali later.
+  All commands and options:
+      .\pwnlabs.cmd help
 #>
 param(
-    [Parameter(Mandatory)][ValidateSet('install', 'start', 'open', 'stop', 'status', 'link', 'update', 'backup', 'uninstall')][string]$Command,
+    [Parameter(Position = 0)][string]$Command, [Alias('h')][switch]$Help,
     [string]$Address, [switch]$OnlyThisPC, [switch]$Tailscale, [switch]$TrustedCertificate, [switch]$WithoutKali,
-    [switch]$Yes, [switch]$DeleteData
+    [switch]$Yes, [switch]$DeleteData,
+    [Parameter(ValueFromRemainingArguments)][string[]]$Unknown
 )
 
 $ErrorActionPreference = 'Stop'
@@ -47,8 +30,6 @@ $labPorts = '20000-20999'
 . "$root/scripts/network.ps1"
 . "$root/scripts/windows-app.ps1"
 
-if ($TrustedCertificate -and -not $Tailscale) { throw '-TrustedCertificate works only together with -Tailscale.' }
-
 function Get-Settings([string]$Name = '.env') {
     $settings = @{}
     $file = Join-Path $root $Name
@@ -59,6 +40,58 @@ function Get-Settings([string]$Name = '.env') {
     }
     $settings
 }
+
+# The same help is in pwnlabs.sh, with the options of Linux.
+function Show-Help {
+    $version = (Get-Settings 'version.txt').VERSION
+    # In a clone there is no short command.
+    $name = if ($version) { 'pwnlabs' } else { '.\pwnlabs.cmd' }
+    Write-Host @"
+pwnlabs $(if ($version) { $version } else { '(from the source code)' })
+Labs for cybersecurity classes, on your own computer.
+
+Usage:  $name <command> [options]
+
+Every day
+  start       starts it, for example after the computer was restarted
+  open        starts it if it does not run, and opens the browser
+  stop        stops it; the accounts and the results stay
+  status      says if it runs, and at which address
+  link        writes only the address, the one you give to your students
+
+Looking after it
+  update      saves the database and installs the last version
+  backup      saves the accounts and the results in a file
+  install     installs it, or adds the Kali desktop later
+  uninstall   removes it, and asks if the accounts and the results go too
+  help        shows this text
+
+Who can open it (start, install). It remembers the choice for the next start.
+  -Address auto          the devices of your local network; the first start does this
+  -Address 10.8.0.1      only one network of this computer, for example a VPN
+  -OnlyThisPC            nobody else
+  -Tailscale             the devices of your Tailscale network, from anywhere
+  -Tailscale -TrustedCertificate
+                         the same, without the certificate warning in the browser
+
+Other options
+  -WithoutKali           install: skips the Kali desktop, the largest part (about 9 GB)
+  -Yes                   uninstall: does not ask, and keeps the accounts and the results
+  -DeleteData            uninstall: deletes the accounts, the results and the rooms too
+
+Examples
+  $name start -OnlyThisPC
+  $name link | clip      copies the address
+
+More: https://github.com/papura-octavian/pwnlabs
+"@
+}
+
+if ($Help -or $Command -in '', 'help', '/?') { Show-Help; return }
+$commands = 'install', 'start', 'open', 'stop', 'status', 'link', 'update', 'backup', 'uninstall'
+if ($Command -notin $commands) { throw "There is no command '$Command'. To see them all: pwnlabs help" }
+if ($Unknown) { throw "There is no option '$($Unknown[0])'. To see them all: pwnlabs help" }
+if ($TrustedCertificate -and -not $Tailscale) { throw '-TrustedCertificate works only together with -Tailscale.' }
 
 # Changes one value of .env, or adds it.
 function Save-Setting([string]$Name, [string]$Value) {

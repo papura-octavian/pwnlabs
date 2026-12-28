@@ -3,21 +3,7 @@
 #
 #   ./pwnlabs.sh install     a downloaded version (it has a version.txt): downloads the images of that version
 #                            a clone of the repository: builds everything, and updates it after a git pull
-#   ./pwnlabs.sh start       after the server was restarted
-#   ./pwnlabs.sh stop
-#   ./pwnlabs.sh status      says if it runs, and where
-#   ./pwnlabs.sh link        writes the address people open in the browser
-#   ./pwnlabs.sh update      saves the database and installs the last version
-#   ./pwnlabs.sh backup      saves the database in data/backups
-#   ./pwnlabs.sh uninstall   asks before it deletes; --yes does not ask, --delete-data deletes the accounts, results and rooms too
-#
-# A downloaded version also has the short command: pwnlabs start
-#
-# Who can open it (for install and start). The choice is kept in .env for the next start:
-#   --address auto           the devices of the local network (this is how it starts the first time)
-#   --address 10.8.0.1       one network of the server: a VPN, or one of several
-#   --only-this-computer     nobody else
-# --without-kali skips the Kali desktop, the largest part (about 9 GB).
+#   ./pwnlabs.sh help        all commands and options
 #
 # The rooms are vulnerable on purpose, so pwnlabs does not open on a public address.
 set -euo pipefail
@@ -31,21 +17,6 @@ lab_ports=20000-20999
 command="${1:-}" address="" kali=true sure=false delete_data=false
 
 fail() { echo "$*" >&2; exit 1; }
-usage() { sed -n '2,24s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"; exit 1; }
-
-[[ "$command" =~ ^(install|start|stop|status|link|update|backup|uninstall)$ ]] || usage
-shift
-while (($#)); do
-    case "$1" in
-        --address) address="${2:?--address needs an address}"; shift ;;
-        --only-this-computer) address=localhost ;;
-        --without-kali) kali=false ;;
-        --yes) sure=true ;;
-        --delete-data) delete_data=true ;;
-        *) usage ;;
-    esac
-    shift
-done
 
 # One value of .env, or of another such file, without the quotes around it.
 setting() {
@@ -53,6 +24,69 @@ setting() {
     [[ -f "$file" ]] || return 0
     sed -n "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*//p" "$file" | tail -n 1 | tr -d '\r' | sed -E "s/[[:space:]]+$//; s/^(['\"])(.*)\1$/\2/"
 }
+
+# The same help is in pwnlabs.ps1, with the options of Windows.
+show_help() {
+    local version name=pwnlabs
+    version="$(setting VERSION version.txt)"
+    # In a clone there is no short command.
+    [[ -n "$version" ]] || { version="(from the source code)"; name=./pwnlabs.sh; }
+    cat << HELP
+pwnlabs $version
+Labs for cybersecurity classes, on your own computer.
+
+Usage:  $name <command> [options]
+
+Every day
+  start       starts it, for example after the computer was restarted
+  stop        stops it; the accounts and the results stay
+  status      says if it runs, and at which address
+  link        writes only the address, the one you give to your students
+
+Looking after it
+  update      saves the database and installs the last version
+  backup      saves the accounts and the results in a file
+  install     installs it, or adds the Kali desktop later
+  uninstall   removes it, and asks if the accounts and the results go too
+  help        shows this text
+
+Who can open it (start, install). It remembers the choice for the next start.
+  --address auto         the devices of your local network; the first start does this
+  --address 10.8.0.1     only one network of this computer, for example a VPN
+  --only-this-computer   nobody else
+
+Other options
+  --without-kali         install: skips the Kali desktop, the largest part (about 9 GB)
+  --yes                  uninstall: does not ask, and keeps the accounts and the results
+  --delete-data          uninstall: deletes the accounts, the results and the rooms too
+
+Example
+  $name start --only-this-computer
+
+More: https://github.com/papura-octavian/pwnlabs
+HELP
+}
+
+for word in "$@"; do
+    case "$word" in -h | --help) show_help; exit ;; esac
+done
+case "$command" in
+    "" | help) show_help; exit ;;
+    install | start | stop | status | link | update | backup | uninstall) ;;
+    *) fail "There is no command '$command'. To see them all: pwnlabs help" ;;
+esac
+shift
+while (($#)); do
+    case "$1" in
+        --address) [[ -n "${2:-}" ]] || fail "--address needs an address, for example --address 10.8.0.1"; address="$2"; shift ;;
+        --only-this-computer) address=localhost ;;
+        --without-kali) kali=false ;;
+        --yes) sure=true ;;
+        --delete-data) delete_data=true ;;
+        *) fail "There is no option '$1'. To see them all: pwnlabs help" ;;
+    esac
+    shift
+done
 
 # Changes one value of .env, or adds it.
 save_setting() {
