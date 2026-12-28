@@ -26,6 +26,8 @@ def chat(messages: list[dict], tools: list[dict] | None = None, temperature: flo
         with urllib.request.urlopen(call, timeout=180) as response:
             return json.load(response)["message"]
     except (OSError, ValueError, KeyError) as error:
+        if getattr(error, "code", 0) == 429:
+            raise AiUnavailable("You have no AI answers left in this session. Ask your teacher for more.") from error
         raise AiUnavailable("The assistant does not answer. Tell your teacher: the AI model of the server may be off.") from error
 
 
