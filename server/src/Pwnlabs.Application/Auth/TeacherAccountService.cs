@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.Extensions.Options;
 using Pwnlabs.Application.Abstractions;
 using Pwnlabs.Application.Common.Exceptions;
+using Pwnlabs.Application.Groups;
 using Pwnlabs.Application.Server;
 using Pwnlabs.Domain.Entities;
 
@@ -15,6 +16,9 @@ public record TeacherAccounts(List<TeacherAccount> Teachers, List<PendingInvitat
 
 /// <param name="Token">Shown once: the server keeps only its hash.</param>
 public record NewInvitation(Guid Id, string Name, DateTime ExpiresAt, string Token);
+
+/// <param name="Password">Shown once: the server keeps only its hash.</param>
+public record NewTeacherPassword(string Name, string Email, string Password);
 
 public record InvitationRequest
 {
@@ -31,6 +35,10 @@ public interface ITeacherAccountService
     Task CloseAsync(Guid ownerId, Guid teacherId);
     Task OpenAsync(Guid ownerId, Guid teacherId);
     Task MakeOwnerAsync(Guid ownerId, Guid teacherId);
+
+    /// <summary>For whoever works on the server itself (pwnlabs password), never for a page: it asks for no account.</summary>
+    /// <param name="email">Null for the owner.</param>
+    Task<NewTeacherPassword> NewPasswordAsync(string? email);
 }
 
 /// <summary>What the owner does with the accounts of the teachers. It never shows their groups, students or results.</summary>
@@ -39,6 +47,7 @@ public class TeacherAccountService(
     IInvitationRepository invitations,
     IRefreshTokenRepository refreshTokens,
     ITokenService tokens,
+    IPasswordHasher passwords,
     IOptions<ServerOptions> options) : ITeacherAccountService
 {
     public async Task<TeacherAccounts> GetAsync(Guid ownerId)
@@ -94,6 +103,23 @@ public class TeacherAccountService(
         var teacher = await FindOtherAsync(ownerId, teacherId);
         if (teacher.ClosedAt is not null) throw new ConflictException("This account is closed. Open it again first.");
         await users.MoveOwnerAsync(ownerId, teacher.Id);
+    }
+
+    public async Task<NewTeacherPassword> NewPasswordAsync(string? email)
+    {
+        var teacher = string.IsNullOrWhiteSpace(email)
+            ? await users.GetOwnerAsync() ?? throw new NotFoundException("This pwnlabs has no owner yet. The link that creates the first account is written by: pwnlabs start")
+            : await users.GetByEmailAsync(email.Trim().ToLowerInvariant()) ?? throw new NotFoundException($"No teacher has the email {email.Trim()}.");
+        if (teacher.ClosedAt is not null) throw new ConflictException("This account is closed. The owner can open it again on the Server page.");
+
+        var password = StudentAccounts.NewPassword();
+        teacher.PasswordHash = passwords.Hash(password);
+        teacher.MustChangePassword = true;
+        await users.SaveChangesAsync();
+
+        // Whoever is signed in with the old password is signed out.
+        await refreshTokens.RevokeAllForUserAsync(teacher.Id);
+        return new NewTeacherPassword(teacher.DisplayName, teacher.Email ?? "", password);
     }
 
     // The owner cannot close the own account: the server would be left with nobody to look after it.

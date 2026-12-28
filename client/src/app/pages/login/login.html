@@ -52,6 +52,7 @@
       <ng-container [ngTemplateOutlet]="problem" />
       <button type="submit" class="btn btn-primary" [disabled]="submitting()">{{ submitting() ? 'Logging in...' : 'Log in' }}</button>
     </form>
+    <p class="after muted">If you forgot the password, ask the person who looks after the server for a new one.</p>
     @if (canRegister()) {
       <p class="after muted">No account yet? <a routerLink="/register">Create a teacher account</a></p>
     }

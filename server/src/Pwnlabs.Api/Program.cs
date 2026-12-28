@@ -17,6 +17,8 @@ using Pwnlabs.Api.RateLimiting;
 using Microsoft.AspNetCore.HttpOverrides;
 
 var builder = WebApplication.CreateBuilder(args);
+// The answer is for a person who reads it, so nothing else is written there.
+if (PasswordCommand.IsAsked(args)) builder.Logging.ClearProviders();
 
 // Add services to the container.
 
@@ -96,6 +98,8 @@ builder.UseOwnCertificate();
 
 var app = builder.Build();
 
+if (PasswordCommand.IsAsked(args)) return await PasswordCommand.RunAsync(app.Services, args);
+
 await app.UpdateDatabaseAsync();
 
 // Behind a proxy on this machine (such as the Angular dev server) the address of the visitor is in
@@ -144,3 +148,4 @@ app.MapHealthChecks("/health");
 app.MapClient();
 
 app.Run();
+return 0;

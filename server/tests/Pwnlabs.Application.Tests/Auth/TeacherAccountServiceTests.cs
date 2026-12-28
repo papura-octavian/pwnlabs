@@ -14,6 +14,7 @@ public class TeacherAccountServiceTests
     private readonly IInvitationRepository _invitations = Substitute.For<IInvitationRepository>();
     private readonly IRefreshTokenRepository _refreshTokens = Substitute.For<IRefreshTokenRepository>();
     private readonly ITokenService _tokens = Substitute.For<ITokenService>();
+    private readonly IPasswordHasher _passwords = Substitute.For<IPasswordHasher>();
     private readonly User _owner = Teacher("maria", isOwner: true);
     private readonly User _andrei = Teacher("andrei");
     private readonly TeacherAccountService _sut;
@@ -25,7 +26,8 @@ public class TeacherAccountServiceTests
         _users.GetTeachersAsync().Returns([_andrei, _owner]);
         _invitations.GetAllAsync(Arg.Any<DateTime>()).Returns([]);
         _tokens.HashToken(Arg.Any<string>()).Returns(call => $"hash of {call.Arg<string>()}");
-        _sut = new TeacherAccountService(_users, _invitations, _refreshTokens, _tokens, Options.Create(new ServerOptions { InvitationDays = 7 }));
+        _passwords.Hash(Arg.Any<string>()).Returns(call => $"hash of {call.Arg<string>()}");
+        _sut = new TeacherAccountService(_users, _invitations, _refreshTokens, _tokens, _passwords, Options.Create(new ServerOptions { InvitationDays = 7 }));
     }
 
     [Fact]
@@ -47,6 +49,45 @@ public class TeacherAccountServiceTests
         _invitations.DidNotReceive().Add(Arg.Any<Invitation>());
         await _users.DidNotReceive().SaveChangesAsync();
         await _users.DidNotReceive().MoveOwnerAsync(Arg.Any<Guid>(), Arg.Any<Guid>());
+    }
+
+    [Fact]
+    public async Task NewPassword_WithoutAnEmail_IsForTheOwner()
+    {
+        var made = await _sut.NewPasswordAsync(null);
+
+        Assert.Equal("maria", made.Name);
+        Assert.Equal(($"hash of {made.Password}", true), (_owner.PasswordHash, _owner.MustChangePassword));
+        // Saved before the old sessions end.
+        Received.InOrder(() =>
+        {
+            _users.SaveChangesAsync();
+            _refreshTokens.RevokeAllForUserAsync(_owner.Id);
+        });
+    }
+
+    [Fact]
+    public async Task NewPassword_FindsATeacherByEmail()
+    {
+        _users.GetByEmailAsync("andrei@example.test").Returns(_andrei);
+
+        Assert.Equal("andrei", (await _sut.NewPasswordAsync(" Andrei@Example.test ")).Name);
+        Assert.True(_andrei.MustChangePassword);
+        Assert.False(_owner.MustChangePassword);
+    }
+
+    [Fact]
+    public async Task NewPassword_ThatNobodyCouldUse_IsNotMade()
+    {
+        await Assert.ThrowsAsync<NotFoundException>(() => _sut.NewPasswordAsync("nobody@example.test"));
+
+        _andrei.ClosedAt = DateTime.UtcNow;
+        _users.GetByEmailAsync("andrei@example.test").Returns(_andrei);
+        await Assert.ThrowsAsync<ConflictException>(() => _sut.NewPasswordAsync("andrei@example.test"));
+
+        _users.GetOwnerAsync().Returns((User?)null);
+        await Assert.ThrowsAsync<NotFoundException>(() => _sut.NewPasswordAsync(null));
+        await _users.DidNotReceive().SaveChangesAsync();
     }
 
     [Fact]

@@ -32,7 +32,7 @@ public class User
     // Null until the user picks one: the page then follows the device, light or dark.
     public UserTheme? Theme { get; set; }
 
-    // True until the student replaces the generated password.
+    // True until the user replaces a generated password.
     public bool MustChangePassword { get; set; }
     public bool EmailConfirmed { get; set; } = false;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
