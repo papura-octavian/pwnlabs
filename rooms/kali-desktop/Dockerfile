@@ -4,6 +4,9 @@ FROM kalilinux/kali-rolling:latest
 
 ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8
 
+# Kali's own CDN. The usual address sends every file to another mirror, and one that stops answering breaks the build.
+RUN sed -i 's#http://http.kali.org/#http://kali.download/#' /etc/apt/sources.list.d/kali.sources && grep -q kali.download /etc/apt/sources.list.d/kali.sources
+
 RUN apt-get update && apt-get install -y --no-install-recommends \
         tigervnc-standalone-server tigervnc-scraping-server tigervnc-tools dbus-x11 xauth x11-xserver-utils \
         xfce4-session xfwm4 xfce4-panel xfdesktop4 xfce4-settings xfce4-terminal thunar mousepad \
