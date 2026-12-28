@@ -14,7 +14,7 @@ app="$root/app" data="$root/data"
 program="$app/Pwnlabs.Api" log="$data/pwnlabs.log"
 link_file="$data/link" # where the program that runs now was opened
 lab_ports=20000-20999
-command="${1:-}" address="" kali=true sure=false delete_data=false
+command="${1:-}" what="" address="" kali=true sure=false delete_data=false
 
 fail() { echo "$*" >&2; exit 1; }
 
@@ -42,10 +42,13 @@ Every day
   stop        stops it; the accounts and the results stay
   status      says if it runs, and at which address
   link        writes only the address, the one you give to your students
+  log         shows the last lines of the log, when something does not work; log 500 shows more
 
 Looking after it
   update      saves the database and installs the last version
   backup      saves the accounts and the results in a file
+  restore     puts a saved file back; it shows the list, or takes the name of the file
+  password    makes a new password for the owner; with an email, for that teacher
   install     installs it, or adds the Kali desktop later
   uninstall   removes it, and asks if the accounts and the results go too
   help        shows this text
@@ -58,10 +61,12 @@ Who can open it (start, install). It remembers the choice for the next start.
 Other options
   --without-kali         install: skips the Kali desktop, the largest part (about 9 GB)
   --yes                  uninstall: does not ask, and keeps the accounts and the results
+                         restore: does not ask; it needs the name of the file
   --delete-data          uninstall: deletes the accounts, the results and the rooms too
 
-Example
+Examples
   $name start --only-this-computer
+  $name password maria@school.example
 
 More: https://github.com/papura-octavian/pwnlabs
 HELP
@@ -72,7 +77,7 @@ for word in "$@"; do
 done
 case "$command" in
     "" | help) show_help; exit ;;
-    install | start | stop | status | link | update | backup | uninstall) ;;
+    install | start | stop | status | link | log | update | backup | restore | password | uninstall) ;;
     *) fail "There is no command '$command'. To see them all: pwnlabs help" ;;
 esac
 shift
@@ -83,7 +88,11 @@ while (($#)); do
         --without-kali) kali=false ;;
         --yes) sure=true ;;
         --delete-data) delete_data=true ;;
-        *) fail "There is no option '$1'. To see them all: pwnlabs help" ;;
+        -*) fail "There is no option '$1'. To see them all: pwnlabs help" ;;
+        *)
+            [[ -z "$what" && "$command" =~ ^(log|restore|password)$ ]] || fail "'$command' does not take '$1'. To see how it is used: pwnlabs help"
+            what="$1"
+            ;;
     esac
     shift
 done
@@ -188,11 +197,27 @@ download_images() {
     done
 }
 
+check_installed() { [[ -x "$program" ]] || fail "pwnlabs is not installed yet. Run: ./pwnlabs.sh install"; }
+
+# With quiet, when the answer of the command is what matters, and not the progress of Docker.
+start_database() { docker compose --progress "${1:-auto}" --project-directory "$root" up --detach --wait || fail "The database did not start. The lines above say why."; }
+
+# What the program needs to read the database. Call it in ( ), so the secrets go only to the program.
+export_secrets() {
+    local database_port password
+    database_port="$(setting DB_PORT)"
+    password="$(setting POSTGRES_PASSWORD)"
+    # shellcheck disable=SC2089,SC2090 # the quotes are for the database driver, not for the shell
+    ConnectionStrings__DefaultConnection="Host=127.0.0.1;Port=${database_port:-5433};Database=$(setting POSTGRES_DB);Username=$(setting POSTGRES_USER);Password=\"${password//\"/\"\"}\""
+    Jwt__Key="$(setting PWNLABS_JWT_KEY)"
+    # shellcheck disable=SC2090
+    export ConnectionStrings__DefaultConnection Jwt__Key ASPNETCORE_ENVIRONMENT=Production
+}
+
 start_pwnlabs() {
-    [[ -x "$program" ]] || fail "pwnlabs is not installed yet. Run: ./pwnlabs.sh install"
-    local port database_port urls url pid password
+    check_installed
+    local port urls url pid
     port="$(setting PWNLABS_PORT)"; port="${port:-8443}"
-    database_port="$(setting DB_PORT)"; database_port="${database_port:-5433}"
     mkdir -p "$data"; chmod 700 "$data"
 
     urls="https://localhost:$port" url="https://localhost:$port"
@@ -203,17 +228,12 @@ start_pwnlabs() {
     fi
 
     if stop_pwnlabs; then echo "Stopped the pwnlabs that was running."; fi
-    docker compose --project-directory "$root" up --detach --wait || fail "The database did not start. The lines above say why."
+    start_database
 
-    # The secrets go only to the program.
-    password="$(setting POSTGRES_PASSWORD)"
     (
         cd "$app"
-        # shellcheck disable=SC2089,SC2090 # the quotes are for the database driver, not for the shell
-        ConnectionStrings__DefaultConnection="Host=127.0.0.1;Port=$database_port;Database=$(setting POSTGRES_DB);Username=$(setting POSTGRES_USER);Password=\"${password//\"/\"\"}\""
-        Jwt__Key="$(setting PWNLABS_JWT_KEY)"
-        # shellcheck disable=SC2090
-        export ConnectionStrings__DefaultConnection Jwt__Key ASPNETCORE_ENVIRONMENT=Production ASPNETCORE_URLS="$urls" Server__PublicUrl="$url"
+        export_secrets
+        export ASPNETCORE_URLS="$urls" Server__PublicUrl="$url"
         umask 077
         nohup "$program" > "$log" 2>&1 < /dev/null &
         echo $! > "$data/started"
@@ -256,6 +276,86 @@ backup_database() {
     docker compose --project-directory "$root" exec -T db rm /tmp/backup.dump
     chmod 600 "$file"
     echo "The database is saved in $file"
+}
+
+# Commands inside the container of the database, from the text this gets.
+in_database() { docker compose --project-directory "$root" exec -T db sh; }
+
+# Sets file to the saved file somebody means: the one they name, or the one they choose from the list.
+choose_backup() {
+    local files=() answer number=0
+    if [[ -n "$what" ]]; then
+        for file in "$what" "$data/backups/$what"; do [[ ! -f "$file" ]] || return 0; done
+        fail "There is no file $what, here or in $data/backups."
+    fi
+    # The names begin with the date.
+    mapfile -t files < <(find "$data/backups" -maxdepth 1 -name '*.dump' 2> /dev/null | sort -r | head -n 10)
+    ((${#files[@]})) || fail "Nothing is saved in $data/backups yet. To save the database: pwnlabs backup"
+    ! $sure || fail "With --yes nobody chooses, so name the file: pwnlabs restore FILE.dump --yes"
+    { : < /dev/tty; } 2> /dev/null || fail "There is nobody to ask. Name the file: pwnlabs restore FILE.dump --yes"
+    echo "Saved in $data/backups, the newest first:"
+    for file in "${files[@]}"; do printf '%4d  %s\n' "$((++number))" "$(basename "$file")"; done
+    read -r -p "Which one? Its number, or Enter for none: " answer < /dev/tty
+    file=""
+    [[ -n "$answer" ]] || return 0
+    [[ "$answer" =~ ^[1-9][0-9]?$ ]] && ((answer <= ${#files[@]})) || fail "There is no number $answer in the list. Nothing was changed."
+    file="${files[answer - 1]}"
+}
+
+forget_restore() {
+    in_database > /dev/null 2>&1 << 'DB' || true
+rm -f /tmp/restore.dump
+dropdb --if-exists --force --username "$POSTGRES_USER" pwnlabs_restore
+dropdb --if-exists --force --username "$POSTGRES_USER" pwnlabs_before
+DB
+}
+
+# The names of the migrations begin with their date, so the last one in the alphabet is the newest.
+last_migration() {
+    in_database 2> /dev/null << DB
+psql --tuples-only --no-align --username "\$POSTGRES_USER" --command 'select max("MigrationId") from "__EFMigrationsHistory"' --dbname $1
+DB
+}
+
+# Puts a saved database back. It is read into a new one first, so a bad file changes nothing.
+restore_database() {
+    local file="" name saved now
+    check_installed
+    choose_backup
+    [[ -n "$file" ]] || { echo "Nothing was changed."; return; }
+    name="$(basename "$file")"
+    agrees "Put back $name? The accounts and results of now are saved first, then replaced, and pwnlabs restarts." || { echo "Nothing was changed."; return; }
+
+    start_database quiet
+    trap forget_restore EXIT
+    docker compose --project-directory "$root" cp "$file" db:/tmp/restore.dump > /dev/null 2>&1 || fail "The file could not be given to the database. Nothing was changed."
+    in_database << 'DB' || fail "$name is not a database saved by pwnlabs, or it is damaged. Nothing was changed."
+export PGOPTIONS=--client-min-messages=warning
+dropdb --if-exists --force --username "$POSTGRES_USER" pwnlabs_restore &&
+dropdb --if-exists --force --username "$POSTGRES_USER" pwnlabs_before &&
+createdb --username "$POSTGRES_USER" pwnlabs_restore &&
+pg_restore --exit-on-error --no-owner --username "$POSTGRES_USER" --dbname pwnlabs_restore /tmp/restore.dump
+DB
+    saved="$(last_migration pwnlabs_restore || true)"
+    [[ -n "$saved" ]] || fail "$name is not a database of pwnlabs. Nothing was changed."
+    now="$(last_migration '"$POSTGRES_DB"')" || fail "The database of now could not be read. Nothing was changed."
+    [[ "$(printf '%s\n' "$saved" "$now" | LC_ALL=C sort | tail -n 1)" == "$now" ]] || fail "This file was saved by a newer pwnlabs. Run pwnlabs update first, then restore it. Nothing was changed."
+
+    backup_database
+    stop_pwnlabs || true
+    # Both names change together or not at all, so there is always a database.
+    in_database << 'DB' || fail "The database could not be replaced, so the one of before is still there. Start pwnlabs again: pwnlabs start"
+psql --quiet --username "$POSTGRES_USER" --dbname template1 --command "select pg_terminate_backend(pid) from pg_stat_activity where datname in ('$POSTGRES_DB', 'pwnlabs_restore')" > /dev/null &&
+psql --quiet --username "$POSTGRES_USER" --dbname template1 --single-transaction --set ON_ERROR_STOP=1 --command "alter database \"$POSTGRES_DB\" rename to pwnlabs_before" --command "alter database pwnlabs_restore rename to \"$POSTGRES_DB\""
+DB
+    start_pwnlabs
+    echo "The accounts and results are those of $name. To go back, restore the file saved just now."
+}
+
+new_password() {
+    check_installed
+    start_database quiet
+    (cd "$app"; export_secrets; exec "$program" password ${what:+"$what"})
 }
 
 update_pwnlabs() {
@@ -360,6 +460,12 @@ case "$command" in
     stop) if stop_pwnlabs; then echo "pwnlabs is stopped. The database keeps running in Docker."; else echo "pwnlabs was not running."; fi; exit ;;
     status) if [[ -n "$(running)" ]]; then echo "pwnlabs runs at  $(show_link)"; echo "Its log: $log"; else echo "pwnlabs does not run."; fi; exit ;;
     link) [[ -n "$(running)" ]] || fail "pwnlabs does not run. Start it: pwnlabs start"; show_link; exit ;;
+    log)
+        [[ -f "$log" ]] || fail "There is no log yet: pwnlabs was never started."
+        [[ "$what" =~ ^([1-9][0-9]{0,5})?$ ]] || fail "'$what' is not a number of lines. For example: pwnlabs log 500"
+        tail -n "${what:-50}" "$log"
+        exit
+        ;;
 esac
 
 for tool in docker curl openssl; do command -v "$tool" > /dev/null || fail "$tool is not installed."; done
@@ -377,6 +483,8 @@ case "$command" in
     install) install_pwnlabs ;;
     start) start_pwnlabs ;;
     backup) backup_database ;;
+    restore) restore_database ;;
+    password) new_password ;;
     update) update_pwnlabs; exit ;;
     uninstall) uninstall_pwnlabs; exit ;;
 esac

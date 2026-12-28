@@ -10,7 +10,7 @@
       .\pwnlabs.cmd help
 #>
 param(
-    [Parameter(Position = 0)][string]$Command, [Alias('h')][switch]$Help,
+    [Parameter(Position = 0)][string]$Command, [Parameter(Position = 1)][string]$What, [Alias('h')][switch]$Help,
     [string]$Address, [switch]$OnlyThisPC, [switch]$Tailscale, [switch]$TrustedCertificate, [switch]$WithoutKali,
     [switch]$Yes, [switch]$DeleteData,
     [Parameter(ValueFromRemainingArguments)][string[]]$Unknown
@@ -58,10 +58,13 @@ Every day
   stop        stops it; the accounts and the results stay
   status      says if it runs, and at which address
   link        writes only the address, the one you give to your students
+  log         shows the last lines of the log, when something does not work; log 500 shows more
 
 Looking after it
   update      saves the database and installs the last version
   backup      saves the accounts and the results in a file
+  restore     puts a saved file back; it shows the list, or takes the name of the file
+  password    makes a new password for the owner; with an email, for that teacher
   install     installs it, or adds the Kali desktop later
   uninstall   removes it, and asks if the accounts and the results go too
   help        shows this text
@@ -77,20 +80,23 @@ Who can open it (start, install). It remembers the choice for the next start.
 Other options
   -WithoutKali           install: skips the Kali desktop, the largest part (about 9 GB)
   -Yes                   uninstall: does not ask, and keeps the accounts and the results
+                         restore: does not ask; it needs the name of the file
   -DeleteData            uninstall: deletes the accounts, the results and the rooms too
 
 Examples
   $name start -OnlyThisPC
   $name link | clip      copies the address
+  $name password maria@school.example
 
 More: https://github.com/papura-octavian/pwnlabs
 "@
 }
 
 if ($Help -or $Command -in '', 'help', '/?') { Show-Help; return }
-$commands = 'install', 'start', 'open', 'stop', 'status', 'link', 'update', 'backup', 'uninstall'
+$commands = 'install', 'start', 'open', 'stop', 'status', 'link', 'log', 'update', 'backup', 'restore', 'password', 'uninstall'
 if ($Command -notin $commands) { throw "There is no command '$Command'. To see them all: pwnlabs help" }
 if ($Unknown) { throw "There is no option '$($Unknown[0])'. To see them all: pwnlabs help" }
+if ($What -and $Command -notin 'log', 'restore', 'password') { throw "'$Command' does not take '$What'. To see how it is used: pwnlabs help" }
 if ($TrustedCertificate -and -not $Tailscale) { throw '-TrustedCertificate works only together with -Tailscale.' }
 
 # Changes one value of .env, or adds it.
@@ -177,11 +183,41 @@ function Get-Place([string]$Choice) {
     [pscustomobject]@{ Address = $found; Name = $found }
 }
 
+function Assert-Installed { if (-not (Test-Path $program)) { throw 'pwnlabs is not installed yet. Run: .\pwnlabs.ps1 install' } }
+
+# Quiet when the answer of the command is what matters, and not the progress of Docker.
+function Start-Database([switch]$Quiet) {
+    docker compose --progress $(if ($Quiet) { 'quiet' } else { 'auto' }) --project-directory $root up --detach --wait
+    if ($LASTEXITCODE -ne 0) { throw 'The database did not start. The lines above say why.' }
+}
+
+# What the program needs to read the database.
+function Get-Secrets($Settings) {
+    $databasePort = if ($Settings.DB_PORT) { $Settings.DB_PORT } else { 5433 }
+    $quoted = $Settings.POSTGRES_PASSWORD -replace '"', '""'
+    @{
+        ConnectionStrings__DefaultConnection = "Host=127.0.0.1;Port=$databasePort;Database=$($Settings.POSTGRES_DB);Username=$($Settings.POSTGRES_USER);Password=`"$quoted`""
+        Jwt__Key                             = $Settings.PWNLABS_JWT_KEY
+        ASPNETCORE_ENVIRONMENT               = 'Production'
+    }
+}
+
+# The secrets go only to the program that is started, and leave this window again.
+function Invoke-WithValues([hashtable]$Values, [scriptblock]$Start) {
+    $before = @{}
+    try {
+        foreach ($name in $Values.Keys) { $before[$name] = [Environment]::GetEnvironmentVariable($name); Set-Item "env:$name" $Values[$name] }
+        & $Start
+    }
+    finally {
+        foreach ($name in $before.Keys) { if ($null -eq $before[$name]) { Remove-Item "env:$name" -ErrorAction SilentlyContinue } else { Set-Item "env:$name" $before[$name] } }
+    }
+}
+
 function Start-Pwnlabs {
-    if (-not (Test-Path $program)) { throw 'pwnlabs is not installed yet. Run: .\pwnlabs.ps1 install' }
+    Assert-Installed
     $settings = Get-Settings
     $port = if ($settings.PWNLABS_PORT) { [int]$settings.PWNLABS_PORT } else { 8443 }
-    $databasePort = if ($settings.DB_PORT) { $settings.DB_PORT } else { 5433 }
     New-Item -ItemType Directory -Force $data | Out-Null
 
     $asked = if ($TrustedCertificate) { 'tailscale-trusted' } elseif ($Tailscale) { 'tailscale' } elseif ($OnlyThisPC) { 'localhost' } else { $Address }
@@ -196,17 +232,11 @@ function Start-Pwnlabs {
         throw "Port $port is used by another program. Put another one in .env, for example PWNLABS_PORT=9443."
     }
 
-    docker compose --project-directory $root up --detach --wait
-    if ($LASTEXITCODE -ne 0) { throw 'The database did not start. The lines above say why.' }
+    Start-Database
 
-    $quoted = $settings.POSTGRES_PASSWORD -replace '"', '""'
-    $values = @{
-        'ConnectionStrings__DefaultConnection' = "Host=127.0.0.1;Port=$databasePort;Database=$($settings.POSTGRES_DB);Username=$($settings.POSTGRES_USER);Password=`"$quoted`""
-        'Jwt__Key'                             = $settings.PWNLABS_JWT_KEY
-        'ASPNETCORE_ENVIRONMENT'               = 'Production'
-        'ASPNETCORE_URLS'                      = "https://localhost:$port"
-        'Server__PublicUrl'                    = $url
-    }
+    $values = Get-Secrets $settings
+    $values.ASPNETCORE_URLS = "https://localhost:$port"
+    $values.Server__PublicUrl = $url
     if ($place) {
         $values.ASPNETCORE_URLS += ";https://$($place.Address):$port"
         $values.Labs__BindAddress = $place.Address
@@ -219,16 +249,10 @@ function Start-Pwnlabs {
         $values.Kestrel__Certificates__Default__KeyPath = "$data/tailscale.key"
     }
 
-    # The secrets go only to the program, and leave this window again.
-    $before = @{}
-    try {
-        foreach ($name in $values.Keys) { $before[$name] = [Environment]::GetEnvironmentVariable($name); Set-Item "env:$name" $values[$name] }
+    $process = Invoke-WithValues $values {
         # Through cmd, which writes the log: started directly with its output in a file, the program would also keep
         # the output of this script open, and whatever reads that would wait until pwnlabs stops.
-        $process = Start-Process cmd.exe -ArgumentList "/d /s /c `"`"$program`" > `"$log`" 2>&1`"" -WorkingDirectory $app -WindowStyle Hidden -PassThru
-    }
-    finally {
-        foreach ($name in $before.Keys) { if ($null -eq $before[$name]) { Remove-Item "env:$name" -ErrorAction SilentlyContinue } else { Set-Item "env:$name" $before[$name] } }
+        Start-Process cmd.exe -ArgumentList "/d /s /c `"`"$program`" > `"$log`" 2>&1`"" -WorkingDirectory $app -WindowStyle Hidden -PassThru
     }
 
     $end = (Get-Date).AddSeconds(90)
@@ -331,14 +355,91 @@ function Backup-Database {
     $folder = Join-Path $data 'backups'
     $file = Join-Path $folder "$(Get-Date -Format 'yyyy-MM-dd-HHmmss').dump"
     New-Item -ItemType Directory -Force $folder | Out-Null
-    docker compose --project-directory $root up --detach --wait
-    if ($LASTEXITCODE -ne 0) { throw 'The database did not start.' }
+    Start-Database -Quiet
     docker compose --project-directory $root exec -T db sh -c 'pg_dump --format custom --username $POSTGRES_USER --file /tmp/backup.dump $POSTGRES_DB'
     if ($LASTEXITCODE -ne 0) { throw 'The database could not be saved.' }
-    docker compose --project-directory $root cp db:/tmp/backup.dump $file
+    docker compose --progress quiet --project-directory $root cp db:/tmp/backup.dump $file
     if ($LASTEXITCODE -ne 0) { throw 'The saved database could not be copied out.' }
     docker compose --project-directory $root exec -T db rm /tmp/backup.dump
     Write-Host "The database is saved in $file"
+}
+
+# Commands inside the container of the database. They go in as text, because Windows PowerShell loses quotes on the way.
+function Invoke-Database([string]$Script, [string]$Problem) {
+    $Script | docker compose --project-directory $root exec -T db sh -c 'tr -d \\r | sh'
+    if ($LASTEXITCODE -ne 0) { throw $Problem }
+}
+
+# The saved file somebody means: the one they name, or the one they choose from the list.
+function Select-Backup {
+    if ($What) {
+        foreach ($file in $What, (Join-Path "$data\backups" $What)) { if (Test-Path $file -PathType Leaf) { return (Resolve-Path $file).ProviderPath } }
+        throw "There is no file $What, here or in $data\backups."
+    }
+    $files = @(Get-ChildItem "$data\backups" -Filter *.dump -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 10)
+    if (-not $files) { throw "Nothing is saved in $data\backups yet. To save the database: pwnlabs backup" }
+    if ($Yes) { throw 'With -Yes nobody chooses, so name the file: pwnlabs restore FILE.dump -Yes' }
+    Write-Host "Saved in $data\backups, the newest first:"
+    for ($i = 0; $i -lt $files.Count; $i++) { Write-Host ('{0,4}  {1}  {2:d MMMM yyyy, HH:mm}' -f ($i + 1), $files[$i].Name, $files[$i].LastWriteTime) }
+    $answer = Read-Host 'Which one? Its number, or Enter for none'
+    if (-not $answer) { return }
+    if ($answer -notmatch '^\d{1,2}$' -or [int]$answer -lt 1 -or [int]$answer -gt $files.Count) { throw "There is no number $answer in the list. Nothing was changed." }
+    $files[[int]$answer - 1].FullName
+}
+
+# Puts a saved database back. It is read into a new one first, so a bad file changes nothing.
+function Restore-Database {
+    Assert-Installed
+    $file = Select-Backup
+    if (-not $file) { Write-Host 'Nothing was changed.'; return }
+    $name = Split-Path $file -Leaf
+    if (-not $Yes -and (Read-Host "Put back ${name}? The accounts and results of now are saved first, then replaced, and pwnlabs restarts. [y/N]") -notmatch '^y') { Write-Host 'Nothing was changed.'; return }
+
+    Start-Database -Quiet
+    docker compose --progress quiet --project-directory $root cp $file db:/tmp/restore.dump
+    if ($LASTEXITCODE -ne 0) { throw 'The file could not be given to the database. Nothing was changed.' }
+    try {
+        Invoke-Database @'
+export PGOPTIONS=--client-min-messages=warning
+dropdb --if-exists --force --username "$POSTGRES_USER" pwnlabs_restore &&
+dropdb --if-exists --force --username "$POSTGRES_USER" pwnlabs_before &&
+createdb --username "$POSTGRES_USER" pwnlabs_restore &&
+pg_restore --exit-on-error --no-owner --username "$POSTGRES_USER" --dbname pwnlabs_restore /tmp/restore.dump
+'@ "$name is not a database saved by pwnlabs, or it is damaged. Nothing was changed."
+        # The names of the migrations begin with their date, so the last one in the alphabet is the newest.
+        $last = 'psql --tuples-only --no-align --username "$POSTGRES_USER" --command ''select max("MigrationId") from "__EFMigrationsHistory"'' --dbname '
+        $saved = Invoke-Database "$last pwnlabs_restore 2> /dev/null" "$name is not a database of pwnlabs. Nothing was changed."
+        $now = Invoke-Database "$last `"`$POSTGRES_DB`"" 'The database of now could not be read. Nothing was changed.'
+        if (-not $saved) { throw "$name is not a database of pwnlabs. Nothing was changed." }
+        if ([string]::CompareOrdinal($saved, $now) -gt 0) { throw 'This file was saved by a newer pwnlabs. Run pwnlabs update first, then restore it. Nothing was changed.' }
+
+        Backup-Database
+        Stop-Pwnlabs | Out-Null
+        # Both names change together or not at all, so there is always a database.
+        Invoke-Database @'
+psql --quiet --username "$POSTGRES_USER" --dbname template1 --command "select pg_terminate_backend(pid) from pg_stat_activity where datname in ('$POSTGRES_DB', 'pwnlabs_restore')" > /dev/null &&
+psql --quiet --username "$POSTGRES_USER" --dbname template1 --single-transaction --set ON_ERROR_STOP=1 --command "alter database \"$POSTGRES_DB\" rename to pwnlabs_before" --command "alter database pwnlabs_restore rename to \"$POSTGRES_DB\""
+'@ 'The database could not be replaced, so the one of before is still there. Start pwnlabs again: pwnlabs start'
+    }
+    finally {
+        try { Invoke-Database @'
+exec > /dev/null 2>&1
+rm -f /tmp/restore.dump
+dropdb --if-exists --force --username "$POSTGRES_USER" pwnlabs_restore
+dropdb --if-exists --force --username "$POSTGRES_USER" pwnlabs_before
+'@ '' } catch { }
+    }
+    Start-Pwnlabs
+    Write-Host "The accounts and results are those of $name. To go back, restore the file saved just now." -ForegroundColor Green
+}
+
+function Reset-Password {
+    Assert-Installed
+    Start-Database -Quiet
+    Push-Location $app
+    try { Invoke-WithValues (Get-Secrets (Get-Settings)) { if ($What) { & $program password $What } else { & $program password } } }
+    finally { Pop-Location }
+    if ($LASTEXITCODE -ne 0) { exit 1 }
 }
 
 function Update-Pwnlabs {
@@ -402,6 +503,13 @@ if ($Command -eq 'link') {
     return
 }
 
+if ($Command -eq 'log') {
+    if (-not (Test-Path $log)) { throw 'There is no log yet: pwnlabs was never started.' }
+    if ($What -and $What -notmatch '^[1-9]\d{0,5}$') { throw "'$What' is not a number of lines. For example: pwnlabs log 500" }
+    Get-Content $log -Tail $(if ($What) { [int]$What } else { 50 }) -Encoding UTF8
+    return
+}
+
 if ($Command -ne 'open') { Assert-Docker }
 # A wrong address is said now, not after everything is downloaded.
 if ($Address -and $Address -ne 'auto') { Get-Place $Address | Out-Null }
@@ -411,6 +519,8 @@ switch ($Command) {
     'start' { Start-Pwnlabs }
     'open' { Open-Pwnlabs }
     'backup' { Backup-Database }
+    'restore' { Restore-Database }
+    'password' { Reset-Password }
     'update' { Update-Pwnlabs }
     'uninstall' { Uninstall-Pwnlabs }
 }

@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Pwnlabs.Application.Auth;
 using Pwnlabs.Application.Common.Exceptions;
 
@@ -31,6 +32,11 @@ public static class PasswordCommand
         catch (Exception ex) when (ex is NotFoundException or ConflictException)
         {
             Console.Error.WriteLine(ex.Message);
+            return 1;
+        }
+        catch (DbException ex)
+        {
+            Console.Error.WriteLine($"The accounts could not be read ({ex.Message.Split('\n')[0].Trim()}). Start pwnlabs once, then try again: pwnlabs start");
             return 1;
         }
     }
