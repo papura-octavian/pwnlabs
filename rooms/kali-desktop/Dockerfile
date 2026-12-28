@@ -57,6 +57,9 @@ RUN printf '#!/bin/sh\nexec /usr/bin/code --no-sandbox --password-store=basic --
 RUN apt-get update && apt-get install -y --no-install-recommends g++ g++-multilib python-is-python3 \
     && rm -rf /var/lib/apt/lists/*
 
+# Kali's own package has this library only as "Cryptodome", and most examples write "from Crypto.Cipher import AES".
+RUN pip install --no-cache-dir --break-system-packages pycryptodome
+
 COPY policies.json /usr/share/firefox-esr/distribution/policies.json
 COPY start.sh /usr/local/bin/start-desktop
 COPY home /opt/home
