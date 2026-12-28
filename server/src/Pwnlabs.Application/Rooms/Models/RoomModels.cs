@@ -24,11 +24,15 @@ public class RoomModels(IAiModels models, IServerCapacity capacity, IOptions<Lab
     public async Task<string> BringAsync(Room room, Func<string, Task> report, CancellationToken ct)
     {
         var model = options.Value.AiModelOf(room);
-        if (!options.Value.HasAi || model == "") return "This server has no AI model configured, so the room cannot be started yet.";
+        var elsewhere = await models.AreElsewhereAsync();
+        if (!(options.Value.HasAi || elsewhere) || model == "") return "This server has no AI model configured, so the room cannot be started yet.";
 
         var installed = await models.GetAsync(ct);
+        if (elsewhere && installed is null) return "The computer that runs the AI models does not answer now.";
         if (installed is null) return $"Ollama does not answer on this server. Install it, then bring {model} from the page Rooms.";
         if (installed.Any(m => m.Is(model))) return $"The AI model {model} is on the server.";
+
+        if (elsewhere) return $"The computer that runs the AI models does not have {model} yet. The owner can download it there.";
 
         // The rooms of the store were read by somebody before they got there. An uploaded room could name any model, of any size.
         if (room.OwnerId is not null && options.Value.AiModels.All(m => m.Name != model))

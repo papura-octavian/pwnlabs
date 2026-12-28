@@ -3,13 +3,14 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Pwnlabs.Application.Ai;
 using Pwnlabs.Application.Common.Exceptions;
 using Pwnlabs.Application.Labs;
 using Pwnlabs.Application.Server;
 
 namespace Pwnlabs.Infrastructure.Server;
 
-public class OllamaModels(IOptions<LabOptions> options, IHttpClientFactory http, ILogger<OllamaModels> logger) : IAiModels
+public class OllamaModels(IOptions<LabOptions> options, IServerAi server, IAiProvider provider, IHttpClientFactory http, ILogger<OllamaModels> logger) : IAiModels
 {
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(5);
 
@@ -22,7 +23,8 @@ public class OllamaModels(IOptions<LabOptions> options, IHttpClientFactory http,
 
     public async Task<List<InstalledModel>?> GetAsync(CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(options.Value.AiBaseUrl)) return null;
+        if (await server.GetAsync() is not { } models) return null;
+        if (models.IsElsewhere) return await GetElsewhereAsync(models.Source, ct);
         try
         {
             using var client = CreateClient();
@@ -36,8 +38,26 @@ public class OllamaModels(IOptions<LabOptions> options, IHttpClientFactory http,
         }
     }
 
+    private async Task<List<InstalledModel>?> GetElsewhereAsync(AiSource source, CancellationToken ct)
+    {
+        using var patience = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        patience.CancelAfter(Patience);
+        try
+        {
+            return await provider.GetModelsAsync(source, patience.Token);
+        }
+        catch (Exception ex) when (ex is ConflictException || ex is OperationCanceledException && !ct.IsCancellationRequested)
+        {
+            logger.LogInformation("The computer with the AI models does not answer: {Reason}", ex.Message);
+            return null;
+        }
+    }
+
+    public async Task<bool> AreElsewhereAsync() => await server.GetAsync() is { IsElsewhere: true };
+
     public async Task RemoveAsync(string name, CancellationToken ct)
     {
+        if (await AreElsewhereAsync()) throw new ConflictException("The AI models are on another computer. Remove it there.");
         try
         {
             using var client = CreateClient();
@@ -55,6 +75,7 @@ public class OllamaModels(IOptions<LabOptions> options, IHttpClientFactory http,
 
     public async Task PullAsync(string name, Func<long, long, Task> report, CancellationToken ct)
     {
+        if (await AreElsewhereAsync()) throw new ConflictException($"The AI models are on another computer, and it does not have {name}. The owner can download it there.");
         using var patience = CancellationTokenSource.CreateLinkedTokenSource(ct);
         patience.CancelAfter(PullSilence);
         try

@@ -154,9 +154,9 @@ public class StoreServiceTests
         _models.GetAsync(Arg.Any<CancellationToken>()).Returns([new InstalledModel("m:9b", 6000)], [], null);
 
         async Task<StoreRoomAi?> AiAsync() => (await _sut.GetRoomAsync(_teacher, "shop", CancellationToken.None)).Ai;
-        Assert.Equal(new StoreRoomAi("m:9b", true, true, 6000), await AiAsync());
-        Assert.Equal(new StoreRoomAi("m:9b", true, false, null), await AiAsync());
-        Assert.Equal(new StoreRoomAi("m:9b", false, false, null), await AiAsync());
+        Assert.Equal(new StoreRoomAi("m:9b", true, true, 6000, false), await AiAsync());
+        Assert.Equal(new StoreRoomAi("m:9b", true, false, null, false), await AiAsync());
+        Assert.Equal(new StoreRoomAi("m:9b", false, false, null, false), await AiAsync());
     }
 
     [Fact]

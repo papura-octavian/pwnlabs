@@ -27,12 +27,15 @@ public record InstalledModel(string Name, long SizeMb, bool CanChat = true)
     public bool Is(string name) => Name == name || Name == name + ":latest";
 }
 
-/// <summary>The models of the Ollama that runs next to pwnlabs.</summary>
+/// <summary>The models of the Ollama that runs next to pwnlabs, or of the computer the owner chose instead.</summary>
 public interface IAiModels
 {
     /// <summary>Null when this installation has no Ollama, or it does not answer.</summary>
     Task<List<InstalledModel>?> GetAsync(CancellationToken ct);
     Task RemoveAsync(string name, CancellationToken ct);
+
+    /// <summary>Another computer runs them. pwnlabs only asks it, and neither downloads nor removes anything there.</summary>
+    Task<bool> AreElsewhereAsync();
 
     /// <summary>Downloads a model. Started again after a failure, Ollama goes on from where it stopped.</summary>
     /// <param name="report">Gets the megabytes that are here and all of them, many times a second.</param>

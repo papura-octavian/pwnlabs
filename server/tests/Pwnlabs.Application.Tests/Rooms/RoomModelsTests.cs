@@ -42,6 +42,17 @@ public class RoomModelsTests
     }
 
     [Fact]
+    public async Task Bring_FromAnotherComputer_DownloadsNothing()
+    {
+        GivenOnTheServer("usual:9b");
+        _ollama.AreElsewhereAsync().Returns(true);
+        _options.AiBaseUrl = "";
+        Assert.Contains("usual:9b is on the server", await BringAsync(RoomWith(null)));
+        Assert.Contains("does not have big:27b", await BringAsync(RoomWith("big:27b")));
+        await _ollama.DidNotReceiveWithAnyArgs().PullAsync(default!, default!, default);
+    }
+
+    [Fact]
     public async Task Bring_UploadedRoom_GetsOnlyTheModelsOfTheSettings()
     {
         GivenOnTheServer("usual:9b");

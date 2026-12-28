@@ -49,6 +49,13 @@ public class RoomModelServiceTests
     }
 
     [Fact]
+    public async Task Get_ModelsOfAnotherComputer_OffersOnlyWhatIsThere()
+    {
+        _ollama.AreElsewhereAsync().Returns(true);
+        Assert.Equal(["tested:9b", "big:27b"], (await _sut.GetAsync(_teacher, "locks", default)).Choices.Select(c => c.Name));
+    }
+
+    [Fact]
     public async Task Get_RoomOfAnotherTeacherOrWithoutAnAi_IsNotFound()
     {
         await Assert.ThrowsAsync<NotFoundException>(() => _sut.GetAsync(_teacher, "other", default));

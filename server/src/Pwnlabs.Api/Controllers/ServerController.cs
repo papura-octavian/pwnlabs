@@ -47,6 +47,24 @@ public class ServerController(IServerCapacity capacity, IServerService server, I
         return NoContent();
     }
 
+    /// <summary>The AI models another computer has, before the owner uses it.</summary>
+    [HttpPost("ai-computer/try")]
+    public Task<AiComputerFound> TryComputer(AiComputerRequest request, CancellationToken ct) => server.TryComputerAsync(CurrentUserId, request, ct);
+
+    [HttpPut("ai-computer")]
+    public async Task<IActionResult> UseComputer(AiComputerRequest request, CancellationToken ct)
+    {
+        await server.UseComputerAsync(CurrentUserId, request, ct);
+        return NoContent();
+    }
+
+    [HttpDelete("ai-computer")]
+    public async Task<IActionResult> UseThisServer()
+    {
+        await server.UseThisServerAsync(CurrentUserId);
+        return NoContent();
+    }
+
     [HttpGet("teachers")]
     public Task<TeacherAccounts> GetTeachers() => teachers.GetAsync(CurrentUserId);
 

@@ -51,7 +51,8 @@ public sealed class AiProvider(ILogger<AiProvider> logger) : IAiProvider, IDispo
         }
         catch (Exception ex) when (ex is HttpRequestException || ex is OperationCanceledException && !ct.IsCancellationRequested)
         {
-            throw new ConflictException(ReasonOf(ex));
+            var isRefused = ex is HttpRequestException { StatusCode: HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.BadRequest };
+            throw isRefused ? new AiKeyRefusedException("The key is not accepted at this address. Copy it again, or make a new one there.") : new ConflictException(ReasonOf(ex));
         }
     }
 
@@ -163,7 +164,6 @@ public sealed class AiProvider(ILogger<AiProvider> logger) : IAiProvider, IDispo
 
         return (ex as HttpRequestException)?.StatusCode switch
         {
-            HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.BadRequest => "The key is not accepted at this address. Copy it again, or make a new one there.",
             HttpStatusCode.PaymentRequired or HttpStatusCode.TooManyRequests => "The company does not answer this key now. Look in your account there if it has money left.",
             HttpStatusCode.NotFound => "There is no list of models at this address. Check it in the documentation of the company; it often ends in /v1.",
             _ => "Nothing answers at this address. Check it in the documentation of the company."

@@ -43,7 +43,7 @@ public sealed class AiProviderTests : IDisposable
     public async Task Models_ThatCannotBeRead_SayWhatToDo(int status, string body, string reason)
     {
         _company.Then(status, body);
-        Assert.Contains(reason, (await Assert.ThrowsAsync<ConflictException>(() => _sut.GetModelsAsync(Company(), default))).Message);
+        Assert.Contains(reason, (await Assert.ThrowsAnyAsync<ConflictException>(() => _sut.GetModelsAsync(Company(), default))).Message);
     }
 
     [Fact]

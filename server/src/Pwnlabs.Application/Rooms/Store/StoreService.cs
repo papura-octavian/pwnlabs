@@ -26,7 +26,8 @@ public record StoreRoomResponse(string Slug, string Title, string Description, s
 /// <param name="HasOllama">False when Ollama, the program that runs the models, does not answer on this server.</param>
 /// <param name="IsHere">The server has the model already.</param>
 /// <param name="SizeMb">Null when nobody knows it before the download.</param>
-public record StoreRoomAi(string Model, bool HasOllama, bool IsHere, long? SizeMb);
+/// <param name="IsElsewhere">Another computer runs the models, so pwnlabs cannot download this one.</param>
+public record StoreRoomAi(string Model, bool HasOllama, bool IsHere, long? SizeMb, bool IsElsewhere);
 
 /// <param name="Error">Null when the room is installed or on its way.</param>
 public record InstallResponse(string Slug, string? Error);
@@ -91,7 +92,7 @@ public class StoreService(
         var installed = await models.GetAsync(ct);
         var here = installed?.FirstOrDefault(m => m.Is(model));
         return new StoreRoomAi(model, installed is not null, here is not null,
-            here?.SizeMb ?? labOptions.Value.AiModels.FirstOrDefault(m => m.Name == model)?.SizeMb);
+            here?.SizeMb ?? labOptions.Value.AiModels.FirstOrDefault(m => m.Name == model)?.SizeMb, await models.AreElsewhereAsync());
     }
 
     public async Task<byte[]?> GetImageAsync(string slug, CancellationToken ct) => await store.GetImageAsync(await FindAsync(slug, ct), ct);

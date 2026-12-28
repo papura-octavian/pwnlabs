@@ -12,9 +12,24 @@ namespace Pwnlabs.Application.Server;
 /// <param name="MostLabs">The most labs pwnlabs chooses by itself.</param>
 /// <param name="MostDesktops">The same for the Kali desktops; 0 when this installation has none.</param>
 /// <param name="Ai">Null when there is no Ollama, or it does not answer.</param>
+/// <param name="AiComputer">The other computer that runs the AI models; null while this one does.</param>
 public record ServerDetails(bool IsOwner, string? OwnerName, long TotalMemoryMb, long ComputerMemoryMb, int Processors, GraphicsCard? Card,
     long? FreeDiskMb, int MinFreeDiskMb, long MemoryMb, int StudentMb, int DesktopMb, int LabsEach, List<HeaviestRoom> HeaviestRooms, int MostLabs, int MostDesktops,
-    int? LabLimit, int? DesktopLimit, ServerUse Use, ServerAi? Ai);
+    int? LabLimit, int? DesktopLimit, ServerUse Use, ServerAi? Ai, AiComputer? AiComputer);
+
+public record AiComputer(string Address, string Host);
+
+public record AiComputerRequest
+{
+    [Required, StringLength(300)]
+    public string Address { get; init; } = "";
+
+    [StringLength(500)]
+    public string? Key { get; init; }
+}
+
+/// <param name="Program">Ollama, or OpenAi for LM Studio and others like it.</param>
+public record AiComputerFound(string Program, List<string> Models);
 
 /// <param name="Title">Null for a room that another teacher made.</param>
 public record HeaviestRoom(string? Title, int MemoryMb);

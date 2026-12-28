@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Pwnlabs.Application.Common.Exceptions;
 using Pwnlabs.Application.Server;
 using Pwnlabs.Domain.Entities;
 using Pwnlabs.Domain.Enums;
@@ -29,6 +30,9 @@ public interface IAiProvider
     /// <returns>The message of the model, as Ollama writes it.</returns>
     Task<JsonObject> ChatAsync(AiSource source, JsonObject request, CancellationToken ct);
 }
+
+/// <summary>Something answers, but not to this key.</summary>
+public class AiKeyRefusedException(string message) : ConflictException(message);
 
 /// <summary>The model did not answer. The message is for the log of the server, not for a student.</summary>
 public class AiUnavailableException(string message) : Exception(message);

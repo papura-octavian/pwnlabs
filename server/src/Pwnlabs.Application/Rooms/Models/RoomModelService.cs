@@ -70,7 +70,7 @@ public class RoomModelService(
         var tested = options.Value.AiModelOf(mine.Room!);
 
         return new RoomModelResponse(mine.AiModel ?? tested, mine.AiWithKey, mine.AiModel is null ? null : mine.AiModelPassed, installed is not null,
-            ChoicesOf(mine, tested, installed ?? [], await keys.GetKeyAsync(teacherId)), ModelTest.Of(mine));
+            ChoicesOf(mine, tested, installed ?? [], await keys.GetKeyAsync(teacherId), await ollama.AreElsewhereAsync()), ModelTest.Of(mine));
     }
 
     public async Task ChangeAsync(Guid teacherId, string slug, ChosenModel model, bool anyway, CancellationToken ct)
@@ -81,7 +81,7 @@ public class RoomModelService(
         var installed = await ollama.GetAsync(ct);
         if (installed is null && !model.WithKey) throw new ConflictException("Ollama does not answer on this server.");
         var tested = options.Value.AiModelOf(mine.Room!);
-        var choice = ChoicesOf(mine, tested, installed ?? [], await keys.GetKeyAsync(teacherId)).FirstOrDefault(c => c.Name == model.Name && c.WithKey == model.WithKey)
+        var choice = ChoicesOf(mine, tested, installed ?? [], await keys.GetKeyAsync(teacherId), await ollama.AreElsewhereAsync()).FirstOrDefault(c => c.Name == model.Name && c.WithKey == model.WithKey)
             ?? throw new NotFoundException("This model cannot be chosen for this room.");
 
         if (anyway && !(mine.AiTest == ModelTestStatus.Failed && mine.NextAiModel == model.Name && mine.NextAiWithKey == model.WithKey && choice.IsHere))
@@ -188,9 +188,10 @@ public class RoomModelService(
     }
 
     // What the author used, what the server has, and what the configuration offers, the smallest first. Then the key.
-    private List<ModelChoice> ChoicesOf(InstalledRoom mine, string tested, List<InstalledModel> installed, TeacherAiKey? key)
+    private List<ModelChoice> ChoicesOf(InstalledRoom mine, string tested, List<InstalledModel> installed, TeacherAiKey? key, bool elsewhere)
     {
-        var offered = options.Value.AiModels;
+        // Nothing can be downloaded to another computer.
+        var offered = elsewhere ? [] : options.Value.AiModels;
         var names = new[] { tested, mine.AiWithKey ? null : mine.AiModel, mine.NextAiWithKey ? null : mine.NextAiModel }.OfType<string>().Where(name => name != "")
             .Concat(offered.Select(m => m.Name)).Distinct().ToList();
         names.AddRange(installed.Where(m => m.CanChat && !names.Any(m.Is)).Select(m => m.Name));
