@@ -64,3 +64,46 @@
 .ask {
   margin-top: 6px;
 }
+
+form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+  margin-top: 18px;
+
+  label {
+    flex: 1 1 320px;
+    max-width: 460px;
+    font-weight: 600;
+  }
+
+  .key {
+    flex: 1 1 200px;
+    max-width: 280px;
+  }
+
+  .field {
+    margin-top: 6px;
+    font-weight: 400;
+  }
+
+  .bad {
+    border-color: var(--danger);
+  }
+}
+
+.says {
+  max-width: 76ch;
+  min-height: 21px;
+  margin-top: 12px;
+  font-weight: 600;
+}
+
+.use {
+  margin-top: 14px;
+}
+
+.shared {
+  margin-top: 14px;
+}

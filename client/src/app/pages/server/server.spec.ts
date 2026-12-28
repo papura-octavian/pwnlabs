@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { ServerApi } from '../../core/api/server-api';
 import { ServerDetails, TeacherAccounts } from '../../core/api/server.model';
 import { Server } from './server';
@@ -12,7 +12,7 @@ function details(change: Partial<ServerDetails> = {}): ServerDetails {
     heaviestRooms: [{ title: 'Guestbook', memoryMb: 171 }, { title: 'Corridor', memoryMb: 156 }, { title: null, memoryMb: 112 }], mostLabs: 100, mostDesktops: 100, labLimit: null, desktopLimit: null,
     use: { labs: 0, desktops: 0, memoryMb: 0 },
     ai: { missing: [], models: [{ name: 'a:9b', sizeMb: 6000, needsMb: 6900, rooms: 7 }, { name: 'b:27b', sizeMb: 17_000, needsMb: 19_000, rooms: 0 }] },
-    ...change,
+    aiComputer: null, ...change,
   };
 }
 
@@ -30,6 +30,7 @@ describe('Server', () => {
   const api = {
     getDetails: vi.fn(), save: vi.fn(() => of(undefined)), removeModel: vi.fn(() => of(undefined)), getTeachers: vi.fn(() => of(people)),
     changeTeacher: vi.fn(() => of(undefined)), invite: vi.fn(), cancelInvitation: vi.fn(() => of(undefined)),
+    tryComputer: vi.fn(), useComputer: vi.fn(() => of(undefined)), useThisServer: vi.fn(() => of(undefined)),
   };
 
   async function open(server = details()): Promise<void> {
@@ -114,6 +115,39 @@ describe('Server', () => {
     expect(api.removeModel).not.toHaveBeenCalled();
     await press(button('Remove model'));
     expect(api.removeModel).toHaveBeenCalledWith('b:27b');
+  });
+
+  it('uses the models of another computer once it answered', async () => {
+    const ask = async (address: string) => {
+      const field = page.querySelector<HTMLInputElement>('app-ai-models input')!;
+      field.value = address;
+      field.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+      await press(button('Try it'));
+    };
+    await open();
+    await press(button('On another computer'));
+    api.tryComputer.mockReturnValueOnce(throwError(() => ({ error: { detail: 'Nothing answers at this address.' } })));
+    await ask('http://big-pc:1');
+    expect(page.querySelector('.says')!.textContent).toBe('Nothing answers at this address.');
+    expect(button('Use this computer')).toBeUndefined();
+
+    api.tryComputer.mockReturnValue(of({ program: 'Ollama', models: ['a:9b', 'c:27b'] }));
+    await ask(' http://big-pc:11434 ');
+    expect(page.querySelector('.says')!.textContent).toBe('Ollama answers, and it has 2 models.');
+    api.getDetails.mockReturnValue(of(details({ aiComputer: { address: 'http://big-pc:11434', host: 'big-pc' } })));
+    await press(button('Use this computer'));
+    expect(api.useComputer).toHaveBeenCalledWith({ address: 'http://big-pc:11434', key: null });
+    expect(page.querySelector('.says')!.textContent).toBe('The AI rooms use this computer now.');
+    expect(page.textContent).toContain('pwnlabs does not change anything there');
+    expect(page.textContent).not.toContain('of graphics memory');
+    expect(button('Remove, frees')).toBeUndefined();
+
+    api.getDetails.mockReturnValue(of(details()));
+    await press(button('On this server'));
+    await press(button('Use the models of this server again'));
+    expect(api.useThisServer).toHaveBeenCalled();
+    expect(page.textContent).toContain('of graphics memory');
   });
 
   it('says when the models in use do not fit the card together, and which one is missing', async () => {

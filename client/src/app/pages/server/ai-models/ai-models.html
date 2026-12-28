@@ -1,20 +1,56 @@
 <div class="line">
-  <h2>AI models</h2>
-  @if (server().card; as card) { <span class="card">{{ gigabytes(card.memoryMb) }} on the graphics card</span> }
+  <h2 id="ai">AI models</h2>
+  @if (server().card && !elsewhere()) { <span class="card">{{ gigabytes(server().card!.memoryMb) }} on the graphics card</span> }
 </div>
+@if (server().isOwner) {
+  <div class="tabs" role="group" aria-label="Where the models run">
+    <button type="button" [attr.aria-pressed]="!elsewhere()" (click)="elsewhere.set(false)">On this server</button>
+    <button type="button" [attr.aria-pressed]="elsewhere()" (click)="elsewhere.set(true)">On another computer</button>
+  </div>
+}
 
-@if (server().ai; as ai) {
-  @if (load(); as load) {
-    <div class="bar" aria-hidden="true">
-      @for (part of load.parts; track part.name) { <i [class.over]="!load.fits" [style.width]="part.width"></i> }
-    </div>
-    <p class="takes" [class]="load.fits ? 'success' : 'error'">{{ load.text }}</p>
-  } @else if (!server().card) {
-    <p class="takes">pwnlabs found no NVIDIA card. The models work without one, but they answer slowly.</p>
+@if (elsewhere() && server().isOwner) {
+  <p class="takes">For a server without a good graphics card. The other computer runs Ollama or LM Studio, and this server only asks it for answers. The labs stay here.</p>
+  <form (submit)="tryComputer($event)">
+    <label>Address
+      <input #where class="field mono" type="text" autocomplete="off" spellcheck="false" maxlength="300" placeholder="http://name-of-the-computer:11434"
+        [class.bad]="silent()" [value]="address()" (input)="type('address', where.value)" />
+    </label>
+    <label class="key">Key, only if it asks for one
+      <input #secret class="field" type="password" autocomplete="off" maxlength="500" [value]="key()" (input)="type('key', secret.value)" />
+    </label>
+    <button type="submit" class="btn" [class]="found() || isUsed() ? 'btn-secondary' : 'btn-primary'" [disabled]="!address().trim() || trying()">{{ trying() ? 'Asking' : 'Try it' }}</button>
+  </form>
+  <p class="says" role="status" [class]="silent() ? 'error' : 'success'">{{ silent() || (found() ? foundText(found()!) : isUsed() ? 'The AI rooms use this computer now.' : '') }}</p>
+  @if (found() && !isUsed()) {
+    <button type="button" class="btn btn-primary use" [disabled]="busy()" (click)="useComputer()">Use this computer</button>
   }
-  <p class="muted">A model comes with the first room that needs it, and all students share it. Every teacher chooses the models of their own rooms, in Rooms.</p>
+} @else if (server().aiComputer; as computer) {
+  <p class="takes">The AI rooms of all teachers get their answers from {{ computer.host }}.</p>
+  @if (server().isOwner) { <button type="button" class="btn btn-secondary use" [disabled]="busy()" (click)="useThisServer()">Use the models of this server again</button> }
+}
+
+@if (elsewhere() && !server().aiComputer) {
+  <!-- Its models, before it is used. -->
+  <div class="models">
+    @for (name of found()?.models; track name) { <div><p class="name">{{ name }}</p><p class="muted">On the other computer</p></div> }
+  </div>
+} @else if (server().ai; as ai) {
+  @if (server().aiComputer) {
+    <p class="muted shared">All teachers share these models. Download or remove them on the other computer: pwnlabs does not change anything there.</p>
+  } @else {
+    @if (load(); as load) {
+      <div class="bar" aria-hidden="true">
+        @for (part of load.parts; track part.name) { <i [class.over]="!load.fits" [style.width]="part.width"></i> }
+      </div>
+      <p class="takes" [class]="load.fits ? 'success' : 'error'">{{ load.text }}</p>
+    } @else if (!server().card) {
+      <p class="takes">pwnlabs found no NVIDIA card. The models work without one, but they answer slowly.</p>
+    }
+    <p class="muted">A model comes with the first room that needs it, and all students share it. Every teacher chooses the models of their own rooms, in Rooms.</p>
+  }
   @if (ai.missing.length) {
-    <p class="error missing">Rooms need {{ ai.missing.join(' and ') }}, which {{ ai.missing.length === 1 ? 'is' : 'are' }} not on the server. A teacher who has such a room can download it from More, in Rooms.</p>
+    <p class="error missing">Rooms need {{ ai.missing.join(' and ') }}, which {{ ai.missing.length === 1 ? 'is' : 'are' }} not on the {{ server().aiComputer ? 'other computer. Download it there, or choose another model for those rooms.' : 'server. A teacher who has such a room can download it from its panel, in Rooms.' }}</p>
   }
 
   <div class="models">
@@ -22,8 +58,8 @@
       <div>
         <p class="name">{{ model.name }}</p>
         <p>{{ useOf(model) }}</p>
-        <p class="muted">About {{ gigabytes(model.needsMb) }} of graphics memory</p>
-        @if (server().isOwner && !model.rooms) {
+        <p class="muted">{{ server().aiComputer ? 'On the other computer' : 'About ' + gigabytes(model.needsMb) + ' of graphics memory' }}</p>
+        @if (server().isOwner && !model.rooms && !server().aiComputer) {
           <button type="button" class="text-btn danger" [attr.aria-expanded]="asked() === model.name" (click)="asked.set(asked() === model.name ? null : model.name)">
             Remove, frees {{ gigabytes(model.sizeMb) }}
           </button>
@@ -38,7 +74,9 @@
       </div>
     }
   </div>
-  @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+} @else if (server().aiComputer; as computer) {
+  <p class="error missing">{{ computer.host }} does not answer now, so the AI rooms cannot be solved.</p>
 } @else {
   <p class="takes">Ollama does not answer on this server. Only the rooms with an AI in them need it.</p>
 }
+@if (error()) { <p class="error" role="alert">{{ error() }}</p> }

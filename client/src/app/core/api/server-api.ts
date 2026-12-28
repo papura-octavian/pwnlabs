@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { NewInvitation, ServerDetails, ServerSettings, TeacherAccounts } from './server.model';
+import { AiComputerFound, NewInvitation, ServerDetails, ServerSettings, TeacherAccounts } from './server.model';
 
 // The Server page. Only the owner can change something; the server refuses the others.
 @Injectable({ providedIn: 'root' })
@@ -19,6 +19,19 @@ export class ServerApi {
 
   removeModel(name: string): Observable<void> {
     return this.http.delete<void>(`${this.url}/models`, { params: { name } });
+  }
+
+  // Asks another computer for its AI models. Nothing is saved.
+  tryComputer(computer: { address: string; key: string | null }): Observable<AiComputerFound> {
+    return this.http.post<AiComputerFound>(`${this.url}/ai-computer/try`, computer);
+  }
+
+  useComputer(computer: { address: string; key: string | null }): Observable<void> {
+    return this.http.put<void>(`${this.url}/ai-computer`, computer);
+  }
+
+  useThisServer(): Observable<void> {
+    return this.http.delete<void>(`${this.url}/ai-computer`);
   }
 
   getTeachers(): Observable<TeacherAccounts> {

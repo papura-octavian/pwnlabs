@@ -32,6 +32,14 @@ export interface ServerDetails {
   use: { labs: number; desktops: number; memoryMb: number };
   // Null when there is no Ollama, or it does not answer.
   ai: ServerAi | null;
+  // The other computer that runs the AI models; null while this one does.
+  aiComputer: { address: string; host: string } | null;
+}
+
+// What answered at an address the owner tries.
+export interface AiComputerFound {
+  program: 'Ollama' | 'OpenAi';
+  models: string[];
 }
 
 export interface HeaviestRoom {
