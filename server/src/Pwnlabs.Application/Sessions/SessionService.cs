@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using Pwnlabs.Application.Abstractions;
+using Pwnlabs.Application.Ai;
 using Pwnlabs.Application.Auth;
 using Pwnlabs.Application.Common.Exceptions;
 using Pwnlabs.Application.Desktops;
@@ -21,6 +22,8 @@ public interface ISessionService
     Task DeleteAsync(Guid teacherId, Guid sessionId);
     /// <summary>Kali in the browser, on or off. Only before the session opens.</summary>
     Task SetDesktopAsync(Guid teacherId, Guid sessionId, bool on);
+    /// <summary>The most AI answers one student gets in this session, also while it runs.</summary>
+    Task SetAiAnswersAsync(Guid teacherId, Guid sessionId, int answersEach);
     Task OpenAsync(Guid teacherId, Guid sessionId);
     Task PauseAsync(Guid teacherId, Guid sessionId);
     Task ResumeAsync(Guid teacherId, Guid sessionId);
@@ -48,7 +51,8 @@ public class SessionService(
     IOptions<SessionOptions> options,
     IOptions<LabOptions> labOptions,
     IRefreshTokenRepository refreshTokens,
-    IOptions<SignInOptions> signIn) : ISessionService
+    IOptions<SignInOptions> signIn,
+    IAiRepository aiKeys) : ISessionService
 {
     // ---------- Teacher ----------
 
@@ -116,6 +120,13 @@ public class SessionService(
             return Task.CompletedTask;
         });
     }
+
+    public Task SetAiAnswersAsync(Guid teacherId, Guid sessionId, int answersEach) => ChangeAsync(teacherId, sessionId, session =>
+    {
+        if (session.Status == SessionStatus.Closed) throw new ConflictException("The session is over.");
+        session.AiAnswersEach = answersEach;
+        return Task.CompletedTask;
+    });
 
     public Task OpenAsync(Guid teacherId, Guid sessionId) => ChangeAsync(teacherId, sessionId, async session =>
     {
@@ -334,7 +345,15 @@ public class SessionService(
             FoundFlags = foundKeys,
             TotalFlags = room.Flags.Count,
             Completed = foundKeys.Count == room.Flags.Count
-        });
+        }, await GetAiAnswersAsync(session, room, studentId));
+    }
+
+    private async Task<AiAnswers?> GetAiAnswersAsync(Session session, Room room, Guid studentId)
+    {
+        var teacherId = session.Group!.TeacherId;
+        if (!room.UsesAi || session.Status == SessionStatus.Closed || await rooms.GetChosenModelAsync(teacherId, room) is not { WithKey: true }) return null;
+        return await aiKeys.GetKeyAsync(teacherId) is not { } key ? null
+            : new AiAnswers(await aiKeys.CountAsync(session.Id, studentId), session.AiAnswersEach ?? key.AnswersEach);
     }
 
     private async Task<StudentSession> ToStudentSessionAsync(Session session, Guid studentId, HashSet<TriedRoom> tried, bool withLeaderboard)

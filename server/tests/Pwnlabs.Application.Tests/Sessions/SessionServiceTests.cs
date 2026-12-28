@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.Extensions.Options;
 using NSubstitute;
 using Pwnlabs.Application.Abstractions;
+using Pwnlabs.Application.Ai;
 using Pwnlabs.Application.Auth;
 using Pwnlabs.Application.Common.Exceptions;
 using Pwnlabs.Application.Desktops;
@@ -32,6 +33,7 @@ public class SessionServiceTests
     private readonly IGroupRepository _groups = Substitute.For<IGroupRepository>();
     private readonly IRoomRepository _rooms = Substitute.For<IRoomRepository>();
     private readonly SessionOptions _options = new();
+    private readonly IAiRepository _aiKeys = Substitute.For<IAiRepository>();
     private readonly IRefreshTokenRepository _refreshTokens = Substitute.For<IRefreshTokenRepository>();
 
     public SessionServiceTests()
@@ -49,7 +51,7 @@ public class SessionServiceTests
         _sessions.CountSolvesAsync(Arg.Any<Guid>()).Returns([]);
         _sut = new SessionService(_sessions, _groups, _rooms, _labs,
             _desktops, Substitute.For<IDesktopService>(), _notifier, Capacity.Of(),
-            Options.Create(_options), Options.Create(new LabOptions { LifetimeMinutes = 60 }), _refreshTokens, Options.Create(new SignInOptions()));
+            Options.Create(_options), Options.Create(new LabOptions { LifetimeMinutes = 60 }), _refreshTokens, Options.Create(new SignInOptions()), _aiKeys);
     }
 
     [Fact]
@@ -109,6 +111,30 @@ public class SessionServiceTests
 
         var open = GivenSession(SessionStatus.Open);
         await Assert.ThrowsAsync<ConflictException>(() => _sut.SetDesktopAsync(_teacherId, open.Id, true));
+    }
+
+    [Fact]
+    public async Task AiAnswers_AreCountedOnlyWithAKey_AndTheTeacherCanGiveMore()
+    {
+        var session = GivenSession(SessionStatus.Open);
+        _sessions.GetForStudentAsync(_ana.Id, session.Id).Returns(session);
+        async Task<AiAnswers?> AnswersAsync() => (await _sut.GetRoomForStudentAsync(_ana.Id, session.Id, "web")).AiAnswers;
+
+        _room.UsesAi = true;
+        _aiKeys.CountAsync(session.Id, _ana.Id).Returns(38);
+        _aiKeys.GetKeyAsync(_teacherId).Returns(new TeacherAiKey { TeacherId = _teacherId, Address = "https://x", LockedKey = "x", KeyEnding = "", Model = "m" });
+        Assert.Null(await AnswersAsync());
+
+        _rooms.GetChosenModelAsync(_teacherId, _room).Returns(new ChosenModel("m", WithKey: true));
+        Assert.Equal(new AiAnswers(38, 100), await AnswersAsync());
+
+        await _sut.SetAiAnswersAsync(_teacherId, session.Id, 140);
+        Assert.Equal(new AiAnswers(38, 140), await AnswersAsync());
+        await _notifier.Received(1).ChangedAsync(session);
+
+        session.Status = SessionStatus.Closed;
+        Assert.Null(await AnswersAsync());
+        await Assert.ThrowsAsync<ConflictException>(() => _sut.SetAiAnswersAsync(_teacherId, session.Id, 10));
     }
 
     [Fact]

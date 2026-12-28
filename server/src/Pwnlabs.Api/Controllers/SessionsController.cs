@@ -34,6 +34,9 @@ public class SessionsController(ISessionService sessions, ISessionCheckService c
     [HttpPut("{sessionId:guid}/desktop")]
     public Task<IActionResult> SetDesktop(Guid sessionId, DesktopRequest request) => Done(sessions.SetDesktopAsync(CurrentUserId, sessionId, request.On));
 
+    [HttpPut("{sessionId:guid}/ai-answers")]
+    public Task<IActionResult> SetAiAnswers(Guid sessionId, AiAnswersRequest request) => Done(sessions.SetAiAnswersAsync(CurrentUserId, sessionId, request.AnswersEach));
+
     [HttpGet("{sessionId:guid}/students/{studentId:guid}/log")]
     public Task<List<LogEntry>> GetLog(Guid sessionId, Guid studentId) => sessions.GetLogAsync(CurrentUserId, sessionId, studentId);
 

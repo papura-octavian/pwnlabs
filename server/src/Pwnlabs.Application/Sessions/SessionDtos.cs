@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Pwnlabs.Application.Ai;
 using Pwnlabs.Application.Labs.Dtos;
 using Pwnlabs.Application.Rooms.Dtos;
 
@@ -35,6 +36,8 @@ public record ExtendRequest
 }
 
 public record DesktopRequest(bool On);
+
+public record AiAnswersRequest([Range(SaveAiKeyRequest.FewestAnswers, SaveAiKeyRequest.MostAnswers)] int AnswersEach);
 
 public record AiCheckRequest
 {
@@ -92,6 +95,8 @@ public record StudentRoom(string Slug, string Title, string Category, string Dif
 public record StudentSession(Guid Id, string Name, string Status, bool IsExam, bool HasDesktop, DateTime? EndsAt, DateTime? PausedAt,
     DateTime? ClosedAt, List<StudentRoom> Rooms, List<HintResponse> Hints, List<BoardRow>? Leaderboard);
 
-public record StudentSessionRoom(Guid SessionId, string SessionName, string Status, bool HasDesktop, RoomResponse Room, RoomProgressResponse Progress);
+/// <param name="AiAnswers">What this student got in the session, for a room that answers through the key of the teacher. Null when nothing is counted.</param>
+public record StudentSessionRoom(Guid SessionId, string SessionName, string Status, bool HasDesktop, RoomResponse Room, RoomProgressResponse Progress,
+    AiAnswers? AiAnswers);
 
 public record LogEntry(DateTime At, string Type, string? Room, string? Detail);

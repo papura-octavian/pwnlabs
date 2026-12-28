@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using Pwnlabs.Application.Abstractions;
+using Pwnlabs.Application.Ai;
 using Pwnlabs.Application.Common.Exceptions;
 using Pwnlabs.Application.Desktops;
 using Pwnlabs.Application.Labs;
@@ -34,7 +35,14 @@ public record OtherClasses(int Count, long NeededMb, DateTime? FitsAfter);
 /// <param name="HasOllama">False when Ollama, which runs the models, does not answer.</param>
 /// <param name="NeededMb">The graphics memory all the models need together, about.</param>
 /// <param name="CardMb">Null without a graphics card that is known.</param>
-public record SessionAi(bool HasOllama, List<SessionModel> Models, long NeededMb, long? CardMb);
+/// <param name="IsElsewhere">Another computer runs the models, so nothing is known about its graphics card.</param>
+/// <param name="Key">The rooms that answer through the API key of the teacher; null when none does. They are not in Models.</param>
+public record SessionAi(bool HasOllama, List<SessionModel> Models, long NeededMb, long? CardMb, bool IsElsewhere = false, SessionAiKey? Key = null);
+
+/// <param name="Works">False when the key was removed or cannot be read any more.</param>
+/// <param name="Rooms">Their titles.</param>
+/// <param name="AnswersEach">The most AI answers one student gets in this session.</param>
+public record SessionAiKey(bool Works, List<string> Models, List<string> Rooms, int AnswersEach);
 
 /// <param name="Rooms">The rooms of this session that use it; none when only another class does.</param>
 public record SessionModel(string Name, bool IsHere, long? NeededMb, List<string> Rooms);
@@ -58,6 +66,8 @@ public class SessionCheckService(
     IServerCapacity capacity,
     IServerHardware hardware,
     IAiModels models,
+    IAiRepository keys,
+    ISecretBox box,
     IOptions<LabOptions> labOptions,
     IOptions<DesktopOptions> desktopOptions) : ISessionCheckService
 {
@@ -89,14 +99,14 @@ public class SessionCheckService(
             !all && mine.HasDesktop && FitsAll(mine with { HasDesktop = false }, others, limits),
             new WorstCase(mine.Rooms, mine.Students * mine.StudentMb, mine.HasDesktop ? (long)mine.Students * _desktops.UsualMemoryMb : 0),
             others.Count == 0 ? null : new OtherClasses(others.Count, others.Sum(c => TakenBy(c, limits)), all ? null : FitsAfter(mine, others, limits)),
-            await GetMissingAsync(session), await GetAiAsync(teacherId, session.Rooms.Select(r => r.Room!), openSessions, ct));
+            await GetMissingAsync(session), await GetAiAsync(teacherId, session.Rooms.Select(r => r.Room!), openSessions, session.AiAnswersEach, ct));
     }
 
     public async Task<SessionAi?> CheckAiAsync(Guid teacherId, IReadOnlyList<string> slugs, CancellationToken ct)
     {
         var wanted = slugs.ToHashSet();
         var chosen = (await rooms.GetPublishedAsync(teacherId)).Where(r => r.UsesAi && wanted.Contains(r.Slug));
-        return await GetAiAsync(teacherId, chosen, [], ct);
+        return await GetAiAsync(teacherId, chosen, [], null, ct);
     }
 
     private Class ToClass(Session session, int labsEach)
@@ -157,32 +167,48 @@ public class SessionCheckService(
         return missing;
     }
 
-    private async Task<SessionAi?> GetAiAsync(Guid teacherId, IEnumerable<Room> chosen, List<Session> others, CancellationToken ct)
+    private async Task<SessionAi?> GetAiAsync(Guid teacherId, IEnumerable<Room> chosen, List<Session> others, int? answersEach, CancellationToken ct)
     {
         var used = new List<(string Model, string? Room)>();
-        foreach (var room in chosen.Where(r => r.UsesAi)) used.Add((await ModelOfAsync(teacherId, room), room.Title));
-        if (used.Count == 0) return null;
+        var withKey = new List<(string Model, string Room)>();
+        foreach (var room in chosen.Where(r => r.UsesAi))
+        {
+            var model = await ModelOfAsync(teacherId, room);
+            if (model.WithKey) withKey.Add((model.Name, room.Title));
+            else used.Add((model.Name, room.Title));
+        }
+
+        var key = withKey.Count == 0 ? null : await GetKeyAsync(teacherId, withKey, answersEach);
+        if (used.Count == 0) return key is null ? null : new SessionAi(true, [], 0, null, Key: key);
 
         foreach (var session in others)
         {
             foreach (var room in session.Rooms.Select(r => r.Room!).Where(r => r.UsesAi))
             {
-                used.Add((await ModelOfAsync(session.Group!.TeacherId, room), null));
+                if (await ModelOfAsync(session.Group!.TeacherId, room) is { WithKey: false } model) used.Add((model.Name, null));
             }
         }
 
         var installed = await models.GetAsync(ct);
-        var card = (await hardware.GetAsync()).Card;
+        var elsewhere = await models.AreElsewhereAsync();
+        var card = elsewhere ? null : (await hardware.GetAsync()).Card;
         var list = used.GroupBy(u => u.Model).Select(group =>
         {
             var here = installed?.FirstOrDefault(m => m.Is(group.Key));
             var sizeMb = here?.SizeMb ?? _labs.AiModels.FirstOrDefault(m => m.Name == group.Key)?.SizeMb;
-            return new SessionModel(group.Key, here is not null, sizeMb is { } size ? InstalledModel.NeededMb(size) : null,
+            return new SessionModel(group.Key, here is not null, sizeMb is { } size && !elsewhere ? InstalledModel.NeededMb(size) : null,
                 group.Select(u => u.Room).OfType<string>().Distinct().ToList());
         }).ToList();
-        return new SessionAi(installed is not null, list, list.Sum(m => m.NeededMb ?? 0), card?.MemoryMb);
+        return new SessionAi(installed is not null, list, list.Sum(m => m.NeededMb ?? 0), card?.MemoryMb, elsewhere, key);
     }
 
-    private async Task<string> ModelOfAsync(Guid teacherId, Room room) =>
-        await rooms.GetChosenModelAsync(teacherId, room) is { } chosen ? chosen.Name : _labs.AiModelOf(room);
+    private async Task<SessionAiKey> GetKeyAsync(Guid teacherId, List<(string Model, string Room)> withKey, int? answersEach)
+    {
+        var key = await keys.GetKeyAsync(teacherId);
+        return new SessionAiKey(key is not null && box.Open(key.LockedKey, AiSecrets.Key) is not null, withKey.Select(r => r.Model).Distinct().ToList(),
+            withKey.Select(r => r.Room).ToList(), answersEach ?? key?.AnswersEach ?? TeacherAiKey.UsualAnswers);
+    }
+
+    private async Task<ChosenModel> ModelOfAsync(Guid teacherId, Room room) =>
+        await rooms.GetChosenModelAsync(teacherId, room) ?? new ChosenModel(_labs.AiModelOf(room));
 }

@@ -7,6 +7,7 @@ using Pwnlabs.Application.Desktops;
 using Pwnlabs.Application.Labs;
 using Pwnlabs.Application.Server;
 using Pwnlabs.Application.Sessions;
+using Pwnlabs.Application.Tests.Ai;
 using Pwnlabs.Application.Tests.Server;
 using Pwnlabs.Domain.Entities;
 using Pwnlabs.Domain.Enums;
@@ -22,6 +23,7 @@ public class SessionCheckServiceTests
     private readonly ILabOrchestrator _orchestrator = Substitute.For<ILabOrchestrator>();
     private readonly IServerHardware _hardware = Substitute.For<IServerHardware>();
     private readonly IAiModels _ollama = Substitute.For<IAiModels>();
+    private readonly IAiRepository _keys = Substitute.For<IAiRepository>();
     private readonly Guid _teacher = Guid.NewGuid();
     private readonly List<Session> _others = [];
 
@@ -158,6 +160,33 @@ public class SessionCheckServiceTests
     }
 
     [Fact]
+    public async Task AiWithAKey_TakesNothingFromTheServer()
+    {
+        var (locks, chat) = (AiRoom("Locks", "nine:9b"), AiRoom("Chat", "nine:9b"));
+        _rooms.GetChosenModelAsync(_teacher, chat).Returns(new ChosenModel("small", WithKey: true));
+        var session = ClassOf(5, rooms: [locks, chat]);
+        var ai = (await CheckAsync(session)).Ai!;
+        Assert.Equal(["Locks"], ai.Models.Single().Rooms);
+        Assert.Equal((false, "Chat", "small", 100), (ai.Key!.Works, ai.Key.Rooms.Single(), ai.Key.Models.Single(), ai.Key.AnswersEach));
+
+        _keys.GetKeyAsync(_teacher).Returns(new TeacherAiKey { TeacherId = _teacher, Address = "https://x", LockedKey = AiParts.Box.Lock("k", AiSecrets.Key), KeyEnding = "", Model = "small", AnswersEach = 60 });
+        Assert.Equal((true, 60), ((await CheckAsync(session)).Ai!.Key!.Works, (await CheckAsync(session)).Ai!.Key!.AnswersEach));
+        session.AiAnswersEach = 200;
+        Assert.Equal(200, (await CheckAsync(session)).Ai!.Key!.AnswersEach);
+
+        session.Rooms.RemoveAt(0);
+        Assert.Empty((await CheckAsync(session)).Ai!.Models);
+    }
+
+    [Fact]
+    public async Task AiOnAnotherComputer_SaysNothingAboutTheCardOfThisOne()
+    {
+        _ollama.AreElsewhereAsync().Returns(true);
+        var ai = (await CheckAsync(ClassOf(5, rooms: [AiRoom("Locks", "nine:9b")]))).Ai!;
+        Assert.Equal((true, 0L, null), (ai.IsElsewhere, ai.NeededMb, ai.CardMb));
+    }
+
+    [Fact]
     public async Task CheckAi_LooksOnlyAtTheChosenRooms()
     {
         _rooms.GetPublishedAsync(_teacher).Returns([AiRoom("Locks", "nine:9b"), AiRoom("Chat", "four:4b"), RoomOf(10)]);
@@ -182,7 +211,7 @@ public class SessionCheckServiceTests
     }
 
     private SessionCheckService Sut(long memoryMb = 1000, int labs = 10, int desktops = 10, int labsEach = 1) => new(_sessions, _rooms, _orchestrator,
-        Capacity.Of(labs, desktops, memoryMb, labsEach: labsEach), _hardware, _ollama,
+        Capacity.Of(labs, desktops, memoryMb, labsEach: labsEach), _hardware, _ollama, _keys, AiParts.Box,
         Options.Create(new LabOptions { MemoryLimitMb = 128, AiModel = "nine:9b" }), Options.Create(new DesktopOptions { UsualMemoryMb = 1000 }));
 
     private static Session ClassOf(int students, bool kali = false, DateTime? endsAt = null, Room[]? rooms = null)
