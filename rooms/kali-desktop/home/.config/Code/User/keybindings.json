@@ -1,0 +1,4 @@
+// The page sends every paste as Ctrl+V, and here the terminal would hand that to the shell.
+[
+  { "key": "ctrl+v", "command": "workbench.action.terminal.paste", "when": "terminalFocus" }
+]
