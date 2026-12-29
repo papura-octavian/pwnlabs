@@ -1,18 +1,23 @@
 @if (desktop(); as kali) {
   @if (kali.isRunning) {
-    <app-screen path="/api/v1/screens/mine" />
+    <!-- Back to work: a press on the screen closes the flags. -->
+    <app-screen path="/api/v1/screens/mine" (pointerdown)="sending.set(false)" />
     <div class="controls">
+      <button type="button" class="flags" [attr.aria-expanded]="sending()" (click)="toggleFlags()"><app-icon name="flag" [size]="16" /> Flag</button>
       <button type="button" (click)="toggleFullScreen()"
         [attr.aria-label]="isFullScreen() ? 'Leave full screen' : 'Full screen'" [title]="isFullScreen() ? 'Leave full screen' : 'Full screen'">
         <app-icon [name]="isFullScreen() ? 'minimize' : 'maximize'" [size]="16" />
       </button>
-      <button type="button" class="stop" (click)="asking.set(true)" aria-label="Stop Kali" title="Stop Kali">
+      <button type="button" class="stop" (click)="askToStop()" aria-label="Stop Kali" title="Stop Kali">
         <app-icon name="power" [size]="16" />
       </button>
     </div>
+    @if (sending()) {
+      <div class="question drop" role="dialog" aria-label="Send a flag" (keydown.escape)="toggleFlags()"><app-kali-flags [sessionId]="sessionId" /></div>
+    }
     @if (asking()) {
       <div class="question drop" role="alertdialog" aria-labelledby="stop-kali" (keydown.escape)="asking.set(false)">
-        <p id="stop-kali">Stop Kali? The files you saved in it are lost.</p>
+        <p id="stop-kali" class="ask-text">Stop Kali? The files you saved in it are lost.</p>
         <div class="actions">
           <button #keep type="button" class="btn btn-secondary keep" (click)="asking.set(false)">Keep it on</button>
           <button type="button" class="btn btn-danger" (click)="stop()">Stop Kali</button>

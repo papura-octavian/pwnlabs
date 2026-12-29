@@ -6,10 +6,11 @@ import { Desktop, DesktopApi } from '../../core/api/desktop-api';
 import { LiveSessions } from '../../core/live/live-sessions';
 import { Icon } from '../../shared/icon/icon';
 import { Screen } from '../../shared/screen/screen';
+import { KaliFlags } from './kali-flags/kali-flags';
 
 // Only the screen of Kali, in a tab of its own: its route has no bar at the top (see `bare` in app.routes.ts).
 @Component({
-  imports: [Icon, Screen],
+  imports: [Icon, KaliFlags, Screen],
   selector: 'app-kali',
   styleUrl: './kali.scss',
   templateUrl: './kali.html',
@@ -24,6 +25,7 @@ export class Kali {
   protected readonly busy = signal(false);
   // Asked to stop, not confirmed yet.
   protected readonly asking = signal(false);
+  protected readonly sending = signal(false);
   private readonly keep = viewChild<ElementRef<HTMLButtonElement>>('keep');
   protected readonly message = signal('');
   private readonly screen = viewChild(Screen);
@@ -58,6 +60,19 @@ export class Kali {
   protected stop(): void {
     this.asking.set(false);
     this.api.stop(this.sessionId).subscribe(() => this.desktop.set({ isRunning: false }));
+  }
+
+  protected toggleFlags(): void {
+    this.asking.set(false);
+    this.sending.update((open) => !open);
+    if (!this.sending()) {
+      this.screen()?.focus();
+    }
+  }
+
+  protected askToStop(): void {
+    this.sending.set(false);
+    this.asking.set(true);
   }
 
   protected toggleFullScreen(): void {
