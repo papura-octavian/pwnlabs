@@ -99,4 +99,16 @@ describe('Screen', () => {
 
     expect(calls).toEqual([['ControlLeft', true], ['KeyV', undefined], ['ControlLeft', false]]);
   });
+
+  it('keeps what is on the clipboard when Kali copies nothing', () => {
+    const { internals } = render();
+    const writeText = vi.fn(() => Promise.resolve());
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+
+    internals.copyOut('');
+    internals.copyOut('a flag');
+    vi.unstubAllGlobals();
+
+    expect(writeText.mock.calls).toEqual([['a flag']]);
+  });
 });

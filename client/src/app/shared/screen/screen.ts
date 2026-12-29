@@ -99,6 +99,10 @@ export class Screen {
   }
 
   private copyOut(text: string): void {
+    // The terminal copies nothing when nothing is selected. That must not erase the clipboard.
+    if (!text) {
+      return;
+    }
     navigator.clipboard?.writeText(text).then(
       () => (this.newerInKali = false),
       () => (this.newerInKali = true),
