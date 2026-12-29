@@ -78,7 +78,7 @@ Who can open it (start, install). It remembers the choice for the next start.
                          the same, without the certificate warning in the browser
 
 Other options
-  -WithoutKali           install: skips the Kali desktop, the largest part (about 9 GB)
+  -WithoutKali           install: skips the Kali desktop, the largest part (about 15 GB)
   -Yes                   uninstall: does not ask, and keeps the accounts and the results
                          restore: does not ask; it needs the name of the file
   -DeleteData            uninstall: deletes the accounts, the results and the rooms too

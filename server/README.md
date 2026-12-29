@@ -102,7 +102,7 @@ docker exec -it pwnlabs-db psql -U pwnlabs -d pwnlabs
 powershell -ExecutionPolicy Bypass -File .\rooms\build-all.ps1
 ```
 
-These are the images that pwnlabs and its rooms stand on. Run the script again after pulling changes. The first run downloads about 2.5 GB for the Kali desktop.
+These are the images that pwnlabs and its rooms stand on. Run the script again after pulling changes. The first run downloads about 4 GB for the Kali desktop.
 
 Teachers install rooms from the **Store** page, and the server builds and tests them. The rooms are in their own public repository, [pwnlabs-rooms](https://github.com/papura-octavian/pwnlabs-rooms), which publishes the list. To use a list of your own, make it there with `python tools/pack.py` and point `RoomStore:Index` to the `index.json` in its `site` folder.
 

@@ -64,6 +64,26 @@ RUN pip install --no-cache-dir --break-system-packages pycryptodome
 RUN apt-get update && apt-get install -y --no-install-recommends metasploit-framework \
     && rm -rf /var/lib/apt/lists/*
 
+# What people expect from a Kali: more of web, passwords, network, the way up on a machine, forensics, maths.
+# Left out, because they cannot work without the right to change the network: ligolo-ng, sshuttle.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        feroxbuster wfuzz dirsearch commix arjun wpscan sslscan \
+        hashcat cewl crunch hash-identifier name-that-hash medusa fcrackzip pdfcrack \
+        enum4linux-ng smbmap netexec impacket-scripts evil-winrm snmp onesixtyone ldap-utils nbtscan \
+        ncat telnet rlwrap sshpass proxychains4 chisel redis-tools default-mysql-client \
+        exploitdb peass pspy linux-exploit-suggester webshells \
+        sleuthkit testdisk stegseek sonic-visualiser sox hexedit pdf-parser qpdf unrar ngrep tcpflow tree \
+        python3-gmpy2 python3-sympy python3-scapy python3-jwt python3-flask \
+    && gem install --no-document zsteg \
+    && rm -rf /var/lib/apt/lists/*
+
+# SecLists without its files over 10 MB: they are most of its 1.9 GB, and no lab needs ten million names.
+RUN apt-get update && apt-get install -y --no-install-recommends seclists \
+    && find /usr/share/seclists -type f -size +10M -delete \
+    && rm -rf /usr/share/seclists/Fuzzing/User-Agents /usr/share/seclists/Payloads/Zip-Bombs \
+    && ln -sfn /usr/share/seclists /usr/share/wordlists/seclists \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY policies.json /usr/share/firefox-esr/distribution/policies.json
 COPY start.sh /usr/local/bin/start-desktop
 COPY home /opt/home

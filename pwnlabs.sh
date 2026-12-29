@@ -59,7 +59,7 @@ Who can open it (start, install). It remembers the choice for the next start.
   --only-this-computer   nobody else
 
 Other options
-  --without-kali         install: skips the Kali desktop, the largest part (about 9 GB)
+  --without-kali         install: skips the Kali desktop, the largest part (about 15 GB)
   --yes                  uninstall: does not ask, and keeps the accounts and the results
                          restore: does not ask; it needs the name of the file
   --delete-data          uninstall: deletes the accounts, the results and the rooms too

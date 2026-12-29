@@ -34,7 +34,7 @@ You need none of them: without options, pwnlabs opens to the devices of your loc
 | `-Address auto` | `--address auto` | back to the local network |
 | `-Tailscale` | | opens it to your [Tailscale](https://tailscale.com) network, from anywhere |
 | `-Tailscale -TrustedCertificate` | | the same, without the certificate warning of the browser |
-| `-WithoutKali` | `--without-kali` | only for installing: skips the Kali desktop, the largest part (about 9 GB) |
+| `-WithoutKali` | `--without-kali` | only for installing: skips the Kali desktop, the largest part (about 15 GB) |
 
 After installing, add them to `pwnlabs start`, which remembers who can open it:
 
