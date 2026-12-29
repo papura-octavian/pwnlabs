@@ -9,5 +9,6 @@ if [ ! -e /tmp/.welcome ]; then
     touch /tmp/.welcome
     echo "This Kali reaches only your labs, by the name of the room: http://sally-shop"
     echo "A room that needs Kali shows its address on its page."
+    echo "Select text here to copy it, and paste with Ctrl+V."
     echo
 fi

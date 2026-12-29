@@ -11,5 +11,6 @@
   "python.languageServer": "Jedi",
   "python.defaultInterpreterPath": "/usr/bin/python3",
   "editor.fontFamily": "Fira Code, monospace",
+  "terminal.integrated.copyOnSelection": true,
   "files.autoSave": "afterDelay"
 }

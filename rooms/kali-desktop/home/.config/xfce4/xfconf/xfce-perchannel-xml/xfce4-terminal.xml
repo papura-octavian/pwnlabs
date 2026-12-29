@@ -3,6 +3,8 @@
   <property name="font-use-system" type="bool" value="true"/>
   <property name="color-use-theme" type="bool" value="true"/>
   <property name="color-palette" type="string" value="#1F2229;#D41919;#5EBDAB;#FEA44C;#367bf0;#9755b3;#49AEE6;#E6E6E6;#198388;#EC0101;#47D4B9;#FF8A18;#277FFF;#962ac3;#05A1F7;#FFFFFF"/>
+  <property name="misc-copy-on-select" type="bool" value="true"/>
+  <property name="word-chars" type="string" value="-A-Za-z0-9,./?%&amp;#_{}@+~"/>
   <property name="misc-menubar-default" type="bool" value="false"/>
   <property name="misc-show-unsafe-paste-dialog" type="bool" value="false"/>
   <property name="scrolling-lines" type="uint" value="10000"/>
