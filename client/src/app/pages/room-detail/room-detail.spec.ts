@@ -329,9 +329,11 @@ describe('RoomDetail', () => {
       expect(rows.length).toBe(3);
       expect(rows[0].textContent).toContain('Old history');
       expect(rows[0].textContent).toContain('The past.');
-      expect(rows[0].textContent).not.toContain('Found');
+      expect(rows[0].querySelector('.cell')?.getAttribute('aria-label')).toBe('Not found yet');
       expect(rows[1].classList).toContain('found');
-      expect(rows[1].textContent).toContain('Found');
+      // The green box says it; there is no word next to it.
+      expect(rows[1].querySelector('.cell')?.getAttribute('aria-label')).toBe('Found');
+      expect(rows[1].textContent).not.toContain('Found');
       expect(element.querySelector('.flags-title')?.textContent).toBe('1 of 3 flags found');
       expect(element.querySelectorAll('.about p').length).toBe(2);
       http.verify();

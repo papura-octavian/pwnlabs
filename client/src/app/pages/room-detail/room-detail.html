@@ -32,7 +32,7 @@
   <div class="columns">
     <article>
       <h1>{{ r.title }}</h1>
-      <p class="facts muted">{{ facts() }}</p>
+      <p class="facts muted"><app-level [of]="r.difficulty" />{{ facts() }}</p>
       @if (cost(); as cost) { <p class="muted">{{ cost }}</p> }
       @if (!sessionId && authStore.role() === 'Teacher') {
         <p class="teacher">
@@ -56,12 +56,11 @@
         <ol class="flag-list">
           @for (flag of flags(); track flag.key) {
             <li class="flag" [class.found]="foundKeys().has(flag.key)">
-              <span class="cell tried" aria-hidden="true">@if (foundKeys().has(flag.key)) { <i class="cell solved"></i> }</span>
+              <span class="cell tried" role="img" [attr.aria-label]="foundKeys().has(flag.key) ? 'Found' : 'Not found yet'">@if (foundKeys().has(flag.key)) { <i class="cell solved"></i> }</span>
               <div>
                 <h3>{{ flag.title }}</h3>
                 @if (flag.hint) { <p class="muted">{{ flag.hint }}</p> }
               </div>
-              <span class="success">{{ foundKeys().has(flag.key) ? 'Found' : '' }}</span>
             </li>
           }
         </ol>

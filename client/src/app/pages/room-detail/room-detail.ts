@@ -15,7 +15,7 @@ import { RoomStars } from '../../core/room-stars';
 import { RunningLabs } from '../../core/running-labs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { EMPTY, MonoTypeOperatorFunction, Observable, catchError, defer, filter, merge, of, tap } from 'rxjs';
+import { EMPTY, MonoTypeOperatorFunction, Observable, catchError, defer, filter, fromEvent, merge, of, startWith, switchMap, tap } from 'rxjs';
 import { Back } from '../../shared/back/back';
 import { LabPanel } from '../../shared/lab-panel/lab-panel';
 import { Icon } from '../../shared/icon/icon';
@@ -23,6 +23,7 @@ import { Countdown } from '../../shared/countdown/countdown';
 import { RoomStrip } from '../../shared/room-strip/room-strip';
 import { megabytes, memoryOf } from '../../shared/room-memory';
 import { count } from '../../shared/cells';
+import { Level } from '../../shared/level/level';
 import { categoryName, findRooms, readLine } from '../../shared/room-filter/room-catalog';
 
 const DUEL_POLL_MS = 3000;
@@ -31,7 +32,7 @@ const DUEL_POLL_MS = 3000;
 let lastSession: { userId?: string; session: StudentSession } | null = null;
 
 @Component({
-  imports: [Back, RouterLink, LabPanel, Icon, Countdown, RoomStrip],
+  imports: [Back, RouterLink, LabPanel, Icon, Level, Countdown, RoomStrip],
   selector: 'app-room-detail',
   styleUrl: './room-detail.scss',
   templateUrl: './room-detail.html',
@@ -97,11 +98,11 @@ export class RoomDetail {
   });
   protected readonly starred = computed(() => this.stars.slugs().has(this.slug));
 
-  // "Forensics, medium, 35 points, best in Kali". The topic comes only to teachers.
+  // "Forensics, 35 points, best in Kali", after the level. The topic comes only to teachers.
   protected readonly facts = computed(() => {
     const room = this.room()!;
     return [
-      categoryName(room.category), room.topic, room.difficulty.toLowerCase(), count(room.points, 'point'),
+      categoryName(room.category), room.topic, count(room.points, 'point'),
       room.isMachine ? 'only in Kali' : room.needsKali ? 'best in Kali' : 'a browser is enough',
     ].filter(Boolean).join(', ');
   });
@@ -168,8 +169,10 @@ export class RoomDetail {
       this.roomsApi.getAll().pipe(catchError(() => EMPTY)).subscribe((rooms) => this.order.set(findRooms(rooms, readLine('', [])).map((room) => room.slug)));
     }
     if (this.authStore.isLoggedIn()) {
-      this.loadMyLabs().subscribe();
-      this.usersApi.getMyRoomProgress(this.slug).subscribe((progress) => this.progress.set(progress));
+      const load = () => merge(this.loadMyLabs(), this.usersApi.getMyRoomProgress(this.slug)
+        .pipe(catchError(() => EMPTY), this.ifStillCurrent(), tap((progress) => this.progress.set(progress))));
+      // Again when the teacher comes back to this tab: they may have sent a flag from the tab of Kali.
+      fromEvent(window, 'focus').pipe(startWith(null), switchMap(load), takeUntilDestroyed()).subscribe();
     }
   }
 
