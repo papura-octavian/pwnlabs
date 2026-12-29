@@ -105,7 +105,7 @@ describe('Rooms', () => {
 
     page.querySelectorAll<HTMLButtonElement>('.rooms .name')[1].click();
     fixture.detectChanges();
-    expect(side().textContent).toContain('Web, Logs, easy, 20 points');
+    expect(side().textContent).toContain('EasyWeb, Logs, 20 points');
     expect(side().textContent).toContain('Read the logs.');
     expect([...side().querySelectorAll('dd')].map((dd) => dd.textContent!.trim())).toEqual(['36 MB a student', 'Kali', '0']);
     expect(link(page, 'Use it in a session')!.getAttribute('href')).toBe('/sessions/new?room=b');

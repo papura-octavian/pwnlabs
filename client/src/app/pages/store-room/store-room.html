@@ -4,7 +4,7 @@
   <div class="columns">
     <article>
       <h1>{{ r.title }}</h1>
-      <p class="muted info">{{ info() }}. Made by {{ r.author }}.</p>
+      <p class="muted info"><app-level [of]="r.difficulty" />{{ info() }}. Made by {{ r.author }}.</p>
       @if (image(); as image) {
         <img [src]="image" [alt]="'The first page of ' + r.title" width="1200" height="675" />
       }

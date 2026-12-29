@@ -7,6 +7,7 @@ import { RoomsApi } from '../../core/api/rooms-api';
 import { StoreApi } from '../../core/api/store-api';
 import { StoreMachine, StoreRoomDetail, storeImage } from '../../core/api/store.model';
 import { count } from '../../shared/cells';
+import { Level } from '../../shared/level/level';
 import { fitOf } from '../../shared/class-fit';
 import { categoryName } from '../../shared/room-filter/room-catalog';
 import { gigabytes, megabytes, memoryOf } from '../../shared/room-memory';
@@ -36,7 +37,7 @@ export function stepsOf(machines: StoreMachine[]): string[][] {
 
 // A room of the store: what it is, what it takes, and whether the class fits.
 @Component({
-  imports: [Back, RouterLink],
+  imports: [Back, Level, RouterLink],
   selector: 'app-store-room',
   styleUrl: './store-room.scss',
   templateUrl: './store-room.html',
@@ -55,7 +56,7 @@ export class StoreRoomPage {
   protected readonly image = computed(() => (this.room()!.hasImage ? storeImage(this.room()!) : null));
   protected readonly info = computed(() => {
     const room = this.room()!;
-    return [categoryName(room.category), room.topic, room.difficulty.toLowerCase(), count(room.points, 'point')].filter(Boolean).join(', ');
+    return [categoryName(room.category), room.topic, count(room.points, 'point')].filter(Boolean).join(', ');
   });
   protected readonly paragraphs = computed(() => this.room()!.description.split(/\n\s*\n/).map((text) => text.trim()).filter(Boolean));
   protected readonly flagsTitle = computed(() => `${count(this.room()!.flags.length, 'flag')} to find`);

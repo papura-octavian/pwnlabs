@@ -66,7 +66,7 @@
               }
             }
           </div>
-          <p class="muted">{{ card.info }}</p>
+          <p class="muted"><app-level [of]="room.difficulty" />{{ card.info }}</p>
           @if (room.state === 'Failed') {
             <p class="error">Installing failed</p>
           } @else {

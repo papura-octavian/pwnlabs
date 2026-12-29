@@ -13,6 +13,7 @@ import { UsersApi } from '../../core/api/users-api';
 import { AuthStore } from '../../core/auth/auth-store';
 import { RoomOrder } from '../../core/room-order';
 import { RoomStars } from '../../core/room-stars';
+import { Level } from '../../shared/level/level';
 import { count } from '../../shared/cells';
 import { downloadFile } from '../../shared/csv';
 import { PageSize, Pager } from '../../shared/pager/pager';
@@ -63,13 +64,13 @@ function noteOf(mine: MyRoom): RoomNote {
 
 const imageOf = (room: Room) => (room.storeSlug ? storeImage({ slug: room.storeSlug, version: room.version ?? 1 }) : null);
 const infoOf = (room: Room) =>
-  [categoryName(room.category), room.topic, room.difficulty.toLowerCase(), count(room.points, 'point')].filter(Boolean).join(', ');
+  [categoryName(room.category), room.topic, count(room.points, 'point')].filter(Boolean).join(', ');
 const needsOf = (room: Room) =>
   [room.needsKali ? 'Kali' : 'Browser', room.usesAi ? 'AI model' : '', room.needsRoot ? 'root in its lab' : '', (room.players ?? 1) > 1 ? 'for two' : ''].filter(Boolean).join(', ');
 
 // The rooms of a teacher: installed from the store or made by them.
 @Component({
-  imports: [NgTemplateOutlet, PageSize, Pager, RoomFilter, RoomModel, RouterLink, Star],
+  imports: [Level, NgTemplateOutlet, PageSize, Pager, RoomFilter, RoomModel, RouterLink, Star],
   selector: 'app-rooms',
   styleUrl: './rooms.scss',
   templateUrl: './rooms.html',

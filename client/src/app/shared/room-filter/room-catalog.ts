@@ -13,7 +13,7 @@ const CATEGORIES: Record<string, string> = {
   Pwn: 'Pwn',
   Osint: 'OSINT',
 };
-const LEVELS = ['Intro', 'Easy', 'Medium', 'Hard'];
+export const LEVELS = ['Intro', 'Easy', 'Medium', 'Hard'];
 
 export const categoryName = (category: string) => CATEGORIES[category] ?? category;
 

@@ -47,7 +47,7 @@
                     @if (solvedSlugs().has(row.room.slug)) { <i class="cell solved" title="You solved it" aria-hidden="true"></i><span class="sr-only">Solved</span> }
                     @if (row.note; as note) { <span class="note" [attr.data-kind]="note.kind">{{ note.text }}</span> }
                   </span>
-                  <span class="muted">{{ row.info }}</span>
+                  <span class="muted"><app-level [of]="row.room.difficulty" />{{ row.info }}</span>
                 </button>
                 <span class="muted needs">{{ row.needs }}</span>
               </div>
@@ -72,7 +72,7 @@
         @if (!narrow()) {
           <span class="picture">@if (image && !broken().has(image)) { <img [src]="image" [alt]="'The first page of ' + room.title" width="1200" height="675" (error)="hide(image)" /> }</span>
           <h2>{{ room.title }}</h2>
-          <p class="muted info">{{ infoOf(room) }}</p>
+          <p class="muted info"><app-level [of]="room.difficulty" />{{ infoOf(room) }}</p>
         }
         <div class="about">
           @for (paragraph of paragraphsOf(room); track $index) { <p>{{ paragraph }}</p> }

@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { StoreApi } from '../../core/api/store-api';
 import { StoreList, StoreRoom, storeImage } from '../../core/api/store.model';
+import { Level } from '../../shared/level/level';
 import { count } from '../../shared/cells';
 import { PageSize, Pager } from '../../shared/pager/pager';
 import { pageOf, readPage, readSize, viewParams } from '../../shared/pager/pages';
@@ -42,7 +43,7 @@ function ago(iso: string): string {
 }
 
 @Component({
-  imports: [DatePipe, PageSize, Pager, RouterLink, RoomFilter],
+  imports: [DatePipe, Level, PageSize, Pager, RouterLink, RoomFilter],
   selector: 'app-store',
   styleUrl: './store.scss',
   templateUrl: './store.html',
@@ -99,7 +100,7 @@ export class Store {
       room,
       isNew: this.fresh().has(room.slug),
       image: room.hasImage ? storeImage(room) : null,
-      info: `${categoryName(room.category)}, ${room.difficulty.toLowerCase()}, ${count(room.points, 'point')}${added(room)}`,
+      info: `${categoryName(room.category)}, ${count(room.points, 'point')}${added(room)}`,
       memory: `${megabytes(memory(room))} a student`,
       needs: [room.usesAi ? 'AI model' : '', room.needsKali ? 'Kali' : '', room.needsRoot ? 'root in its lab' : '', (room.players ?? 1) > 1 ? 'for two' : ''].filter(Boolean).join(', '),
     }));
