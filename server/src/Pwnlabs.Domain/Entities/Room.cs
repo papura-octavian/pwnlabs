@@ -29,6 +29,9 @@ public class Room
     // The flags hidden in the room. The room is completed when a user has found all of them.
     public List<RoomFlag> Flags { get; set; } = [];
 
+    // Students see only how many flags there are, and the title of one when they find it. There are no hints.
+    public bool HiddenFlags { get; set; }
+
     // Extra containers started next to the main one. They never get the flags.
     public List<RoomCompanion> Companions { get; set; } = [];
 

@@ -340,6 +340,9 @@ public class SessionService(
         }
 
         var foundKeys = room.Flags.OrderBy(f => f.Order).Where(f => found.Contains(f.Id)).Select(f => f.Key).ToList();
+        // Even the key of a flag can give its weakness away, so the others stay on the server.
+        if (room.HiddenFlags) response = response with { Flags = response.Flags.Where(f => foundKeys.Contains(f.Key)).ToList() };
+
         return new StudentSessionRoom(session.Id, session.Name, session.Status.ToString(), session.HasDesktop, response, new RoomProgressResponse
         {
             FoundFlags = foundKeys,

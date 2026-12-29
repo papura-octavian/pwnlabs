@@ -108,10 +108,16 @@ public static partial class RoomManifests
                     "Use 1-32 lower-case letters, digits or underscores, starting with a letter.");
             }
 
-            if (string.IsNullOrWhiteSpace(flag.Title) || string.IsNullOrWhiteSpace(flag.Hint))
+            if (string.IsNullOrWhiteSpace(flag.Title) || (string.IsNullOrWhiteSpace(flag.Hint) && !manifest.HiddenFlags))
             {
                 throw new InvalidOperationException(
                     $"Room manifest '{name}' has flag '{flag.Key}' without a title or hint.");
+            }
+
+            if (manifest.HiddenFlags && !string.IsNullOrWhiteSpace(flag.Hint))
+            {
+                throw new InvalidOperationException(
+                    $"Room manifest '{name}' has \"hiddenFlags\": true, so the flag '{flag.Key}' cannot have a hint.");
             }
         }
 
@@ -197,6 +203,7 @@ public static partial class RoomManifests
         room.Players = manifest.Players;
         room.NeedsKali = manifest.NeedsKali;
         room.NeedsRoot = manifest.NeedsRoot;
+        room.HiddenFlags = manifest.HiddenFlags;
         room.UsualMemoryMb = manifest.UsualMemoryMb;
         room.Version = manifest.Version;
 
@@ -209,11 +216,11 @@ public static partial class RoomManifests
             var flag = room.Flags.FirstOrDefault(f => f.Key == wanted.Key);
             if (flag is null)
             {
-                flag = new RoomFlag { RoomId = room.Id, Key = wanted.Key, Title = wanted.Title, Hint = wanted.Hint };
+                flag = new RoomFlag { RoomId = room.Id, Key = wanted.Key, Title = wanted.Title, Hint = wanted.Hint ?? "" };
                 room.Flags.Add(flag);
             }
 
-            (flag.Title, flag.Hint, flag.Order) = (wanted.Title, wanted.Hint, order);
+            (flag.Title, flag.Hint, flag.Order) = (wanted.Title, wanted.Hint ?? "", order);
         }
 
         room.Flags.Sort((a, b) => a.Order.CompareTo(b.Order));

@@ -26,14 +26,16 @@ public record RoomManifest(
     int Version = 1,
     string? AiModel = null,
     IReadOnlyList<int>? Ports = null,
-    bool NeedsRoot = false
+    bool NeedsRoot = false,
+    bool HiddenFlags = false
 );
 
 /// <summary>
 /// One flag of the room. <see cref="Key"/> names it (the container gets it as
 /// PWNLABS_FLAG_&lt;KEY&gt;); title and hint are shown on the room page.
+/// With hiddenFlags students see only how many flags there are, so a flag has no hint, and they get its title when they find it.
 /// </summary>
-public record RoomFlagManifest(string Key, string Title, string Hint);
+public record RoomFlagManifest(string Key, string Title, string? Hint = null);
 
 /// <summary>An account the player is given inside the room, shown in the room brief.</summary>
 public record RoomAccount(string Username, string Password);

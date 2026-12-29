@@ -21,7 +21,7 @@ public record StoreResponse(DateTime? CheckedAt, bool Offline, List<StoreRoomRes
 public record StoreRoomResponse(string Slug, string Title, string Description, string Author, string Category, string? Topic, string Difficulty, int Points,
     int Players, bool NeedsKali, bool UsesAi, RoomResourcesResponse Resources, int Version, bool HasImage, string State, string? RoomSlug, DateTime? Added,
     string? Log = null, IReadOnlyList<StoreFlag>? Flags = null, IReadOnlyList<StoreMachine>? Machines = null, StoreRoomAi? Ai = null,
-    bool IsMachine = false, bool NeedsRoot = false);
+    bool IsMachine = false, bool NeedsRoot = false, bool HiddenFlags = false);
 
 /// <param name="Model">The model the room was tested with.</param>
 /// <param name="HasOllama">False when Ollama, the program that runs the models, does not answer on this server.</param>
@@ -260,7 +260,7 @@ public class StoreService(
         return new StoreRoomResponse(entry.Slug, entry.Title, entry.Description, entry.Author, entry.Category, entry.Topic, entry.Difficulty, entry.Points,
             entry.Players, entry.NeedsKali, entry.UsesAi, resources, entry.Version, entry.Image is not null, state.ToString(),
             mine is { Room.Image: not "" } ? mine.Room.Slug : null, entry.Added,
-            state == StoreRoomState.Failed ? (mine!.Next ?? mine.Room)!.BuildLog : null, IsMachine: entry.IsMachine, NeedsRoot: entry.NeedsRoot);
+            state == StoreRoomState.Failed ? (mine!.Next ?? mine.Room)!.BuildLog : null, IsMachine: entry.IsMachine, NeedsRoot: entry.NeedsRoot, HiddenFlags: entry.HiddenFlags);
     }
 
     private static StoreRoomState StateOf(StoreEntry entry, InstalledRoom? mine)

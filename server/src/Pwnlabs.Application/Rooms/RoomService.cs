@@ -78,6 +78,7 @@ public class RoomService : IRoomService
             StartingAccount = room.StartingUsername is not null && room.StartingPassword is not null
                 ? new RoomAccountResponse(room.StartingUsername, room.StartingPassword)
                 : null,
+            HiddenFlags = room.HiddenFlags,
             Flags = room.Flags
                 .OrderBy(f => f.Order)
                 .Select(f => new RoomFlagResponse(f.Key, f.Title, f.Hint))

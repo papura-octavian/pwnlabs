@@ -404,6 +404,9 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
 
+                    b.Property<bool>("HiddenFlags")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Image")
                         .IsRequired()
                         .HasMaxLength(256)
@@ -503,6 +506,7 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                             CreatedAt = new DateTime(2026, 11, 18, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "A test room that runs a plain nginx server.",
                             Difficulty = "Easy",
+                            HiddenFlags = false,
                             Image = "nginxinc/nginx-unprivileged:alpine",
                             IsPublished = false,
                             NeedsKali = false,

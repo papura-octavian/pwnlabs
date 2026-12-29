@@ -495,6 +495,27 @@ public class SessionServiceTests
         Assert.Null((await _sut.GetRoomForStudentAsync(_ana.Id, session.Id, "web")).Room.Topic);
     }
 
+    [Fact]
+    public async Task HiddenFlags_AStudentGetsOnlyTheOnesTheyFound_AndHowManyThereAre()
+    {
+        var session = GivenSession(SessionStatus.Open);
+        _room.HiddenFlags = true;
+        _room.Flags = [NewFlag("reviews", "Stored XSS", 0), NewFlag("login", "SQL injection", 1), NewFlag("backup", "Old backup", 2)];
+        _sessions.GetForStudentAsync(_ana.Id, session.Id).Returns(session);
+        _sessions.GetCapturesAsync(session.Id).Returns([
+            new FlagCapture { UserId = _ana.Id, RoomFlagId = _room.Flags[1].Id, SessionId = session.Id },
+            new FlagCapture { UserId = _dan.Id, RoomFlagId = _room.Flags[2].Id, SessionId = session.Id }
+        ]);
+
+        var result = await _sut.GetRoomForStudentAsync(_ana.Id, session.Id, "web");
+
+        Assert.True(result.Room.HiddenFlags);
+        Assert.Equal(["login"], result.Room.Flags.Select(f => f.Key));
+        Assert.Equal(3, result.Progress.TotalFlags);
+
+        RoomFlag NewFlag(string key, string title, int order) => new() { RoomId = _room.Id, Key = key, Title = title, Hint = "", Order = order };
+    }
+
     private Session GivenSession(SessionStatus status)
     {
         var group = new Group { Name = "12B", ClassCode = "K7X-9QM", TeacherId = _teacherId, Students = [_ana, _dan] };

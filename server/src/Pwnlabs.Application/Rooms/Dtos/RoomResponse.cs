@@ -46,6 +46,9 @@ public record RoomResponse
     /// <summary>The account the player is given in the room, or null if the room has none.</summary>
     public RoomAccountResponse? StartingAccount { get; init; }
 
+    /// <summary>Students see only how many flags there are. In <see cref="Flags"/> a student then gets the ones they found.</summary>
+    public bool HiddenFlags { get; init; }
+
     /// <summary>The flags hidden in the room, in order (title and hint only, never a value).</summary>
     public List<RoomFlagResponse> Flags { get; init; } = [];
 }

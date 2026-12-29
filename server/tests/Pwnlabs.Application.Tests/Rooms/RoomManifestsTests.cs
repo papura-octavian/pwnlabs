@@ -34,6 +34,27 @@ public class RoomManifestsTests
     }
 
     [Theory]
+    [InlineData(false, "Look around.", true)]
+    [InlineData(false, "", false)]
+    [InlineData(true, "", true)]
+    [InlineData(true, null, true)]
+    [InlineData(true, "Look around.", false)] // a room that hides its flags gives no hints
+    public void Validate_HiddenFlags_HaveATitleAndNoHint(bool hidden, string? hint, bool valid)
+    {
+        var manifest = Manifest with { HiddenFlags = hidden, Flags = [new("main", "Main flag", hint!)] };
+        Assert.Equal(valid, Record.Exception(() => RoomManifests.Validate(manifest)) is null);
+        Assert.NotNull(Record.Exception(() => RoomManifests.Validate(manifest with { Flags = [new("main", "", hint!)] })));
+    }
+
+    [Fact]
+    public void CreateRoom_HiddenFlags_StoresAnEmptyHint()
+    {
+        var room = RoomManifests.CreateRoom(Manifest with { HiddenFlags = true, Flags = [new("main", "Main flag", null!)] });
+        Assert.True(room.HiddenFlags);
+        Assert.Equal("", room.Flags[0].Hint);
+    }
+
+    [Theory]
     [InlineData(new[] { 21, 22, 8080 }, 1, true)]
     [InlineData(new[] { 21, 22 }, 1, false)] // not the port the room answers on
     [InlineData(new[] { 22, 22, 8080 }, 1, false)]
