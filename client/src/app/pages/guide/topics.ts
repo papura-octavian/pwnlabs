@@ -109,6 +109,7 @@ export const GUIDE_TOPICS: TopicGroup[] = [
           { title: 'Turn it on', text: 'Tick "Kali in the browser" when you make the session. Each student then opens it from the room or from the session.' },
           { title: 'Try it yourself', text: 'Start a room that is best done in Kali from the Rooms page, and open Kali from its lab. It needs no session.' },
           { title: 'Watch', text: 'Press the screen icon next to a name on the board. You see the screen and cannot touch it. The names at the top take you to the other students.' },
+          { title: 'Flags', text: 'Students send them from Kali too, with the Flag button at the top right. Text they select in a terminal is copied at once, so they only paste it there.' },
           { title: 'What students should know', text: 'It reaches only their own labs, not the internet. It stops 15 minutes after they close the tab, and the files in it are lost.' },
         ],
       },

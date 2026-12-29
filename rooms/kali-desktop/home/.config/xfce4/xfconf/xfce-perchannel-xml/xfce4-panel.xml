@@ -17,7 +17,7 @@
       <value type="int" value="6"/>
       <value type="int" value="15"/>
       <value type="int" value="5"/>
-      <!-- Free room for the two buttons that the page puts here: full screen and stop. -->
+      <!-- Free room for the three buttons that the page puts here: flag, full screen and stop. -->
       <value type="int" value="7"/>
       <value type="int" value="8"/>
       <value type="int" value="9"/>
@@ -26,6 +26,14 @@
       <value type="int" value="12"/>
       <value type="int" value="13"/>
       <value type="int" value="14"/>
+      <value type="int" value="16"/>
+      <value type="int" value="17"/>
+      <value type="int" value="18"/>
+      <value type="int" value="19"/>
+      <value type="int" value="20"/>
+      <value type="int" value="21"/>
+      <value type="int" value="22"/>
+      <value type="int" value="23"/>
       </property>
     </property>
   </property>
@@ -57,5 +65,13 @@
     <property name="plugin-12" type="string" value="separator"><property name="style" type="uint" value="0"/></property>
     <property name="plugin-13" type="string" value="separator"><property name="style" type="uint" value="0"/></property>
     <property name="plugin-14" type="string" value="separator"><property name="style" type="uint" value="0"/></property>
+    <property name="plugin-16" type="string" value="separator"><property name="style" type="uint" value="0"/></property>
+    <property name="plugin-17" type="string" value="separator"><property name="style" type="uint" value="0"/></property>
+    <property name="plugin-18" type="string" value="separator"><property name="style" type="uint" value="0"/></property>
+    <property name="plugin-19" type="string" value="separator"><property name="style" type="uint" value="0"/></property>
+    <property name="plugin-20" type="string" value="separator"><property name="style" type="uint" value="0"/></property>
+    <property name="plugin-21" type="string" value="separator"><property name="style" type="uint" value="0"/></property>
+    <property name="plugin-22" type="string" value="separator"><property name="style" type="uint" value="0"/></property>
+    <property name="plugin-23" type="string" value="separator"><property name="style" type="uint" value="0"/></property>
   </property>
 </channel>
