@@ -70,6 +70,8 @@ export interface Room {
   verification?: 'NotTested' | 'Manual' | 'Automatic' | null;
   // The account the player is given inside the room; null when the room has none.
   startingAccount?: RoomAccount | null;
+  // Students see only how many flags there are. In `flags` they then get the ones they found.
+  hiddenFlags?: boolean;
   // The flags hidden in the room, in order.
   flags?: RoomFlag[];
 }

@@ -23,6 +23,7 @@ import { Countdown } from '../../shared/countdown/countdown';
 import { RoomStrip } from '../../shared/room-strip/room-strip';
 import { megabytes, memoryOf } from '../../shared/room-memory';
 import { count } from '../../shared/cells';
+import { HiddenFlags } from '../../shared/hidden-flags/hidden-flags';
 import { Level } from '../../shared/level/level';
 import { categoryName, findRooms, readLine } from '../../shared/room-filter/room-catalog';
 
@@ -32,7 +33,7 @@ const DUEL_POLL_MS = 3000;
 let lastSession: { userId?: string; session: StudentSession } | null = null;
 
 @Component({
-  imports: [Back, RouterLink, LabPanel, Icon, Level, Countdown, RoomStrip],
+  imports: [Back, RouterLink, LabPanel, HiddenFlags, Icon, Level, Countdown, RoomStrip],
   selector: 'app-room-detail',
   styleUrl: './room-detail.scss',
   templateUrl: './room-detail.html',
@@ -90,10 +91,13 @@ export class RoomDetail {
 
   protected readonly flags = computed(() => this.room()?.flags ?? []);
   protected readonly foundKeys = computed(() => new Set(this.progress()?.foundFlags ?? []));
-  protected readonly foundCount = computed(() => this.flags().filter((f) => this.foundKeys().has(f.key)).length);
+  protected readonly foundFlags = computed(() => this.flags().filter((f) => this.foundKeys().has(f.key)));
+  protected readonly foundCount = computed(() => this.foundFlags().length);
+  // A student does not get the flags that a room hides, only their number.
+  protected readonly totalFlags = computed(() => (this.room()?.hiddenFlags && this.progress()?.totalFlags) || this.flags().length);
   protected readonly completed = computed(() => this.progress()?.completed ?? false);
   protected readonly flagsTitle = computed(() => {
-    const total = count(this.flags().length, 'flag');
+    const total = count(this.totalFlags(), 'flag');
     return this.foundCount() ? `${this.foundCount()} of ${total} found` : `${total} to find`;
   });
   protected readonly starred = computed(() => this.stars.slugs().has(this.slug));
@@ -232,6 +236,9 @@ export class RoomDetail {
       ...session,
       rooms: session.rooms.map((room) => (room.slug === this.slug ? { ...room, foundFlags: response.foundCount ?? room.foundFlags } : room)),
     });
+    // A hidden flag shows its name as soon as it is found.
+    this.room.update((room) => room && response.flagKey && !room.flags?.some((flag) => flag.key === response.flagKey)
+      ? { ...room, flags: [...(room.flags ?? []), { key: response.flagKey, title: response.flagTitle ?? '', hint: '' }] } : room);
     this.progress.update((current) => {
       const found = new Set(current?.foundFlags ?? []);
       if (response.flagKey) {

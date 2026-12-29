@@ -7,6 +7,7 @@ import { RoomsApi } from '../../core/api/rooms-api';
 import { StoreApi } from '../../core/api/store-api';
 import { StoreMachine, StoreRoomDetail, storeImage } from '../../core/api/store.model';
 import { count } from '../../shared/cells';
+import { HiddenFlags } from '../../shared/hidden-flags/hidden-flags';
 import { Level } from '../../shared/level/level';
 import { fitOf } from '../../shared/class-fit';
 import { categoryName } from '../../shared/room-filter/room-catalog';
@@ -37,7 +38,7 @@ export function stepsOf(machines: StoreMachine[]): string[][] {
 
 // A room of the store: what it is, what it takes, and whether the class fits.
 @Component({
-  imports: [Back, Level, RouterLink],
+  imports: [Back, HiddenFlags, Level, RouterLink],
   selector: 'app-store-room',
   styleUrl: './store-room.scss',
   templateUrl: './store-room.html',

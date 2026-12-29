@@ -127,6 +127,22 @@ h1 {
   }
 }
 
+.no-hints {
+  margin-top: 12px;
+}
+
+.names {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    padding: 10px 0;
+    border-top: 1px solid var(--border);
+    font-weight: 600;
+  }
+}
+
 @keyframes fill {
   from { transform: scaleY(0); }
 }

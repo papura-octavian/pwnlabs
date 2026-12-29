@@ -51,7 +51,16 @@
         }
       </div>
 
-      @if (flags().length) {
+      @if (r.hiddenFlags) {
+        <h2 class="flags-title">{{ flagsTitle() }}</h2>
+        <app-hidden-flags [found]="foundCount()" [total]="totalFlags()" />
+        <p class="muted no-hints">This room gives no hints. A flag tells you its name when you find it.</p>
+        @if (foundCount()) {
+          <ul class="names">
+            @for (flag of foundFlags(); track flag.key) { <li>{{ flag.title }}</li> }
+          </ul>
+        }
+      } @else if (flags().length) {
         <h2 class="flags-title">{{ flagsTitle() }}</h2>
         <ol class="flag-list">
           @for (flag of flags(); track flag.key) {

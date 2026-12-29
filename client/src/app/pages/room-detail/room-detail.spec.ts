@@ -297,7 +297,7 @@ describe('RoomDetail', () => {
       ],
     };
 
-    async function render(progress: object) {
+    async function render(progress: object, change: object = {}) {
       TestBed.resetTestingModule();
       await TestBed.configureTestingModule({
         imports: [RoomDetail],
@@ -312,7 +312,7 @@ describe('RoomDetail', () => {
 
       const http = TestBed.inject(HttpTestingController);
       const f = TestBed.createComponent(RoomDetail);
-      http.expectOne(`/api/v1/rooms/${room.slug}`).flush(room);
+      http.expectOne(`/api/v1/rooms/${room.slug}`).flush({ ...room, ...change });
       http.expectOne('/api/v1/labs').flush([{
         id: 'lab-1', url: 'http://127.0.0.1:25321', status: 'Running', roomSlug: room.slug,
         roomTitle: room.title, createdAt: '2026-12-18T10:00:00Z', expiresAt: '2099-12-18T11:00:00Z',
@@ -336,6 +336,25 @@ describe('RoomDetail', () => {
       expect(rows[1].textContent).not.toContain('Found');
       expect(element.querySelector('.flags-title')?.textContent).toBe('1 of 3 flags found');
       expect(element.querySelectorAll('.about p').length).toBe(2);
+      http.verify();
+    });
+
+    it('shows only how many flags there are when the room hides them, and the name of a found one', async () => {
+      const { f, element, http } = await render({ foundFlags: [], totalFlags: 12, completed: false }, { hiddenFlags: true, flags: [] });
+      expect(element.querySelector('.flags-title')?.textContent).toBe('12 flags to find');
+      expect(element.querySelectorAll('app-hidden-flags .cell').length).toBe(12);
+      expect(element.querySelector('.names')).toBeNull();
+
+      element.querySelector<HTMLInputElement>('.flag-form input')!.value = 'pwnlabs{x}';
+      element.querySelector('.flag-form')!.dispatchEvent(new Event('submit'));
+      http.expectOne('/api/v1/labs/lab-1/flag').flush({
+        correct: true, flagKey: 'login', flagTitle: 'SQL injection', alreadyFound: false, foundCount: 1, totalCount: 12, roomCompleted: false,
+      });
+      await f.whenStable();
+
+      expect(element.querySelector('.flags-title')?.textContent).toBe('1 of 12 flags found');
+      expect(element.querySelectorAll('app-hidden-flags .solved').length).toBe(1);
+      expect(element.querySelector('.names')?.textContent).toContain('SQL injection');
       http.verify();
     });
 

@@ -56,6 +56,12 @@ describe('StoreRoomPage', () => {
     expect(page.querySelector('.verdict')!.textContent).toBe('6 of 30 students fit');
   });
 
+  it('does not name the flags that a room hides', () => {
+    const { page } = open(room({ hiddenFlags: true, flags: [{ title: 'Stored XSS', hint: '' }, { title: 'SSRF', hint: '' }] }));
+    expect(page.querySelectorAll('app-hidden-flags .cell').length).toBe(2);
+    expect(page.textContent).not.toContain('Stored XSS');
+  });
+
   it('says when a room has root in its lab', () => {
     expect(open(room()).page.textContent).not.toContain('Root inside the lab');
     expect(open(room({ needsRoot: true })).page.querySelector('.takes')!.textContent).toContain('Root inside the lab');

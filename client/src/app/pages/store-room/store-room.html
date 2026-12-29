@@ -15,6 +15,10 @@
       </div>
 
       <h2>{{ flagsTitle() }}</h2>
+      @if (r.hiddenFlags) {
+        <app-hidden-flags [total]="r.flags.length" />
+        <p class="muted no-hints">Students see only this: how many flags there are. No names and no hints.</p>
+      } @else {
       <ol>
         @for (flag of r.flags; track $index) {
           <li>
@@ -26,6 +30,7 @@
           </li>
         }
       </ol>
+      }
 
       <h2>What it takes</h2>
       <dl class="takes">
