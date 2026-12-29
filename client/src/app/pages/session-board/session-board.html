@@ -62,7 +62,7 @@
         <ol class="plan">
           @for (room of board.rooms; track room.slug) {
             <li><span class="muted">{{ $index + 1 }}</span><strong>{{ room.title }}</strong>
-              <span class="muted kind">{{ room.difficulty.toLowerCase() }}{{ room.needsKali ? ', Kali' : '' }}</span></li>
+              <span class="muted kind">{{ levelName(room.difficulty).toLowerCase() }}{{ room.needsKali ? ', Kali' : '' }}</span></li>
           }
         </ol>
       </section>

@@ -18,6 +18,7 @@ import { ServerReady } from './server-ready/server-ready';
 import { FOLD_MS, TimeChange } from './time-change';
 import { AnswersEach, answers } from '../../shared/answers-each/answers-each';
 import { Back } from '../../shared/back/back';
+import { levelName } from '../../shared/room-filter/room-catalog';
 
 const MINUTE = 60_000;
 
@@ -31,6 +32,7 @@ type Question = 'time' | 'close' | 'delete';
 })
 export class SessionBoard {
   protected readonly answers = answers;
+  protected readonly levelName = levelName;
   private readonly sessionsApi = inject(SessionsApi);
   private readonly router = inject(Router);
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id')!;

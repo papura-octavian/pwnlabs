@@ -6,7 +6,7 @@ import { formatClock } from '../../shared/lab-panel/time-left';
 
 const MINUTE = 60_000;
 // How long a room of each level usually takes, in minutes.
-const USUAL_MINUTES: Record<string, number> = { Intro: 5, Easy: 8, Medium: 14, Hard: 24 };
+const USUAL_MINUTES: Record<string, number> = { Intro: 5, Easy: 8, Medium: 14, Hard: 24, RedTeam: 40 };
 // Stuck: twice that long in a room, with more wrong flags than this.
 const STUCK_WRONG_FLAGS = 2;
 // Nobody has to start in the first moments of a session.

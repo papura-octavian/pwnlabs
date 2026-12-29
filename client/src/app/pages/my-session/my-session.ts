@@ -14,7 +14,7 @@ import { Icon } from '../../shared/icon/icon';
 import { Countdown } from '../../shared/countdown/countdown';
 import { MessageList } from '../../shared/message-list/message-list';
 import { RoomStrip } from '../../shared/room-strip/room-strip';
-import { categoryName } from '../../shared/room-filter/room-catalog';
+import { categoryName, levelName } from '../../shared/room-filter/room-catalog';
 import { isSolved, isStarted, nextRoom, pointsOf, progressText } from '../../shared/session-rooms';
 
 type Filter = 'todo' | 'solved' | 'all';
@@ -76,7 +76,7 @@ export class MySession {
       : isSolved(room) ? 'Solved. '
       : room.foundFlags ? 'Some flags. '
       : room.tried ? 'Tried. ' : '';
-    return `${state}${categoryName(room.category)}, ${room.difficulty.toLowerCase()}${room.needsKali ? ', best in Kali' : ''}`;
+    return `${state}${categoryName(room.category)}, ${levelName(room.difficulty).toLowerCase()}${room.needsKali ? ', best in Kali' : ''}`;
   }
 
   private load() {

@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { SessionBoard } from '../../core/api/session.model';
 import { count } from '../../shared/cells';
 import { Icon } from '../../shared/icon/icon';
+import { levelName } from '../../shared/room-filter/room-catalog';
 import { Block, Selection, Status, Student, blocksOf, clock, foundIn, roomStats, shortTime, spent, ticks, wrongIn } from './board';
 
 type Sort = 'points' | 'name' | 'help';
@@ -81,7 +82,7 @@ export class BoardLines {
     return roomStats(this.board().rooms, this.students()).map(({ room, index, tried, solved }) => ({
       index,
       title: room.title,
-      label: `${room.title}, ${room.difficulty.toLowerCase()}: solved by ${solved} of ${students}, tried by ${tried}`,
+      label: `${room.title}, ${levelName(room.difficulty).toLowerCase()}: solved by ${solved} of ${students}, tried by ${tried}`,
       solved: px(solved),
       tried: px(tried - solved),
     }));

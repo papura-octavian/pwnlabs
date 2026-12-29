@@ -6,5 +6,6 @@ public enum RoomDifficulty
     Intro,
     Easy,
     Medium,
-    Hard
+    Hard,
+    RedTeam
 }

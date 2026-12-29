@@ -2,6 +2,7 @@ import { Component, ElementRef, afterNextRender, computed, effect, input, linked
 import { RouterLink } from '@angular/router';
 import { LogEntry, SessionBoard } from '../../core/api/session.model';
 import { count, flagCells } from '../../shared/cells';
+import { levelName } from '../../shared/room-filter/room-catalog';
 import { Icon } from '../../shared/icon/icon';
 import {
   Selection, Student, Visit, Work, clock, copiedFrom, foundIn, isDone, logText, logTone, shortTime, spent, stopsIn, wrongIn,
@@ -98,7 +99,7 @@ export class BoardPanel {
       const index = this.roomIndex()!;
       const { difficulty, points } = rooms[index];
       const solved = this.inRoom().filter(({ work }) => isDone(work)).length;
-      return `Room ${index + 1}, ${difficulty.toLowerCase()}, ${count(points, 'point')}. Solved by ${solved} of ${this.students().length}.`;
+      return `Room ${index + 1}, ${levelName(difficulty).toLowerCase()}, ${count(points, 'point')}. Solved by ${solved} of ${this.students().length}.`;
     }
     const works = this.works();
     const time = works.reduce((sum, work) => sum + spent(work.visits, this.now()), 0);

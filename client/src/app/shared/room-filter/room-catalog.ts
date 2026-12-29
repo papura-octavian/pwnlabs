@@ -13,7 +13,11 @@ const CATEGORIES: Record<string, string> = {
   Pwn: 'Pwn',
   Osint: 'OSINT',
 };
-export const LEVELS = ['Intro', 'Easy', 'Medium', 'Hard'];
+export const LEVELS = ['Intro', 'Easy', 'Medium', 'Hard', 'RedTeam'];
+
+// The API sends the stored name; a few read better with a space.
+const LEVEL_NAMES: Record<string, string> = { RedTeam: 'Red Team' };
+export const levelName = (level: string) => LEVEL_NAMES[level] ?? level;
 
 export const categoryName = (category: string) => CATEGORIES[category] ?? category;
 
@@ -56,7 +60,7 @@ export function vocabulary(
     add(toSlug(category), 'category', (room) => room.category === category);
   }
   for (const level of LEVELS) {
-    add(toSlug(level), 'level', (room) => room.difficulty === level);
+    add(toSlug(levelName(level)), 'level', (room) => room.difficulty === level);
   }
   add('browser', 'needs', (room) => !room.needsKali);
   add('kali', 'needs', (room) => !!room.needsKali);
