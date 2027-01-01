@@ -160,6 +160,18 @@ describe('SessionBoard', () => {
     expect(panel.textContent).toContain('Not tried by Radu.');
   });
 
+  it('has a bar for every room, also for one that nobody tried, and marks only the open room', async () => {
+    const data = board();
+    data.students = [student('ana'), student('radu', [{ room: 1, startedAt: from(-3), endedAt: null, wrongAt: [], copied: [] }])];
+    await open(data);
+    const bars = [...page.querySelectorAll<HTMLElement>('.bars button')];
+    const tried = bars.map((bar) => bar.querySelector<HTMLElement>('.track .tried')!.style.height);
+    expect(tried).toEqual(['0%', '50%']);
+
+    await press(bars[1]);
+    expect(bars.map((bar) => bar.getAttribute('aria-current'))).toEqual([null, 'true']);
+  });
+
   it('shows who needs a look, and asks before it closes the session', async () => {
     await open();
     expect([...page.querySelectorAll('.alert strong')].map((a) => a.textContent)).toEqual(['Radu']);

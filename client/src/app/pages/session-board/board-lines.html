@@ -23,13 +23,14 @@
           }
           <span class="tick last">{{ closed() ? 'End' : 'Now' }}</span>
         } @else {
-          <div class="strip bars">
+          <div class="strip bars" [class.named]="named()">
             @for (bar of bars(); track bar.index) {
-              <button type="button" [attr.aria-label]="bar.label" [class.lit]="litRoom() === bar.index"
+              <button type="button" [attr.aria-label]="bar.label" [class.pointed]="pointed()?.room === bar.index" [attr.aria-current]="pickedRoom() === bar.index || null"
                 (click)="picked.emit({ kind: 'room', room: bar.index })" (mouseenter)="pointed.set({ room: bar.index, text: bar.label })"
                 (focus)="pointed.set({ room: bar.index, text: bar.label })" (blur)="pointed.set(null)">
                 @if (named()) { <span class="name">{{ bar.title }}</span> }
-                <i class="tried" [style.height.px]="bar.tried"></i><i class="solved" [style.height.px]="bar.solved"></i>
+                <i class="mark"></i>
+                <span class="track"><i class="tried" [style.height.%]="bar.tried"></i><i class="solved" [style.height.%]="bar.solved"></i></span>
               </button>
             }
           </div>
@@ -38,10 +39,6 @@
     </div>
 
     <div class="lines" [style.height.px]="students().length * rowHeight" (mouseenter)="inside.set(true)" (mouseleave)="inside.set(false)">
-      <div class="band-frame" aria-hidden="true">
-        <div><i class="band" [style.left.%]="(100 * (litRoom() ?? 0)) / board().rooms.length" [style.width.%]="100 / board().rooms.length"
-          [style.opacity]="litRoom() === null ? 0 : 0.9"></i></div>
-      </div>
       @for (student of students(); track student.id) {
         @let status = statuses().get(student.id)!;
         <div class="line" [class.picked]="pickedId() === student.id" [style.transform]="'translateY(' + place().get(student.id)! * rowHeight + 'px)'">

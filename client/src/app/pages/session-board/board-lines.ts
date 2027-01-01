@@ -52,12 +52,9 @@ export class BoardLines {
     const selected = this.selected();
     return selected?.kind === 'student' ? selected.id : null;
   });
-  protected readonly litRoom = computed(() => {
-    if (this.byTime()) {
-      return null;
-    }
+  protected readonly pickedRoom = computed(() => {
     const selected = this.selected();
-    return this.pointed()?.room ?? (selected?.kind === 'room' ? selected.room : null);
+    return selected?.kind === 'room' ? selected.room : null;
   });
   protected readonly readout = computed(() => this.pointed()?.text ?? (this.byTime()
     ? 'Press a student for their log. A block is as wide as the time spent.'
@@ -77,14 +74,13 @@ export class BoardLines {
 
   protected readonly bars = computed(() => {
     const students = this.students().length;
-    const height = this.named() ? 26 : 70;
-    const px = (n: number) => (students ? Math.round((height * n) / students) : 0);
+    const part = (n: number) => (students ? (100 * n) / students : 0);
     return roomStats(this.board().rooms, this.students()).map(({ room, index, tried, solved }) => ({
       index,
       title: room.title,
       label: `${room.title}, ${levelName(room.difficulty).toLowerCase()}: solved by ${solved} of ${students}, tried by ${tried}`,
-      solved: px(solved),
-      tried: px(tried - solved),
+      solved: part(solved),
+      tried: part(tried - solved),
     }));
   });
   protected readonly ticks = computed(() => ticks(this.start(), this.step()));
