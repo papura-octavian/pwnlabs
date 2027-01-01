@@ -2,17 +2,29 @@ import { TestBed } from '@angular/core/testing';
 import { Level } from './level';
 
 describe('Level', () => {
-  for (const [level, bars, text] of [
-    ['Intro', 1, 'Intro'], ['Easy', 2, 'Easy'], ['Medium', 3, 'Medium'], ['Hard', 4, 'Hard'], ['RedTeam', 5, 'Red Team'],
-  ] as const) {
-    it(`draws ${bars} of 5 bars for ${level}`, () => {
-      const fixture = TestBed.createComponent(Level);
-      fixture.componentRef.setInput('of', level);
-      fixture.detectChanges();
+  const draw = (level: string): HTMLElement => {
+    const fixture = TestBed.createComponent(Level);
+    fixture.componentRef.setInput('of', level);
+    fixture.detectChanges();
+    return fixture.nativeElement;
+  };
 
-      expect(fixture.nativeElement.querySelectorAll('i').length).toBe(5);
-      expect(fixture.nativeElement.querySelectorAll('i.on').length).toBe(bars);
-      expect(fixture.nativeElement.textContent).toBe(text);
+  for (const [level, bars] of [['Intro', 1], ['Easy', 2], ['Medium', 3], ['Hard', 4]] as const) {
+    it(`draws ${bars} of 4 bars for ${level}`, () => {
+      const element = draw(level);
+
+      expect(element.querySelectorAll('i').length).toBe(4);
+      expect(element.querySelectorAll('i.on').length).toBe(bars);
+      expect(element.querySelector('svg')).toBeNull();
+      expect(element.textContent?.trim()).toBe(level);
     });
   }
+
+  it('draws a red hat with glasses in place of the bars for Red Team', () => {
+    const element = draw('RedTeam');
+
+    expect(element.querySelectorAll('i').length).toBe(0);
+    expect(element.querySelector('svg')).not.toBeNull();
+    expect(element.textContent?.trim()).toBe('RED TEAM');
+  });
 });
