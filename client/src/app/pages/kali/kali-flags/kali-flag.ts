@@ -1,9 +1,11 @@
 import { Component, computed } from '@angular/core';
 import { flagCells } from '../../../shared/cells';
 import { LabPanel } from '../../../shared/lab-panel/lab-panel';
+import { MoreTime } from '../../../shared/more-time/more-time';
 
-// The flags of one running lab, small enough for the corner of Kali. It sends them the way LabPanel does.
+// The flags and the time of one running lab, small enough for the corner of Kali. It sends them the way LabPanel does.
 @Component({
+  imports: [MoreTime],
   selector: 'app-kali-flag',
   styles: `
     :host { display: block; }
@@ -13,6 +15,7 @@ import { LabPanel } from '../../../shared/lab-panel/lab-panel';
     .field { flex: 1; min-width: 0; background: var(--bg); }
     .field.bad { border-color: var(--danger); }
     .result { margin-top: 10px; font-weight: 600; }
+    .time { margin-top: 12px; }
   `,
   template: `
     <form (submit)="submitFlag($event, flagInput)">
@@ -35,6 +38,10 @@ import { LabPanel } from '../../../shared/lab-panel/lab-panel';
       }
       @if (errorMessage(); as message) { <p class="error result drop" role="alert">{{ message }}</p> }
     </form>
+    @if (!stopsSoon()) { <p class="time">{{ timeLeft() }}</p> }
+    @if (extension(); as extension) {
+      <app-more-time [labId]="lab().id" [extension]="extension" [remainingMs]="remainingMs()" (added)="onTimeAdded($event)" (gone)="gone.emit($event)" />
+    }
   `,
 })
 export class KaliFlag extends LabPanel {
