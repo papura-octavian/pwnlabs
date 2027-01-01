@@ -110,6 +110,14 @@ RUN su kali -c 'cp -r /opt/home/.mozilla ~ && HOME=/home/kali python3 /tmp/firef
     && mv /home/kali/.mozilla /opt/home/.mozilla \
     && find /opt/home/.mozilla \( -name lock -o -name .parentlock -o -name 'Crash Reports' -o -name 'Pending Pings' -o -name datareporting \) -prune -exec rm -rf {} +
 
+# Burp unpacks a browser of its own, 685 MB, in the home folder when it starts. There it would take a third of the memory
+# of the desktop, so it is unpacked here, on the disk, and Burp finds it through a link. With nobody to answer if the
+# licence is accepted, Burp closes after that; the student is still asked.
+RUN mkdir -p /opt/burpbrowser /tmp/burp/.BurpSuite && ln -s /opt/burpbrowser /tmp/burp/.BurpSuite/burpbrowser \
+    && { timeout 120 java -Djava.awt.headless=true -Duser.home=/tmp/burp -jar /usr/share/burpsuite/burpsuite.jar --suppress-jre-check < /dev/null > /dev/null 2>&1 || true; } \
+    && test -x /opt/burpbrowser/*[0-9]/chrome && rm -rf /tmp/* \
+    && mkdir /opt/home/.BurpSuite && ln -s /opt/burpbrowser /opt/home/.BurpSuite/burpbrowser
+
 # /home/kali is empty memory when the desktop starts: start.sh fills it from /opt/home.
 USER kali
 WORKDIR /home/kali
