@@ -98,6 +98,7 @@ export const GUIDE_TOPICS: TopicGroup[] = [
         parts: [
           { title: 'Send a message', text: 'Write it next to the board. It appears over whatever page the students have open, and stays in their session.' },
           { title: 'Change the time', text: 'Add or take away any number of minutes for the whole class. For one student, press their name first.' },
+          { title: 'More time for a lab', text: 'A lab stops after an hour. Students can add an hour twice, the second time only in the last 15 minutes. You can add an hour at any time: to one lab, after you press the name of the student, or to all of them under "Running labs".' },
           { title: 'Pause', text: 'Nobody can start a lab or send a flag during a pause. The labs stay on, and the lost time is given back when you continue.' },
         ],
       },

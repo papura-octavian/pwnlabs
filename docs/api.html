@@ -58,6 +58,7 @@
       <tr><td><a href="#labs"><code>POST /api/v1/labs</code></a></td><td>JWT</td><td>201</td><td><code>LabsController</code></td></tr>
       <tr><td><a href="#labs"><code>GET /api/v1/labs</code></a></td><td>JWT</td><td>200</td><td><code>LabsController</code></td></tr>
       <tr><td><a href="#labs"><code>DELETE /api/v1/labs/{labId}</code></a></td><td>JWT</td><td>204</td><td><code>LabsController</code></td></tr>
+      <tr><td><a href="#labs"><code>POST /api/v1/labs/{labId}/extend</code></a></td><td>JWT</td><td>200</td><td><code>LabsController</code></td></tr>
       <tr><td><a href="#labs"><code>POST /api/v1/labs/{labId}/flag</code></a></td><td>JWT</td><td>200</td><td><code>LabsController</code></td></tr>
       <tr><td><code>POST /api/v1/auth/student-login</code></td><td>public</td><td>200 + cookie</td><td><code>AuthController</code></td></tr>
       <tr><td><code>POST /api/v1/auth/change-password</code></td><td>JWT</td><td>200 + cookie</td><td><code>AuthController</code></td></tr>
@@ -76,6 +77,7 @@
       <tr><td><code>PUT /api/v1/sessions/{id}/ai-answers</code><br><span lang="en"><code>answersEach</code>: AI answers for each student in this session, also while it runs</span><span lang="ro"><code>answersEach</code>: raspunsuri AI pentru fiecare elev in aceasta sesiune, si in timp ce ruleaza</span></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>204</td><td><code>SessionsController</code></td></tr>
       <tr><td><code>GET /api/v1/sessions/{id}/students/{studentId}/log</code></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>200</td><td><code>SessionsController</code></td></tr>
       <tr><td><code>POST /api/v1/sessions/{id}/open | pause | resume | close | extend | hints</code><br><span lang="en">extend: <code>minutes</code> below zero take time away; 409 when not enough is left</span><span lang="ro">extend: <code>minutes</code> sub zero scad timpul; 409 cand nu a ramas destul</span></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>204, 409</td><td><code>SessionsController</code></td></tr>
+      <tr><td><code>POST /api/v1/sessions/{id}/labs/extend</code><br><span lang="en">more time for the running lab <code>labId</code>, or for all of them without it; 409 when they already run until the session ends</span><span lang="ro">mai mult timp pentru lab-ul pornit <code>labId</code> sau, fara el, pentru toate; 409 cand merg deja pana la sfarsitul sesiunii</span></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>204, 404, 409</td><td><code>SessionsController</code></td></tr>
       <tr><td><code>GET, POST /api/v1/my-rooms</code></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>200, 202</td><td><code>MyRoomsController</code></td></tr>
       <tr><td><code>PUT, DELETE /api/v1/my-rooms/{slug}</code></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>202, 204</td><td><code>MyRoomsController</code></td></tr>
       <tr><td><code>POST /api/v1/my-rooms/{slug}/test</code></td><td><span lang="en">teacher</span><span lang="ro">profesor</span></td><td>202</td><td><code>MyRoomsController</code></td></tr>
@@ -257,6 +259,9 @@ public async Task&lt;ActionResult&lt;List&lt;string&gt;&gt;&gt; GetMySolves()
   <h3><span lang="en">Stop a lab</span><span lang="ro">Oprire lab</span></h3>
   <p lang="en"><code>DELETE /api/v1/labs/{labId}</code> returns 204. A lab that does not exist <b>or belongs to someone else</b> returns 404 (same answer, on purpose). Stopping an already stopped lab returns 204 and does nothing (idempotent).</p>
   <p lang="ro"><code>DELETE /api/v1/labs/{labId}</code> intoarce 204. Un lab care nu exista <b>sau apartine altcuiva</b> intoarce 404 (acelasi raspuns, intentionat). Oprirea unui lab deja oprit intoarce 204 si nu face nimic (idempotent).</p>
+  <h3><span lang="en">More time for a lab</span><span lang="ro">Mai mult timp pentru un lab</span></h3>
+  <p lang="en"><code>POST /api/v1/labs/{labId}/extend</code> has no body and returns the lab with its new <code>expiresAt</code>. 409 says why it was refused: too early, too many times, a solved lab, a duel, or a lab that already runs until the session ends. The field <code>extension</code> of a lab says it before the button is pressed; it is null when no time can be added. <a href="classes.html#lab-time">The rules</a></p>
+  <p lang="ro"><code>POST /api/v1/labs/{labId}/extend</code> nu are corp si intoarce lab-ul cu noul <code>expiresAt</code>. 409 spune de ce a fost refuzat: prea devreme, de prea multe ori, un lab rezolvat, un duel sau un lab care merge deja pana la sfarsitul sesiunii. Campul <code>extension</code> al unui lab spune asta inainte sa fie apasat butonul; e null cand nu se poate adauga timp. <a href="classes.html#lab-time">Regulile</a></p>
   <h3><span lang="en">Submit a flag</span><span lang="ro">Trimitere flag</span></h3>
 <pre data-label="POST /api/v1/labs/{labId}/flag (SubmitFlagRequest)">{ "flag": "pwnlabs{71bb711b7e5b9176b065cd3055198368}" }</pre>
 <pre data-label="200 OK (SubmitFlagResponse)">{
