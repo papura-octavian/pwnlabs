@@ -215,6 +215,8 @@ public class DockerLabOrchestrator : ILabOrchestrator, IDisposable
         {
             Memory = memoryBytes,
             MemorySwap = memoryBytes,
+            // A room that a student brings down comes back with the same flags; one that never starts is not tried forever.
+            RestartPolicy = new RestartPolicy { Name = RestartPolicyKind.OnFailure, MaximumRetryCount = 10 },
             CapDrop = ["ALL"],
             CapAdd = needsRoot ? RootRights : [],
             // Without this line sudo and SUID programs work.

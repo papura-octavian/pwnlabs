@@ -203,6 +203,7 @@ docker port pwnlabs-&lt;labId&gt; 8349          <span class="c"># -&gt; 127.0.0.
 {
     Memory = memoryBytes,                                  <span class="c">// from LabOptions.MemoryLimitMb</span>
     MemorySwap = memoryBytes,                              <span class="c">// = Memory: no extra swap</span>
+    RestartPolicy = new RestartPolicy { Name = RestartPolicyKind.OnFailure, MaximumRetryCount = 10 },
     CapDrop = ["ALL"],
     SecurityOpt = ["no-new-privileges"],
     Sysctls = LabNetworks.NoForwarding,                    <span class="c">// net.ipv4.ip_forward = 0</span>
@@ -223,6 +224,7 @@ hostConfig.PortBindings = portKeys.ToDictionary(key =&gt; key,
       <tr><td><code>SecurityOpt</code></td><td>no-new-privileges</td><td><span lang="en">gaining privileges through setuid binaries (like <code>sudo</code>)</span><span lang="ro">castigarea de privilegii prin binare setuid (ca <code>sudo</code>)</span></td></tr>
       <tr><td><code>Sysctls</code></td><td>ip_forward = 0</td><td><span lang="en">using a container that stands in two networks as a router from one to the other</span><span lang="ro">folosirea unui container care sta in doua retele drept router intre ele</span></td></tr>
       <tr><td><code>Memory</code>, <code>MemorySwap</code></td><td>128 MB</td><td><span lang="en">one lab using all the host's memory, swap included</span><span lang="ro">un lab care ia toata memoria gazdei, inclusiv swap</span></td></tr>
+      <tr><td><code>RestartPolicy</code></td><td>on-failure, 10</td><td><span lang="en">a lab that stays dead after an attack used all its memory: the room comes back in a few seconds, with the same flags but without what the student changed in it</span><span lang="ro">un lab care ramane mort dupa ce un atac i-a consumat toata memoria: camera revine in cateva secunde, cu aceleasi flag-uri, dar fara ce a schimbat studentul in ea</span></td></tr>
       <tr><td><code>NanoCPUs</code></td><td>0.5 CPU</td><td><span lang="en">one lab taking the whole processor</span><span lang="ro">un lab care ocupa tot procesorul</span></td></tr>
       <tr><td><code>PidsLimit</code></td><td>100</td><td><span lang="en">fork bombs</span><span lang="ro">fork bomb</span></td></tr>
       <tr><td><code>ReadonlyRootfs</code>, <code>Tmpfs</code></td><td><span lang="en">read-only disk, 16 MB <code>/tmp</code> in RAM</span><span lang="ro">disc read-only, <code>/tmp</code> de 16 MB in RAM</span></td><td><span lang="en">changing the app, planting files, filling the host disk</span><span lang="ro">modificarea aplicatiei, plantarea de fisiere, umplerea discului gazdei</span></td></tr>
