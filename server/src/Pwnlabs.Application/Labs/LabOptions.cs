@@ -22,6 +22,14 @@ public class LabOptions
     public double CpuLimit { get; set; }
     public int LifetimeMinutes  { get; set; }
 
+    // What one press of "Add time" gives a lab. 0 takes the button away, also for teachers.
+    public int ExtendMinutes { get; set; } = 60;
+
+    // How many times a student can add time to one lab: the first at any moment, the others only in its last
+    // minutes, so nobody keeps a place on the server for hours ahead. A teacher can always add time.
+    public int MaxExtensions { get; set; } = 2;
+    public int ExtendWindowMinutes { get; set; } = 15;
+
     // How long a lab still runs after its last flag was found.
     public int MinutesAfterCompletion { get; set; } = 5;
 

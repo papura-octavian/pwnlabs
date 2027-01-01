@@ -14,7 +14,15 @@ public class LabInstance
     public int ContainerPort { get; set; }
     public LabStatus Status { get; set; } = LabStatus.Running;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    // When it stops: at LifetimeEndsAt, sooner if the session ends before that or the last flag was found.
     public required DateTime ExpiresAt { get; set; }
+
+    // The end of its own time, with the pauses and the hours added to it.
+    public required DateTime LifetimeEndsAt { get; set; }
+
+    // How many times the student added time. What the teacher adds does not count.
+    public int TimesExtended { get; set; }
     public DateTime? StoppedAt { get; set; }
 
     // One generated value per room flag (only the hashes are stored).

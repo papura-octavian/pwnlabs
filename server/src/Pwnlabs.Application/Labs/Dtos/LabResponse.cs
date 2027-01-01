@@ -22,4 +22,13 @@ public record LabResponse
     public int TotalFlags { get; init; }
     public DateTime CreatedAt { get; init; }
     public DateTime ExpiresAt { get; init; }
+
+    // Null when no time can ever be added: a duel, or a lab that stops because it is solved.
+    public LabExtension? Extension { get; init; }
 }
+
+/// <param name="Minutes">What the lab would get now. 0: it already runs until the session ends.</param>
+/// <param name="Left">How many more times the student can add time. Null for a teacher who tries a room: no limit.</param>
+/// <param name="AnyTime">The first time is free to use at any moment; the others wait for the last minutes.</param>
+/// <param name="WindowMinutes">How many minutes before the end those others can be used.</param>
+public record LabExtension(int Minutes, int? Left, bool AnyTime, int WindowMinutes);

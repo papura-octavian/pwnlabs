@@ -98,7 +98,7 @@ public class LabService : ILabService
             // A classmate found this student: the duel is starting, or it already runs.
             if (_startGate.IsStarting(studentId, room.Id)) return null;
             var running = (await _labRepository.GetActiveByUserAsync(studentId)).FirstOrDefault(l => l.RoomId == room.Id && l.SessionId == session.Id);
-            if (running is not null) return ToResponse(running);
+            if (running is not null) return ToResponse(running, session);
 
             await CheckCanStartAsync(studentId, roomSlug, session);
             if (_duels.Match(session.Id, room.Id, studentId, DateTime.UtcNow) is not { } found) return null;
@@ -216,7 +216,8 @@ public class LabService : ILabService
         }
 
         var labIds = players.Select(_ => Guid.CreateVersion7()).ToArray();
-        var expiresAt = players.Select(p => EndOfLab(session, p)).ToArray();
+        var lifetimeEndsAt = DateTime.UtcNow.AddMinutes(_options.LifetimeMinutes);
+        var expiresAt = players.Select(p => EndOfLab(session, p, lifetimeEndsAt)).ToArray();
 
         // One fresh value per room flag. The container gets the values; the database only the hashes.
         var roomFlags = room.Flags.OrderBy(f => f.Order).ToList();
@@ -247,6 +248,7 @@ public class LabService : ILabService
                     HostPort = _gateway.Open(labIds[i], players[i], containerPort),
                     ContainerPort = containerPort,
                     ExpiresAt = expiresAt[i],
+                    LifetimeEndsAt = lifetimeEndsAt,
                     SessionId = session?.Id,
                     RoomId = room.Id,
                     Room = room,
@@ -275,14 +277,14 @@ public class LabService : ILabService
 
         foreach (var lab in labs) await _desktops.LinkLabAsync(lab, room);
         if (session is not null) await _notifier.ChangedAsync(session);
-        return labs.Select(ToResponse).ToList();
+        return labs.Select(lab => ToResponse(lab, session)).ToList();
     }
 
-    private DateTime EndOfLab(Session? session, Guid userId)
-    {
-        var lifetime = DateTime.UtcNow.AddMinutes(_options.LifetimeMinutes);
-        return session is not null && SessionRules.EndFor(session, userId) is { } end && end < lifetime ? end : lifetime;
-    }
+    private static DateTime EndOfLab(Session? session, Guid userId, DateTime lifetimeEndsAt) =>
+        EndOfSession(session, userId) is { } end && end < lifetimeEndsAt ? end : lifetimeEndsAt;
+
+    private static DateTime? EndOfSession(Session? session, Guid userId) =>
+        session is null ? null : SessionRules.EndFor(session, userId);
 
     // Outside a session a teacher tries the room alone: the other side stays as it is.
     private static Dictionary<string, string> DuelSettings(Guid[] players, Session? session, DateTime end) => new()
@@ -307,11 +309,51 @@ public class LabService : ILabService
         foreach (var lab in labs)
         {
             var captured = (await _solveRepository.GetCapturedFlagIdsAsync(userId, lab.RoomId, lab.SessionId)).ToHashSet();
-            var response = ToResponse(lab) with { FoundFlags = CountFound(lab, captured) };
+            var response = ToResponse(lab, lab.Session) with { FoundFlags = CountFound(lab, captured) };
             result.Add(lab.SessionId is null ? response with { HasDesktop = hasKali } : response);
         }
 
         return result;
+    }
+
+    public async Task<LabResponse> ExtendAsync(Guid userId, Guid labId)
+    {
+        var lab = await _labRepository.GetByIdAsync(labId);
+        if (lab is null || lab.UserId != userId) throw new NotFoundException("Lab not found.");
+
+        var now = DateTime.UtcNow;
+        if (lab.Status != LabStatus.Running || lab.ExpiresAt <= now) throw new ConflictException("This lab has stopped.");
+
+        var session = lab.SessionId is null ? null : await FindOpenSessionAsync(userId, lab.SessionId.Value);
+        var extension = ExtensionOf(lab, session) ?? throw new ConflictException("No time can be added to this lab.");
+        if (extension.Left == 0) throw new ConflictException("You added all the time you can. Your teacher can add more.");
+        if (extension.Minutes == 0) throw new ConflictException("This lab already runs until the session ends.");
+        if (!extension.AnyTime && lab.ExpiresAt > now.AddMinutes(extension.WindowMinutes))
+        {
+            throw new ConflictException($"You can add time again when {extension.WindowMinutes} minutes are left.");
+        }
+
+        LabTime.Add(lab, EndOfSession(session, userId), _options.ExtendMinutes);
+        lab.TimesExtended++;
+        Log(lab, SessionEventType.TimeAdded, $"{extension.Minutes} min");
+        await _labRepository.SaveChangesAsync();
+        if (session is not null) await _notifier.ChangedAsync(session);
+        return ToResponse(lab, session);
+    }
+
+    /// <summary>What the "Add time" button of this lab can do now. Null: there is no button.</summary>
+    private LabExtension? ExtensionOf(LabInstance lab, Session? session)
+    {
+        // The two players of a duel share one lab and one clock, so only the teacher gives them time.
+        if (_options.ExtendMinutes <= 0 || lab.Room is { Players: > 1 }) return null;
+        if (lab.SessionId is not null && (session is null || _options.MaxExtensions <= 0)) return null;
+
+        var end = EndOfSession(session, lab.UserId);
+        if (LabTime.StopsEarly(lab, end)) return null;
+
+        return new LabExtension(LabTime.MinutesToGet(lab, end, _options.ExtendMinutes),
+            lab.SessionId is null ? null : Math.Max(0, _options.MaxExtensions - lab.TimesExtended),
+            lab.TimesExtended == 0, _options.ExtendWindowMinutes);
     }
 
     public async Task StopAsync(Guid userId, Guid labId)
@@ -676,7 +718,8 @@ public class LabService : ILabService
     {
         return await _solveRepository.GetSolvedRoomSlugsAsync(userId);
     }
-    private LabResponse ToResponse(LabInstance lab)
+
+    private LabResponse ToResponse(LabInstance lab, Session? session)
     {
         return new LabResponse
         {
@@ -692,7 +735,8 @@ public class LabService : ILabService
             RoomSlug = lab.Room?.Slug ?? string.Empty,
             RoomTitle = lab.Room?.Title ?? string.Empty,
             CreatedAt = lab.CreatedAt,
-            ExpiresAt = lab.ExpiresAt
+            ExpiresAt = lab.ExpiresAt,
+            Extension = ExtensionOf(lab, session)
         };
     }
 }

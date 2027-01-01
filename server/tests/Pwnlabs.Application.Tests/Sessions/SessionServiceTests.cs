@@ -200,6 +200,135 @@ public class SessionServiceTests
     }
 
     [Fact]
+    public async Task ExtendAsync_AfterAPause_TheLabKeepsTheTimeOfThePause()
+    {
+        var session = GivenSession(SessionStatus.Paused);
+        session.EndsAt = DateTime.UtcNow.AddMinutes(300);
+        session.PausedAt = DateTime.UtcNow.AddMinutes(-30);
+        var lab = GivenLab(session, _ana);
+        lab.ExpiresAt = lab.LifetimeEndsAt;
+
+        await _sut.ResumeAsync(_teacherId, session.Id);
+        var end = lab.ExpiresAt;
+        await _sut.ExtendAsync(_teacherId, session.Id, new ExtendRequest { Minutes = 5 });
+
+        Assert.Equal(end, lab.ExpiresAt);
+    }
+
+    [Fact]
+    public async Task ExtendLabsAsync_OneLab_GetsAnHourEachTime_AndTheStudentLosesNoTurn()
+    {
+        var session = GivenLongSession();
+        var (ana, dan) = GivenTwoLabs(session);
+        var start = ana.ExpiresAt;
+
+        await _sut.ExtendLabsAsync(_teacherId, session.Id, ana.Id);
+        await _sut.ExtendLabsAsync(_teacherId, session.Id, ana.Id);
+        await _sut.ExtendLabsAsync(_teacherId, session.Id, ana.Id);
+
+        Assert.Equal(start.AddHours(3), ana.ExpiresAt);
+        Assert.Equal(0, ana.TimesExtended);
+        Assert.Equal(dan.LifetimeEndsAt, dan.ExpiresAt);
+    }
+
+    [Fact]
+    public async Task ExtendLabsAsync_All_LeavesOutTheSolvedOnes()
+    {
+        var session = GivenLongSession();
+        var (ana, dan) = GivenTwoLabs(session);
+        var start = ana.ExpiresAt;
+        var soon = dan.ExpiresAt = DateTime.UtcNow.AddMinutes(4);
+
+        await _sut.ExtendLabsAsync(_teacherId, session.Id, null);
+
+        Assert.Equal(start.AddHours(1), ana.ExpiresAt);
+        Assert.Equal(soon, dan.ExpiresAt);
+    }
+
+    [Fact]
+    public async Task ExtendLabsAsync_StopsAtTheEndOfTheSession_AndFollowsItLater()
+    {
+        var session = GivenSession(SessionStatus.Open);
+        session.EndsAt = DateTime.UtcNow.AddMinutes(80);
+        var (ana, _) = GivenTwoLabs(session);
+
+        await _sut.ExtendLabsAsync(_teacherId, session.Id, ana.Id);
+        Assert.Equal(session.EndsAt, ana.ExpiresAt);
+        await Assert.ThrowsAsync<ConflictException>(() => _sut.ExtendLabsAsync(_teacherId, session.Id, ana.Id));
+
+        await _sut.ExtendAsync(_teacherId, session.Id, new ExtendRequest { Minutes = 20 });
+        Assert.Equal(session.EndsAt, ana.ExpiresAt);
+    }
+
+    [Fact]
+    public async Task ExtendLabsAsync_LabOfAnotherSession_IsNotFound()
+    {
+        var session = GivenLongSession();
+        GivenTwoLabs(session);
+
+        await Assert.ThrowsAsync<NotFoundException>(() => _sut.ExtendLabsAsync(_teacherId, session.Id, Guid.NewGuid()));
+    }
+
+    [Fact]
+    public async Task ExtendLabsAsync_SessionOfAnotherTeacher_IsNotFound()
+    {
+        var session = GivenLongSession();
+        var (ana, _) = GivenTwoLabs(session);
+
+        await Assert.ThrowsAsync<NotFoundException>(() => _sut.ExtendLabsAsync(Guid.NewGuid(), session.Id, ana.Id));
+    }
+
+    [Fact]
+    public async Task ExtendLabsAsync_Duel_BothPlayersAndTheClockOfTheRoomGetTheTime()
+    {
+        var session = GivenLongSession();
+        GivenDuel(session);
+        var duel = await _sessions.GetRunningLabsAsync(session.Id);
+        foreach (var lab in duel) lab.ExpiresAt = lab.LifetimeEndsAt = session.OpenedAt!.Value.AddMinutes(60);
+        IReadOnlyDictionary<string, string>? told = null;
+        await _labs.TellRoomsAsync(Arg.Do<IReadOnlyDictionary<string, string>>(t => told = t));
+
+        await _sut.ExtendLabsAsync(_teacherId, session.Id, duel[0].Id);
+
+        Assert.Equal(duel[0].ExpiresAt, duel[1].ExpiresAt);
+        var words = told!["arena"].Split(' ');
+        Assert.Equal(["add", "3600"], words[..2]);
+        Assert.InRange(int.Parse(words[2]), 120 * 60 - 5, 120 * 60);
+    }
+
+    [Fact]
+    public async Task Board_TellsWhatEachRunningLabCanGet()
+    {
+        var session = GivenSession(SessionStatus.Open);
+        session.EndsAt = DateTime.UtcNow.AddMinutes(80);
+        var (ana, dan) = GivenTwoLabs(session);
+        dan.ExpiresAt = DateTime.UtcNow.AddMinutes(4);
+
+        var board = await _sut.GetBoardAsync(_teacherId, session.Id);
+
+        Assert.Equal(60, board.LabExtendMinutes);
+        Assert.Equal([new RunningLab(ana.Id, 0, ana.ExpiresAt, 20, false)], board.Students.Single(s => s.StudentId == _ana.Id).Labs);
+        Assert.Equal([new RunningLab(dan.Id, 0, dan.ExpiresAt, 60, true)], board.Students.Single(s => s.StudentId == _dan.Id).Labs);
+    }
+
+    private Session GivenLongSession()
+    {
+        var session = GivenSession(SessionStatus.Open);
+        session.EndsAt = session.OpenedAt!.Value.AddHours(10);
+        return session;
+    }
+
+    private (LabInstance Ana, LabInstance Dan) GivenTwoLabs(Session session)
+    {
+        var (ana, dan) = (GivenLab(session, _ana), GivenLab(session, _dan));
+        dan.ContainerId = "d";
+        ana.ExpiresAt = ana.LifetimeEndsAt;
+        dan.ExpiresAt = dan.LifetimeEndsAt;
+        _sessions.GetRunningLabsAsync(session.Id).Returns([ana, dan]);
+        return (ana, dan);
+    }
+
+    [Fact]
     public async Task ExtendAsync_TakenAwayFromOneStudent_TheOthersKeepTheirs()
     {
         var session = GivenSession(SessionStatus.Open);
@@ -533,7 +662,8 @@ public class SessionServiceTests
     {
         var lab = new LabInstance
         {
-            UserId = student.Id, ContainerId = "c", Image = "i", RoomId = _room.Id, SessionId = session.Id, ExpiresAt = DateTime.UtcNow.AddMinutes(40)
+            UserId = student.Id, ContainerId = "c", Image = "i", RoomId = _room.Id, SessionId = session.Id, ExpiresAt = DateTime.UtcNow.AddMinutes(40),
+            LifetimeEndsAt = DateTime.UtcNow.AddMinutes(60)
         };
         _sessions.GetRunningLabsAsync(session.Id).Returns([lab]);
         return lab;
@@ -548,7 +678,7 @@ public class SessionServiceTests
         _sessions.GetRunningLabsAsync(session.Id).Returns(new[] { _ana, _dan }.Select(student => new LabInstance
         {
             UserId = student.Id, ContainerId = "arena", Image = "i", RoomId = room.Id, Room = room, SessionId = session.Id,
-            CreatedAt = DateTime.UtcNow, ExpiresAt = session.EndsAt!.Value
+            CreatedAt = DateTime.UtcNow, ExpiresAt = session.EndsAt!.Value, LifetimeEndsAt = DateTime.UtcNow.AddMinutes(60)
         }).ToList());
     }
 

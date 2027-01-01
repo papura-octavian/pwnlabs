@@ -107,7 +107,7 @@ public class DesktopServiceTests
     public async Task Start_WithoutSession_ReachesTheLabsOfTheTeacher()
     {
         var room = new Room { Slug = "long-corridor", Title = "r", Description = "d", Image = "i", ContainerPort = 8000, Ports = [22, 8000] };
-        var lab = new LabInstance { UserId = _teacherId, RoomId = room.Id, Room = room, ContainerId = "c", Image = "i", ExpiresAt = DateTime.UtcNow.AddHours(1) };
+        var lab = new LabInstance { UserId = _teacherId, RoomId = room.Id, Room = room, ContainerId = "c", Image = "i", ExpiresAt = DateTime.UtcNow.AddHours(1), LifetimeEndsAt = DateTime.UtcNow.AddHours(1) };
         _labs.GetActiveByUserAsync(_teacherId).Returns([lab]);
 
         await _sut.StartAsync(_teacherId, null);

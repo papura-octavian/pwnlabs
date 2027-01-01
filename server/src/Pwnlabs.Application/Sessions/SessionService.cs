@@ -29,6 +29,8 @@ public interface ISessionService
     Task ResumeAsync(Guid teacherId, Guid sessionId);
     Task CloseAsync(Guid teacherId, Guid sessionId);
     Task ExtendAsync(Guid teacherId, Guid sessionId, ExtendRequest request);
+    /// <summary>More time for one running lab, or for all that are not solved. Any number of times.</summary>
+    Task ExtendLabsAsync(Guid teacherId, Guid sessionId, Guid? labId);
     Task SendHintAsync(Guid teacherId, Guid sessionId, string text);
 
     Task<List<StudentSession>> GetForStudentAsync(Guid studentId);
@@ -166,7 +168,11 @@ public class SessionService(
             session.PausedAt = null;
             session.EndsAt += paused;
 
-            foreach (var lab in await sessions.GetRunningLabsAsync(session.Id)) lab.ExpiresAt += paused;
+            foreach (var lab in await sessions.GetRunningLabsAsync(session.Id))
+            {
+                lab.ExpiresAt += paused;
+                lab.LifetimeEndsAt += paused;
+            }
         });
         await TellDuelsAsync(sessionId, _ => "resume");
     }
@@ -216,7 +222,7 @@ public class SessionService(
             foreach (var lab in await sessions.GetRunningLabsAsync(session.Id))
             {
                 if (before.GetValueOrDefault(lab.UserId) is not { } oldEnd) continue;
-                var end = LabEnd(session, lab.UserId, lab.CreatedAt);
+                var end = LabTime.FullEnd(lab, SessionRules.EndFor(session, lab.UserId));
                 if (lab.ExpiresAt >= oldEnd || lab.ExpiresAt > end) lab.ExpiresAt = end;
             }
         });
@@ -229,6 +235,46 @@ public class SessionService(
             return added is { } change && change != TimeSpan.Zero && labLeft > TimeSpan.Zero
                 ? $"add {(int)change.TotalSeconds} {(int)labLeft.TotalSeconds}"
                 : null;
+        });
+    }
+
+    public async Task ExtendLabsAsync(Guid teacherId, Guid sessionId, Guid? labId)
+    {
+        var minutes = labOptions.Value.ExtendMinutes;
+        if (minutes <= 0) throw new ConflictException("This server does not add time to labs.");
+
+        Dictionary<string, DateTime> before = [];
+        var session = await ChangeAsync(teacherId, sessionId, async session =>
+        {
+            if (session.Status is not (SessionStatus.Open or SessionStatus.Paused)) Require(session, SessionStatus.Open);
+
+            var running = await sessions.GetRunningLabsAsync(session.Id);
+            DateTime? EndOf(LabInstance lab) => SessionRules.EndFor(session, lab.UserId);
+            List<LabInstance> chosen;
+            if (labId is null)
+            {
+                chosen = running.Where(l => !LabTime.StopsEarly(l, EndOf(l))).ToList();
+                if (chosen.Count == 0) throw new ConflictException("No lab needs more time now.");
+            }
+            else
+            {
+                var one = running.FirstOrDefault(l => l.Id == labId) ?? throw new NotFoundException("This lab does not run any more.");
+                // The players of a duel share their containers, so they get the time together.
+                chosen = running.Where(l => l.ContainerId == one.ContainerId).ToList();
+            }
+
+            before = running.GroupBy(l => l.ContainerId).ToDictionary(duel => duel.Key, duel => duel.Min(l => l.ExpiresAt));
+            var longer = chosen.Where(l => LabTime.MinutesToGet(l, EndOf(l), minutes) > 0).ToList();
+            if (longer.Count == 0) throw new ConflictException("Labs stop when the session ends. Change the time of the session to give more.");
+            foreach (var lab in longer) LabTime.Add(lab, EndOf(lab), minutes);
+        });
+
+        var now = session.PausedAt ?? DateTime.UtcNow;
+        await TellDuelsAsync(sessionId, duel =>
+        {
+            var end = duel.Min(l => l.ExpiresAt);
+            var added = end - before.GetValueOrDefault(duel[0].ContainerId, end);
+            return added > TimeSpan.Zero ? $"add {(int)added.TotalSeconds} {(int)(end - now).TotalSeconds}" : null;
         });
     }
 
@@ -279,13 +325,21 @@ public class SessionService(
                 solved ? lab!.ExpiresAt : null,
                 withScreen.Contains(student.Id),
                 Visits(ordered, own, running.Where(l => l.UserId == student.Id).Select(l => l.RoomId).ToHashSet()),
-                own.Where(e => e.Type == SessionEventType.OtherDevice).Select(e => e.At).ToList());
+                own.Where(e => e.Type == SessionEventType.OtherDevice).Select(e => e.At).ToList(),
+                running.Where(l => l.UserId == student.Id).OrderBy(l => l.ExpiresAt).Select(l => ToRunningLab(session, l, ordered)).ToList());
         }).ToList();
         var rows = Rows(session, captures);
         var solvedBy = ordered.Select((room, i) => rows.Count(row => room.Flags.Count > 0 && row.Found[i] == room.Flags.Count)).ToList();
 
         return new SessionBoard(ToSummary(session, solvedBy), session.PausedAt, session.ClosedAt, BoardRooms(session),
-            rows, states, Hints(session));
+            rows, states, Hints(session), labOptions.Value.ExtendMinutes);
+    }
+
+    private RunningLab ToRunningLab(Session session, LabInstance lab, List<Room> ordered)
+    {
+        var end = SessionRules.EndFor(session, lab.UserId);
+        return new RunningLab(lab.Id, ordered.FindIndex(r => r.Id == lab.RoomId), lab.ExpiresAt,
+            LabTime.MinutesToGet(lab, end, labOptions.Value.ExtendMinutes), LabTime.StopsEarly(lab, end));
     }
 
     public async Task<List<LogEntry>> GetLogAsync(Guid teacherId, Guid sessionId, Guid studentId)
@@ -374,14 +428,6 @@ public class SessionService(
     }
 
     // ---------- Shared ----------
-
-    /// <summary>When a lab started at this moment has to stop: its own lifetime or the student's end, whichever is first.</summary>
-    private DateTime LabEnd(Session session, Guid studentId, DateTime startedAt)
-    {
-        var lifetime = startedAt.AddMinutes(labOptions.Value.LifetimeMinutes);
-        var end = SessionRules.EndFor(session, studentId);
-        return end < lifetime ? end.Value : lifetime;
-    }
 
     private async Task EndAsync(Session session)
     {

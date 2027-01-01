@@ -55,6 +55,9 @@ public class SessionsController(ISessionService sessions, ISessionCheckService c
     [HttpPost("{sessionId:guid}/extend")]
     public Task<IActionResult> Extend(Guid sessionId, ExtendRequest request) => Done(sessions.ExtendAsync(CurrentUserId, sessionId, request));
 
+    [HttpPost("{sessionId:guid}/labs/extend")]
+    public Task<IActionResult> ExtendLabs(Guid sessionId, ExtendLabsRequest request) => Done(sessions.ExtendLabsAsync(CurrentUserId, sessionId, request.LabId));
+
     [HttpPost("{sessionId:guid}/hints")]
     public Task<IActionResult> SendHint(Guid sessionId, HintRequest request) => Done(sessions.SendHintAsync(CurrentUserId, sessionId, request.Text));
 

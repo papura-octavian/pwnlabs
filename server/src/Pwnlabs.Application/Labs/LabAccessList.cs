@@ -13,8 +13,9 @@ public class LabAccessList(IOptions<LabOptions> options)
 {
     private readonly ConcurrentDictionary<(Guid UserId, IPAddress Address), DateTime> _seen = new();
 
-    // As long as a lab can live, so a lab does not lock its owner out while they work in it.
-    private readonly TimeSpan _validFor = TimeSpan.FromMinutes(options.Value.LifetimeMinutes);
+    // As long as a lab can live with the time a student adds, so a lab does not lock its owner out while they work in it.
+    private readonly TimeSpan _validFor = TimeSpan.FromMinutes(
+        options.Value.LifetimeMinutes + options.Value.MaxExtensions * options.Value.ExtendMinutes);
 
     public void Remember(Guid userId, IPAddress address)
     {

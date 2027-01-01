@@ -72,6 +72,9 @@ public class LabsController : ControllerBase
         return NoContent();
     }
 
+    [HttpPost("{labId:guid}/extend")]
+    public Task<LabResponse> Extend(Guid labId) => _labService.ExtendAsync(CurrentUserId, labId);
+
     [HttpPost("{labId:guid}/flag")]
     [EnableRateLimiting(AttemptLimits.FlagPolicy)]
     public async Task<ActionResult<SubmitFlagResponse>> SubmitFlag(Guid labId, SubmitFlagRequest request)

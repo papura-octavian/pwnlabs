@@ -24,5 +24,8 @@ public enum SessionEventType
     ScreenWatched = 7,
 
     // In an exam, the student signed in while another device was signed in.
-    OtherDevice = 8
+    OtherDevice = 8,
+
+    // The student added time to the lab.
+    TimeAdded = 9
 }

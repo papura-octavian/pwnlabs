@@ -7,6 +7,7 @@ using Pwnlabs.Application.Ai;
 using Pwnlabs.Application.Common.Exceptions;
 using Pwnlabs.Application.Desktops;
 using Pwnlabs.Application.Labs;
+using Pwnlabs.Application.Labs.Dtos;
 using Pwnlabs.Application.Server;
 using Pwnlabs.Application.Tests.Ai;
 using Pwnlabs.Application.Tests.Server;
@@ -80,7 +81,7 @@ public class LabServiceTests
     [InlineData(false, 1)]
     public async Task Stop_Duel_ContainersGoWithTheLastPlayer(bool rivalStillPlays, int stops)
     {
-        var lab = new LabInstance { UserId = _userId, ContainerId = "duel", Image = "i", RoomId = Guid.NewGuid(), Room = CreateDuelRoom(), ExpiresAt = DateTime.UtcNow.AddHours(1) };
+        var lab = new LabInstance { UserId = _userId, ContainerId = "duel", Image = "i", RoomId = Guid.NewGuid(), Room = CreateDuelRoom(), ExpiresAt = DateTime.UtcNow.AddHours(1), LifetimeEndsAt = DateTime.UtcNow.AddHours(1) };
         _labRepository.GetByIdAsync(lab.Id).Returns(lab);
         _labRepository.AnyOtherRunningAsync("duel", lab.Id).Returns(rivalStillPlays);
 
@@ -958,6 +959,7 @@ public class LabServiceTests
             HostPort = 55012,
             Status = status,
             ExpiresAt = DateTime.UtcNow.AddMinutes(60),
+            LifetimeEndsAt = DateTime.UtcNow.AddMinutes(60),
             RoomId = Guid.CreateVersion7()
         };
     }
@@ -1204,6 +1206,128 @@ public class LabServiceTests
         await _sut.SubmitFlagAsync(_userId, lab.Id, "pwnlabs{right}");
 
         Assert.Equal(expiresAt, lab.ExpiresAt);
+    }
+
+    // ---------- ExtendAsync ----------
+
+    [Fact]
+    public async Task ExtendAsync_TheFirstHourAnyTime_TheSecondOnlyInTheLastMinutes_ThenNoMore()
+    {
+        var (lab, _) = GivenLabInSession(sessionMinutes: 600);
+        var start = lab.ExpiresAt;
+
+        var response = await _sut.ExtendAsync(_userId, lab.Id);
+        Assert.Equal(start.AddMinutes(60), lab.ExpiresAt);
+        Assert.Equal(lab.ExpiresAt, response.ExpiresAt);
+        Assert.Equal(new LabExtension(60, 1, AnyTime: false, 15), response.Extension);
+
+        await Assert.ThrowsAsync<ConflictException>(() => _sut.ExtendAsync(_userId, lab.Id));
+
+        lab.ExpiresAt = lab.LifetimeEndsAt = DateTime.UtcNow.AddMinutes(14);
+        response = await _sut.ExtendAsync(_userId, lab.Id);
+        Assert.InRange(lab.ExpiresAt, DateTime.UtcNow.AddMinutes(73), DateTime.UtcNow.AddMinutes(74));
+        Assert.Equal(0, response.Extension!.Left);
+
+        lab.ExpiresAt = lab.LifetimeEndsAt = DateTime.UtcNow.AddMinutes(5);
+        await Assert.ThrowsAsync<ConflictException>(() => _sut.ExtendAsync(_userId, lab.Id));
+    }
+
+    [Fact]
+    public async Task ExtendAsync_NeverPastTheEndOfTheSession()
+    {
+        var (lab, session) = GivenLabInSession(sessionMinutes: 80);
+
+        await _sut.ExtendAsync(_userId, lab.Id);
+
+        Assert.Equal(session.EndsAt, lab.ExpiresAt);
+        lab.TimesExtended = 0;
+        await Assert.ThrowsAsync<ConflictException>(() => _sut.ExtendAsync(_userId, lab.Id));
+        Assert.Equal(session.EndsAt, lab.ExpiresAt);
+    }
+
+    [Fact]
+    public async Task ExtendAsync_IsInTheLogOfTheStudent()
+    {
+        var (lab, _) = GivenLabInSession(sessionMinutes: 600);
+
+        await _sut.ExtendAsync(_userId, lab.Id);
+
+        _sessions.Received(1).AddEvent(Arg.Is<SessionEvent>(e => e.Type == SessionEventType.TimeAdded && e.Detail == "60 min"));
+    }
+
+    [Fact]
+    public async Task ExtendAsync_SolvedLab_IsRefused()
+    {
+        var (lab, _) = GivenLabInSession(sessionMinutes: 600);
+        lab.ExpiresAt = DateTime.UtcNow.AddMinutes(5);
+
+        await Assert.ThrowsAsync<ConflictException>(() => _sut.ExtendAsync(_userId, lab.Id));
+    }
+
+    [Fact]
+    public async Task ExtendAsync_Duel_IsRefused()
+    {
+        var (lab, _) = GivenLabInSession(sessionMinutes: 600);
+        lab.Room = CreateDuelRoom();
+
+        await Assert.ThrowsAsync<ConflictException>(() => _sut.ExtendAsync(_userId, lab.Id));
+    }
+
+    [Fact]
+    public async Task ExtendAsync_LabOfSomeoneElse_IsNotFound()
+    {
+        var (lab, _) = GivenLabInSession(sessionMinutes: 600);
+
+        await Assert.ThrowsAsync<NotFoundException>(() => _sut.ExtendAsync(Guid.NewGuid(), lab.Id));
+    }
+
+    [Theory]
+    [InlineData(SessionStatus.Paused)]
+    [InlineData(SessionStatus.Closed)]
+    public async Task ExtendAsync_SessionNotOpen_IsRefused(SessionStatus status)
+    {
+        var (lab, session) = GivenLabInSession(sessionMinutes: 600);
+        session.Status = status;
+
+        await Assert.ThrowsAsync<ConflictException>(() => _sut.ExtendAsync(_userId, lab.Id));
+    }
+
+    [Fact]
+    public async Task ExtendAsync_StoppedLab_IsRefused()
+    {
+        var (lab, _) = GivenLabInSession(sessionMinutes: 600);
+        lab.Status = LabStatus.Stopped;
+
+        await Assert.ThrowsAsync<ConflictException>(() => _sut.ExtendAsync(_userId, lab.Id));
+    }
+
+    [Fact]
+    public async Task ExtendAsync_TeacherWhoTriesARoom_HasNoLimitOfTimes()
+    {
+        var lab = CreateLab(_userId);
+        lab.TimesExtended = 7;
+        lab.ExpiresAt = lab.LifetimeEndsAt = DateTime.UtcNow.AddMinutes(10);
+        _labRepository.GetByIdAsync(lab.Id).Returns(lab);
+
+        var response = await _sut.ExtendAsync(_userId, lab.Id);
+
+        Assert.Null(response.Extension!.Left);
+        Assert.InRange(lab.ExpiresAt, DateTime.UtcNow.AddMinutes(69), DateTime.UtcNow.AddMinutes(70));
+    }
+
+    private (LabInstance Lab, Session Session) GivenLabInSession(int sessionMinutes)
+    {
+        var session = new Session
+        {
+            GroupId = Guid.NewGuid(), Name = "s", DurationMinutes = sessionMinutes, Status = SessionStatus.Open,
+            EndsAt = DateTime.UtcNow.AddMinutes(sessionMinutes)
+        };
+        var lab = CreateLab(_userId);
+        lab.SessionId = session.Id;
+        lab.LifetimeEndsAt = lab.ExpiresAt;
+        _labRepository.GetByIdAsync(lab.Id).Returns(lab);
+        _sessions.GetForStudentAsync(_userId, session.Id).Returns(session);
+        return (lab, session);
     }
 
     // ---------- GetMyRoomProgressAsync ----------

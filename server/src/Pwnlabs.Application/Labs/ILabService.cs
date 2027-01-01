@@ -13,6 +13,9 @@ public interface ILabService
     Task<List<LabResponse>> GetMyLabsAsync(Guid userId);
     Task StopAsync(Guid userId, Guid labId);
 
+    /// <summary>The user adds time to their own lab, within the limits of <see cref="LabOptions"/>.</summary>
+    Task<LabResponse> ExtendAsync(Guid userId, Guid labId);
+
     /// <summary>Stops all the labs of a session. Students are shut out at once; the containers are
     /// removed after this returns, because Docker needs about half a second for each lab.</summary>
     Task StopManyAsync(IReadOnlyList<LabInstance> labs);

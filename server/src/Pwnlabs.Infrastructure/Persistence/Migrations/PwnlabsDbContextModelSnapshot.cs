@@ -291,6 +291,9 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
+                    b.Property<DateTime>("LifetimeEndsAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid>("RoomId")
                         .HasColumnType("uuid");
 
@@ -304,6 +307,9 @@ namespace Pwnlabs.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("StoppedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("TimesExtended")
+                        .HasColumnType("integer");
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");

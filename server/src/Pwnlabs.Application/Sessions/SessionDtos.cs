@@ -35,6 +35,9 @@ public record ExtendRequest
     public Guid? StudentId { get; init; }
 }
 
+/// <param name="LabId">Null: all the labs that run in the session.</param>
+public record ExtendLabsRequest(Guid? LabId);
+
 public record DesktopRequest(bool On);
 
 public record AiAnswersRequest([Range(SaveAiKeyRequest.FewestAnswers, SaveAiKeyRequest.MostAnswers)] int AnswersEach);
@@ -82,10 +85,16 @@ public record RoomVisit(int Room, DateTime StartedAt, DateTime? EndedAt, List<Da
 /// <param name="OtherDevicesAt">In an exam: when the student signed in while another device was signed in.</param>
 public record StudentState(Guid StudentId, string? RunningRoom, DateTime? LastActivityAt, bool IsIdle, int WrongFlags,
     List<string> FlagsFrom, int ExtraMinutes, DateTime? StartedAt, List<FoundFlag> Found, DateTime? LabStopsAt, bool HasScreen,
-    List<RoomVisit> Visits, List<DateTime> OtherDevicesAt);
+    List<RoomVisit> Visits, List<DateTime> OtherDevicesAt, List<RunningLab> Labs);
 
+/// <param name="Room">Its position in <see cref="SessionBoard.Rooms"/>.</param>
+/// <param name="CanGetMinutes">What one press of "Add time" gives it. 0: it already runs until the session ends.</param>
+/// <param name="StopsEarly">The room is solved, so the lab stops soon.</param>
+public record RunningLab(Guid Id, int Room, DateTime StopsAt, int CanGetMinutes, bool StopsEarly);
+
+/// <param name="LabExtendMinutes">What one press of "Add time" gives a lab; 0 when the server does not offer it.</param>
 public record SessionBoard(SessionSummary Session, DateTime? PausedAt, DateTime? ClosedAt, List<BoardRoom> Rooms, List<BoardRow> Rows,
-    List<StudentState> Students, List<HintResponse> Hints);
+    List<StudentState> Students, List<HintResponse> Hints, int LabExtendMinutes);
 
 /// <param name="Tried">The student started a lab in this room at least once.</param>
 public record StudentRoom(string Slug, string Title, string Category, string Difficulty, int Points, int FoundFlags, int TotalFlags,
