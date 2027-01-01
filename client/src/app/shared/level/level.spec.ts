@@ -16,7 +16,7 @@ describe('Level', () => {
       expect(element.querySelectorAll('i').length).toBe(4);
       expect(element.querySelectorAll('i.on').length).toBe(bars);
       expect(element.querySelector('svg')).toBeNull();
-      expect(element.textContent?.trim()).toBe(level);
+      expect(element.textContent).toBe(level);
     });
   }
 
@@ -25,6 +25,6 @@ describe('Level', () => {
 
     expect(element.querySelectorAll('i').length).toBe(0);
     expect(element.querySelector('svg')).not.toBeNull();
-    expect(element.textContent?.trim()).toBe('RED TEAM');
+    expect(element.textContent).toBe('RED TEAM');
   });
 });

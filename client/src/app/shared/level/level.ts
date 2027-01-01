@@ -27,7 +27,7 @@ const BARS = LEVELS.filter((level) => level !== 'RedTeam');
         </g>
       </svg><b>RED TEAM</b>
     } @else {
-      <span aria-hidden="true">@for (on of steps(); track $index) {<i [class.on]="on"></i>}</span>{{ name() }}
+      <span aria-hidden="true">@for (on of steps(); track $index) {<i [class.on]="on"></i>}</span><ng-container>{{ name() }}</ng-container>
     }
   `,
 })
