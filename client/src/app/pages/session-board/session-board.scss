@@ -120,6 +120,14 @@
   }
 }
 
+.labs {
+  display: flex;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
 .send {
   display: flex;
   gap: 8px;

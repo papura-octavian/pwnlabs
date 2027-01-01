@@ -10,7 +10,7 @@ const visit = (room: number, start: number, end: number | null, wrong: number[] 
 });
 const state = (studentId: string, visits: ReturnType<typeof visit>[], found: [number, number, number][] = [], more = {}) => ({
   studentId, visits, found: found.map(([room, flag, minute]) => ({ room, flag, at: at(minute) })),
-  isIdle: false, lastActivityAt: null, labStopsAt: null, extraMinutes: 0, hasScreen: false, otherDevicesAt: [], ...more,
+  isIdle: false, lastActivityAt: null, labStopsAt: null, extraMinutes: 0, hasScreen: false, otherDevicesAt: [], labs: [], ...more,
 });
 
 function board(status: string, students: ReturnType<typeof state>[]): SessionBoard {

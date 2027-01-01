@@ -24,6 +24,12 @@
       }
     </div>
   </div>
+  @for (lab of labs(); track lab.id) {
+    <div class="lab">
+      <span>{{ lab.text }} @if (lab.atEnd) { <span class="muted">Change time gives more.</span> }</span>
+      @if (lab.add) { <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="labExtended.emit(lab.id)">{{ lab.add }}</button> }
+    </div>
+  }
 } @else {
   @for (flag of flags(); track $index) {
     <p class="flag"><span>{{ flag.title }}</span><span class="muted">found by {{ flag.found }}</span></p>

@@ -24,6 +24,19 @@ h2 {
   align-items: center;
 }
 
+.lab {
+  display: flex;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 60px;
+  border-top: 1px solid var(--border);
+
+  &:last-of-type {
+    border-bottom: 1px solid var(--border);
+  }
+}
+
 .flag {
   display: flex;
   gap: 12px;

@@ -9,9 +9,9 @@ import { LiveSessions } from '../../core/live/live-sessions';
 import { count } from '../../shared/cells';
 import { Countdown } from '../../shared/countdown/countdown';
 import { downloadCsv } from '../../shared/csv';
-import { formatClock } from '../../shared/lab-panel/time-left';
+import { addLabel, formatClock } from '../../shared/lab-panel/time-left';
 import { MessageList } from '../../shared/message-list/message-list';
-import { Selection, alertsOf, clock, dayAndClock, logText, readStudents, statusOf } from './board';
+import { Selection, alertsOf, clock, dayAndClock, labsAtWork, logText, readStudents, statusOf } from './board';
 import { BoardLines } from './board-lines';
 import { BoardPanel } from './board-panel';
 import { ServerReady } from './server-ready/server-ready';
@@ -69,6 +69,22 @@ export class SessionBoard {
   protected readonly students = computed(() => (this.board() ? readStudents(this.board()!) : []));
   protected readonly statuses = computed(() => new Map(this.students().map((s) => [s.id, statusOf(s, this.board()!, this.now())])));
   protected readonly alerts = computed(() => alertsOf(this.board()!, this.students(), this.statuses(), this.now()));
+  // The labs at work, in one sentence; null when nothing can be added to any of them.
+  protected readonly labs = computed(() => {
+    const labs = labsAtWork(this.students());
+    const minutes = this.board()!.labExtendMinutes;
+    if (!labs.length || !minutes) {
+      return null;
+    }
+    const [first] = labs;
+    const canGet = labs.some(({ lab }) => lab.canGetMinutes > 0);
+    const at = dayAndClock(Date.parse(first.lab.stopsAt), this.now());
+    return {
+      text: labs.length === 1 ? `One lab runs now. It stops at ${at}, for ${first.student.name}.`
+        : `${labs.length} labs run now. The first one stops at ${at}, for ${first.student.name}.`,
+      add: canGet ? `${addLabel(minutes)}${labs.length > 1 ? ' to all' : ''}` : null,
+    };
+  });
   protected readonly points = computed(() => this.board()!.rooms.reduce((sum, room) => sum + room.points, 0));
 
   // ---- the time ----
@@ -154,6 +170,11 @@ export class SessionBoard {
     if (selected?.kind === 'student') {
       this.run(this.sessionsApi.extend(this.id, minutes, selected.id), () => this.panel()?.changingTime.set(false));
     }
+  }
+
+  // Null for all the labs.
+  protected extendLabs(labId: string | null): void {
+    this.run(this.sessionsApi.extendLabs(this.id, labId));
   }
 
   protected sendHint(event: Event, input: HTMLInputElement): void {

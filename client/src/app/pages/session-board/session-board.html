@@ -83,7 +83,7 @@
         @for (selection of [selected()]; track selection) {
           @if (selection) {
             <app-board-panel class="enter" [board]="board" [students]="students()" [selection]="selection" [now]="now()" [log]="log()" [busy]="busy()"
-              (closed)="select(null)" (saveLog)="saveLog()" (timeChanged)="extendStudent($event)" />
+              (closed)="select(null)" (saveLog)="saveLog()" (timeChanged)="extendStudent($event)" (labExtended)="extendLabs($event)" />
           } @else {
             <div class="enter">
               <h2>{{ running() ? 'Worth a look' : 'How it went' }}</h2>
@@ -93,6 +93,14 @@
                 </button>
               } @empty {
                 <p class="line muted">{{ running() ? 'Everyone is working and nobody is stuck.' : 'Nobody started a lab.' }}</p>
+              }
+              @if (running() && labs(); as labs) {
+                <h2 class="next">Running labs</h2>
+                <div class="labs">
+                  <span>{{ labs.text }}</span>
+                  @if (labs.add) { <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="extendLabs(null)">{{ labs.add }}</button> }
+                </div>
+                <p class="muted small">{{ labs.add ? 'No lab runs past the end of the session. Solved labs are left out.' : 'They run until the session ends. Change time gives more.' }}</p>
               }
               @if (running() && check()?.ai?.key; as key) {
                 <h2 class="next" id="answers">AI answers for each student</h2>

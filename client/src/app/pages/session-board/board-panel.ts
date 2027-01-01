@@ -4,8 +4,9 @@ import { LogEntry, SessionBoard } from '../../core/api/session.model';
 import { count, flagCells } from '../../shared/cells';
 import { levelName } from '../../shared/room-filter/room-catalog';
 import { Icon } from '../../shared/icon/icon';
+import { addLabel } from '../../shared/lab-panel/time-left';
 import {
-  Selection, Student, Visit, Work, clock, copiedFrom, foundIn, isDone, logText, logTone, shortTime, spent, stopsIn, wrongIn,
+  Selection, Student, Visit, Work, clock, copiedFrom, foundIn, isDone, logText, logTone, shortTime, dayAndClock, spent, stopsIn, wrongIn,
 } from './board';
 import { FOLD_MS, TimeChange } from './time-change';
 
@@ -46,6 +47,8 @@ export class BoardPanel {
   readonly closed = output<void>();
   readonly saveLog = output<void>();
   readonly timeChanged = output<number>();
+  // The id of the lab that gets more time.
+  readonly labExtended = output<string>();
 
   protected readonly clock = clock;
   protected readonly logText = logText;
@@ -91,6 +94,15 @@ export class BoardPanel {
       return work ? [{ student, work }] : [];
     });
   });
+
+  // The labs of the student that run now, with what one press gives them.
+  protected readonly labs = computed(() => (this.running() ? (this.student()?.state?.labs ?? []) : []).map((lab) => ({
+    id: lab.id,
+    text: `${this.board().rooms[lab.room]?.title ?? 'The lab'} stops at ${dayAndClock(Date.parse(lab.stopsAt), this.now())}`
+      + (lab.stopsEarly ? ', because it is solved.' : lab.canGetMinutes ? '.' : ', with the session.'),
+    add: this.board().labExtendMinutes && lab.canGetMinutes ? addLabel(lab.canGetMinutes) : null,
+    atEnd: !lab.canGetMinutes,
+  })));
 
   protected readonly about = computed(() => {
     const student = this.student();

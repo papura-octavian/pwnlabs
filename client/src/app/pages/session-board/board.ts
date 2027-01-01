@@ -1,4 +1,4 @@
-import { BoardRoom, LogEntry, SessionBoard, StudentState } from '../../core/api/session.model';
+import { BoardRoom, LogEntry, RunningLab, SessionBoard, StudentState } from '../../core/api/session.model';
 import { count } from '../../shared/cells';
 import { formatClock } from '../../shared/lab-panel/time-left';
 
@@ -292,6 +292,14 @@ function look(work: Work | undefined, now: boolean, found: number): { css: strin
   return { css: `cell ${kind}${now ? ' now' : ''}`, part: kind === 'some' ? `${Math.round((100 * found) / total)}%` : null };
 }
 
+// ---- the time of the labs ----
+
+// The labs that can still need time: a solved one only waits to stop.
+export function labsAtWork(students: Student[]): { student: Student; lab: RunningLab }[] {
+  return students.flatMap((student) => (student.state?.labs ?? []).filter((lab) => !lab.stopsEarly).map((lab) => ({ student, lab })))
+    .sort((a, b) => Date.parse(a.lab.stopsAt) - Date.parse(b.lab.stopsAt));
+}
+
 // ---- the log ----
 
 const LOG_TEXT: Record<LogEntry['type'], string> = {
@@ -304,6 +312,7 @@ const LOG_TEXT: Record<LogEntry['type'], string> = {
   DesktopStarted: 'Started Kali',
   ScreenWatched: 'You watched the screen',
   OtherDevice: 'Signed in on another device',
+  TimeAdded: 'Added time to the lab:',
 };
 
 export const logText = (entry: LogEntry) => (entry.detail ? `${LOG_TEXT[entry.type]} ${entry.detail}` : LOG_TEXT[entry.type]);
