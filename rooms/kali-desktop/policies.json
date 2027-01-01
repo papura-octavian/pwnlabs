@@ -10,6 +10,15 @@
     "Homepage": { "URL": "about:blank", "StartPage": "homepage" },
     "NewTabPage": false,
     "HttpsOnlyMode": "disallowed",
+    "ExtensionSettings": {
+      "foxyproxy@eric.h.jung": {
+        "installation_mode": "normal_installed",
+        "install_url": "file:///usr/share/firefox-esr/foxyproxy.xpi",
+        "default_area": "navbar",
+        "private_browsing": true,
+        "updates_disabled": true
+      }
+    },
     "Preferences": {
       "browser.fixup.domainsuffixwhitelist.pwnlabs": { "Value": true, "Status": "default" },
       "browser.fixup.dns_first_for_single_words": { "Value": true, "Status": "default" }

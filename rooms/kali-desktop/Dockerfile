@@ -84,6 +84,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends seclists \
     && ln -sfn /usr/share/seclists /usr/share/wordlists/seclists \
     && rm -rf /var/lib/apt/lists/*
 
+# FoxyProxy, to send Firefox through Burp with two clicks. policies.json installs it, and firefox-profile.py writes its settings.
+RUN curl -fsSL https://addons.mozilla.org/firefox/downloads/file/5384785/foxyproxy_standard-9.10.xpi -o /usr/share/firefox-esr/foxyproxy.xpi \
+    && echo 'be3822abe7f201dfe7243b4265a2fea13205f5b6b9d56e9b1cb2b2d4e463cb5c  /usr/share/firefox-esr/foxyproxy.xpi' | sha256sum -c - \
+    && chmod 644 /usr/share/firefox-esr/foxyproxy.xpi
+
 COPY policies.json /usr/share/firefox-esr/distribution/policies.json
 COPY start.sh /usr/local/bin/start-desktop
 COPY home /opt/home
@@ -97,6 +102,13 @@ RUN printf '#!/bin/sh\n[ "$(id -u)" = 0 ] && exec /usr/lib/nmap/nmap "$@"\nexec 
 RUN echo 'kali ALL=(ALL:ALL) NOPASSWD: ALL' > /etc/sudoers.d/kali && chmod 440 /etc/sudoers.d/kali
 
 RUN useradd --create-home --shell /bin/bash kali && chmod 755 /usr/local/bin/start-desktop
+
+# The Firefox profile, made where it will be used: Firefox remembers the full path.
+COPY firefox-profile.py /tmp/firefox-profile.py
+RUN su kali -c 'cp -r /opt/home/.mozilla ~ && HOME=/home/kali python3 /tmp/firefox-profile.py' \
+    && rm -rf /opt/home/.mozilla /home/kali/.cache /tmp/* \
+    && mv /home/kali/.mozilla /opt/home/.mozilla \
+    && find /opt/home/.mozilla \( -name lock -o -name .parentlock -o -name 'Crash Reports' -o -name 'Pending Pings' -o -name datareporting \) -prune -exec rm -rf {} +
 
 # /home/kali is empty memory when the desktop starts: start.sh fills it from /opt/home.
 USER kali
