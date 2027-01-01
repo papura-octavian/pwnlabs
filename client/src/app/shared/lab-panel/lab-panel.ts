@@ -5,19 +5,22 @@ import { Lab, SubmitFlagResponse } from '../../core/api/lab.model';
 import { AiAnswers } from '../../core/api/session.model';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { RunningLabs } from '../../core/running-labs';
 import { Icon } from '../icon/icon';
+import { MoreTime } from '../more-time/more-time';
 import { formatClock, formatTimeLeft } from './time-left';
 
 // Everything a user does with one running lab: open it, send its flags, stop it. This is how the room page
 // shows it; the page My labs has the same things in one line (LabCard).
 @Component({
-  imports: [Icon, DatePipe, RouterLink],
+  imports: [Icon, DatePipe, MoreTime, RouterLink],
   selector: 'app-lab-panel',
   styleUrl: './lab-panel.scss',
   templateUrl: './lab-panel.html',
 })
 export class LabPanel {
   private readonly labsApi = inject(LabsApi);
+  private readonly runningLabs = inject(RunningLabs);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly lab = input.required<Lab>();
@@ -102,10 +105,13 @@ export class LabPanel {
   // A lab loaded again, after the teacher added time, brings its own end.
   protected readonly expiresAt = linkedSignal(() => this.lab().expiresAt);
   protected readonly stopsSoon = signal(false);
+  private readonly newExtension = linkedSignal(() => this.lab().extension ?? null);
+  // Nobody needs more time for a room that is done.
+  protected readonly extension = computed(() => (this.stopsSoon() ? null : this.newExtension()));
 
   // Ticks once a second so the time left counts down.
   private readonly now = signal(Date.now());
-  private readonly remainingMs = computed(() => Date.parse(this.expiresAt()) - this.now());
+  protected readonly remainingMs = computed(() => Date.parse(this.expiresAt()) - this.now());
   protected readonly timeLeft = computed(() => formatTimeLeft(this.remainingMs()));
   protected readonly stopsIn = computed(() => formatClock(this.remainingMs()));
   protected readonly percentLeft = computed(() => {
@@ -116,6 +122,13 @@ export class LabPanel {
   constructor() {
     const timer = setInterval(() => this.now.set(Date.now()), 1000);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
+  }
+
+  protected onTimeAdded(lab: Lab): void {
+    this.expiresAt.set(lab.expiresAt);
+    this.newExtension.set(lab.extension ?? null);
+    // The bar at the top counts the same time.
+    this.runningLabs.refresh();
   }
 
   protected choosePlace(kali: boolean): void {

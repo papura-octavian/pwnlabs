@@ -96,6 +96,18 @@ export interface StudentState {
   visits: RoomVisit[];
   // In an exam: when the student signed in while another device was signed in.
   otherDevicesAt: string[];
+  // The labs that run now, the one that stops first at the start.
+  labs: RunningLab[];
+}
+
+export interface RunningLab {
+  id: string;
+  room: number;
+  stopsAt: string;
+  // What one press of "Add time" gives it. 0: it already runs until the session ends.
+  canGetMinutes: number;
+  // The room is solved, so the lab stops soon.
+  stopsEarly: boolean;
 }
 
 export interface SessionBoard {
@@ -106,12 +118,14 @@ export interface SessionBoard {
   rows: BoardRow[];
   students: StudentState[];
   hints: Hint[];
+  // What one press of "Add time" gives a lab; 0 when the server does not offer it.
+  labExtendMinutes: number;
 }
 
 export interface LogEntry {
   at: string;
   type: 'LabStarted' | 'LabStopped' | 'WrongFlag' | 'FlagFound' | 'RoomCompleted' | 'ForeignFlag' | 'DesktopStarted' | 'ScreenWatched'
-    | 'OtherDevice';
+    | 'OtherDevice' | 'TimeAdded';
   room: string | null;
   detail: string | null;
 }

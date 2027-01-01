@@ -71,6 +71,11 @@ code {
   visibility: hidden;
 }
 
+.more {
+  display: block;
+  padding: 0 24px 16px;
+}
+
 .result {
   padding: 0 24px 20px;
   font-weight: 600;
@@ -85,6 +90,7 @@ code {
     padding: 18px 16px;
   }
 
+  .more,
   .result,
   .confirm {
     padding-right: 16px;

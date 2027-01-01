@@ -28,6 +28,11 @@ export class LabsApi {
     return this.http.delete<void>(`/api/v1/labs/${labId}`);
   }
 
+  // More time for a lab of the user, as long as its extension allows.
+  extend(labId: string): Observable<Lab> {
+    return this.http.post<Lab>(`/api/v1/labs/${labId}/extend`, {});
+  }
+
   submitFlag(labId: string, flag: string): Observable<SubmitFlagResponse> {
     return this.http.post<SubmitFlagResponse>(`/api/v1/labs/${labId}/flag`, { flag });
   }

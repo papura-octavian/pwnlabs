@@ -1219,7 +1219,7 @@ public class LabServiceTests
         var response = await _sut.ExtendAsync(_userId, lab.Id);
         Assert.Equal(start.AddMinutes(60), lab.ExpiresAt);
         Assert.Equal(lab.ExpiresAt, response.ExpiresAt);
-        Assert.Equal(new LabExtension(60, 1, AnyTime: false, 15), response.Extension);
+        Assert.Equal(new LabExtension(60, 1, AnyTime: false, 15, UntilSessionEnds: false), response.Extension);
 
         await Assert.ThrowsAsync<ConflictException>(() => _sut.ExtendAsync(_userId, lab.Id));
 

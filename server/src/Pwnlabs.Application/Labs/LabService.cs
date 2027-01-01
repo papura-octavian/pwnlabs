@@ -351,9 +351,10 @@ public class LabService : ILabService
         var end = EndOfSession(session, lab.UserId);
         if (LabTime.StopsEarly(lab, end)) return null;
 
-        return new LabExtension(LabTime.MinutesToGet(lab, end, _options.ExtendMinutes),
+        var minutes = LabTime.MinutesToGet(lab, end, _options.ExtendMinutes);
+        return new LabExtension(minutes,
             lab.SessionId is null ? null : Math.Max(0, _options.MaxExtensions - lab.TimesExtended),
-            lab.TimesExtended == 0, _options.ExtendWindowMinutes);
+            lab.TimesExtended == 0, _options.ExtendWindowMinutes, minutes < _options.ExtendMinutes);
     }
 
     public async Task StopAsync(Guid userId, Guid labId)

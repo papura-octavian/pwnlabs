@@ -3,6 +3,9 @@
   <span class="time-left" [class.success]="stopsSoon()" [title]="'Until ' + (expiresAt() | date: 'shortTime')">{{ stopsSoon() ? 'stops in ' + (stopsIn() ?? 'a moment') : timeLeft() }}</span>
 </div>
 <div class="progress-line" aria-hidden="true"><span class="bar" [style.width.%]="percentLeft()"></span></div>
+@if (extension(); as extension) {
+  <app-more-time class="more" [labId]="lab().id" [extension]="extension" [remainingMs]="remainingMs()" (added)="onTimeAdded($event)" (gone)="gone.emit($event)" />
+}
 
 @if (kali()) {
   <div class="tabs where" role="group" aria-label="Where you work">

@@ -13,6 +13,12 @@ export function formatTimeLeft(remainingMs: number): string {
   return [hours && `${hours} h`, minutes % 60 && `${minutes % 60} min`, 'left'].filter(Boolean).join(' ');
 }
 
+// What a button that adds time says: "Add 1 hour", "Add 20 min".
+export function addLabel(minutes: number): string {
+  const hours = minutes / 60;
+  return `Add ${!Number.isInteger(hours) ? `${minutes} min` : hours === 1 ? '1 hour' : `${hours} hours`}`;
+}
+
 // "41:12" or "1:05:00"; null when no time is left.
 export function formatClock(remainingMs: number): string | null {
   const totalSeconds = Math.max(0, Math.floor(remainingMs / 1000));

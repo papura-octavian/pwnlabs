@@ -55,6 +55,11 @@ export class SessionsApi {
     return this.http.post<void>(`${this.url}/${id}/extend`, { minutes, studentId });
   }
 
+  // More time for one running lab, or for all of them.
+  extendLabs(id: string, labId: string | null): Observable<void> {
+    return this.http.post<void>(`${this.url}/${id}/labs/extend`, { labId });
+  }
+
   sendHint(id: string, text: string): Observable<void> {
     return this.http.post<void>(`${this.url}/${id}/hints`, { text });
   }

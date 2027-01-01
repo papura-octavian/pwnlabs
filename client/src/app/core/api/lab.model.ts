@@ -16,6 +16,21 @@ export interface Lab {
   totalFlags?: number;
   createdAt: string;
   expiresAt: string;
+  // Null when no time can be added: a duel, or a solved lab that stops soon.
+  extension?: LabExtension | null;
+}
+
+// What the button "Add time" of a lab can do.
+export interface LabExtension {
+  // What the lab would get now. 0: it already runs until the session ends.
+  minutes: number;
+  // How many more times; null for a teacher who tries a room.
+  left: number | null;
+  // Now, or only in the last minutes.
+  anyTime: boolean;
+  windowMinutes: number;
+  // The session ends before the full time is over.
+  untilSessionEnds: boolean;
 }
 
 export interface SubmitFlagResponse {

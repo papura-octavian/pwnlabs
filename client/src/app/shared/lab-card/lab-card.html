@@ -32,6 +32,10 @@
   <button type="button" class="text-btn danger stop" [class.away]="confirming()" [disabled]="stopping()" (click)="askToStop()">Stop lab</button>
 </div>
 
+@if (extension(); as extension) {
+  <app-more-time class="more" [labId]="lab().id" [extension]="extension" [remainingMs]="remainingMs()" (added)="onTimeAdded($event)" (gone)="gone.emit($event)" />
+}
+
 @if (flagResult() === true) {
   <p class="result success drop" role="status">{{ successMessage() }}{{ stopsSoon() && stopsIn() ? ' This lab stops by itself in ' + stopsIn() + '.' : '' }}</p>
 } @else if (flagResult() === false) {

@@ -56,6 +56,29 @@ describe('LabPanel', () => {
     element.querySelector('.flag-form')!.dispatchEvent(new Event('submit'));
   }
 
+  it('counts the time that was just added, and offers no more once the room is solved', async () => {
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.querySelector('app-more-time')).toBeNull();
+    const extension = { minutes: 60, left: 2, anyTime: true, windowMinutes: 15, untilSessionEnds: false };
+    fixture.componentRef.setInput('lab', { ...lab, extension });
+    await fixture.whenStable();
+
+    element.querySelector<HTMLElement>('app-more-time button')!.click();
+    http.expectOne('/api/v1/labs/lab-1/extend').flush({
+      ...lab, expiresAt: new Date(now + 100 * 60_000).toISOString(), extension: { ...extension, left: 1, anyTime: false },
+    });
+    await fixture.whenStable();
+    expect(element.querySelector('.time-left')!.textContent).toBe('1 h 40 min left');
+    expect(element.querySelector('app-more-time')!.textContent).toContain('You can add time again when 15 minutes are left.');
+
+    submit('pwnlabs{last}');
+    http.expectOne('/api/v1/labs/lab-1/flag').flush({
+      correct: true, flagTitle: 'Last', foundCount: 2, totalCount: 2, roomCompleted: true, labExpiresAt: new Date(now + 5 * 60_000).toISOString(),
+    });
+    await fixture.whenStable();
+    expect(element.querySelector('app-more-time')).toBeNull();
+  });
+
   it('shows the lab url', () => {
     expect(fixture.nativeElement.querySelector('.open-lab').getAttribute('href')).toBe(lab.url);
   });
